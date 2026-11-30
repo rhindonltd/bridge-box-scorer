@@ -12,7 +12,7 @@ import { gotoStable, newParticipant } from "./support";
  * (design §11), driven through the real screens on seeded 3-table pairs games
  * (Mitchell, 3 rounds). Seeded pairs are named after their seat
  * ("PA1NS North & PA1NS South"); the manual equivalents are
- * docs/e2e/11-withdrawals-late-arrivals.md.
+ * docs/e2e/02-join-game.md and docs/e2e/03-manage-game.md.
  */
 const BASE = { scoring: "MP", rounds: 3 } as const;
 

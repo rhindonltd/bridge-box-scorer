@@ -1,116 +1,156 @@
 # Coverage matrix
 
 What app logic each test file covers, so you can see the whole picture and spot
-gaps. "Logic area" is grouped by the subsystem it exercises.
+gaps. Files are grouped by the home-screen button they test.
 
-## Scoring methods (one test group each)
+| File                                    | Button           |
+| --------------------------------------- | ---------------- |
+| [01 — Create Game](01-create-game.md)   | **Create Game**  |
+| [02 — Join Game](02-join-game.md)       | **Join Game**    |
+| [03 — Manage Game](03-manage-game.md)   | **Manage Game**  |
+| [04 — Export Game](04-export-game.md)   | **Export Game**  |
+| [05 — Display Game](05-display-game.md) | **Display Game** |
+| [06 — Settings](06-settings.md)         | Settings cog     |
 
-| Scoring method                   | Internal id      | Movement used     | File                           | Key checks                        |
-| -------------------------------- | ---------------- | ----------------- | ------------------------------ | --------------------------------- |
-| Pairs · Matchpoints (two-winner) | `MP`             | standard Mitchell | [02](02-scoring-matchpoint.md) | `MP-1..8` NS/EW split, percentage |
-| Pairs · Matchpoints (one-winner) | `MP`             | Howell            | [02](02-scoring-matchpoint.md) | `MP-9..11` single field           |
-| Pairs · Cross-IMPs               | `XIMP`           | Mitchell          | [03](03-scoring-ximp.md)       | `XIMP-1..9` cross-IMP, negatives  |
-| Teams · IMP (Victory Points)     | `IMP_VP`         | American Whist    | [04](04-scoring-teams.md)      | `TEAM-1..5` VP scale              |
-| Teams · IMP (aggregate)          | `IMP`            | American Whist    | [04](04-scoring-teams.md)      | `TEAM-6..8` net IMPs              |
-| Teams · Board-a-Match            | `BAM`            | American Whist    | [04](04-scoring-teams.md)      | `TEAM-9..11` boards won           |
-| Teams · Point-a-Board            | `PAB`            | American Whist    | [04](04-scoring-teams.md)      | `TEAM-12..13` 2pt scale           |
-| Swiss Pairs · MP→VP              | `MP` (SWISS)     | Swiss Pairs       | [05](05-scoring-swiss.md)      | `SWISS-1..2` VP from %            |
-| Swiss Pairs · XIMP→VP            | `XIMP` (SWISS)   | Swiss Pairs       | [05](05-scoring-swiss.md)      | `SWISS-3` VP from cross-IMP       |
-| Swiss Teams · IMP(VP)            | `IMP_VP` (SWISS) | Swiss Teams       | [05](05-scoring-swiss.md)      | `SWISS-20..26` barometer VP       |
+## Create Game
 
-## Movements
+| Area                                                                                            | Checks                                     |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Home screen, navigation, the five buttons and the cog                                           | `HOME-1..6`                                |
+| Create form: validation, event types, scoring options, toggles                                  | `CREATE-1..12`, `CREATE-6a`, `CREATE-BW-1` |
+| Set Up Game menu, game details, scoring change                                                  | `MENU-1..7`                                |
+| Tables, table dialog, expected-late toggle, movement-no-longer-fits                             | `SETUP-1..3a`                              |
+| Movement picker (Pairs), preview, select, even and odd counts                                   | `SETUP-4..7a`                              |
+| Teams movements (American Whist, Circulation, Thurner, Stagger, Head to Head)                   | `TMOVE-1..3`                               |
+| Swiss Pairs and Swiss Teams setup, per-round bye/half/short/long, stationary pairs, start rules | `SWSETUP-1..7`                             |
+| Timer setup: durations, per-board, breaks, persistence                                          | `SETUP-8..12`                              |
+| Seating a field by hand                                                                         | `SEAT-1..4`                                |
+| Start rules: readiness, one sit-out, more than one missing, expected late                       | `START-1..6`, `EL-1..8`                    |
+| Delete before play                                                                              | `CDEL-1..2`                                |
+| Sections: split, add, per-section movement, combined ranking                                    | `SEC-1..3a`                                |
 
-| Movement                              | Draw style     | File      | Checks                |
-| ------------------------------------- | -------------- | --------- | --------------------- |
-| Mitchell (two-winner)                 | up front       | 02        | `MP-3`                |
-| Mitchell (arrow-switched, one-winner) | up front       | 02 (note) | via Howell path logic |
-| Howell / library (SPEC)               | up front       | 02        | `MP-9..11`            |
-| Swiss Pairs (bye + half-matches)      | round by round | 05        | `SWISS-4..19`         |
-| Swiss Teams (bye + triples)           | round by round | 05        | `SWISS-20..26`        |
-| American Whist Teams                  | up front       | 04        | `TEAM-*`              |
+## Join Game
 
-## Special scoring behaviours
+| Area                                                                        | Checks               | Script                                                             |
+| --------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| Finding the game, seat picker, taking a seat, duplicate guard, leave, evict | `JOIN-1..13`         | `unstarted-one-pair-seated`, `mp-all-played`                       |
+| Dual-side play: match, mismatch, Pass Out, Not Played, opening lead, move   | `PLAY-1..15`         | `mp-live-nothing-played`                                           |
+| Deal entry by a player                                                      | `PLAY-11`            | `mp-live-nothing-played`                                           |
+| Scorecard                                                                   | `SCORE-1..3`         | `mp-live-nothing-played`                                           |
+| Change device and seat transfer                                             | `XFER-1..6`          | `mp-live-nothing-played`                                           |
+| Call Director                                                               | `CALL-1..9`          | `mp-live-nothing-played`                                           |
+| Resilience and reconnect                                                    | `RES-1..4`           | `mp-live-nothing-played`                                           |
+| Player self-withdrawal, opponent moved on, "opponents have withdrawn"       | `WD-1..12`, `GATE-1` | `mp-round1-played`, `mp-withdrawal-ahead`, `swiss-pairs-mp-round1` |
+| Opponent of an empty seat: "running late", move on                          | `RUN-1/2/9`          | `mp-empty-seat-running-late`                                       |
+| Late arrival: join, arrival round                                           | `LATE-1/2/3/5/6/9`   | `mp-empty-seat-running-late`, `mp-late-arrived`                    |
+| Handover on the same device and to a different device                       | `HAND-1..14`         | `mp-round1-played`                                                 |
+| Returning pair, third-pair, teams limit, retired tokens                     | `RET-1..7`           | `mp-substituted`, `teams-imp-vp-round1`                            |
+| Completed-game redirect                                                     | `DEL-4`              | `mp-all-played`                                                    |
 
-| Behaviour                                                                    | §/White Book          | File                                                               | Checks                                 |
-| ---------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------ | -------------------------------------- |
-| Neuberg / short-board equalisation                                           | §4.2.3                | [07](07-special-scoring.md)                                        | `NEUBERG-1..4`                         |
-| AVE+/AVE− better-than-average uplift                                         | §4.1.1.1              | 07                                                                 | `AVEUP-1..3`, `AVEUP-IMP-1`            |
-| Sit-out / bye credit                                                         | —                     | 07                                                                 | `SITOUT-1..2`, `SITOUT-TEAMS-1..2`     |
-| Absent pairs — AVE−/AVE+ vs Remove, uplift, empty seats never ranked (Pairs) | design §11, §4.1.1.1  | [07](07-special-scoring.md), [11](11-withdrawals-late-arrivals.md) | `ABSENT-1..8`, `AVE-1..10`, `RUN-3..8` |
-| Withdrawals (teams)                                                          | §2.4.3–§2.4.9, §3.3.9 | 07                                                                 | `ABSENT-TEAMS-1`                       |
-| Substitution scoring — one line / two lines / eligibility                    | §2.4.7, §2.4.9        | 07, [12](12-handover-substitution.md)                              | `SUBST-1..3`, `SUB-1..13`              |
-| Swiss half-matches                                                           | —                     | 05 + 07                                                            | `SWISS-17..19`, `HALFMATCH-1..3`       |
-| §3.5 mismatch detection + Review Mismatches                                  | §3.5                  | [06](06-director-rulings.md)                                       | `RULE-24`–`RULE-27f`                   |
+## Manage Game
 
-## Director rulings
+| Area                                                                       | Checks                            | Script                                                                              |
+| -------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| Manage Game Menu contents by game type and state                           | `MGMT-1..6`, `PAIRS-1`            | `mp-in-progress`, `teams-imp-vp-round1`                                             |
+| Share director access, claim, admin key, alerts, expiry, placement         | `SHARE-1..10`                     | `mp-in-progress`                                                                    |
+| Travellers (Matchpoints, Cross-IMPs)                                       | `TRAV-1..3`, `MP-7/8`, `XIMP-6/7` | `mp-in-progress`, `xmip-all-played`                                                 |
+| Override and played contract                                               | `RULE-1..4`                       | `mp-all-played`                                                                     |
+| Adjusted score                                                             | `RULE-5..7a`                      | `mp-all-played`                                                                     |
+| Weighted score                                                             | `RULE-8..10`                      | `mp-all-played`                                                                     |
+| Cancel / foul board (§3.3.2)                                               | `RULE-11..13`                     | `mp-all-played`                                                                     |
+| Void match, pairs (§3.3.8)                                                 | `RULE-14..16`                     | `swiss-pairs-mp-round1`                                                             |
+| Void match, teams (§3.3.6/§3.3.9)                                          | `RULE-17..20`                     | `teams-imp-vp-round1`, `teams-bam-round1`                                           |
+| Board not played, teams (§3.3.7)                                           | `RULE-21..23`                     | `teams-imp-vp-round1`                                                               |
+| Mismatch (§3.5) and Review Mismatches                                      | `RULE-24..27f`                    | `swiss-pairs-mp-round1`, `swiss-teams-round1`                                       |
+| Deals: enter or correct                                                    | `RULE-28..30`                     | `mp-all-played`                                                                     |
+| Deals: import from a PBN file                                              | `RULE-31..37`                     | `mp-all-played`                                                                     |
+| Swiss draw: preview, edit, cancel, commit, completion, stationary pairs    | `SWISS-4..16`, `SWISS-S1`         | `swiss-pairs-mp-nothing-played`, `swiss-pairs-mp-round1`                            |
+| Swiss odd field: bye and half matches                                      | `SWISS-17..19`                    | `swiss-pairs-mp-odd-round1`                                                         |
+| Swiss Teams draw, bye, short and long triples                              | `SWISS-21..26`                    | `swiss-teams-round1`, `swiss-teams-odd-round1`                                      |
+| Timer live controls, break, Swiss timer between rounds, per-section timers | `TIMER-0..11`, `SEC-5`            | `mp-timer-running`, `swiss-pairs-mp-round1`, `mp-two-sections`                      |
+| Pairs screen: layout, ordering, badges, pills, live refresh                | `PAIRS-2..9`                      | `mp-withdrawn`, `mp-empty-seat-running-late`, `mp-two-sections`, `mp-round1-played` |
+| Empty seat, running late, Remove vs AVE                                    | `RUN-3..8`                        | `mp-empty-seat-running-late`                                                        |
+| Late arrival (director's view)                                             | `LATE-4/7/8/10/11`                | `mp-late-arrived`                                                                   |
+| Director withdraws a pair, token retired                                   | `WDD-1..6`                        | `mp-round1-played`                                                                  |
+| AVE− / AVE+ vs Remove, uplift                                              | `AVE-1..10`                       | `mp-withdrawn`, `xmip-withdrawn`                                                    |
+| Reinstating a withdrawn pair by code                                       | `RE-1..11`                        | `mp-withdrawn`                                                                      |
+| Moving a pair to a new device                                              | `DEV-1..5`                        | `mp-withdrawn`                                                                      |
+| Substituted seat: Main pair, eligibility, split lines                      | `SUB-1..13`, `SUBST-1..3`         | `mp-substituted`                                                                    |
+| Teams and Swiss controls, Change standing, team withdrawal                 | `GATE-2/3`, `ABSENT-TEAMS-1`      | `teams-imp-vp-round1`, `swiss-pairs-mp-round1`                                      |
+| Neuberg / short-board equalisation                                         | `NEUBERG-1..5`                    | `mp-withdrawn-removed`                                                              |
+| AVE+/AVE− better-than-average uplift (§4.1.1.1)                            | `AVEUP-1..4`, `AVEUP-IMP-1`       | `mp-all-played`, `xmip-all-played`                                                  |
+| Sit-out and bye credit                                                     | `SITOUT-1..4`, `SITOUT-TEAMS-1/2` | `swiss-pairs-mp-odd-round1`, `swiss-teams-odd-round1`                               |
+| Absent pairs: AVE− / AVE+ vs Remove, empty seats never ranked              | `ABSENT-1..8`                     | `mp-withdrawn`, `mp-empty-seat-running-late`, `mp-late-arrived`                     |
+| Swiss half matches (scoring)                                               | `HALFMATCH-1..3`                  | `swiss-pairs-mp-odd-round1`, `swiss-pairs-xmip-odd-round1`                          |
+| Delete game                                                                | `DEL-1..3`                        | `mp-in-progress`                                                                    |
 
-| Ruling                                          | §/White Book  | File                                                                                             | Checks                                |
-| ----------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| Override / played contract                      | —             | [06](06-director-rulings.md)                                                                     | `RULE-1..4`                           |
-| Adjusted score                                  | —             | 06                                                                                               | `RULE-5..7`                           |
-| Weighted score                                  | —             | 06                                                                                               | `RULE-8..10`                          |
-| Cancel / foul board                             | §3.3.2        | 06                                                                                               | `RULE-11..13`                         |
-| Void match (pairs)                              | §3.3.8        | 06                                                                                               | `RULE-14..16`                         |
-| Void match (teams)                              | §3.3.6/§3.3.9 | 06                                                                                               | `RULE-17..20`                         |
-| Board not played (teams)                        | §3.3.7        | 06                                                                                               | `RULE-21..23`                         |
-| Mismatch                                        | §3.5          | 06                                                                                               | `RULE-24..27`                         |
-| Deals: enter or correct (director)              | —             | 06                                                                                               | `RULE-28..30`                         |
-| Import deals from a PBN file (director)         | —             | 06                                                                                               | `RULE-31..37` (journey `deal-entry`)  |
-| Board played the wrong way round (mark / clear) | —             | Automated only: journey `played-reversed`; credit in the `*-seat-swap` service integration tests | traveller swaps NS/EW, clear restores |
+## Export Game
 
-## Core & platform
+| Area                                                                     | Checks                      | Script                      |
+| ------------------------------------------------------------------------ | --------------------------- | --------------------------- |
+| Finalise blocked until all results are in; export list is finalised only | `EXP-1`, `EXP-2`, `EXP-2a`  | `mp-in-progress`            |
+| Finalise, read-only lock, completed-game redirect                        | `EXP-3`, `EXP-4`, `EXP-4a`  | `mp-all-played`             |
+| Player export: USEBIO and PBN, no-deals message                          | `EXP-5`, `EXP-6`, `EXP-6a`  | `mp-all-played`             |
+| Director export: PBN with deals, tournament level                        | `EXP-6b`, `EXP-7`, `EXP-7a` | `mp-all-played`             |
+| Absent boards and export completeness                                    | `EXP-8`, `EXP-9`            | `mp-withdrawn`              |
+| Reopen                                                                   | `EXP-10`, `EXP-10a`         | any finalised game          |
+| Swiss bye in the file                                                    | `EXP-11`                    | `swiss-pairs-mp-odd-round1` |
+| Teams file                                                               | `EXP-12`                    | `teams-imp-vp-all-played`   |
+| Substituted seat in the file                                             | `SUB-USEBIO-1`              | `mp-substituted-all-played` |
+| BridgeWebs and EBU upload (optional, needs credentials)                  | `EXP-BW-1`, `EXP-EBU-1`     | any finalised game          |
 
-| Area                                                                                  | File                                 | Checks                   |
-| ------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------ |
-| Home & navigation                                                                     | [01](01-core-flows.md)               | `HOME-*`                 |
-| Create (2-step form, validation, event types, scoring options, BridgeWebs)            | 01                                   | `CREATE-*`               |
-| Setup (tables, movement, timer config)                                                | 01                                   | `SETUP-*`                |
-| Join & seat (live, duplicate guard)                                                   | 01                                   | `JOIN-*`                 |
-| Start (readiness, guards)                                                             | 01                                   | `START-*`                |
-| Dual-side play (match, mismatch, PO/NP, lead, move)                                   | 01                                   | `PLAY-*`                 |
-| Deal entry (player)                                                                   | 01                                   | `PLAY-11`                |
-| Resilience / reconnect                                                                | 01                                   | `RES-*`                  |
-| Timer config & live controls                                                          | [08](08-timer-sync-display.md)       | `TIMER-*`, `SETUP-8..10` |
-| Live sync & Room Display                                                              | 08                                   | `DISP-*`                 |
-| Swiss between-rounds timer                                                            | 08                                   | `TIMER-10..11`           |
-| Multi-section (+ combined-ranking off)                                                | 08                                   | `SEC-*`                  |
-| Settings: admin unlock                                                                | [09](09-settings-admin-cloud.md)     | `SET-1..4`               |
-| WiFi                                                                                  | 09                                   | `SET-5..8`               |
-| Club details & EBU                                                                    | 09                                   | `SET-9..10`              |
-| BridgeWebs config                                                                     | 09                                   | `SET-11..12`             |
-| Cloud Backup (enabled + disabled states)                                              | 09                                   | `CLOUD-1..7`             |
-| Admin key update & logout                                                             | 09                                   | `SET-13..15`             |
-| Share director access                                                                 | [10](10-sharing-export-lifecycle.md) | `SHARE-*`                |
-| Change device / seat transfer                                                         | 01 + 10                              | `XFER-*`                 |
-| Player Scorecard                                                                      | 01                                   | `SCORE-*`                |
-| Finalise Game, read-only lock, Export Game (open downloads, director uploads, reopen) | 10                                   | `EXP-*`                  |
-| Delete game & completed-game redirect                                                 | 10                                   | `DEL-*`                  |
+## Display Game
 
-## Withdrawals, late arrivals, handovers & the Pairs screen
+| Area                                                                     | Checks                    | Script                                                                   |
+| ------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------ |
+| Display list and Display Menu                                            | `DISP-1..2a`              | `mp-in-progress`                                                         |
+| Matchpoints leaderboard: two-winner Mitchell, percentage and matchpoints | `MP-1..6`                 | `mp-in-progress`, `mp-all-played`                                        |
+| Matchpoints leaderboard: one-winner Howell                               | `MP-9..11`                | `mp-howell-all-played`                                                   |
+| Live recompute                                                           | `DISP-4`, `MP-12/13`      | `mp-in-progress`                                                         |
+| Cross-IMP leaderboard                                                    | `XIMP-1..5`, `XIMP-8/9`   | `xmip-all-played`, `xmip-in-progress`                                    |
+| Teams: IMP (VP), IMP (aggregate), Board-a-Match, Point-a-Board           | `TEAM-1..16`              | `teams-*-all-played`                                                     |
+| Swiss Pairs (MP, XIMP) and Swiss Teams leaderboards                      | `SWISS-1..3`, `SWISS-20`  | `swiss-pairs-mp-round1`, `swiss-pairs-xmip-round1`, `swiss-teams-round1` |
+| Timer screen: colours, warning, move, break, pause                       | `DISP-5..9`               | `mp-timer-running`                                                       |
+| More than one section: cycling, per-section timers, combined ranking off | `SEC-4`, `SEC-6`, `SEC-7` | `mp-two-sections`, `mp-two-sections-no-combined`                         |
 
-| Area                                                                        | File                                  | Checks               |
-| --------------------------------------------------------------------------- | ------------------------------------- | -------------------- |
-| Pairs screen: layout, ordering, status badges, section pills, live refresh  | [11](11-withdrawals-late-arrivals.md) | `PAIRS-1..9`         |
-| Expected-late seats & start rules (sit-out / half table / multiple missing) | 11, [01](01-core-flows.md)            | `EL-1..8`, `START-5` |
-| Opponent of an empty seat: "running late", move on                          | 11                                    | `RUN-1..2`, `RUN-9`  |
-| Late arrival: join, arrival round, Late status, treatment carry-over        | 11                                    | `LATE-1..11`         |
-| Player self-withdrawal, opponent moved on / "opponents have withdrawn"      | 11                                    | `WD-1..12`           |
-| Director withdrawal, token retired                                          | 11                                    | `WDD-1..6`           |
-| Reinstating a withdrawn pair by code                                        | 11                                    | `RE-1..11`           |
-| Director moves a pair whose device died to a new device                     | 11                                    | `DEV-1..5`           |
-| Which events offer these controls                                           | 11                                    | `GATE-1..3`          |
-| Handover on the same device                                                 | [12](12-handover-substitution.md)     | `HAND-1..8`          |
-| Handover to a different device by code                                      | 12                                    | `HAND-9..14`         |
-| Returning pair, third-pair / nothing-left / teams limits, retired tokens    | 12                                    | `RET-1..7`           |
-| Absent boards and export completeness                                       | [10](10-sharing-export-lifecycle.md)  | `EXP-8..9`           |
-| Share Director Access in the header menu; back returns to the previous page | 10                                    | `SHARE-1..10`        |
+## Settings (not a game category)
 
-## Known gaps / out of scope
+| Area                        | Checks       |
+| --------------------------- | ------------ |
+| Admin unlock                | `SET-1..4`   |
+| WiFi                        | `SET-5..8`   |
+| EBU club details            | `SET-9..10`  |
+| BridgeWebs                  | `SET-11..12` |
+| Cloud Backup (both states)  | `CLOUD-1..7` |
+| Admin key update and logout | `SET-13..15` |
 
-- **Accessibility (WCAG):** needs assistive-tech + expert review; not covered.
-- **Arrow-switched Mitchell as its own fixture:** the seeder emits a standard
-  (two-winner) Mitchell; the one-winner path is covered via Howell. Add an
-  arrow-switched Mitchell manually if you want to exercise that specific
-  rehydration path.
-- **Appliance update flow** (receiving software updates): a subscription/ops
+## Scoring methods
+
+| Scoring method                   | Internal id      | Movement          | Display file check | Script                            |
+| -------------------------------- | ---------------- | ----------------- | ------------------ | --------------------------------- |
+| Pairs · Matchpoints (two-winner) | `MP`             | standard Mitchell | `MP-1..6`          | `mp-in-progress`, `mp-all-played` |
+| Pairs · Matchpoints (one-winner) | `MP`             | Howell            | `MP-9..11`         | `mp-howell-all-played`            |
+| Pairs · Cross-IMPs               | `XIMP`           | Mitchell          | `XIMP-1..9`        | `xmip-all-played`                 |
+| Teams · IMP (Victory Points)     | `IMP_VP`         | American Whist    | `TEAM-1..5`        | `teams-imp-vp-all-played`         |
+| Teams · IMP (aggregate)          | `IMP`            | American Whist    | `TEAM-6..8`        | `teams-imp-agg-all-played`        |
+| Teams · Board-a-Match            | `BAM`            | American Whist    | `TEAM-9..11`       | `teams-bam-all-played`            |
+| Teams · Point-a-Board            | `PAB`            | American Whist    | `TEAM-12..13`      | `teams-pab-all-played`            |
+| Swiss Pairs · MP→VP              | `MP` (SWISS)     | Swiss Pairs       | `SWISS-1..2`       | `swiss-pairs-mp-round1`           |
+| Swiss Pairs · XIMP→VP            | `XIMP` (SWISS)   | Swiss Pairs       | `SWISS-3`          | `swiss-pairs-xmip-round1`         |
+| Swiss Teams · IMP(VP)            | `IMP_VP` (SWISS) | Swiss Teams       | `SWISS-20`         | `swiss-teams-round1`              |
+
+## Known gaps and out of scope
+
+- **Accessibility (WCAG):** needs assistive technology and expert review. Not covered.
+- **Arrow-switched Mitchell as its own script:** the scripts build a standard
+  (two-winner) Mitchell, and the one-winner path is covered with a Howell.
+- **Appliance update flow** (receiving software updates): a subscription and ops
   feature outside the in-app functional surface.
+- **Board played the wrong way round (mark and clear):** automated only, by the
+  journey `played-reversed` and the `*-seat-swap` service integration tests.
+- **Third-party services:** BridgeWebs and EBU upload (`EXP-BW-1`, `EXP-EBU-1`) need
+  real or sandbox credentials. The automated journeys cover them against local
+  stand-ins.
+- **A Swiss game with several rounds drawn and part-played:** the scripts build
+  round 1 only, because later rounds are drawn live. The checks that need more
+  (`RULE-H`, `SWISS-15/16`, `EXP-11`) say how to draw them.
