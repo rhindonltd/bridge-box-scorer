@@ -123,7 +123,6 @@ const meta: Meta<typeof DisplayLeaderboardView> = {
   component: DisplayLeaderboardView,
   parameters: {
     layout: "fullscreen",
-    viewport: { defaultViewport: "responsive" },
   },
   args: {
     eventName: "Monday AM Pairs",
@@ -133,6 +132,7 @@ const meta: Meta<typeof DisplayLeaderboardView> = {
     scoringMode: "percentage",
   },
   tags: ["autodocs"],
+  globals: { viewport: { value: "responsive" } },
 };
 
 export default meta;

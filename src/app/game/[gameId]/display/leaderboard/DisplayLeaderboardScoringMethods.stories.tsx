@@ -223,12 +223,12 @@ const meta: Meta<typeof DisplayLeaderboardView> = {
   component: DisplayLeaderboardView,
   parameters: {
     layout: "fullscreen",
-    viewport: { defaultViewport: "responsive" },
   },
   args: {
     isLoading: false,
   },
   tags: ["autodocs"],
+  globals: { viewport: { value: "responsive" } },
 };
 
 export default meta;
