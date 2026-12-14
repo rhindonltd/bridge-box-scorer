@@ -19,7 +19,7 @@ import { gotoStable, newParticipant } from "./support";
  * Pre-start setup screens that sit around the movement picker: editing the
  * event details after creation, and marking empty seats "expected late" so the
  * game can start short. Seeded with `prestart` (seated, movement chosen, not
- * started); manual equivalents are docs/e2e/11 (EL-*) and 01.
+ * started); manual equivalents are docs/e2e/01-create-game.md (EL-*, MENU-*).
  */
 test.describe("Game Details", () => {
   test("renaming saves; changing the scoring asks first and clears the movement", async ({

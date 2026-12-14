@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { isHeldBack, pickOutcome, scenarioToArgv } from "./seed-game";
+import {
+  isHeldBack,
+  pickOutcome,
+  scenarioToArgv,
+  withOddRounds,
+} from "./seed-game";
+import type { SelectedMovement } from "@/model/selected-movement";
 import { parseCliArgs } from "@/scripts/seed-e2e-fixture";
 
 describe("scenarioToArgv", () => {
@@ -94,6 +100,37 @@ describe("parseCliArgs", () => {
     });
   });
 
+  it("reads the timer, ranking, sit-out and finish flags", () => {
+    const o = parse(
+      "--timer 30,15 --timerBreak 1:60,2:120 --noCombinedRanking --sitOut A4EW --finish",
+    );
+    expect(o).toMatchObject({
+      timer: {
+        playSeconds: 30,
+        moveSeconds: 15,
+        breaks: [
+          { afterRound: 1, seconds: 60 },
+          { afterRound: 2, seconds: 120 },
+        ],
+      },
+      combinedRanking: false,
+      sitOut: ["A4EW"],
+      finish: true,
+    });
+    const none = parse("");
+    expect(none.timer).toBeUndefined();
+    expect(none.combinedRanking).toBeUndefined();
+    expect(none.sitOut).toBeUndefined();
+    expect(none.finish).toBeUndefined();
+  });
+  it("rejects a malformed timer", () => {
+    expect(() => parse("--timer 30")).toThrow(/whole seconds/);
+    expect(() => parse("--timer 30,x")).toThrow(/whole seconds/);
+    expect(() => parse("--timerBreak 1:60")).toThrow(/needs --timer/);
+    expect(() => parse("--timer 30,15 --timerBreak 1")).toThrow(
+      /<afterRound>:<seconds>/,
+    );
+  });
   it("rejects unknown values", () => {
     expect(() => parse("--scoring NOPE")).toThrow(/Unknown --scoring/);
     expect(() => parse("--play some")).toThrow(/--play must be/);
@@ -139,5 +176,77 @@ describe("isHeldBack", () => {
     expect(isHeldBack(["1@2/3"], play)).toBe(true);
     expect(isHeldBack(["1@2/1"], play)).toBe(false);
     expect(isHeldBack(["1@3", "2@2"], play)).toBe(false);
+  });
+});
+
+describe("withOddRounds", () => {
+  const pairs: SelectedMovement = {
+    source: "SWISS",
+    swiss: { tables: 4, rounds: 3, boardsPerRound: 3 },
+  };
+  const teams = (rounds: number): SelectedMovement => ({
+    source: "SWISS_TEAMS",
+    swissTeams: { teams: 5, rounds, boardsPerRound: 3 },
+  });
+  it("plans Swiss Pairs byes and half matches", () => {
+    expect(withOddRounds(pairs, ["bye", "half", "bye"], 4, true)).toEqual({
+      source: "SWISS",
+      swiss: {
+        tables: 4,
+        rounds: 3,
+        boardsPerRound: 3,
+        oddHandling: "HALF_MATCHES",
+        oddRoundPlan: ["BYE", "HALF_MATCHES", "BYE"],
+      },
+    });
+  });
+  it("groups adjacent LONG rounds into one long triple each", () => {
+    const m = withOddRounds(
+      teams(6),
+      ["BYE", "LONG", "LONG", "LONG", "LONG", "SHORT"],
+      5,
+      false,
+    );
+    expect(m).toMatchObject({
+      swissTeams: {
+        oddHandling: "TRIPLE",
+        oddRoundPlan: [
+          "BYE",
+          { kind: "LONG", group: 0 },
+          { kind: "LONG", group: 0 },
+          { kind: "LONG", group: 1 },
+          { kind: "LONG", group: 1 },
+          "SHORT",
+        ],
+      },
+    });
+  });
+  it("explains why a plan can't be used", () => {
+    expect(() => withOddRounds(pairs, ["BYE", "BYE", "BYE"], 4, false)).toThrow(
+      /--sitOut/,
+    );
+    expect(() => withOddRounds(pairs, ["BYE"], 4, true)).toThrow(
+      /one entry per round/,
+    );
+    expect(() =>
+      withOddRounds(pairs, ["BYE", "SHORT", "BYE"], 4, true),
+    ).toThrow(/BYE or HALF/);
+    expect(() =>
+      withOddRounds(teams(3), ["BYE", "BYE", "BYE"], 4, false),
+    ).toThrow(/odd team count/);
+    expect(() =>
+      withOddRounds(teams(3), ["BYE", "LONG", "BYE"], 5, false),
+    ).toThrow(/adjacent pairs/);
+    expect(() =>
+      withOddRounds(
+        {
+          source: "MITCHELL",
+          mitchell: { tables: 3, rounds: 2, boardsPerRound: 3 },
+        },
+        ["BYE"],
+        3,
+        false,
+      ),
+    ).toThrow(/Swiss/);
   });
 });

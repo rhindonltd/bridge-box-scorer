@@ -35,7 +35,7 @@ opposite of what is wanted:
   (`src/services/materialize-movement.ts:226`), so the credit reaches them.
 
 So a Swiss Pairs bye appears to get no credit, although e2e checks SITOUT-1
-and SITOUT-2 (`docs/e2e/07-special-scoring.md`) expect 60% of the top for MP
+and SITOUT-2 (`docs/e2e/03-manage-game.md`) expect 60% of the top for MP
 and the field average for Cross-IMP. The fix: drop the credit from ordinary
 pairs games, and score the Swiss Pairs bye from its `BYE` match.
 
@@ -59,7 +59,7 @@ C1).
   read the BYE match. Both Swiss Pairs scorers and the Swiss Pairs USEBIO
   export (`assemble-swiss-pairs.ts`) credit it, so the file matches the
   leaderboard. A bye emits no USEBIO `MATCH`, as it has no opponent.
-- e2e checks SITOUT-1 to SITOUT-4 (`docs/e2e/07-special-scoring.md`) describe
+- e2e checks SITOUT-1 to SITOUT-4 (`docs/e2e/03-manage-game.md`) describe
   the new behaviour.
 - A Swiss game drawn before this change and replayed for §3.5 detection now
   includes the bye credit in the replayed standings. If a past draw depended on
@@ -73,7 +73,7 @@ arriving pair missed before a handover, so they could be scored AVE−. Commit
 `7db839f` ("Add handover capability") removed the code that set and read it,
 and left the field. Today an arriving pair is ranked only on the boards it
 played (`leaderboard-service.ts:1027`), which e2e checks SUB-9 and SUB-10
-(`docs/e2e/12-handover-substitution.md`) confirm.
+(`docs/e2e/03-manage-game.md`) confirm.
 
 `docs/design/seat-occupancy-handover.md` still describes the old AVE− rule
 (`:44`–`:48`, `:276`–`:283`) and needs a "superseded" note there. If the AVE−

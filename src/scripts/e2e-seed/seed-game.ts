@@ -28,6 +28,9 @@ import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
 import { handoverSeat } from "@/db/games/actions/handover-seat";
 import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
 import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
+import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";
+import { buildConfiguredTimerState } from "@/modules/timer";
 import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
 import {
   listPairMovements,
@@ -47,7 +50,7 @@ import {
 import type { SelectedMovement } from "@/model/selected-movement";
 import type { GameType, GameFormat, ScoringType } from "@/model/game-types";
 import type { BoardOutcome } from "@/model/score";
-import type { PairSeat } from "@/model/participants";
+import type { PairSeat, SectionLetter } from "@/model/participants";
 
 /** The named fixtures (`--scoring`). */
 export type FixtureKey =
@@ -206,6 +209,19 @@ export const FIXTURES: Record<FixtureKey, FixtureSpec> = {
   },
 };
 
+/**
+ * A session timer to configure for every section, in seconds. In a started
+ * game the clock is left at the top of round 1, **paused**, so the director
+ * presses Start on the Timer screen; in a `prestart` game it is saved as
+ * "configured, not started" and begins when the game is started.
+ */
+export interface TimerInput {
+  playSeconds: number;
+  moveSeconds: number;
+  /** Breaks in the gap after a round, replacing that round's move phase. */
+  breaks?: { afterRound: number; seconds: number }[];
+  warningSeconds?: number;
+}
 /** The scenario steps, in typed form (see seed-e2e-scenario.ts for the rules). */
 export interface ScenarioInput {
   sections?: number;
@@ -240,6 +256,27 @@ export interface SeedGameOptions {
   /** The game's "Allow Hand Entry" option (app default: false). */
   handEntry?: boolean;
   scenario?: ScenarioInput;
+  /** Configure a session timer for every section (see {@link TimerInput}). */
+  timer?: TimerInput;
+  /**
+   * Multi-section games: whether to also rank all sections together
+   * (app default: true). Pass `false` to test per-section rankings only.
+   */
+  combinedRanking?: boolean;
+  /**
+   * Seats to leave empty and unmarked in a STARTED Swiss Pairs game, giving an
+   * odd field: the single permitted sit-out, which Swiss draws as a bye or
+   * half match. Not for other fixtures (use the scenario flags there).
+   */
+  sitOut?: string[];
+  /**
+   * How each round of an odd Swiss field is resolved, one entry per round, set
+   * in the movement before the start (as on the Swiss setup screen). Swiss
+   * Pairs: `BYE` or `HALF` (2 half matches). Swiss Teams: `BYE`, `SHORT` or
+   * `LONG` (two adjacent `LONG` rounds form one long triple). Needs an odd
+   * field: `sitOut` for pairs, an odd `tables` for teams.
+   */
+  oddRounds?: string[];
   /**
    * Explicit results for chosen boards, so a test can assert exact scores.
    * Keys are `"<board>"` (that board at every table), `"<board>@<table>"` (at
@@ -448,6 +485,94 @@ async function resolveMovement(
   return { movement, rounds: opts.rounds, bpr: opts.bpr };
 }
 
+/**
+ * Add the per-round odd-field plan (`--oddRounds`) to a Swiss movement. The
+ * plan only means something with an odd field, so it throws a plain-English
+ * error if the field is even, the length is wrong, or an entry isn't valid.
+ */
+export function withOddRounds(
+  movement: SelectedMovement,
+  plan: string[],
+  tables: number,
+  pairsSitOut: boolean,
+): SelectedMovement {
+  const upper = plan.map((p) => p.toUpperCase());
+  if (movement.source === "SWISS") {
+    if (!pairsSitOut) {
+      throw new Error(
+        "--oddRounds on Swiss Pairs needs an odd field: add --sitOut <seat>.",
+      );
+    }
+    if (upper.length !== movement.swiss.rounds) {
+      throw new Error(
+        `--oddRounds needs one entry per round (${movement.swiss.rounds}); got ${upper.length}.`,
+      );
+    }
+    const bad = upper.find((p) => p !== "BYE" && p !== "HALF");
+    if (bad) {
+      throw new Error(
+        `--oddRounds: "${bad}" is not valid for Swiss Pairs. Use BYE or HALF.`,
+      );
+    }
+    return {
+      source: "SWISS",
+      swiss: {
+        ...movement.swiss,
+        oddHandling: "HALF_MATCHES",
+        oddRoundPlan: upper.map((p) => (p === "HALF" ? "HALF_MATCHES" : "BYE")),
+      },
+    };
+  }
+  if (movement.source === "SWISS_TEAMS") {
+    if (tables % 2 === 0) {
+      throw new Error(
+        "--oddRounds on Swiss Teams needs an odd team count: use an odd --tables.",
+      );
+    }
+    if (upper.length !== movement.swissTeams.rounds) {
+      throw new Error(
+        `--oddRounds needs one entry per round (${movement.swissTeams.rounds}); got ${upper.length}.`,
+      );
+    }
+    const bad = upper.find((p) => !["BYE", "SHORT", "LONG"].includes(p));
+    if (bad) {
+      throw new Error(
+        `--oddRounds: "${bad}" is not valid for Swiss Teams. Use BYE, SHORT or LONG.`,
+      );
+    }
+    // Each long triple is two adjacent LONG rounds sharing a group id.
+    let group = -1;
+    let runLength = 0;
+    const oddRoundPlan = upper.map((p) => {
+      if (p !== "LONG") {
+        if (runLength % 2 === 1) {
+          throw new Error(
+            "--oddRounds: LONG rounds come in adjacent pairs (a long triple spans two rounds).",
+          );
+        }
+        runLength = 0;
+        return p as "BYE" | "SHORT";
+      }
+      if (runLength % 2 === 0) group += 1;
+      runLength += 1;
+      return { kind: "LONG" as const, group };
+    });
+    if (runLength % 2 === 1) {
+      throw new Error(
+        "--oddRounds: LONG rounds come in adjacent pairs (a long triple spans two rounds).",
+      );
+    }
+    return {
+      source: "SWISS_TEAMS",
+      swissTeams: {
+        ...movement.swissTeams,
+        oddHandling: "TRIPLE",
+        oddRoundPlan,
+      },
+    };
+  }
+  throw new Error("--oddRounds is only for the Swiss fixtures.");
+}
 /** Throws a readable error for the two table-count parity rules. */
 function checkParity(
   scoring: FixtureKey,
@@ -465,17 +590,6 @@ function checkParity(
   if (fixture.americanWhist && tables % 2 === 0) {
     throw new Error(
       `An American Whist fixture (${scoring}) needs an ODD --tables (try 3 or 5); got ${tables}.`,
-    );
-  }
-  // Swiss Teams is seeded with an even field; a library movement and an
-  // American Whist fill every table every round.
-  if (
-    fixture.gameType === "TEAMS" &&
-    fixture.eventFormat === "SWISS" &&
-    tables % 2 !== 0
-  ) {
-    throw new Error(
-      `A Swiss Teams fixture (${scoring}) needs an EVEN --tables (try 4 or 6); got ${tables}.`,
     );
   }
 }
@@ -521,6 +635,14 @@ export async function seedGame(
     },
   );
   const sectionList = sectionLetters(scenario.sections);
+  if (opts.oddRounds && opts.oddRounds.length > 0) {
+    resolved.movement = withOddRounds(
+      resolved.movement,
+      opts.oddRounds,
+      tables,
+      (opts.sitOut?.length ?? 0) > 0,
+    );
+  }
 
   // 1. Create the game-index row + the per-game db (seeds section A).
   const eventName = opts.eventName ?? `E2E ${scoring}`;
@@ -557,12 +679,38 @@ export async function seedGame(
     await setSectionMovement(gameId, section, resolved.movement);
   }
 
+  if (opts.combinedRanking === false) {
+    await updateCombinedRanking(gameId, false);
+  }
   // 4. Seat the field, except the empty / expected-late seats.
   const lateSeats = new Set<string>(scenario.expectedLate);
   const emptySeats = new Set<string>(scenario.empty);
+  const sitOutSeats = new Set<string>(opts.sitOut ?? []);
+  if (sitOutSeats.size > 0) {
+    if (fixture.eventFormat !== "SWISS" || fixture.gameType !== "PAIRS") {
+      throw new Error(
+        `--sitOut is only for the Swiss Pairs fixtures (SWISS_PAIRS_MP, SWISS_PAIRS_XIMP); got ${scoring}.`,
+      );
+    }
+    if (sitOutSeats.size > 1) {
+      throw new Error(
+        "--sitOut takes one seat: a session allows at most one sit-out.",
+      );
+    }
+    const valid = new Set<string>(seatsFor(tables, 1));
+    for (const seat of sitOutSeats) {
+      if (!valid.has(seat)) {
+        throw new Error(
+          `--sitOut: "${seat}" is not a seat. Use e.g. A4EW (section A, table 1 to ${tables}, NS/EW).`,
+        );
+      }
+    }
+  }
   const live = new Map<string, SeededSeat>();
   for (const seat of seatsFor(tables, scenario.sections)) {
-    if (lateSeats.has(seat) || emptySeats.has(seat)) continue;
+    if (lateSeats.has(seat) || emptySeats.has(seat) || sitOutSeats.has(seat)) {
+      continue;
+    }
     const pair = playersFor(seat);
     const secretKey = randomUUID();
     await createPairWithPlayers(gameId, {
@@ -608,6 +756,18 @@ export async function seedGame(
     );
   }
 
+  // 6b. The session timer. Written straight to each section's saved state, as
+  //     the Timer screen would; the director starts the clock from there.
+  if (opts.timer) {
+    await saveTimers(
+      gameId,
+      sectionList,
+      opts.timer,
+      resolved,
+      fixture.eventFormat === "SWISS",
+      !scenario.prestart,
+    );
+  }
   // 7. Scenario steps, in the order a real session would hit them.
   const notes: string[] = [];
   const retiredTokens: Record<string, string> = {};
@@ -725,6 +885,46 @@ export async function seedGame(
   };
 }
 
+/** Save the configured timer for every section (see {@link TimerInput}). */
+async function saveTimers(
+  gameId: string,
+  sections: string[],
+  timer: TimerInput,
+  resolved: { rounds: number; bpr: number },
+  swiss: boolean,
+  started: boolean,
+): Promise<void> {
+  if (timer.playSeconds < 1 || timer.moveSeconds < 0) {
+    throw new Error("--timer needs a play time of 1 second or more.");
+  }
+  const configured = buildConfiguredTimerState({
+    boardsPerRound: resolved.bpr,
+    totalRounds: resolved.rounds,
+    playDuration: timer.playSeconds,
+    moveDuration: timer.moveSeconds,
+    timingMode: "perRound",
+    breaks: (timer.breaks ?? []).map((b) => ({
+      afterRound: b.afterRound,
+      mode: "duration" as const,
+      durationSeconds: b.seconds,
+    })),
+    warningSeconds: timer.warningSeconds,
+    requiresDrawBetweenRounds: swiss || undefined,
+  });
+  // A started game's clock sits at the top of round 1, paused (what the
+  // server builds when it starts one); a pre-start game keeps the configured,
+  // not-started state, which the start promotes into a running clock.
+  const state = started
+    ? {
+        ...configured,
+        phase: "play" as const,
+        remainingMs: timer.playSeconds * 1000,
+      }
+    : configured;
+  for (const section of sections) {
+    await updateTimerState(gameId, section as SectionLetter, state);
+  }
+}
 /** The first round after the latest one with a result in the seat's section. */
 async function nextRoundToPlay(gameId: string, seat: string): Promise<number> {
   const db = await requireGameDb(gameId);

@@ -26,6 +26,15 @@
  *   --specId        library spec id for MP_HOWELL
  *   --eventName     event name (default "E2E <scoring>")
  *   --noLead        don't record opening leads   --handEntry   allow hand entry
+ *   --timer         <playSeconds>,<moveSeconds> session timer for every section
+ *                   (started game: paused at round 1 — press Start on the Timer
+ *                   screen; --prestart: configured, begins when the game starts)
+ *   --timerBreak    <afterRound>:<seconds>[,...] breaks, with --timer
+ *   --noCombinedRanking   multi-section: per-section rankings only
+ *   --sitOut        <seat>  Swiss Pairs: leave one seat empty (odd field)
+ *   --oddRounds     BYE|HALF,... (Swiss Pairs, with --sitOut) or BYE|SHORT|LONG,...
+ *                   (Swiss Teams, odd --tables): how each round resolves the odd field
+ *   --finish        after scenario steps, play every board still waiting
  *   scenario flags  --sections --prestart --empty --expectedLate --lateArrive
  *                   --withdraw --handover --treatment (see seed-e2e-scenario.ts)
  *   --tokens        print every seat's player token
@@ -42,6 +51,7 @@ import {
   type ScenarioInput,
   type SeedGameOptions,
   type SeedGameResult,
+  type TimerInput,
 } from "@/scripts/e2e-seed/seed-game";
 import type { Play } from "@/scripts/seed-e2e-scenario";
 
@@ -58,6 +68,34 @@ const list = (raw: string | undefined): string[] | undefined =>
         .map((s) => s.trim())
         .filter(Boolean);
 
+/** `--timer 30,15 [--timerBreak 1:60,2:120]` → a {@link TimerInput}. */
+function parseTimer(argv: string[]): TimerInput | undefined {
+  const raw = getFlag(argv, "--timer");
+  if (raw === undefined) {
+    if (argv.includes("--timerBreak")) {
+      throw new Error(
+        "--timerBreak needs --timer <playSeconds>,<moveSeconds>.",
+      );
+    }
+    return undefined;
+  }
+  const [play, move] = raw.split(",").map(Number);
+  if (!Number.isInteger(play) || !Number.isInteger(move)) {
+    throw new Error(
+      `--timer "${raw}": use whole seconds, play then move (e.g. --timer 30,15).`,
+    );
+  }
+  const breaks = (list(getFlag(argv, "--timerBreak")) ?? []).map((entry) => {
+    const [afterRound, seconds] = entry.split(":").map(Number);
+    if (!Number.isInteger(afterRound) || !Number.isInteger(seconds)) {
+      throw new Error(
+        `--timerBreak "${entry}": use <afterRound>:<seconds> (e.g. 1:60).`,
+      );
+    }
+    return { afterRound, seconds };
+  });
+  return { playSeconds: play, moveSeconds: move, breaks };
+}
 /** Parse the CLI flags into {@link SeedGameOptions} (validation is seedGame's). */
 export function parseCliArgs(
   argv: string[],
@@ -102,6 +140,11 @@ export function parseCliArgs(
   };
 
   return {
+    timer: parseTimer(argv),
+    combinedRanking: argv.includes("--noCombinedRanking") ? false : undefined,
+    sitOut: list(getFlag(argv, "--sitOut")),
+    oddRounds: list(getFlag(argv, "--oddRounds")),
+    finish: argv.includes("--finish") ? true : undefined,
     scoring,
     tables: num("--tables"),
     rounds: num("--rounds"),
@@ -150,6 +193,16 @@ function report(r: SeedGameResult, showAllTokens: boolean) {
     );
   }
 
+  if (r.started) {
+    console.log(
+      "\n   Addresses (after the box's own address, e.g. http://bridgebox.local):",
+    );
+    console.log(`     Manage  : /game/${r.gameId}/manage`);
+    console.log(`     Display : /game/${r.gameId}/display`);
+    console.log(
+      "     A game with every result in is not listed on Join Game or Display Game; open it by these addresses.",
+    );
+  }
   console.log("\n   Plant the director token in the test browser's console:");
   console.log(
     `   localStorage.setItem("director:${r.gameId}", "${r.directorToken}")\n`,
@@ -188,8 +241,8 @@ function report(r: SeedGameResult, showAllTokens: boolean) {
 
   console.log(
     r.started
-      ? "   Then open Manage Games → the E2E event on that device.\n"
-      : "   Then open Manage Games → the E2E event → Set Up Game on that device.\n",
+      ? "   Then open Manage Game → the E2E event on that device.\n"
+      : "   Then open Manage Game → the E2E event → Set Up Game on that device.\n",
   );
 }
 
