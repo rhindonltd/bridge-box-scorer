@@ -12,6 +12,9 @@ vi.mock("@/socket/broadcast/game-broadcast", () => ({
   broadcastGameStarted: vi.fn(),
 }));
 vi.mock("@/socket/websocket", () => ({ getIO: vi.fn() }));
+vi.mock("@/db/game-index/actions/move-event-date-to-today", () => ({
+  moveEventDateToToday: vi.fn(),
+}));
 vi.mock("@/lib/log", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
   childLogger: () => ({
@@ -28,6 +31,9 @@ import { startGame } from "@/services/start-game-service";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
 import { broadcastGameStarted } from "@/socket/broadcast/game-broadcast";
 import { getIO } from "@/socket/websocket";
+import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
+import { localDateOnly } from "@/model/event-date";
+import { logger } from "@/lib/log";
 import { POST } from "./route";
 
 function invoke(gameId: string, token: string | null = "tok") {
@@ -44,6 +50,42 @@ describe("POST /api/games/[gameId]/start", () => {
     vi.mocked(getDb).mockResolvedValue({} as never);
     vi.mocked(validateDirectorToken).mockReturnValue(true);
     vi.mocked(getIO).mockReturnValue({} as never);
+    vi.mocked(moveEventDateToToday).mockResolvedValue({ changed: false });
+  });
+
+  it("moves the event date to today before broadcasting the start", async () => {
+    vi.mocked(startGame).mockResolvedValue({
+      canStart: true,
+      problems: [],
+      sitOutSeat: null,
+    });
+
+    const res = await invoke("g1");
+
+    expect(res.status).toBe(200);
+    expect(moveEventDateToToday).toHaveBeenCalledWith(
+      "g1",
+      localDateOnly(new Date()),
+    );
+    expect(
+      vi.mocked(moveEventDateToToday).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(broadcastGameStarted).mock.invocationCallOrder[0]);
+  });
+
+  it("still starts the game when moving the date fails", async () => {
+    vi.mocked(startGame).mockResolvedValue({
+      canStart: true,
+      problems: [],
+      sitOutSeat: null,
+    });
+    vi.mocked(moveEventDateToToday).mockRejectedValue(new Error("db locked"));
+
+    const res = await invoke("g1");
+
+    expect(res.status).toBe(200);
+    expect(logger.error).toHaveBeenCalled();
+    expect(promoteTimerAtGameStart).toHaveBeenCalled();
+    expect(broadcastGameStarted).toHaveBeenCalledWith("g1");
   });
 
   it("starts a valid game: promotes the timer, broadcasts, returns 200", async () => {
@@ -82,6 +124,7 @@ describe("POST /api/games/[gameId]/start", () => {
     });
     expect(broadcastGameStarted).not.toHaveBeenCalled();
     expect(promoteTimerAtGameStart).not.toHaveBeenCalled();
+    expect(moveEventDateToToday).not.toHaveBeenCalled();
   });
 
   it("skips timer promotion when no live server is available", async () => {
@@ -123,5 +166,6 @@ describe("POST /api/games/[gameId]/start", () => {
       error: "Internal server error",
     });
     expect(broadcastGameStarted).not.toHaveBeenCalled();
+    expect(moveEventDateToToday).not.toHaveBeenCalled();
   });
 });
