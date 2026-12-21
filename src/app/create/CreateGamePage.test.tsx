@@ -71,6 +71,7 @@ describe("CreateGamePage", () => {
   it("shows every field on one page, with Create Game and no Next", () => {
     render(<CreateGamePage />);
 
+    expect(screen.getByLabelText("Event Date")).toBeInTheDocument();
     expect(screen.getByLabelText("Event Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Director Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Event Type")).toBeInTheDocument();
@@ -180,11 +181,138 @@ describe("CreateGamePage", () => {
     expect(screen.queryByText("Initial Tables")).not.toBeInTheDocument();
   });
 
-  it("does not render a Date Played field", () => {
-    render(<CreateGamePage />);
-    expect(screen.queryByLabelText("Date Played")).not.toBeInTheDocument();
-    fillDetails();
-    expect(screen.queryByLabelText("Date Played")).not.toBeInTheDocument();
+  describe("Event Date", () => {
+    function laterDate(days: number): string {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function setDate(value: string) {
+      fireEvent.change(screen.getByLabelText("Event Date"), {
+        target: { value },
+      });
+    }
+
+    const twoEvents = {
+      data: {
+        configured: true,
+        events: [
+          { id: "1", title: "Monday Duplicate" },
+          { id: "2", title: "Afternoon Teams" },
+        ],
+      },
+    };
+
+    it("defaults to today and offers no earlier day", () => {
+      render(<CreateGamePage />);
+      const date = screen.getByLabelText("Event Date");
+      expect(date).toHaveValue(todayDateOnly());
+      expect(date).toHaveAttribute("min", todayDateOnly());
+    });
+
+    it("submits a later date the director picks", async () => {
+      render(<CreateGamePage />);
+      setDate(laterDate(7));
+      fillDetails();
+      fireEvent.click(screen.getByRole("button", { name: "Create Game" }));
+
+      await waitFor(() => expect(mockCreateGame).toHaveBeenCalledTimes(1));
+      expect(mockCreateGame).toHaveBeenCalledWith(
+        expect.objectContaining({ eventDate: laterDate(7) }),
+      );
+    });
+
+    it("fetches the BridgeWebs events for the chosen date", () => {
+      render(<CreateGamePage />);
+      expect(mockUseSWR).toHaveBeenLastCalledWith(
+        `/api/games/bridgewebs/events?date=${todayDateOnly()}`,
+      );
+
+      setDate(laterDate(1));
+
+      expect(mockUseSWR).toHaveBeenLastCalledWith(
+        `/api/games/bridgewebs/events?date=${laterDate(1)}`,
+      );
+    });
+
+    it("drops a chosen BridgeWebs event and its name when the date changes", async () => {
+      mockUseSWR.mockReturnValue(twoEvents);
+      render(<CreateGamePage />);
+      fireEvent.click(
+        within(
+          screen.getByRole("group", { name: "Use BridgeWebs Event" }),
+        ).getByRole("button", { name: "Yes" }),
+      );
+      fireEvent.change(screen.getByLabelText("Event Name"), {
+        target: { value: "2" },
+      });
+
+      setDate(laterDate(1));
+
+      // Still the dropdown (the new day has events too), back to no choice.
+      expect(screen.getByLabelText("Event Name")).toHaveValue("");
+
+      // Creating now flags the missing event name instead of reusing the old
+      // day's event.
+      fireEvent.click(screen.getByRole("button", { name: "Create Game" }));
+      expect(mockCreateGame).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText("Event Name"), {
+        target: { value: "1" },
+      });
+      fillDetails();
+      fireEvent.click(screen.getByRole("button", { name: "Create Game" }));
+
+      await waitFor(() => expect(mockCreateGame).toHaveBeenCalledTimes(1));
+      expect(mockCreateGame).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventDate: laterDate(1),
+          eventName: "Monday Duplicate",
+          bridgewebsEventId: "1",
+        }),
+      );
+    });
+
+    it("keeps a typed event name when the date changes", () => {
+      render(<CreateGamePage />);
+      fireEvent.change(screen.getByLabelText("Event Name"), {
+        target: { value: "Club Night" },
+      });
+
+      setDate(laterDate(1));
+
+      expect(screen.getByLabelText("Event Name")).toHaveValue("Club Night");
+    });
+
+    it("highlights a cleared date, fetches nothing for it and creates nothing", () => {
+      render(<CreateGamePage />);
+      fillDetails();
+
+      setDate("");
+
+      expect(mockUseSWR).toHaveBeenLastCalledWith(null);
+      fireEvent.click(screen.getByRole("button", { name: "Create Game" }));
+      expect(screen.getByLabelText("Event Date")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      expect(mockCreateGame).not.toHaveBeenCalled();
+    });
+
+    it("does not create a game dated before today", () => {
+      render(<CreateGamePage />);
+      fillDetails();
+
+      setDate(laterDate(-1));
+      fireEvent.click(screen.getByRole("button", { name: "Create Game" }));
+
+      expect(screen.getByLabelText("Event Date")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      expect(mockCreateGame).not.toHaveBeenCalled();
+    });
   });
 
   it("submits with tables defaulted to 5 and today's date", async () => {

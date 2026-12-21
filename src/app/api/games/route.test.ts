@@ -93,6 +93,16 @@ describe("POST /api/games", () => {
     expect(createBridgeGame).not.toHaveBeenCalled();
   });
 
+  it("rejects an event date that is not date-only", async () => {
+    const res = await invoke({
+      ...validBody,
+      eventDate: "2026-09-11T10:00:00.000Z",
+    });
+
+    expect(res.status).toBe(400);
+    expect(createBridgeGame).not.toHaveBeenCalled();
+  });
+
   it("returns 400 for an invalid body (client error)", async () => {
     const res = await invoke({ eventName: "" });
 

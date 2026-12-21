@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw/http";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
+import { SWRConfig } from "swr";
 import { CreateGamePage } from "@/app/create/CreateGamePage";
 
 // The BridgeWebs events endpoint takes a ?date= query; match on path so the
@@ -65,6 +66,96 @@ export const WithBridgewebsEvents: Story = {
         ),
       ],
     },
+  },
+};
+
+// A fixed day far enough ahead to always be selectable.
+const LATER_DATE = "2099-01-05";
+
+/**
+ * A director preparing ahead picks a later Event Date: the BridgeWebs events
+ * offered switch to that day's events, and an event chosen for the old day is
+ * dropped.
+ */
+export const LaterDate: Story = {
+  // Stories share one page, and with it SWR's cache: give this story its own,
+  // so today's events come from this story's handler rather than from an
+  // earlier story's cached response.
+  decorators: [
+    (Story) => (
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <Story />
+      </SWRConfig>
+    ),
+  ],
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(BRIDGEWEBS_EVENTS, ({ request }) => {
+          const date = new URL(request.url).searchParams.get("date");
+          return HttpResponse.json({
+            result: {
+              configured: true,
+              events:
+                date === LATER_DATE
+                  ? [{ id: "7", title: "Monday Evening Pairs" }]
+                  : [{ id: "1", title: "Monday Duplicate" }],
+            },
+          });
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const bridgewebsSwitch = await canvas.findByRole("group", {
+      name: "Use BridgeWebs Event",
+    });
+    await userEvent.click(
+      within(bridgewebsSwitch).getByRole("button", { name: "Yes" }),
+    );
+    await userEvent.selectOptions(
+      canvas.getByLabelText("Event Name"),
+      "Monday Duplicate",
+    );
+
+    // A native date input can't be typed into reliably, so set its value.
+    fireEvent.change(canvas.getByLabelText("Event Date"), {
+      target: { value: LATER_DATE },
+    });
+
+    await expect(
+      await canvas.findByRole("option", { name: "Monday Evening Pairs" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("option", { name: "Monday Duplicate" }),
+    ).toBeNull();
+    await expect(canvas.getByLabelText("Event Name")).toHaveValue("");
+  },
+};
+
+/**
+ * Tapping Create Game with the Event Date cleared highlights the date and
+ * creates nothing.
+ */
+export const InvalidDate: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(BRIDGEWEBS_EVENTS, () =>
+          HttpResponse.json({ result: { configured: false, events: [] } }),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    fireEvent.change(await canvas.findByLabelText("Event Date"), {
+      target: { value: "" },
+    });
+    await userEvent.click(canvas.getByRole("button", { name: "Create Game" }));
+    await expect(canvas.getByLabelText("Event Date")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   },
 };
 

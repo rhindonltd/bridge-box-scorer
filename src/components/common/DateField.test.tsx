@@ -25,6 +25,38 @@ describe("DateField", () => {
     expect(input).toHaveAttribute("type", "date");
   });
 
+  it("passes the earliest selectable date to the input", () => {
+    render(
+      <DateField
+        label="Date Played"
+        value="2026-01-15"
+        min="2026-01-10"
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Date Played")).toHaveAttribute(
+      "min",
+      "2026-01-10",
+    );
+  });
+
+  it("is not marked invalid by default", () => {
+    render(<DateField label="Date Played" value="" onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Date Played")).not.toHaveAttribute(
+      "aria-invalid",
+    );
+  });
+
+  it("marks the input invalid when asked", () => {
+    render(
+      <DateField label="Date Played" value="" invalid onChange={vi.fn()} />,
+    );
+    expect(screen.getByLabelText("Date Played")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
   it("calls onChange with the new date string", () => {
     const onChange = vi.fn();
 

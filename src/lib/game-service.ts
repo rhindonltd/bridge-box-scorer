@@ -264,6 +264,10 @@ export async function withdrawPairAsDirector(
 
 /** The event-detail fields a director may edit after creation. */
 export interface EventDetailsUpdate {
+  /** The day the game is played, "YYYY-MM-DD". */
+  eventDate?: string;
+  /** The BridgeWebs calendar event the game maps to; null clears it. */
+  bridgewebsEventId?: string | null;
   eventName?: string;
   director?: string | null;
   gameType?: GameType;

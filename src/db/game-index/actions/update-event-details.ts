@@ -5,9 +5,14 @@ import { games } from "@/db/game-index/schema";
 import { GameType, GameFormat, ScoringType } from "@/model/game-types";
 import { eq } from "drizzle-orm";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { eventDay } from "@/model/event-date";
 
 /** The event-detail fields a director may edit after creation. */
 export interface EventDetailsUpdate {
+  /** The day the game is played, "YYYY-MM-DD". */
+  eventDate?: string;
+  /** The BridgeWebs calendar event the game maps to; null clears it. */
+  bridgewebsEventId?: string | null;
   eventName?: string;
   director?: string | null;
   gameType?: GameType;
@@ -29,13 +34,18 @@ export interface EventDetailsUpdate {
  * the director re-picks one that fits; the name/director/toggles never touch
  * it. Only valid before the game is started (no boards are materialised yet).
  *
+ * Moving the event date to another day drops the BridgeWebs event: it was
+ * picked from the old day's calendar, so unless the update names a new one the
+ * game is left with none.
+ *
  * Returns whether the structure changed, so the caller can also clear each
- * section's movement (stored in the game's own database).
+ * section's movement (stored in the game's own database), and whether the date
+ * changed, so the caller can refresh the Join list (which shows today's games).
  */
 export async function updateEventDetails(
   gameId: string,
   update: EventDetailsUpdate,
-): Promise<{ structuralChange: boolean }> {
+): Promise<{ structuralChange: boolean; dateChanged: boolean }> {
   const db = getDb();
 
   const current = await findGameById(gameId);
@@ -53,9 +63,22 @@ export async function updateEventDetails(
       current != null &&
       update.scoringType !== current.scoringType);
 
+  const dateChanged =
+    update.eventDate !== undefined &&
+    current != null &&
+    update.eventDate !== eventDay(current.eventDate);
   await db
     .update(games)
     .set({
+      ...(update.eventDate !== undefined
+        ? { eventDate: update.eventDate }
+        : {}),
+      // A named event wins; otherwise a new day clears the old day's event.
+      ...(update.bridgewebsEventId !== undefined
+        ? { bridgewebsEventId: update.bridgewebsEventId }
+        : dateChanged
+          ? { bridgewebsEventId: null }
+          : {}),
       ...(update.eventName !== undefined
         ? { eventName: update.eventName }
         : {}),
@@ -77,5 +100,5 @@ export async function updateEventDetails(
       ...(structuralChange ? { selectedMovement: null } : {}),
     })
     .where(eq(games.gameId, gameId));
-  return { structuralChange };
+  return { structuralChange, dateChanged };
 }

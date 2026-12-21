@@ -31,6 +31,8 @@ const baseGame = {
   leadCardRequired: true,
   handEntryEnabled: false,
   selectedMovement: '{"source":"MITCHELL"}',
+  eventDate: "2026-12-14",
+  bridgewebsEventId: "evt-42",
 } as never;
 
 describe("updateEventDetails", () => {
@@ -57,7 +59,7 @@ describe("updateEventDetails", () => {
   it("clears the selected movement when the game type changes", async () => {
     await expect(
       updateEventDetails("g1", { gameType: "TEAMS" }),
-    ).resolves.toEqual({ structuralChange: true });
+    ).resolves.toEqual({ structuralChange: true, dateChanged: false });
 
     const payload = setSpy.mock.calls[0][0];
     expect(payload).toMatchObject({
@@ -89,9 +91,62 @@ describe("updateEventDetails", () => {
         scoringType: "MP",
         eventName: "Renamed",
       }),
-    ).resolves.toEqual({ structuralChange: false });
+    ).resolves.toEqual({ structuralChange: false, dateChanged: false });
     const payload = setSpy.mock.calls[0][0];
     expect(payload).not.toHaveProperty("selectedMovement");
     expect(payload).toMatchObject({ eventName: "Renamed" });
+  });
+
+  describe("event date and BridgeWebs event", () => {
+    it("moves the date and drops the old day's BridgeWebs event", async () => {
+      await expect(
+        updateEventDetails("g1", { eventDate: "2026-12-15" }),
+      ).resolves.toEqual({ structuralChange: false, dateChanged: true });
+
+      expect(setSpy.mock.calls[0][0]).toEqual({
+        eventDate: "2026-12-15",
+        bridgewebsEventId: null,
+      });
+    });
+
+    it("keeps the BridgeWebs event named in the same update", async () => {
+      await updateEventDetails("g1", {
+        eventDate: "2026-12-15",
+        bridgewebsEventId: "evt-99",
+      });
+
+      expect(setSpy.mock.calls[0][0]).toEqual({
+        eventDate: "2026-12-15",
+        bridgewebsEventId: "evt-99",
+      });
+    });
+
+    it("leaves the BridgeWebs event alone when the date is unchanged", async () => {
+      await expect(
+        updateEventDetails("g1", { eventDate: "2026-12-14" }),
+      ).resolves.toEqual({ structuralChange: false, dateChanged: false });
+
+      expect(setSpy.mock.calls[0][0]).toEqual({ eventDate: "2026-12-14" });
+    });
+
+    it("compares against the day of a stored full ISO timestamp", async () => {
+      vi.mocked(findGameById).mockResolvedValue({
+        ...(baseGame as object),
+        eventDate: "2026-12-14T09:30:00.000Z",
+      } as never);
+
+      await expect(
+        updateEventDetails("g1", { eventDate: "2026-12-14" }),
+      ).resolves.toMatchObject({ dateChanged: false });
+      expect(setSpy.mock.calls[0][0]).not.toHaveProperty("bridgewebsEventId");
+    });
+
+    it("sets or clears the BridgeWebs event without touching the date", async () => {
+      await updateEventDetails("g1", { bridgewebsEventId: "evt-7" });
+      await updateEventDetails("g1", { bridgewebsEventId: null });
+
+      expect(setSpy.mock.calls[0][0]).toEqual({ bridgewebsEventId: "evt-7" });
+      expect(setSpy.mock.calls[1][0]).toEqual({ bridgewebsEventId: null });
+    });
   });
 });

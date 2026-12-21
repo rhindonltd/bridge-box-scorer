@@ -80,4 +80,31 @@ describe("SelectField", () => {
 
     expect(adminOption).toHaveValue("admin");
   });
+
+  it("uses the standard text size by default", () => {
+    render(
+      <SelectField
+        label="Role"
+        value="admin"
+        options={options}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("combobox")).toHaveClass("text-lg");
+    expect(screen.getByRole("combobox")).not.toHaveClass("text-base");
+  });
+
+  it("uses smaller text when compact", () => {
+    render(
+      <SelectField
+        label="Role"
+        value="admin"
+        options={options}
+        onSelect={vi.fn()}
+        compact
+      />,
+    );
+    expect(screen.getByRole("combobox")).toHaveClass("text-base");
+    expect(screen.getByRole("combobox")).not.toHaveClass("text-lg");
+  });
 });
