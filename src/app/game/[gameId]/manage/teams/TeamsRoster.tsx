@@ -3,7 +3,7 @@
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import useSWR from "swr";
 import { TeamsRosterPage } from "@/app/game/[gameId]/manage/teams/TeamsRosterPage";
-import { unwrapFetcher } from "@/lib/fetcher";
+import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
 import {
   setParticipantStanding,
   type StandingChange,
@@ -36,7 +36,7 @@ export function TeamsRoster({ gameId }: { gameId: string }) {
     mutate,
   } = useSWR<TeamRosterEntry[]>(
     rosterKey,
-    unwrapFetcher<TeamRosterEntry[]>("roster"),
+    unwrapFetcher<TeamRosterEntry[]>("roster", directorFetcher(gameId)),
   );
 
   const { sections } = useSections(gameId);

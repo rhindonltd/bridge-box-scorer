@@ -7,7 +7,7 @@ import {
   type StationaryControl,
   type SubstitutionSaveOptions,
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
-import { unwrapFetcher } from "@/lib/fetcher";
+import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
 import { useSections } from "@/hooks/sections";
 import { setSectionSwissMovement } from "@/lib/section-service";
 import {
@@ -46,7 +46,10 @@ export function PairsRoster({ gameId }: { gameId: string }) {
     data: roster,
     isLoading,
     mutate,
-  } = useSWR<RosterEntry[]>(rosterKey, unwrapFetcher<RosterEntry[]>("roster"));
+  } = useSWR<RosterEntry[]>(
+    rosterKey,
+    unwrapFetcher<RosterEntry[]>("roster", directorFetcher(gameId)),
+  );
 
   // The roster is an HTTP resource, but other devices change it: a withdrawal
   // from a player's phone, a late pair seating, or a handover / reinstate

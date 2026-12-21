@@ -26,18 +26,27 @@ async function openPair(
   await director.getByRole("button", { name: names }).click();
 }
 
+/**
+ * The late, withdrawn and missing pairs, read from the director's roster (the
+ * same data the Pairs screen shows).
+ */
 async function absences(
   request: import("@playwright/test").APIRequestContext,
-  gameId: string,
+  game: { gameId: string; directorToken: string },
 ) {
-  const res = await request.get(`/api/games/${gameId}/absences`);
+  const res = await request.get(`/api/games/${game.gameId}/pairs`, {
+    headers: { "x-director-token": game.directorToken },
+  });
   expect(res.ok()).toBeTruthy();
-  return (await res.json()).result.absences as Array<{
-    seat: string;
-    kind: string;
-    treatment: string;
-    round?: number;
+  const roster = (await res.json()).result.roster as Array<{
+    absence?: {
+      seat: string;
+      kind: string;
+      treatment: string;
+      round?: number;
+    };
   }>;
+  return roster.flatMap((entry) => (entry.absence ? [entry.absence] : []));
 }
 
 test.describe("A pair withdraws from its own phone", () => {
@@ -143,7 +152,7 @@ test.describe("The director withdraws and reinstates a pair", () => {
         director.getByText(/They won.t play any more boards/),
       ).toBeVisible();
       await director.getByRole("button", { name: "Cancel" }).click();
-      expect(await absences(request, game.gameId)).toHaveLength(0);
+      expect(await absences(request, game)).toHaveLength(0);
 
       // Confirm: withdrawn from the round it is on.
       await director
@@ -227,7 +236,7 @@ test.describe("Missed boards: AVE−/AVE+ or Remove", () => {
     const director = await openDirector(browser, game);
     try {
       // Default is AVE−/AVE+.
-      expect(await absences(request, game.gameId)).toEqual([
+      expect(await absences(request, game)).toEqual([
         expect.objectContaining({ seat: "A1NS", treatment: "AVERAGE" }),
       ]);
 
@@ -244,13 +253,13 @@ test.describe("Missed boards: AVE−/AVE+ or Remove", () => {
         director.getByText(/The boards are taken out of the movement/),
       ).toBeVisible({ timeout: 15000 });
       await expect
-        .poll(async () => (await absences(request, game.gameId))[0].treatment)
+        .poll(async () => (await absences(request, game))[0].treatment)
         .toBe("REMOVED");
 
       // And back again.
       await director.getByLabel("AVE− / AVE+").click();
       await expect
-        .poll(async () => (await absences(request, game.gameId))[0].treatment)
+        .poll(async () => (await absences(request, game))[0].treatment)
         .toBe("AVERAGE");
     } finally {
       await closeDevices(director);

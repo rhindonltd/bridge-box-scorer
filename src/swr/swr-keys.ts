@@ -29,12 +29,7 @@ export const swrKeys = {
 
   resultsSummary: (gameId: string) => `/api/games/${gameId}/results-summary`,
 
-  outstandingBoards: (gameId: string) =>
-    `/api/games/${gameId}/outstanding-boards`,
 
-  substitutions: (gameId: string) => `/api/games/${gameId}/substitutions`,
-  /** Design §11: late arrivals / withdrawals and the director's choice. */
-  absences: (gameId: string) => `/api/games/${gameId}/absences`,
   /** Design §11: the director's Pairs roster. */
   roster: (gameId: string) => `/api/games/${gameId}/pairs`,
   /** The director's Teams roster (Teams and Swiss Teams). */

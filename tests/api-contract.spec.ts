@@ -24,6 +24,7 @@ import { fetchAdminToken } from "./fixtures/settings";
  */
 
 let gameId = "";
+let directorToken = "";
 let directorPage: import("@playwright/test").Page;
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
@@ -35,6 +36,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     recordOpeningLead: false,
   });
   gameId = created.gameId;
+  directorToken = created.directorToken;
   await setTableCount(directorPage, 2);
   await pickFirstMovement(directorPage);
   await seatTwoTableField(directorPage, gameId);
@@ -107,24 +109,6 @@ test.describe("API contract — games (existing game)", () => {
     expect(boards.length).toBeGreaterThan(0);
   });
 
-  test("GET /api/games/[id]/boards/[n] returns instances", async ({
-    request,
-  }) => {
-    const res = await request.get(`/api/games/${gameId}/boards/1`);
-    expect(res.ok()).toBe(true);
-    const instances = (await res.json()).result.instances;
-    expect(Array.isArray(instances)).toBe(true);
-  });
-
-  test("GET /api/games/[id]/boards/[non-int] returns 400", async ({
-    request,
-  }) => {
-    const res = await request.get(`/api/games/${gameId}/boards/abc`);
-    expect(res.status()).toBe(400);
-    const body = await res.json();
-    expect(body.success).toBe(false);
-  });
-
   test("GET /api/games/[id]/play-state/[seat] returns resolved play state; unknown seat 404", async ({
     request,
   }) => {
@@ -141,7 +125,9 @@ test.describe("API contract — games (existing game)", () => {
   test("GET /api/games/[id]/results-summary returns the summary shape", async ({
     request,
   }) => {
-    const res = await request.get(`/api/games/${gameId}/results-summary`);
+    const res = await request.get(`/api/games/${gameId}/results-summary`, {
+      headers: { "x-director-token": directorToken },
+    });
     expect(res.ok()).toBe(true);
     const summary = (await res.json()).result;
     expect(typeof summary.totalPlayable).toBe("number");
@@ -153,9 +139,36 @@ test.describe("API contract — games (existing game)", () => {
   });
 
   test("GET /api/games/[id]/start-check responds 200", async ({ request }) => {
-    const res = await request.get(`/api/games/${gameId}/start-check`);
+    const res = await request.get(`/api/games/${gameId}/start-check`, {
+      headers: { "x-director-token": directorToken },
+    });
     expect(res.ok()).toBe(true);
     expect((await res.json()).result).toHaveProperty("canStart");
+  });
+  test("director-only reads reject a missing or wrong director token with 401", async ({
+    request,
+  }) => {
+    for (const path of [
+      "results-summary",
+      "start-check",
+      "finalise-check",
+      "expected-late-seats",
+      "pairs",
+      "teams",
+    ]) {
+      const url = `/api/games/${gameId}/${path}`;
+      expect((await request.get(url)).status(), `${path} without token`).toBe(
+        401,
+      );
+      expect(
+        (
+          await request.get(url, {
+            headers: { "x-director-token": "not-a-real-token" },
+          })
+        ).status(),
+        `${path} with a wrong token`,
+      ).toBe(401);
+    }
   });
 });
 

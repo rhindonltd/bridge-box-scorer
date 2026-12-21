@@ -34,7 +34,10 @@ const mockSetSwiss = vi.fn();
 vi.mock("@/lib/section-service", () => ({
   setSectionSwissMovement: (...a: unknown[]) => mockSetSwiss(...a),
 }));
-vi.mock("@/lib/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+vi.mock("@/lib/fetcher", () => ({
+  directorFetcher: () => vi.fn(),
+  unwrapFetcher: () => vi.fn(),
+}));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: {
     roster: (id: string) => `roster:${id}`,

@@ -165,9 +165,19 @@ vi.mock("@/lib/director-token", () => ({
   getDirectorToken: () => "token",
 }));
 
-vi.mock("@/lib/fetcher", () => ({
-  fetcher: vi.fn(),
-}));
+// `directorFetcher` and `unwrapFetcher` are rebuilt on the mocked `fetcher`, so
+// tests drive every read through it by URL.
+vi.mock("@/lib/fetcher", () => {
+  const fetcher = vi.fn();
+  return {
+    fetcher,
+    directorFetcher: () => fetcher,
+    unwrapFetcher:
+      (key: string, base: (url: string) => Promise<never> = fetcher) =>
+      async (url: string) =>
+        (await base(url))[key],
+  };
+});
 
 // Table resize now goes through the HTTP section-service.
 const mockUpdateSectionTables = vi.fn().mockResolvedValue(undefined);

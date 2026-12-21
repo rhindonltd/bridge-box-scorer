@@ -4,7 +4,7 @@ import DirectorTableControls, {
   DirectorTable,
 } from "@/components/tables/DirectorTableControls";
 import { useRequiredGame } from "@/context/GameContext";
-import { fetcher } from "@/lib/fetcher";
+import { directorFetcher, fetcher, unwrapFetcher } from "@/lib/fetcher";
 import useSWR, { useSWRConfig } from "swr";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
@@ -46,9 +46,9 @@ async function pairsFetcher(url: string): Promise<Pair[]> {
 // hooks (the open table dialog then showed stale expected-late state until it
 // was closed and reopened). An array hashes by its contents, so the flip
 // re-renders. The component converts it to a Set for membership checks.
-async function expectedLateFetcher(url: string): Promise<string[]> {
-  const response: { seats: string[] } = await fetcher(url);
-  return response.seats;
+// Director-only endpoint, so the request carries the director token.
+function expectedLateFetcher(gameId: string) {
+  return unwrapFetcher<string[]>("seats", directorFetcher(gameId));
 }
 
 type Props = {
@@ -71,7 +71,7 @@ export function ShowTablesPage({ backAction }: Props) {
   // over a socket, so it is read over HTTP and re-mutated after a late toggle.
   const { data: expectedLateSeatList } = useSWR<string[], Error>(
     swrKeys.expectedLateSeats(gameId),
-    expectedLateFetcher,
+    expectedLateFetcher(gameId),
   );
 
   // A Set for cheap membership checks when building the table view-models. The

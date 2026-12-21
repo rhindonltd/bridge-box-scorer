@@ -10,8 +10,7 @@ import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
  * Fills the system-database coverage gaps left by system.int.test.ts:
  *  - seedAdminKey (generates + persists a random key and writes the label file
  *    when absent, no-ops when a key already exists);
- *  - the "no stored hash -> false" early returns in verifyAdminKey and
- *    verifyDirectorPassword;
+ *  - the "no stored hash -> false" early return in verifyAdminKey;
  *  - the synchronous getSystemDb helper behind findLoginSession, including its
  *    "data dir missing -> mkdir" branch.
  */
@@ -59,12 +58,6 @@ describe("system db: coverage gaps", () => {
   it("verifyAdminKey returns false when no admin key has been stored", async () => {
     const { verifyAdminKey } = await import("@/db/system/queries/admin-key");
     expect(await verifyAdminKey("anything")).toBe(false);
-  });
-
-  it("verifyDirectorPassword returns false when no password has been set", async () => {
-    const { verifyDirectorPassword } =
-      await import("@/db/system/queries/login-sessions");
-    expect(await verifyDirectorPassword("anything")).toBe(false);
   });
 
   it("findLoginSession reads a session through the synchronous getSystemDb", async () => {

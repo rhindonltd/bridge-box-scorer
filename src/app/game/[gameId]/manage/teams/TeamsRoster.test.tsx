@@ -22,7 +22,10 @@ const mockSetStanding = vi.fn();
 vi.mock("@/lib/standing-service", () => ({
   setParticipantStanding: (...a: unknown[]) => mockSetStanding(...a),
 }));
-vi.mock("@/lib/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+vi.mock("@/lib/fetcher", () => ({
+  directorFetcher: () => vi.fn(),
+  unwrapFetcher: () => vi.fn(),
+}));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { teamsRoster: (id: string) => `teams-roster:${id}` },
 }));

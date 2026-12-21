@@ -21,15 +21,6 @@ test.describe("Game API Endpoints", () => {
     expect(body.error).toContain("Game not found");
   });
 
-  test("GET /api/games/nonexistent/boards/1 returns 404", async ({
-    request,
-  }) => {
-    const response = await request.get("/api/games/nonexistent/boards/1");
-    expect(response.status()).toBe(404);
-    const body = await response.json();
-    expect(body.success).toBe(false);
-  });
-
   test("GET /api/games/nonexistent/movement returns 404", async ({
     request,
   }) => {

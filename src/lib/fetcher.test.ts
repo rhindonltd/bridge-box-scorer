@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fetcher, postFetcher, unwrapFetcher } from "./fetcher";
+import {
+  fetcher,
+  postFetcher,
+  unwrapFetcher,
+  directorFetcher,
+} from "./fetcher";
+import { setDirectorToken } from "./director-token";
 
 describe("fetcher", () => {
   beforeEach(() => {
@@ -129,5 +135,61 @@ describe("unwrapFetcher", () => {
     await expect(
       unwrapFetcher<{ id: string }>("game")("/api/g"),
     ).resolves.toEqual({ id: "g1" });
+  });
+});
+
+describe("directorFetcher", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the game's director token and unwraps the result", async () => {
+    setDirectorToken("g1", "tok-1");
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ success: true, result: { n: 1 } }),
+    } as any);
+    await expect(directorFetcher("g1")("/api/x")).resolves.toEqual({ n: 1 });
+    expect(fetch).toHaveBeenCalledWith("/api/x", {
+      headers: { "x-director-token": "tok-1" },
+    });
+  });
+
+  it("sends an empty token when this device holds none", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ success: true, result: null }),
+    } as any);
+    await directorFetcher("g1")("/api/x");
+    expect(fetch).toHaveBeenCalledWith("/api/x", {
+      headers: { "x-director-token": "" },
+    });
+  });
+
+  it("throws with the status when the server refuses", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: false,
+      status: 401,
+      statusText: "Unauthorized",
+    } as any);
+    await expect(directorFetcher("g1")("/api/x")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
+  it("composes with unwrapFetcher to read one field", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: vi
+        .fn()
+        .mockResolvedValue({ success: true, result: { roster: [1, 2] } }),
+    } as any);
+    await expect(
+      unwrapFetcher<number[]>("roster", directorFetcher("g1"))("/api/x"),
+    ).resolves.toEqual([1, 2]);
   });
 });

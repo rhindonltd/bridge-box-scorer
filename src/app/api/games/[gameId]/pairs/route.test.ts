@@ -69,7 +69,7 @@ describe("/api/games/[gameId]/pairs", () => {
       appHandler,
       params,
       test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
+        const res = await fetch({ method: "GET", headers: HEADERS });
         await expect(res.json()).resolves.toEqual({
           success: true,
           result: { roster: [entry] },
@@ -78,13 +78,23 @@ describe("/api/games/[gameId]/pairs", () => {
     });
   });
 
+  it("GET returns 401 without a valid director token", async () => {
+    vi.mocked(validateDirectorToken).mockReturnValue(false);
+    await testApiHandler({
+      appHandler,
+      params,
+      test: async ({ fetch }) => {
+        expect((await fetch({ method: "GET" })).status).toBe(401);
+      },
+    });
+  });
   it("GET is empty for a teams event", async () => {
     vi.mocked(findGameById).mockResolvedValue({ gameType: "TEAMS" } as never);
     await testApiHandler({
       appHandler,
       params,
       test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
+        const res = await fetch({ method: "GET", headers: HEADERS });
         await expect(res.json()).resolves.toEqual({
           success: true,
           result: { roster: [] },

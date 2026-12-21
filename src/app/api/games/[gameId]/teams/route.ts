@@ -1,4 +1,4 @@
-import { withGameRoute } from "@/lib/api/gameRoute";
+import { withDirectorRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findTeamsRoster } from "@/db/games/queries/find-teams-roster";
@@ -12,7 +12,7 @@ import { findTeamsRoster } from "@/db/games/queries/find-teams-roster";
  * socket event (sent to the team's home NS seat), and a substitution is made by
  * the players themselves.
  */
-export const GET = withGameRoute(async ({ db, gameId }) => {
+export const GET = withDirectorRoute(async ({ db, gameId }) => {
   const game = await findGameById(gameId);
   if (game?.gameType !== "TEAMS") return success({ roster: [] });
   return success({ roster: await findTeamsRoster(db) });

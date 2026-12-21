@@ -4,14 +4,14 @@ A real-time scoring application for duplicate bridge clubs. Designed to run on a
 
 ## Features
 
-- Create and manage duplicate bridge games (Pairs, Individual)
+- Create and manage duplicate bridge games: Pairs, Swiss Pairs, Teams and Swiss Teams
 - Real-time score entry from player devices via WebSocket
 - Multiple movement types: Mitchell, Howell, American Whist
 - Live session timer with director controls
 - Matchpoint, IMP, and Cross-IMP scoring
 - Traveller sheets and leaderboard display
 - EBU player database integration
-- Director authentication with PIN
+- Director access held per game on the director's device, shareable with a co-director through a short code; device settings protected by an admin key
 
 ## Tech Stack
 
@@ -23,7 +23,7 @@ A real-time scoring application for duplicate bridge clubs. Designed to run on a
 | Real-time | Socket.IO 4                           |
 | Database  | SQLite (better-sqlite3) + Drizzle ORM |
 | State     | SWR + Socket.IO push sync             |
-| Testing   | Vitest, Playwright, Storybook 10      |
+| Testing   | Vitest, Playwright, Storybook 11      |
 
 ## Prerequisites
 
@@ -56,6 +56,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run coverage`           | Run tests with coverage report                            |
 | `npm run journey:all`        | Run the Playwright journeys (build first; see Testing)    |
 | `npm run lint`               | ESLint check                                              |
+| `npm run typecheck`          | TypeScript check (`tsc --noEmit`)                         |
 | `npm run format`             | Prettier format                                           |
 | `npm run storybook`          | Launch Storybook on port 6006                             |
 | `npm run test:storybook`     | Run Storybook stories as tests (headless browser + a11y)  |
@@ -68,20 +69,22 @@ bridge-box-scorer/
 ├── server.ts                  # Custom server: Next.js + Socket.IO
 ├── src/
 │   ├── app/                   # Next.js App Router (pages + API routes)
-│   ├── components/            # React components (common, pages, play, results)
-│   ├── context/               # React Contexts (Game, Play, Assignment)
+│   ├── components/            # React components
+│   ├── context/               # React Contexts (Game, Play, Timer, ...)
 │   ├── db/                    # Drizzle ORM schemas, queries, actions
 │   ├── hooks/                 # Custom React hooks
-│   ├── lib/                   # Shared utilities (socket client, fetcher)
-│   ├── model/                 # Pure domain types and logic
-│   ├── movement/              # Movement generation algorithms
-│   ├── scoring/               # Scoring algorithms (MP, IMP, X-IMP)
-│   ├── socket/                # Socket.IO server (handlers, middleware)
-│   └── timer/                 # Bridge timer engine and scheduler
+│   ├── lib/                   # Shared utilities (socket client, fetcher, API wrappers)
+│   ├── model/                 # Pure domain types and logic (the kernel)
+│   ├── modules/               # Pure domain modules: movement-catalog, scoring,
+│   │                          #   swiss, rulings, play-flow, timer, seating,
+│   │                          #   results-views, interchange
+│   ├── services/              # Server-side application logic
+│   └── socket/                # Socket.IO server (handlers, middleware)
 ├── tests/                     # Playwright E2E tests
 └── .storybook/                # Storybook configuration
 ```
-
+See `.kiro/steering/structure.md` for the full layout and conventions, and
+`docs/design/modules.md` for the module boundaries.
 ## Database
 
 The app uses multiple SQLite databases:
@@ -90,7 +93,7 @@ The app uses multiple SQLite databases:
 - **per-game databases** — one `.db` file per game (boards, players, results)
 - **movements** — pre-seeded movement definitions
 - **players** — EBU membership data
-- **system** — director sessions and settings
+- **system** — login sessions, settings, club details and credentials
 
 Database locations are configured via environment variables (see `.env`).
 
@@ -98,11 +101,11 @@ Database locations are configured via environment variables (see `.env`).
 
 ```bash
 # Generate a migration (per database)
-npm run generate_pairs_migration
-npm run generate_individual_migration
+npm run generate_games_migration
+npm run generate_game_index_migration
 npm run generate_movements_migration
 npm run generate_players_migration
-npm run generate_game_index_migration
+npm run generate_system_migration
 
 # Migrations run automatically on build (prebuild script)
 ```
@@ -115,7 +118,7 @@ The app uses a custom server (`server.ts`) that runs both Next.js and Socket.IO 
 2. **Socket.IO** for server-pushed real-time updates
 3. **`useSocketSWRSync`** hook bridges socket events into the SWR cache
 
-See `.kiro/steering/realtime-sync.md` for full documentation of this pattern.
+See the "Data flow" conventions in `.kiro/steering/structure.md` for the full pattern.
 
 ## Testing
 
@@ -141,32 +144,22 @@ E2E_REUSE_SERVER=1 npm run journey:phone
 npm run storybook
 
 # Story tests in a headless browser (renders every story, runs a11y checks).
-# Deliberately NOT part of `npm test` — it needs a browser and is slower, so it
-# runs as its own CI job.
+# Deliberately NOT part of `npm test` — it needs a browser and is slower.
 npm run test:storybook
 
 # Guardrail: fail if a route-level *Page/*Flow component has no co-located story.
 npm run check:page-stories
 ```
 
-> **CI guardrail (separate from `npm test`).** `npm test` stays fast and runs only the
-> unit project. The Storybook browser tests and the page-story check are meant to run as
-> their own CI step, e.g.:
->
-> ```yaml
-> # .github/workflows/storybook.yml (example — adapt to your CI provider)
-> - run: npm ci
-> - run: npm run check:page-stories
-> - run: npx playwright install --with-deps chromium
-> - run: npm run test:storybook
-> ```
+> **CI.** `.github/workflows/ci.yml` runs lint, typecheck and the unit tests on every
+> pull request and push to `main`. The Storybook browser tests, the page-story check and the
+> Playwright journeys are not in CI yet; run them locally.
 >
 > `check:page-stories` uses a shrinking allowlist (`scripts/check-page-stories.mjs`,
 > `KNOWN_MISSING`) so it baselines today's gaps and fails only on _new_ uncovered route
 > components. Accessibility enforcement is rolled out per-component via
 > `parameters.a11y.test = "error"` (global default stays report-only — see
 > `.storybook/preview.tsx`).
-
 ### Coverage scope
 
 `npm run coverage` reports coverage for the unit + integration suite only. A few

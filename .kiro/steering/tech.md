@@ -14,14 +14,14 @@
 - Socket.IO 4 (`socket.io` / `socket.io-client`) for real-time transport
 - Drizzle ORM over SQLite (`better-sqlite3`); multiple databases (see `drizzle.config.*.ts`)
 - SWR for HTTP data fetching, bridged to socket events for live updates
-- Zustand for client state; Zod for validation
-- bcrypt for director PIN hashing; xmlbuilder2 and csv-parse for data import/export
+- Zod for validation
+- bcrypt for admin-key hashing; xmlbuilder2 and csv-parse for data import/export
 
 ## Testing & quality
 
 - Vitest for unit tests (jsdom, `--project unit`), co-located as `*.test.ts(x)`; integration tests as `*.int.test.ts`
 - Playwright for E2E / journey tests in `tests/`
-- Storybook 10 for component development and visual tests
+- Storybook 11 for component development and visual tests
 - ESLint (`eslint-config-next`) and Prettier for lint/format
 
 ## Common commands

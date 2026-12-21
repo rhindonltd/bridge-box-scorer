@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { withGameRoute } from "@/lib/api/gameRoute";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import {
+  withDirectorEditRoute,
+  withDirectorRoute,
+} from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
@@ -22,12 +24,12 @@ async function isPairsGame(gameId: string): Promise<boolean> {
 }
 
 /**
- * GET /api/games/[gameId]/pairs — the pairs roster: every seat with its status
+ * GET /api/games/[gameId]/pairs — director-only: the pairs roster: every seat with its status
  * (active / late / withdrawn / substituted / not arrived) and the detail each
  * row's actions need. Covers board-pooled Pairs and Swiss Pairs; empty for a
  * Teams game (which needs its own roster).
  */
-export const GET = withGameRoute(async ({ db, gameId }) => {
+export const GET = withDirectorRoute(async ({ db, gameId }) => {
   // The roster itself (status per seat) also applies to Swiss Pairs; only the
   // board-pooled withdraw / absence actions are limited to non-Swiss events.
   const game = await findGameById(gameId);

@@ -148,6 +148,7 @@ test.describe("Expected-late seats before the start", () => {
                 await (
                   await request.get(
                     `/api/games/${game.gameId}/expected-late-seats`,
+                    { headers: { "x-director-token": game.directorToken } },
                   )
                 ).json()
               ).result.seats,
