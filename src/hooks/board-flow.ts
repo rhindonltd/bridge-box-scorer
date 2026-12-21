@@ -4,7 +4,11 @@ import { useState } from "react";
 import {
   useContractEntry,
   type ContractEntryInitial,
+  type ContractStep,
 } from "./use-contract-entry";
+
+/** The player's result-entry steps: the board picker, then the contract. */
+export type BoardStep = "board" | ContractStep;
 
 type Props = {
   leadCardRequired: boolean;
@@ -39,47 +43,45 @@ export function useBoardFlow({
     draft && selectableBoards.includes(draft.board) ? draft : null;
   // Step state: resume at the result step (Level for a special outcome) when
   // there is a draft; else Level when a board is auto-selected; else the picker.
-  const [step, setStep] = useState(
+  const [step, setStep] = useState<BoardStep>(
     usableDraft
       ? usableDraft.entry.specialOutcome
-        ? 1
-        : 5
+        ? "level"
+        : "result"
       : autoSelectedBoard !== null
-        ? 1
-        : 0,
+        ? "level"
+        : "board",
   );
 
-  // Board state — the board the player has chosen to enter on step 0.
+  // Board state — the board the player has chosen on the picker.
   const [selectedBoard, setSelectedBoard] = useState<number | null>(
     usableDraft ? usableDraft.board : autoSelectedBoard,
   );
 
-  // The shared Level → … → Confirm contract-entry sub-flow (steps 1–6).
+  // The shared Level → … → Confirm contract-entry sub-flow.
   const contract = useContractEntry(
     leadCardRequired,
     setStep,
     usableDraft?.entry,
   );
 
-  // --- Step 0 (board selection) transition, player-only ---
-
+  // --- Board picker transition, player-only ---
   const onBoardSelected = (board: number) => {
     setSelectedBoard(board);
-    setStep(1);
+    setStep("level");
   };
 
   // --- Back arrow logic ---
 
   const handleBack = () => {
-    // Steps 2–6 are the shared contract sub-flow.
+    // Suit → Confirm go back within the shared contract sub-flow.
     if (contract.contractBack(step) !== null) return;
-
-    // Step 1 is the player-specific entry back to the board picker (unless the
-    // board was auto-selected, in which case there is no picker to return to).
-    if (step === 1) {
+    // Back from Level returns to the board picker (unless the board was
+    // auto-selected, in which case there is no picker to return to).
+    if (step === "level") {
       if (autoSelectedBoard !== null) return;
       setSelectedBoard(null);
-      setStep(0);
+      setStep("board");
     }
   };
 

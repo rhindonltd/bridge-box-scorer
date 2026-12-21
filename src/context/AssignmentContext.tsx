@@ -16,6 +16,7 @@ import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
 import { fetcher } from "@/lib/fetcher";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
+import { PLAY_STATE_SWR_OPTIONS } from "@/hooks/play-state-swr";
 
 /**
  * This seated pair's own identity, independent of any round: the two players
@@ -102,10 +103,11 @@ export function AssignmentProvider({
    * `data` stays undefined and `assignment` resolves to null. That is the
    * expected "no assignment yet" state, so a 404 is not retried.
    */
-  const { data, isLoading } = useSWR<PlayStateIdentity>(key, fetcher, {
-    shouldRetryOnError: (error: Error & { status?: number }) =>
-      error.status !== 404,
-  });
+  const { data, isLoading } = useSWR<PlayStateIdentity>(
+    key,
+    fetcher,
+    PLAY_STATE_SWR_OPTIONS,
+  );
 
   // This seat's own pair (its two players), independent of the movement/round.
   // The participants list is game-wide; we pick out this seat's row. It is

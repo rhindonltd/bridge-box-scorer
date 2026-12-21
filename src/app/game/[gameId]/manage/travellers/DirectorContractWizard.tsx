@@ -5,7 +5,10 @@ import { useState } from "react";
 import { ContractCode, buildContractCode } from "@/model/contract";
 import { Card } from "@/model/common";
 import { PlayedContractCode, SpecialBoardOutcome } from "@/model/result";
-import { useContractEntry } from "@/hooks/use-contract-entry";
+import {
+  useContractEntry,
+  type ContractStep,
+} from "@/hooks/use-contract-entry";
 
 import { StepLevel } from "@/components/contract-wizard/StepLevel";
 import { StepSuit } from "@/components/contract-wizard/StepSuit";
@@ -116,6 +119,40 @@ interface DirectorContractWizardProps {
   onBack: () => void;
 }
 
+/** The ruling branches the hub can open, besides entering a contract. */
+type RulingStep =
+  | "adjusted"
+  | "weighted"
+  | "cancel"
+  | "teamsRemoval"
+  | "voidTeams"
+  | "voidPairs"
+  | "mismatch";
+
+/** The director wizard's steps: the hub, the contract entry, or a ruling. */
+type DirectorStep = "hub" | ContractStep | RulingStep;
+
+/**
+ * The header title for each step. Level, suit and declarer all build the
+ * contract, so they share one title.
+ */
+const STEP_TITLES: Record<DirectorStep, string> = {
+  hub: "Adjust Result",
+  level: "Enter Contract",
+  suit: "Enter Contract",
+  declarer: "Enter Contract",
+  lead: "Opening Lead",
+  result: "Enter Result",
+  confirm: "Confirm",
+  adjusted: "Adjusted Score",
+  weighted: "Weighted Score",
+  cancel: "Cancel / Foul Board",
+  teamsRemoval: "Board Not Played (Teams)",
+  voidTeams: "Void Match (Teams)",
+  voidPairs: "Void Match (Pairs)",
+  mismatch: "Mismatch (Swiss)",
+};
+
 /**
  * A variant of ContractWizard for director use.
  * Skips the board selection step (board is pre-selected from the traveller).
@@ -125,7 +162,7 @@ interface DirectorContractWizardProps {
  * weighted-score and cancel/foul branches) so it is kept inline here rather
  * than forced onto the player's `useBoardFlow`.
  *
- * Flow: tapping a traveller row lands on the hub (step 0), which routes to one
+ * Flow: tapping a traveller row lands on the hub, which routes to one
  * of four sub-flows — Enter Contract (the Level→…→Confirm steps), Adjusted
  * Score, Weighted Score, or Cancel/Foul Board (the §3.3.2 reason picker). The
  * contract path keeps its Confirm review; the other three commit on their own
@@ -146,16 +183,11 @@ export function DirectorContractWizard({
   onComplete,
   onBack,
 }: DirectorContractWizardProps) {
-  // Steps: 0=Hub (choose adjustment type), 1=Level, 2=Suit, 3=Declarer,
-  //        4=OpeningLead, 5=Result, 6=Confirm, 7=AdjustedScore,
-  //        8=WeightedScore, 9=Cancel (adjusted-score screen),
-  //        10=TeamsRemoval, 11=VoidMatch(Teams), 12=VoidMatch(Pairs),
-  //        13=Mismatch(Swiss)
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<DirectorStep>("hub");
 
-  // The Level → … → Confirm contract-entry sub-flow (steps 1–6), shared with
-  // the player board wizard. Owns the contract / lead / result state, the
-  // forward transitions, the reset, and back-navigation for steps 2–6.
+  // The Level → … → Confirm contract-entry sub-flow, shared with the player
+  // board wizard. Owns the contract / lead / result state, the forward
+  // transitions, the reset, and back-navigation from Suit onwards.
   const contract = useContractEntry(leadCardRequired, setStep);
   const {
     level,
@@ -188,7 +220,7 @@ export function DirectorContractWizard({
       return;
     }
 
-    // The confirm step (6) is only reachable after level, suit and declarer
+    // The confirm step is only reachable after level, suit and declarer
     // have all been chosen (or via a special outcome, handled above), so the
     // "incomplete contract" else path here is defensive and unreachable.
     /* v8 ignore next -- unreachable: confirm requires a complete contract */
@@ -243,102 +275,60 @@ export function DirectorContractWizard({
 
   // --- Hub routing: entering the contract branch clears any stale state so a
   // re-entry (back to hub, pick a different branch) starts fresh. `reset` moves
-  // to step 1. ---
+  // to Level. ---
 
   const onEnterContract = () => contract.reset();
 
   // --- Back arrow logic ---
 
+  // Suit → Confirm go back within the shared contract sub-flow. Level and every
+  // ruling branch return to the hub; back from the hub leaves the wizard.
   const handleBack = () => {
-    // Steps 2–6 are the shared contract sub-flow.
     if (contract.contractBack(step) !== null) return;
-
-    switch (step) {
-      case 0:
-        onBack();
-        break;
-      case 1:
-        // Level: back to the hub (the director's step-0 entry).
-        setStep(0);
-        break;
-      // Adjusted / Weighted / Cancel / Teams-removal / Void(s) / Mismatch are
-      // hub branches.
-      case 7:
-      case 8:
-      case 9:
-      case 10:
-      case 11:
-      case 12:
-      case 13:
-        setStep(0);
-        break;
+    if (step === "hub") {
+      onBack();
+    } else {
+      setStep("hub");
     }
   };
-
-  // Title shown in the header for the current step. Level/suit/declarer all
-  // build the contract, so they share one title.
-  const stepTitle = (() => {
-    switch (step) {
-      case 0:
-        return "Adjust Result";
-      case 4:
-        return "Opening Lead";
-      case 5:
-        return "Enter Result";
-      case 6:
-        return "Confirm";
-      case 7:
-        return "Adjusted Score";
-      case 8:
-        return "Weighted Score";
-      case 9:
-        return "Cancel / Foul Board";
-      case 10:
-        return "Board Not Played (Teams)";
-      case 11:
-        return "Void Match (Teams)";
-      case 12:
-        return "Void Match (Pairs)";
-      case 13:
-        return "Mismatch (Swiss)";
-      default:
-        return "Enter Contract";
-    }
-  })();
 
   // --- Step rendering ---
 
   const renderStep = () => {
     switch (step) {
-      case 0:
+      case "hub":
         return (
           <StepAdjustmentType
             onEnterContract={onEnterContract}
-            onAdjustedScore={() => setStep(7)}
-            onWeightedScore={() => setStep(8)}
-            onCancelBoard={() => setStep(9)}
+            onAdjustedScore={() => setStep("adjusted")}
+            onWeightedScore={() => setStep("weighted")}
+            onCancelBoard={() => setStep("cancel")}
             onRemoveTeamsBoard={
-              allowTeamsRulings ? () => setStep(10) : undefined
+              allowTeamsRulings ? () => setStep("teamsRemoval") : undefined
             }
-            onVoidTeamsMatch={allowTeamsRulings ? () => setStep(11) : undefined}
-            onVoidPairsMatch={allowPairsVoid ? () => setStep(12) : undefined}
-            onMismatch={allowMismatch ? () => setStep(13) : undefined}
+            onVoidTeamsMatch={
+              allowTeamsRulings ? () => setStep("voidTeams") : undefined
+            }
+            onVoidPairsMatch={
+              allowPairsVoid ? () => setStep("voidPairs") : undefined
+            }
+            onMismatch={allowMismatch ? () => setStep("mismatch") : undefined}
             seatsSwapped={seatsSwapped}
             onToggleSeatsSwapped={() =>
               onComplete({ type: "seatsSwapped", swapped: !seatsSwapped })
             }
           />
         );
-      case 1:
+      case "level":
         return (
           <StepLevel
             onLevelSelected={onLevelSelected}
             onSpecialOutcome={onSpecialOutcome}
           />
         );
-      case 2:
+      case "suit":
         return <StepSuit level={level!} onSuitSelected={onSuitSelected} />;
-      case 3:
+      case "declarer":
         return (
           <StepDeclarer
             level={level!}
@@ -346,7 +336,7 @@ export function DirectorContractWizard({
             onDeclarerSelected={onDeclarerSelected}
           />
         );
-      case 4:
+      case "lead":
         return (
           <StepOpeningLead
             onLeadComplete={onLeadComplete}
@@ -356,11 +346,11 @@ export function DirectorContractWizard({
             onRankChange={setLeadRank}
           />
         );
-      case 5:
+      case "result":
         return (
           <StepResult level={level!} onResultComplete={onResultComplete} />
         );
-      case 6:
+      case "confirm":
         return (
           <StepConfirm
             level={level}
@@ -375,41 +365,38 @@ export function DirectorContractWizard({
             onSubmit={onSubmit}
           />
         );
-      case 7:
+      case "adjusted":
         return <StepAdjustedScore onSubmit={onAdjustedScoreSubmit} />;
-      case 8:
+      case "weighted":
         return <StepWeightedScore onSubmit={onWeightedScoreSubmit} />;
-      case 9:
+      case "cancel":
         return <StepAdjustedScore onSubmit={onCancelSubmit} />;
-      case 10:
+      case "teamsRemoval":
         return (
           <StepTeamsRemoval
             onSubmit={onTeamsRemovalSubmit}
             boardComparison={boardComparison}
           />
         );
-      case 11:
+      case "voidTeams":
         return (
           <StepVoidMatch
             onSubmit={onVoidMatchSubmit}
             boardComparison={boardComparison}
           />
         );
-      case 12:
+      case "voidPairs":
         return <StepPairsVoid onSubmit={onVoidPairsSubmit} />;
-      case 13:
+      case "mismatch":
         return (
           <StepMismatch teams={teamsMismatch} onSubmit={onMismatchSubmit} />
         );
-      /* v8 ignore next 2 -- unreachable: `step` is only ever set to 0..13 */
-      default:
-        return null;
     }
   };
 
   return (
     <WizardShell
-      title={stepTitle}
+      title={STEP_TITLES[step]}
       round={round}
       table={table}
       headerRight={

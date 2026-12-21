@@ -159,6 +159,26 @@ describe("SectionModal", () => {
     fireEvent.change(picker, { target: { value: "A" } });
     expect(screen.getByLabelText("Section A name")).toHaveValue("North");
   });
+  it("moves more tables to the new section with the stepper", () => {
+    const onConfirm = vi.fn();
+    render(
+      <SectionModal
+        open
+        sections={[{ letter: "A", label: "A", tables: 8 }]}
+        newSectionLetter="B"
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
+    );
+    const stepper = screen.getByLabelText("Tables in new section");
+    fireEvent.change(stepper, { target: { value: "3" } });
+    expect(stepper).toHaveValue(3);
+    fireEvent.click(screen.getByRole("button", { name: "Split" }));
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "split", tablesToNewSection: 3 }),
+    );
+  });
+
   it("re-seeds its fields when closed and reopened", () => {
     const props = {
       sections: single,

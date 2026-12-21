@@ -7,11 +7,11 @@ import { useBoardFlow } from "./board-flow";
 const multiBoard = { roundBoards: [1, 2, 3], playedBoards: [] as number[] };
 
 describe("useBoardFlow", () => {
-  it("starts at step 0 with empty contract state", () => {
+  it("starts on the board picker with empty contract state", () => {
     const { result } = renderHook(() =>
       useBoardFlow({ leadCardRequired: true, ...multiBoard }),
     );
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
     expect(result.current.level).toBeNull();
     expect(result.current.suit).toBeNull();
   });
@@ -25,7 +25,7 @@ describe("useBoardFlow", () => {
 
     act(() => result.current.onBoardSelected(4));
     expect(result.current.selectedBoard).toBe(4);
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
   });
 
   it("clears the selected board when stepping back from level to board", () => {
@@ -34,10 +34,10 @@ describe("useBoardFlow", () => {
     );
 
     act(() => result.current.onBoardSelected(2));
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
 
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
     expect(result.current.selectedBoard).toBeNull();
   });
 
@@ -46,7 +46,7 @@ describe("useBoardFlow", () => {
       useBoardFlow({ leadCardRequired: true, ...multiBoard }),
     );
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
     expect(result.current.selectedBoard).toBeNull();
   });
   it("auto-selects the only board and starts on the level step", () => {
@@ -59,7 +59,7 @@ describe("useBoardFlow", () => {
     );
 
     expect(result.current.selectedBoard).toBe(7);
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
     expect(result.current.boardAutoSelected).toBe(true);
   });
 
@@ -73,7 +73,7 @@ describe("useBoardFlow", () => {
     );
 
     expect(result.current.selectedBoard).toBe(3);
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
     expect(result.current.boardAutoSelected).toBe(true);
   });
 
@@ -86,11 +86,11 @@ describe("useBoardFlow", () => {
       }),
     );
 
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
 
     act(() => result.current.handleBack());
     // Stays on the level step; there is no board-selection screen to return to.
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
     expect(result.current.selectedBoard).toBe(5);
   });
 
@@ -100,7 +100,7 @@ describe("useBoardFlow", () => {
     );
 
     expect(result.current.selectedBoard).toBeNull();
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
     expect(result.current.boardAutoSelected).toBe(false);
   });
 
@@ -111,26 +111,26 @@ describe("useBoardFlow", () => {
 
     act(() => result.current.onLevelSelected(3));
     expect(result.current.level).toBe(3);
-    expect(result.current.step).toBe(2);
+    expect(result.current.step).toBe("suit");
 
     act(() => result.current.onSuitSelected("NT"));
     expect(result.current.suit).toBe("NT");
-    expect(result.current.step).toBe(3);
+    expect(result.current.step).toBe("declarer");
 
     act(() => result.current.onDeclarerSelected("N", ""));
     expect(result.current.declarer).toBe("N");
     // leadCardRequired -> lead step (4)
-    expect(result.current.step).toBe(4);
+    expect(result.current.step).toBe("lead");
 
     act(() => result.current.onLeadComplete("H", "K"));
     expect(result.current.leadSuit).toBe("H");
     expect(result.current.leadRank).toBe("K");
-    expect(result.current.step).toBe(5);
+    expect(result.current.step).toBe("result");
 
     act(() => result.current.onResultComplete("made", 1));
     expect(result.current.resultMode).toBe("made");
     expect(result.current.resultValue).toBe(1);
-    expect(result.current.step).toBe(6);
+    expect(result.current.step).toBe("confirm");
   });
 
   it("skips the lead step when lead card is not required", () => {
@@ -142,7 +142,7 @@ describe("useBoardFlow", () => {
     act(() => result.current.onSuitSelected("S"));
     act(() => result.current.onDeclarerSelected("S", "X"));
     // No lead step -> jumps straight to result (5)
-    expect(result.current.step).toBe(5);
+    expect(result.current.step).toBe("result");
     expect(result.current.dbl).toBe("X");
   });
 
@@ -156,7 +156,7 @@ describe("useBoardFlow", () => {
 
     expect(result.current.specialOutcome).toBe("PO");
     expect(result.current.level).toBeNull();
-    expect(result.current.step).toBe(6);
+    expect(result.current.step).toBe("confirm");
   });
 
   it("handleBack steps backwards through the played path", () => {
@@ -164,34 +164,34 @@ describe("useBoardFlow", () => {
       useBoardFlow({ leadCardRequired: true, ...multiBoard }),
     );
 
-    // Advance to step 6 via the played path.
+    // Advance to Confirm via the played path.
     act(() => result.current.onLevelSelected(3));
     act(() => result.current.onSuitSelected("NT"));
     act(() => result.current.onDeclarerSelected("N", ""));
     act(() => result.current.onLeadComplete("H", "K"));
     act(() => result.current.onResultComplete("made", 0));
-    expect(result.current.step).toBe(6);
+    expect(result.current.step).toBe("confirm");
 
     // From result summary, back goes to result entry (5).
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(5);
+    expect(result.current.step).toBe("result");
 
     // From result entry with lead required, back goes to lead (4).
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(4);
+    expect(result.current.step).toBe("lead");
   });
 
-  it("handleBack from the summary returns to step 1 for a special outcome", () => {
+  it("handleBack from the summary returns to Level for a special outcome", () => {
     const { result } = renderHook(() =>
       useBoardFlow({ leadCardRequired: true, ...multiBoard }),
     );
 
     act(() => result.current.onLevelSelected(3));
     act(() => result.current.onSpecialOutcome("PO"));
-    expect(result.current.step).toBe(6);
+    expect(result.current.step).toBe("confirm");
 
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
   });
 
   it("handleBack from the suit step (2) returns to the level step (1)", () => {
@@ -201,10 +201,10 @@ describe("useBoardFlow", () => {
 
     // onLevelSelected lands on the suit step (2).
     act(() => result.current.onLevelSelected(3));
-    expect(result.current.step).toBe(2);
+    expect(result.current.step).toBe("suit");
 
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
   });
 
   it("handleBack steps from the declarer step (3) back to the suit step (2)", () => {
@@ -215,10 +215,10 @@ describe("useBoardFlow", () => {
     act(() => result.current.onLevelSelected(3));
     act(() => result.current.onSuitSelected("NT"));
     // onSuitSelected lands on the declarer step (3).
-    expect(result.current.step).toBe(3);
+    expect(result.current.step).toBe("declarer");
 
     act(() => result.current.handleBack()); // 3 -> 2
-    expect(result.current.step).toBe(2);
+    expect(result.current.step).toBe("suit");
   });
 
   it("handleBack steps from the lead step (4) back to the declarer step (3)", () => {
@@ -230,10 +230,10 @@ describe("useBoardFlow", () => {
     act(() => result.current.onSuitSelected("NT"));
     act(() => result.current.onDeclarerSelected("N", ""));
     // leadCardRequired -> lead step (4).
-    expect(result.current.step).toBe(4);
+    expect(result.current.step).toBe("lead");
 
     act(() => result.current.handleBack()); // 4 -> 3
-    expect(result.current.step).toBe(3);
+    expect(result.current.step).toBe("declarer");
   });
 
   it("handleBack from result entry (5) returns to declarer (3) when no lead is required", () => {
@@ -244,11 +244,11 @@ describe("useBoardFlow", () => {
     act(() => result.current.onLevelSelected(4));
     act(() => result.current.onSuitSelected("S"));
     act(() => result.current.onDeclarerSelected("S", ""));
-    expect(result.current.step).toBe(5);
+    expect(result.current.step).toBe("result");
 
     // No lead step -> back from result entry goes to declarer (3).
     act(() => result.current.handleBack());
-    expect(result.current.step).toBe(3);
+    expect(result.current.step).toBe("declarer");
   });
 });
 
@@ -269,7 +269,7 @@ describe("useBoardFlow draft resume", () => {
         draft: { board: 2, entry },
       }),
     );
-    expect(result.current.step).toBe(5);
+    expect(result.current.step).toBe("result");
     expect(result.current.selectedBoard).toBe(2);
     expect(result.current.level).toBe(4);
     expect(result.current.suit).toBe("S");
@@ -283,7 +283,7 @@ describe("useBoardFlow draft resume", () => {
         draft: { board: 3, entry: { specialOutcome: "PO" } },
       }),
     );
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe("level");
     expect(result.current.selectedBoard).toBe(3);
     expect(result.current.specialOutcome).toBe("PO");
   });
@@ -297,7 +297,7 @@ describe("useBoardFlow draft resume", () => {
         draft: { board: 2, entry },
       }),
     );
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
     expect(result.current.selectedBoard).toBeNull();
     expect(result.current.level).toBeNull();
   });
@@ -306,6 +306,6 @@ describe("useBoardFlow draft resume", () => {
     const { result } = renderHook(() =>
       useBoardFlow({ leadCardRequired: false, ...multiBoard, draft: null }),
     );
-    expect(result.current.step).toBe(0);
+    expect(result.current.step).toBe("board");
   });
 });

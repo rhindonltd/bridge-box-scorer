@@ -108,11 +108,11 @@ export function ContractWizard({
   // and declarer are all "entering the contract", so those share one title.
   const stepTitle = (() => {
     switch (step) {
-      case 0:
+      case "board":
         return "Select a board";
-      case 4:
+      case "lead":
         return "Opening Lead";
-      case 5:
+      case "result":
         return "Enter Result";
       default:
         return "Enter Contract";
@@ -122,27 +122,25 @@ export function ContractWizard({
   // --- Step rendering ---
 
   const renderStep = () => {
-    if (step === 0) {
-      return (
-        <StepBoard
-          boards={roundBoards}
-          playedBoards={playedBoards}
-          onBoardSelected={onBoardSelected}
-        />
-      );
-    }
-
     switch (step) {
-      case 1:
+      case "board":
+        return (
+          <StepBoard
+            boards={roundBoards}
+            playedBoards={playedBoards}
+            onBoardSelected={onBoardSelected}
+          />
+        );
+      case "level":
         return (
           <StepLevel
             onLevelSelected={onLevelSelected}
             onSpecialOutcome={submitSpecial}
           />
         );
-      case 2:
+      case "suit":
         return <StepSuit level={level!} onSuitSelected={onSuitSelected} />;
-      case 3:
+      case "declarer":
         return (
           <StepDeclarer
             level={level!}
@@ -150,7 +148,7 @@ export function ContractWizard({
             onDeclarerSelected={onDeclarerSelected}
           />
         );
-      case 4:
+      case "lead":
         return (
           <StepOpeningLead
             onLeadComplete={onLeadComplete}
@@ -160,11 +158,11 @@ export function ContractWizard({
             onRankChange={setLeadRank}
           />
         );
-      case 5:
+      case "result":
         return <StepResult level={level!} onResultComplete={submitResult} />;
-      /* v8 ignore next 2 -- defensive: useBoardFlow only ever produces
-         steps 0-5 here, all handled above, so this default is unreachable. */
-      default:
+      /* v8 ignore next 2 -- defensive: the player submits from the result
+         step, so the shared flow's "confirm" step is never reached here. */
+      case "confirm":
         return null;
     }
   };
@@ -175,12 +173,12 @@ export function ContractWizard({
       round={round}
       table={table}
       headerRight={headerRight}
-      // The back arrow is hidden on step 0 (nothing to go back to) and on the
-      // auto-selected first result step (no board-selection screen behind it).
-      showBack={step > 0 && !(step === 1 && boardAutoSelected)}
+      // The back arrow is hidden on the board picker (nothing to go back to)
+      // and on Level when the board was auto-selected (no picker behind it).
+      showBack={step !== "board" && !(step === "level" && boardAutoSelected)}
       onBack={handleBack}
       subHeaderRight={
-        step !== 0 ? (
+        step !== "board" ? (
           <BoardDropDown
             roundBoards={roundBoards}
             playedBoards={playedBoards}

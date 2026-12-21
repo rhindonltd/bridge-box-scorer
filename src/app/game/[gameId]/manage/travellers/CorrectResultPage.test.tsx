@@ -340,7 +340,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "played", contract: "PO", result: 0 });
+    wizardOnComplete({ type: "contract", contract: "PO", result: 0 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockParseContract).not.toHaveBeenCalled();
@@ -362,7 +362,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "played", contract: "3NTN", result: 0 });
+    wizardOnComplete({ type: "contract", contract: "3NTN", result: 0 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockParseContract).toHaveBeenCalledWith("3NTN");
