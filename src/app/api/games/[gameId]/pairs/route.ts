@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NextResponse } from "next/server";
 import {
   withDirectorEditRoute,
   withDirectorRoute,
@@ -16,6 +15,7 @@ import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { failure } from "@/lib/api/failure";
 
 /** The roster and these actions apply to board-pooled PAIRS events (design §11). */
 async function isPairsGame(gameId: string): Promise<boolean> {
@@ -56,10 +56,7 @@ export const PATCH = withDirectorEditRoute(
   async ({ db, gameId, body }) => {
     try {
       if (!(await isPairsGame(gameId))) {
-        return NextResponse.json(
-          { success: false, error: "This doesn't apply to this event." },
-          { status: 400 },
-        );
+        return failure("This doesn't apply to this event.");
       }
       const seat = body.seat as PairSeat;
 
@@ -67,21 +64,12 @@ export const PATCH = withDirectorEditRoute(
       const state = await resolvePlayState(db, gameId, seat);
       const phase = state?.phase;
       if (!state || !phase || !("roundIndex" in phase)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "There are no boards left for this pair to play.",
-          },
-          { status: 400 },
-        );
+        return failure("There are no boards left for this pair to play.");
       }
       const fromRound = state.rounds[phase.roundIndex].roundNumber;
       const result = await recordWithdrawal(gameId, seat, fromRound);
       if (!result.ok) {
-        return NextResponse.json(
-          { success: false, error: result.error },
-          { status: 400 },
-        );
+        return failure(result.error ?? "Could not withdraw this pair.");
       }
 
       const io = getIO();

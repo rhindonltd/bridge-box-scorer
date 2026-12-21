@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { withDirectorRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
@@ -11,6 +9,7 @@ import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
 import { localDateOnly } from "@/model/event-date";
 import { logger } from "@/lib/log";
+import { failure } from "@/lib/api/failure";
 
 /**
  * POST /api/games/[gameId]/start — start a game (director-only).
@@ -31,14 +30,9 @@ export const POST = withDirectorRoute(async ({ gameId }) => {
     const validation = await startGame(gameId);
 
     if (!validation.canStart) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Game cannot be started",
-          problems: validation.problems,
-        },
-        { status: 409 },
-      );
+      return failure("Game cannot be started", 409, {
+        problems: validation.problems,
+      });
     }
 
     // The game is played today. Best-effort: the game has already started, so

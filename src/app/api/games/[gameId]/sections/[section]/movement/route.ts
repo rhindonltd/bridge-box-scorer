@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
@@ -23,6 +22,7 @@ import {
   headToHeadTeamsSpecSchema,
 } from "@/model/selected-movement";
 import { getTeamMovementDetail } from "@/modules/movement-catalog/server";
+import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
   id: z.number().int().positive().optional(),
@@ -50,10 +50,7 @@ const bodySchema = z.object({
 export const PUT = withDirectorEditRoute(
   async ({ gameId, db, section, body }) => {
     if (!section) {
-      return NextResponse.json(
-        { success: false, error: "Invalid request" },
-        { status: 400 },
-      );
+      return failure("Invalid request");
     }
 
     const {
@@ -89,25 +86,16 @@ export const PUT = withDirectorEditRoute(
       selected = { source: "MITCHELL", mitchell };
     } else if (teamsSpecId != null) {
       if (boardsPerRound == null) {
-        return NextResponse.json(
-          { success: false, error: "No boards per round specified" },
-          { status: 400 },
-        );
+        return failure("No boards per round specified");
       }
       // Only a teams movement the app can run may be selected.
       if ((await getTeamMovementDetail(teamsSpecId)) == null) {
-        return NextResponse.json(
-          { success: false, error: "Unknown teams movement" },
-          { status: 400 },
-        );
+        return failure("Unknown teams movement");
       }
       selected = { source: "TEAMS_SPEC", specId: teamsSpecId, boardsPerRound };
     } else if (id != null) {
       if (boardsPerRound == null) {
-        return NextResponse.json(
-          { success: false, error: "No boards per round specified" },
-          { status: 400 },
-        );
+        return failure("No boards per round specified");
       }
       selected = { source: "SPEC", specId: id, boardsPerRound };
     } else {

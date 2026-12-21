@@ -18,7 +18,10 @@ describe("evictParticipant", () => {
   });
 
   it("DELETEs the seat with the director token header (seat url-encoded)", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, result: null }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await evictParticipant("g1", "A1NS" as Seat);
@@ -34,7 +37,10 @@ describe("evictParticipant", () => {
 
   it("sends an empty token header when no director token is stored", async () => {
     vi.mocked(getDirectorToken).mockReturnValueOnce(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, result: null }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await evictParticipant("g1", "A1NS" as Seat);

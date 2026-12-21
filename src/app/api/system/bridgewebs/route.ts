@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withBasicRoute } from "@/lib/api/basicRoute";
 import { withAdminRoute } from "@/lib/api/adminRoute";
@@ -8,6 +7,7 @@ import {
   saveBridgewebsCredentials,
   saveBridgewebsClub,
 } from "@/db/system/actions/save-bridgewebs-credentials";
+import { failure } from "@/lib/api/failure";
 
 // Reading the BridgeWebs status is public (the create page uses it to decide
 // whether to show the event picker, and the manage page to show the upload
@@ -29,10 +29,7 @@ export const POST = withAdminRoute(async ({ req }) => {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid request" },
-      { status: 400 },
-    );
+    return failure("Invalid request");
   }
 
   const { club, password } = parsed.data;

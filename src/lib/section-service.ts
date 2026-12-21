@@ -1,4 +1,4 @@
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest, type ApiRequestOptions } from "@/lib/api-client";
 import { MitchellMovementSpec } from "@/modules/movement-catalog";
 import {
   SwissMovementSpec,
@@ -26,21 +26,12 @@ async function directorFetch(
   path: string,
   init: { method: string; body?: unknown },
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/sections${path}`, {
-    method: init.method,
-    headers: {
-      "x-director-token": getDirectorToken(gameId) ?? "",
-      ...(init.body !== undefined
-        ? { "Content-Type": "application/json" }
-        : {}),
-    },
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+  await apiRequest(`/api/games/${gameId}/sections${path}`, {
+    method: init.method as ApiRequestOptions["method"],
+    body: init.body,
+    asDirectorOf: gameId,
+    errorMessage: "Request failed",
   });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Request failed");
-  }
 }
 
 const sectionPath = (section: string) => `/${encodeURIComponent(section)}`;

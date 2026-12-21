@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
@@ -15,6 +14,7 @@ import { broadcastTimerCleared } from "@/socket/handlers/timer/broadcast-timer";
 import { getIO } from "@/socket/websocket";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
+import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
   from: z.string().min(1),
@@ -45,13 +45,8 @@ const bodySchema = z.object({
 export const POST = withDirectorEditRoute(
   async ({ gameId, body }) => {
     if (await isGameStarted(gameId)) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "The game has already started; sections can no longer be split.",
-        },
-        { status: 400 },
+      return failure(
+        "The game has already started; sections can no longer be split.",
       );
     }
 

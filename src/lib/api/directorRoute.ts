@@ -6,6 +6,7 @@ import {
   GameRouteOptions,
   withGameRoute,
 } from "@/lib/api/gameRoute";
+import { failure } from "@/lib/api/failure";
 
 export function withDirectorRoute<TBody = undefined>(
   handler: (context: GameRouteContext<TBody>) => Promise<NextResponse>,
@@ -24,10 +25,7 @@ export function withDirectorRoute<TBody = undefined>(
     const directorToken = context.req.headers.get("x-director-token");
 
     if (!validateDirectorToken(directorToken, context.gameId)) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
+      return failure("Unauthorized", 401);
     }
 
     // Parse the body once here (post-auth) so routes drop the repeated
@@ -39,10 +37,7 @@ export function withDirectorRoute<TBody = undefined>(
         await context.req.json().catch(() => ({})),
       );
       if (!parsed.success) {
-        return NextResponse.json(
-          { success: false, error: "Invalid request" },
-          { status: 400 },
-        );
+        return failure("Invalid request");
       }
       body = parsed.data;
     }

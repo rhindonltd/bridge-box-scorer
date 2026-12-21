@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
 import { openDatabase } from "@/db/open-database";
+import { gamesDir } from "@/lib/config";
 
 export type Db = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -17,17 +18,16 @@ export async function createDb(gameId: string): Promise<Db> {
   }
   /* v8 ignore stop */
 
-  const dataDir =
-    process.env.DATABASE_GAMES_URL ?? "/home/bridgebox/data/games";
+  const dir = gamesDir();
 
   // better-sqlite3 creates the .db file if missing, but only when the parent
   // directory already exists. The per-game "games" dir is a nested path
   // (e.g. /home/bridgebox/data/games) that may not be provisioned on a fresh
   // appliance, so create it — matching every other DB module.
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir))
-    fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
+    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
 
-  const dbFile = path.join(dataDir, `${gameId}.db`);
+  const dbFile = path.join(dir, `${gameId}.db`);
 
   const dbInstance = drizzle(openDatabase(dbFile), { schema });
   dbInstances.set(gameId, dbInstance);
@@ -77,10 +77,9 @@ export async function getDb(gameId: string): Promise<Db | null> {
   }
   /* v8 ignore stop */
 
-  const dataDir =
-    process.env.DATABASE_GAMES_URL ?? "/home/bridgebox/data/games";
+  const dir = gamesDir();
 
-  const dbFile = path.join(dataDir, `${gameId}.db`);
+  const dbFile = path.join(dir, `${gameId}.db`);
 
   if (!fs.existsSync(/*turbopackIgnore: true*/ dbFile)) {
     return null;

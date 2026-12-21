@@ -1,4 +1,5 @@
 import "server-only";
+import { ebuApiBase, ebuParseUsebioUrl } from "@/lib/config";
 
 /**
  * EBU API transport client.
@@ -28,17 +29,14 @@ import "server-only";
  * (and any self-hosted proxy) can point the outbound calls at a stand-in server
  * without touching the client — mirroring BridgeWebs' `BRIDGEWEBS_API_BASE`.
  */
-export const EBU_API_BASE =
-  process.env.EBU_API_BASE ?? "https://www.ebu.co.uk/members/api-3.1";
+export const EBU_API_BASE = ebuApiBase();
 
 /**
  * The USEBIO parser lives OUTSIDE the versioned API (under `/members/api/p2p`),
  * so it has its own override. Defaults to the 1.1 parser documented for session
  * submission.
  */
-export const EBU_PARSE_USEBIO_URL =
-  process.env.EBU_PARSE_USEBIO_URL ??
-  "https://www.ebu.co.uk/members/api/p2p/parse-usebio-1.1.php";
+export const EBU_PARSE_USEBIO_URL = ebuParseUsebioUrl();
 
 /** The EBU credentials used for every authenticated call. */
 export type EbuAuth = {

@@ -6,6 +6,7 @@ import {
   requestLogger,
   withCorrelationHeader,
 } from "@/lib/api/correlation";
+import { failure } from "@/lib/api/failure";
 
 export type BasicRouteContext<TParams = unknown, TBody = undefined> = {
   req: NextRequest;
@@ -65,10 +66,7 @@ export function withBasicRoute<TParams = unknown, TBody = undefined>(
       );
 
       return withCorrelationHeader(
-        NextResponse.json(
-          { success: false, error: "Internal server error" },
-          { status: 500 },
-        ),
+        failure("Internal server error", 500),
         correlationId,
       );
     }

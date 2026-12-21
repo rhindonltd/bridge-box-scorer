@@ -1,8 +1,8 @@
 import { withDirectorRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
-import { NextResponse } from "next/server";
 import { detectSectionMismatches } from "@/services/detect-swiss-mismatch-service";
 import { SectionLetter } from "@/model/participants";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/games/[gameId]/mismatch-candidates?section=A
@@ -22,10 +22,7 @@ import { SectionLetter } from "@/model/participants";
 export const GET = withDirectorRoute(async ({ gameId, req }) => {
   const section = new URL(req.url).searchParams.get("section");
   if (!section) {
-    return NextResponse.json(
-      { success: false, error: "Missing section" },
-      { status: 400 },
-    );
+    return failure("Missing section");
   }
 
   const candidates = await detectSectionMismatches(

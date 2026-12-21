@@ -8,6 +8,7 @@ import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-s
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { broadcastGameDeleted } from "@/socket/broadcast/game-deleted-broadcast";
+import { gamesDir } from "@/lib/config";
 
 export const DELETE = withDirectorEditRoute(async ({ gameId, log }) => {
   // Tell everyone currently viewing this game (players, director, room
@@ -26,10 +27,7 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, log }) => {
   // then remove the database and its WAL (-wal) and shared-memory (-shm)
   // files. Removing only the .db would leave those two behind for good.
   closeDb(gameId);
-  const dbFile = path.join(
-    process.env.DATABASE_GAMES_URL ?? "/home/bridgebox/data/games",
-    `${gameId}.db`,
-  );
+  const dbFile = path.join(gamesDir(), `${gameId}.db`);
   for (const file of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`]) {
     if (fs.existsSync(file)) {
       fs.unlinkSync(file);

@@ -1,9 +1,8 @@
-import { NextResponse } from "next/server";
-
 import { withGameRoute } from "@/lib/api/gameRoute";
 import { success } from "@/lib/api/success";
 import { validatePlayerToken } from "@/services/security/player-token";
 import { isPairSeat, type Seat } from "@/model/participants";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/games/[gameId]/participants/[seat]/verify — does THIS device still
@@ -21,10 +20,7 @@ import { isPairSeat, type Seat } from "@/model/participants";
  */
 export const GET = withGameRoute(async ({ gameId, seat, req }) => {
   if (!seat || !isPairSeat(seat as Seat)) {
-    return NextResponse.json(
-      { success: false, error: "Invalid request" },
-      { status: 400 },
-    );
+    return failure("Invalid request");
   }
 
   const token = req.headers.get("x-player-token");

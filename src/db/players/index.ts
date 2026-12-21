@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
 import { openDatabase } from "@/db/open-database";
+import { dataDir } from "@/lib/config";
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 
@@ -17,11 +18,11 @@ export async function getDb() {
   }
   /* v8 ignore stop */
 
-  const dataDir = process.env.DATABASE_URL ?? "/home/bridgebox/data";
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir))
-    fs.mkdirSync(/*turbopackIgnore: true*/ dataDir);
+  const dir = dataDir();
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
+    fs.mkdirSync(/*turbopackIgnore: true*/ dir);
 
-  const dbFile = path.join(dataDir, "players.db");
+  const dbFile = path.join(dir, "players.db");
   const sqlite = openDatabase(dbFile);
   dbInstance = drizzle(sqlite, { schema });
 

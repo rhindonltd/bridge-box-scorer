@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/log";
+import { failure } from "@/lib/api/failure";
 
 /**
  * A user-facing error in a request: something the caller got wrong (bad input,
@@ -23,15 +24,9 @@ export function respondToActionError(
   context: string,
 ): NextResponse {
   if (err instanceof ClientError) {
-    return NextResponse.json(
-      { success: false, error: err.message },
-      { status: 400 },
-    );
+    return failure(err.message);
   }
 
   logger.error({ err, context }, "Unhandled action error");
-  return NextResponse.json(
-    { success: false, error: "Internal server error" },
-    { status: 500 },
-  );
+  return failure("Internal server error", 500);
 }

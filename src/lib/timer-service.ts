@@ -1,4 +1,4 @@
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest } from "@/lib/api-client";
 import type { BreakConfig } from "@/modules/timer";
 
 /** The domain fields that describe a section's timer configuration. */
@@ -31,20 +31,13 @@ export async function saveTimerConfig(
   section: string,
   fields: TimerConfigFields,
 ): Promise<void> {
-  const res = await fetch(
+  await apiRequest(
     `/api/games/${gameId}/sections/${encodeURIComponent(section)}/timer/config`,
     {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "x-director-token": getDirectorToken(gameId) ?? "",
-      },
-      body: JSON.stringify(fields),
+      body: fields,
+      asDirectorOf: gameId,
+      errorMessage: "Failed to save timer config",
     },
   );
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to save timer config");
-  }
 }

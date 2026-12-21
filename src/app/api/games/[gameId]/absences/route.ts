@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NextResponse } from "next/server";
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
@@ -7,6 +6,7 @@ import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
+import { failure } from "@/lib/api/failure";
 
 /** Late arrivals / withdrawals apply to board-pooled PAIRS events (design §11). */
 async function isPairsAbsenceGame(gameId: string): Promise<boolean> {
@@ -28,10 +28,7 @@ export const PATCH = withDirectorEditRoute(
   async ({ gameId, body }) => {
     try {
       if (!(await isPairsAbsenceGame(gameId))) {
-        return NextResponse.json(
-          { success: false, error: "This doesn't apply to this event." },
-          { status: 400 },
-        );
+        return failure("This doesn't apply to this event.");
       }
       const updated = await setAbsenceTreatment(
         gameId,
@@ -39,13 +36,7 @@ export const PATCH = withDirectorEditRoute(
         body.treatment,
       );
       if (!updated) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "That seat has no late arrival or withdrawal.",
-          },
-          { status: 404 },
-        );
+        return failure("That seat has no late arrival or withdrawal.", 404);
       }
       const io = getIO();
       if (io) await broadcastLeaderboardChanged(io, gameId);

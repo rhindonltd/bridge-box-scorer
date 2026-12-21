@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
 import { withBasicRoute } from "@/lib/api/basicRoute";
 import { success } from "@/lib/api/success";
 import { getMovementDetail } from "@/modules/movement-catalog/server";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/movements/detail/[id]
@@ -23,20 +23,14 @@ export const GET = withBasicRoute<{ movementId: string }>(
   async ({ params }) => {
     const movementIdNo = Number(params.movementId);
     if (isNaN(movementIdNo) || movementIdNo < 1) {
-      return NextResponse.json(
-        { success: false, error: "Invalid movement ID" },
-        { status: 400 },
-      );
+      return failure("Invalid movement ID");
     }
     // Unexpected query failures fall through to withBasicRoute's try/catch →
     // 500. The explicit 400/404 branches are part of the endpoint contract and
     // return directly.
     const detail = await getMovementDetail(movementIdNo);
     if (!detail) {
-      return NextResponse.json(
-        { success: false, error: "Movement not found" },
-        { status: 404 },
-      );
+      return failure("Movement not found", 404);
     }
     return success(detail);
   },

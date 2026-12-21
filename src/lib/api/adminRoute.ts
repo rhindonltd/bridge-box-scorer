@@ -7,6 +7,7 @@ import {
   requestLogger,
   withCorrelationHeader,
 } from "@/lib/api/correlation";
+import { failure } from "@/lib/api/failure";
 
 export type AdminRouteContext<TBody = undefined> = {
   req: NextRequest;
@@ -38,10 +39,7 @@ export function withAdminRoute<TBody = undefined>(
 
       if (!(await validateAdminToken(token))) {
         return withCorrelationHeader(
-          NextResponse.json(
-            { success: false, error: "Unauthorized" },
-            { status: 401 },
-          ),
+          failure("Unauthorized", 401),
           correlationId,
         );
       }
@@ -61,10 +59,7 @@ export function withAdminRoute<TBody = undefined>(
       );
 
       return withCorrelationHeader(
-        NextResponse.json(
-          { success: false, error: "Internal server error" },
-          { status: 500 },
-        ),
+        failure("Internal server error", 500),
         correlationId,
       );
     }

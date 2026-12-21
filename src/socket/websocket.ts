@@ -6,6 +6,7 @@ import { registerResultsHandlers } from "./handlers/results/results.handlers";
 import { registerSwissHandlers } from "./handlers/swiss/swiss.handlers";
 import { registerDirectorHandlers } from "./handlers/director/director.handlers";
 import { logger } from "@/lib/log";
+import { appUrl } from "@/lib/config";
 
 // The Socket.IO server is stored on `globalThis`, NOT a module-level variable.
 //
@@ -32,7 +33,7 @@ function setStoredIO(server: Server | null): void {
 export function startSocketServer(server: http.Server) {
   const io = new Server(server, {
     cors: {
-      origin: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+      origin: appUrl(),
     },
   });
   setStoredIO(io);

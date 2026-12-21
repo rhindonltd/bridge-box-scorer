@@ -206,15 +206,4 @@ test.describe("API Routes", () => {
       expect(body.success).toBe(false);
     });
   });
-
-  test.describe("System API", () => {
-    test("POST /api/system/restart returns a response", async ({ request }) => {
-      const response = await request.post("/api/system/restart");
-
-      // The endpoint may require an admin token header and return 401/403
-      // without it. We just verify the endpoint exists and responds.
-      expect(response.status()).toBeDefined();
-      expect(response.headers()["content-type"]).toBeDefined();
-    });
-  });
 });

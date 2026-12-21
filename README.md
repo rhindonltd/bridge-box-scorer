@@ -83,8 +83,10 @@ bridge-box-scorer/
 ├── tests/                     # Playwright E2E tests
 └── .storybook/                # Storybook configuration
 ```
+
 See `.kiro/steering/structure.md` for the full layout and conventions, and
 `docs/design/modules.md` for the module boundaries.
+
 ## Database
 
 The app uses multiple SQLite databases:
@@ -160,6 +162,7 @@ npm run check:page-stories
 > components. Accessibility enforcement is rolled out per-component via
 > `parameters.a11y.test = "error"` (global default stays report-only — see
 > `.storybook/preview.tsx`).
+
 ### Coverage scope
 
 `npm run coverage` reports coverage for the unit + integration suite only. A few
@@ -181,12 +184,27 @@ the route-entry files above are considered "journey-covered" by the specs in
 
 ## Environment Variables
 
-| Variable                    | Default                 | Description                                             |
-| --------------------------- | ----------------------- | ------------------------------------------------------- |
-| `DATABASE_URL`              | `./data`                | Directory for system databases                          |
-| `DATABASE_GAMES_URL`        | `./data/games`          | Directory for per-game databases                        |
-| `NEXT_PUBLIC_APP_URL`       | `http://localhost:3000` | App URL (used by socket client + CORS)                  |
-| `NEXT_PUBLIC_BRIDGE_LOCALE` | `en-GB`                 | Device locale (`en-GB` or `en-US`); sets regional terms |
+Server-side variables are read in one place, `src/lib/config.ts`, which also holds
+the defaults. A Bridge Box runs with none of them set. In development, set
+`DATABASE_URL` and `DATABASE_GAMES_URL` (in `.env`) to keep data inside the project.
+
+| Variable                    | Default                                          | Description                                                                                               |
+| --------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | `/home/bridgebox/data`                           | Directory for the system, game-index, players and movements DBs                                           |
+| `DATABASE_GAMES_URL`        | `/home/bridgebox/data/games`                     | Directory for the per-game databases                                                                      |
+| `PORT`                      | `3000`                                           | Port the server listens on                                                                                |
+| `HOST`                      | `0.0.0.0`                                        | Address the server binds to                                                                               |
+| `LOG_LEVEL`                 | `info` (`silent` under tests)                    | Log level                                                                                                 |
+| `WIFI_CONFIG_PATH`          | `/home/bridgebox/wifi.json`                      | File the box's WiFi watcher reads                                                                         |
+| `CLOUD_SYNC_STATUS_PATH`    | `/home/bridgebox/cloud-sync-status.json`         | File the box's cloud-sync job writes its status to                                                        |
+| `BRIDGEWEBS_KEY_PATH`       | `<DATABASE_URL>/bridgewebs-key.txt`              | Key file used to encrypt the stored BridgeWebs password                                                   |
+| `EBU_API_BASE`              | `https://www.ebu.co.uk/members/api-3.1`          | EBU members API (override to point at a stand-in)                                                         |
+| `EBU_PARSE_USEBIO_URL`      | EBU USEBIO 1.1 parser URL                        | EBU USEBIO parser (override to point at a stand-in)                                                       |
+| `BRIDGEWEBS_API_BASE`       | `https://www.bridgewebs.com/cgi-bin/bwx/api.cgi` | BridgeWebs API (override to point at a stand-in)                                                          |
+| `APP_COMMIT`                | none                                             | Deployed commit shown on `/healthz` (`GIT_COMMIT`, `SOURCE_COMMIT` and `VERCEL_GIT_COMMIT_SHA` also work) |
+| `CAPTIVE_REDIRECT_PATHS`    | none                                             | Comma-separated captive-portal probe paths to redirect rather than accept                                 |
+| `NEXT_PUBLIC_APP_URL`       | `http://localhost:3000`                          | App URL (socket client outside the browser, and CORS)                                                     |
+| `NEXT_PUBLIC_BRIDGE_LOCALE` | `en-GB`                                          | Device locale (`en-GB` or `en-US`); sets regional terms                                                   |
 
 ## Deployment
 

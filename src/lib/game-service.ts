@@ -12,6 +12,7 @@ import {
   getPlayerToken,
   clearPlayerToken,
 } from "./player-token";
+import { apiRequest } from "@/lib/api-client";
 import { MitchellMovementSpec } from "@/modules/movement-catalog";
 
 /**
@@ -20,21 +21,14 @@ import { MitchellMovementSpec } from "@/modules/movement-catalog";
  * authenticate. Throws with the server's error message on failure.
  */
 export async function createGame(game: NewBridgeGame): Promise<BridgeGame> {
-  const res = await fetch("/api/games", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(game),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error ?? "Failed to create game");
-  }
-
-  const { game: created, directorToken } = data.result as {
+  const { game: created, directorToken } = await apiRequest<{
     game: BridgeGame;
     directorToken: string;
-  };
+  }>("/api/games", {
+    method: "POST",
+    body: game,
+    errorMessage: "Failed to create game",
+  });
 
   // Store the director token in localStorage keyed by gameId.
   setDirectorToken(created.gameId, directorToken);
@@ -64,15 +58,11 @@ export async function selectMitchellMovement(
 }
 
 export async function startGame(gameId: string): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/start`, {
+  await apiRequest(`/api/games/${gameId}/start`, {
     method: "POST",
-    headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to start game",
   });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to start game");
-  }
 }
 
 /**
@@ -80,14 +70,11 @@ export async function startGame(gameId: string): Promise<void> {
  * and throws with its message when not. A finalised game is read-only.
  */
 export async function finaliseGame(gameId: string): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/finalise`, {
+  await apiRequest(`/api/games/${gameId}/finalise`, {
     method: "POST",
-    headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to finalise game",
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to finalise game");
-  }
 }
 
 /**
@@ -98,30 +85,21 @@ export async function saveTournamentLevel(
   gameId: string,
   tournamentLevel: string,
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/tournament-level`, {
+  await apiRequest(`/api/games/${gameId}/tournament-level`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify({ tournamentLevel }),
+    body: { tournamentLevel },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to save the tournament level",
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to save the tournament level");
-  }
 }
 
 /** Reopen a finalised game so it can be changed again (director-only). */
 export async function reopenGame(gameId: string): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/finalise`, {
+  await apiRequest(`/api/games/${gameId}/finalise`, {
     method: "DELETE",
-    headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to reopen game",
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to reopen game");
-  }
 }
 
 /**
@@ -134,19 +112,12 @@ export async function updateCombinedRanking(
   gameId: string,
   combinedRanking: boolean,
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}`, {
+  await apiRequest(`/api/games/${gameId}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify({ combinedRanking }),
+    body: { combinedRanking },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to update setting",
   });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to update setting");
-  }
 }
 
 /** One occupant's eligibility choice for {@link setSubstitutionOptions}. */
@@ -174,26 +145,19 @@ export async function setSubstitutionOptions(
     mainOccupancyId?: number;
   },
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/substitutions`, {
+  await apiRequest(`/api/games/${gameId}/substitutions`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify({
+    body: {
       seat,
       split: options.split,
       eligibility: options.eligibility,
       ...(options.mainOccupancyId != null
         ? { mainOccupancyId: options.mainOccupancyId }
         : {}),
-    }),
+    },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to set substitution options",
   });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to set substitution options");
-  }
 }
 
 /**
@@ -225,18 +189,12 @@ export async function setAbsenceTreatment(
   seat: string,
   treatment: "AVERAGE" | "REMOVED",
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/absences`, {
+  await apiRequest(`/api/games/${gameId}/absences`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify({ seat, treatment }),
+    body: { seat, treatment },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to save",
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to save");
-  }
 }
 
 /**
@@ -248,18 +206,12 @@ export async function withdrawPairAsDirector(
   gameId: string,
   seat: string,
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}/pairs`, {
+  await apiRequest(`/api/games/${gameId}/pairs`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify({ seat, action: "withdraw" }),
+    body: { seat, action: "withdraw" },
+    asDirectorOf: gameId,
+    errorMessage: "Failed to withdraw the pair",
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to withdraw the pair");
-  }
 }
 
 /** The event-detail fields a director may edit after creation. */
@@ -289,19 +241,12 @@ export async function updateEventDetails(
   gameId: string,
   update: EventDetailsUpdate,
 ): Promise<void> {
-  const res = await fetch(`/api/games/${gameId}`, {
+  await apiRequest(`/api/games/${gameId}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-director-token": getDirectorToken(gameId) ?? "",
-    },
-    body: JSON.stringify(update),
+    body: update,
+    asDirectorOf: gameId,
+    errorMessage: "Failed to update event details",
   });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to update event details");
-  }
 }
 
 /**
@@ -315,29 +260,22 @@ export async function claimDirectorCode(
   code: string,
   forGameId: string,
 ): Promise<string> {
-  const res = await fetch("/api/director-codes/claim", {
+  const { directorToken, gameId } = await apiRequest<{
+    directorToken: string;
+    gameId: string;
+  }>("/api/director-codes/claim", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     // The gameId lets the server accept the admin key for this game; the
     // held seats let the other directors' alert say who this device is, and
     // the origin id lets this device skip that alert itself.
-    body: JSON.stringify({
+    body: {
       code,
       gameId: forGameId,
       seats: heldSeats(),
       originId: newOwnSignInId(),
-    }),
+    },
+    errorMessage: "Failed to claim code",
   });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error ?? "Failed to claim code");
-  }
-
-  const { directorToken, gameId } = data.result as {
-    directorToken: string;
-    gameId: string;
-  };
   setDirectorToken(gameId, directorToken);
 
   return gameId;
@@ -348,17 +286,15 @@ export async function claimDirectorCode(
  * Returns the code; throws with the server's error message on failure.
  */
 export async function generateShareCode(gameId: string): Promise<string> {
-  const res = await fetch(`/api/games/${gameId}/share-code`, {
-    method: "POST",
-    headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error ?? "Failed to generate code");
-  }
-
-  return (data.result as { code: string }).code;
+  const { code } = await apiRequest<{ code: string }>(
+    `/api/games/${gameId}/share-code`,
+    {
+      method: "POST",
+      asDirectorOf: gameId,
+      errorMessage: "Failed to generate code",
+    },
+  );
+  return code;
 }
 
 export async function createParticipant(

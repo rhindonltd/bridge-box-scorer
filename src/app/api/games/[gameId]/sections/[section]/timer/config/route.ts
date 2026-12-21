@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
@@ -15,6 +14,7 @@ import { broadcastTimerConfigSaved } from "@/socket/broadcast/timer-broadcast";
 import { getDb } from "@/db/games";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { isSwissMovement } from "@/model/event-format";
+import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
   boardsPerRound: z.number().int().positive(),
@@ -42,10 +42,7 @@ export const PUT = withDirectorEditRoute(async ({ gameId, section, req }) => {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
 
   if (!section || !parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid timer configuration" },
-      { status: 400 },
-    );
+    return failure("Invalid timer configuration");
   }
 
   const {

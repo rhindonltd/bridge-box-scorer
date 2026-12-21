@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCaptiveProbe, matchProbePath } from "@/lib/system/captive-portal";
+import { captiveRedirectPaths } from "@/lib/config";
 
 /**
  * Captive-portal probe handling.
@@ -36,12 +37,7 @@ import { isCaptiveProbe, matchProbePath } from "@/lib/system/captive-portal";
  * per-OS escape hatch, configured during device testing via a comma-separated
  * list in `CAPTIVE_REDIRECT_PATHS` (e.g. "/hotspot-detect.html").
  */
-const REDIRECT_PATHS: ReadonlySet<string> = new Set(
-  (process.env.CAPTIVE_REDIRECT_PATHS ?? "")
-    .split(",")
-    .map((p) => p.trim().toLowerCase())
-    .filter(Boolean),
-);
+const REDIRECT_PATHS: ReadonlySet<string> = new Set(captiveRedirectPaths());
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import crypto from "crypto";
 import { withBasicRoute } from "@/lib/api/basicRoute";
@@ -14,6 +13,7 @@ import {
   signInSucceeded,
 } from "@/services/security/sign-in-guard";
 import { raiseDirectorAlert } from "@/socket/broadcast/director-alerts";
+import { failure } from "@/lib/api/failure";
 
 const verifySchema = z.object({
   key: z.string().min(1),
@@ -46,10 +46,7 @@ export const POST = withBasicRoute(async ({ req }) => {
   if (!parsed.ok) return parsed.response;
   if (!(await verifyAdminKey(parsed.body.key))) {
     await signInFailed(raiseDirectorAlert, req, SETTINGS, parsed.body.seats);
-    return NextResponse.json(
-      { success: false, error: "Incorrect admin key" },
-      { status: 401 },
-    );
+    return failure("Incorrect admin key", 401);
   }
 
   const adminToken = crypto.randomUUID();

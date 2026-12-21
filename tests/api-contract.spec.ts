@@ -312,9 +312,10 @@ test.describe("API contract — system / device", () => {
     request,
   }) => {
     for (const path of [
-      "/api/system/reset-wifi",
-      "/api/system/reboot",
-      "/api/system/restart",
+      "/api/system/wifi",
+      "/api/system/club",
+      "/api/system/admin-key",
+      "/api/system/cloud-sync",
     ]) {
       const res = await request.post(path);
       expect(res.status(), `${path} without token`).toBe(401);

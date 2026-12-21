@@ -1,4 +1,4 @@
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest } from "@/lib/api-client";
 import type { Seat } from "@/model/participants";
 
 /**
@@ -11,16 +11,12 @@ export async function evictParticipant(
   gameId: string,
   seat: Seat,
 ): Promise<void> {
-  const res = await fetch(
+  await apiRequest(
     `/api/games/${gameId}/participants/${encodeURIComponent(seat)}`,
     {
       method: "DELETE",
-      headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
+      asDirectorOf: gameId,
+      errorMessage: "Failed to evict participant",
     },
   );
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to evict participant");
-  }
 }

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NextResponse } from "next/server";
 
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
@@ -9,6 +8,7 @@ import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast"
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
+import { failure } from "@/lib/api/failure";
 
 const patchSchema = z.object({
   seat: z.string().min(1),
@@ -39,13 +39,7 @@ export const PATCH = withDirectorEditRoute(
       // Split / eligibility are pairs-only concepts: a team's score is never
       // affected by which pair sat a seat, so there is nothing to configure.
       if (await isTeamsGame(gameId)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Substitution options do not apply to a teams event.",
-          },
-          { status: 400 },
-        );
+        return failure("Substitution options do not apply to a teams event.");
       }
 
       const updated = await setSubstitutionOptions(gameId, body.seat, {
@@ -55,10 +49,7 @@ export const PATCH = withDirectorEditRoute(
       });
 
       if (!updated) {
-        return NextResponse.json(
-          { success: false, error: "No pair is seated there." },
-          { status: 404 },
-        );
+        return failure("No pair is seated there.", 404);
       }
 
       const io = getIO();

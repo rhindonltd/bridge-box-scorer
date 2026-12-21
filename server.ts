@@ -4,14 +4,15 @@ import { startSocketServer, closeSocketServer } from "@/socket/websocket"; // en
 import { closeAllDatabases } from "@/db/open-database";
 import { logger } from "@/lib/log";
 import { stampClientAddress } from "@/lib/net/client-address";
+import { runsInProduction, serverHost, serverPort } from "@/lib/config";
 import { startSessionPurge } from "@/services/security/session-purge";
 
 // Port is configurable via env (matches what PM2 passes) and defaults to 3000.
-const port = Number(process.env.PORT) || 3000;
+const port = serverPort();
 // Bind all interfaces so the app is reachable over the appliance's WiFi hotspot,
 // not just localhost. Overridable via HOST for unusual setups.
-const host = process.env.HOST ?? "0.0.0.0";
-const dev = process.env.NODE_ENV !== "production";
+const host = serverHost();
+const dev = !runsInProduction();
 const app = next({ dev });
 const handle = app.getRequestHandler();
 

@@ -4,6 +4,7 @@ import { findClub } from "@/db/system/queries/find-club";
 import { generatePbnExport } from "@/services/pbn-service";
 import { withGameRoute } from "@/lib/api/gameRoute";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/games/[gameId]/pbn — download the entered deals as a PBN file.
@@ -13,13 +14,7 @@ import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 export const GET = withGameRoute(async ({ db, gameId }) => {
   const game = await findGameById(gameId);
   if (!game) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Game not found.",
-      },
-      { status: 404 },
-    );
+    return failure("Game not found.", 404);
   }
 
   const notFinalised = await requireFinalisedGuard(gameId);
@@ -27,13 +22,8 @@ export const GET = withGameRoute(async ({ db, gameId }) => {
 
   const club = await findClub();
   if (!club) {
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          "Club info not configured. Set the club name and EBU number in Settings → EBU.",
-      },
-      { status: 400 },
+    return failure(
+      "Club info not configured. Set the club name and EBU number in Settings → EBU.",
     );
   }
 

@@ -1,4 +1,4 @@
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest } from "@/lib/api-client";
 import type { SectionMismatchCandidate } from "@/modules/swiss";
 
 /**
@@ -12,19 +12,14 @@ export async function fetchMismatchCandidates(
   gameId: string,
   section: string,
 ): Promise<SectionMismatchCandidate[]> {
-  const res = await fetch(
+  const { candidates } = await apiRequest<{
+    candidates: SectionMismatchCandidate[];
+  }>(
     `/api/games/${gameId}/mismatch-candidates?section=${encodeURIComponent(section)}`,
     {
-      method: "GET",
-      headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
+      asDirectorOf: gameId,
+      errorMessage: "Failed to load mismatch candidates",
     },
   );
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Failed to load mismatch candidates");
-  }
-
-  const data = await res.json();
-  return data.result.candidates as SectionMismatchCandidate[];
+  return candidates;
 }

@@ -4,6 +4,7 @@ import {
   FINALISED_MESSAGE,
   NOT_FINALISED_MESSAGE,
 } from "@/lib/finalised-message";
+import { failure } from "@/lib/api/failure";
 
 /**
  * HTTP guard for routes that expose a game's FINAL results (downloads,
@@ -14,10 +15,7 @@ export async function requireFinalisedGuard(
   gameId: string,
 ): Promise<NextResponse | null> {
   if (await isGameFinalised(gameId)) return null;
-  return NextResponse.json(
-    { success: false, error: NOT_FINALISED_MESSAGE },
-    { status: 403 },
-  );
+  return failure(NOT_FINALISED_MESSAGE, 403);
 }
 
 /**
@@ -31,10 +29,7 @@ export async function finalisedGuard(
   gameId: string,
 ): Promise<NextResponse | null> {
   if (await isGameFinalised(gameId)) {
-    return NextResponse.json(
-      { success: false, error: FINALISED_MESSAGE },
-      { status: 409 },
-    );
+    return failure(FINALISED_MESSAGE, 409);
   }
   return null;
 }

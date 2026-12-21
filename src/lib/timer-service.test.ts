@@ -24,7 +24,10 @@ describe("saveTimerConfig", () => {
   });
 
   it("PUTs the config with the director token header (section url-encoded)", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, result: null }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await saveTimerConfig("g1", "N S", fields);
@@ -44,7 +47,10 @@ describe("saveTimerConfig", () => {
 
   it("sends an empty token header when no director token is stored", async () => {
     vi.mocked(getDirectorToken).mockReturnValueOnce(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, result: null }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await saveTimerConfig("g1", "A", fields);

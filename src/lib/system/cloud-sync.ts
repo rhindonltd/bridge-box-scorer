@@ -3,6 +3,7 @@ import "server-only";
 import fs from "fs";
 import { execFile } from "child_process";
 import type { Logger } from "pino";
+import { cloudSyncStatusPath } from "@/lib/config";
 
 /**
  * Fixed path to the provisioning-owned privileged cloud-sync helper. Like the
@@ -18,12 +19,7 @@ const CLOUD_SYNC_NOW = "/usr/local/bridgebox/bin/cloud-sync-now.sh";
  * tests / non-default installs, resolved lazily so tests can set/unset the env
  * per case without a module-registry reset.
  */
-export function cloudSyncStatusPath(): string {
-  return (
-    process.env.CLOUD_SYNC_STATUS_PATH ??
-    "/home/bridgebox/cloud-sync-status.json"
-  );
-}
+export { cloudSyncStatusPath };
 
 /** Outcome of the last run of a cloud-sync job (backup or logs). */
 export type CloudSyncResult =

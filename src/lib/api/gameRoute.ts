@@ -7,6 +7,7 @@ import {
   requestLogger,
   withCorrelationHeader,
 } from "@/lib/api/correlation";
+import { failure } from "@/lib/api/failure";
 
 const boardNumberSchema = z.coerce.number().int().min(1);
 
@@ -59,10 +60,7 @@ export function withGameRoute<TBody = undefined>(
         const result = boardNumberSchema.safeParse(boardNumber);
         if (!result.success) {
           return withCorrelationHeader(
-            NextResponse.json(
-              { success: false, error: "Invalid board number" },
-              { status: 400 },
-            ),
+            failure("Invalid board number"),
             correlationId,
           );
         }
@@ -76,10 +74,7 @@ export function withGameRoute<TBody = undefined>(
         );
         if (!parsed.success) {
           return withCorrelationHeader(
-            NextResponse.json(
-              { success: false, error: "Invalid request" },
-              { status: 400 },
-            ),
+            failure("Invalid request"),
             correlationId,
           );
         }
@@ -90,10 +85,7 @@ export function withGameRoute<TBody = undefined>(
 
       if (!db) {
         return withCorrelationHeader(
-          NextResponse.json(
-            { success: false, error: "Game not found" },
-            { status: 404 },
-          ),
+          failure("Game not found", 404),
           correlationId,
         );
       }
@@ -116,10 +108,7 @@ export function withGameRoute<TBody = undefined>(
       );
 
       return withCorrelationHeader(
-        NextResponse.json(
-          { success: false, error: "Internal server error" },
-          { status: 500 },
-        ),
+        failure("Internal server error", 500),
         correlationId,
       );
     }

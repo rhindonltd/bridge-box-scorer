@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
+import { failure } from "@/lib/api/failure";
 
 /** What a route's `bodySchema` option accepts. */
 export type BodyOptions<TBody> = {
@@ -31,9 +32,6 @@ export async function parseJsonBody<TBody>(
   if (parsed.success) return { ok: true, body: parsed.data };
   return {
     ok: false,
-    response: NextResponse.json(
-      { success: false, error: invalidBodyMessage },
-      { status: 400 },
-    ),
+    response: failure(invalidBodyMessage),
   };
 }
