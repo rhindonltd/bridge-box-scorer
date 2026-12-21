@@ -34,8 +34,7 @@ Out of scope:
   [`modules-follow-ups.md`](modules-follow-ups.md).
 - Moving code. Section 15 gives a suggested order only.
 
-Sources: the code, [`refactor-audit.md`](../../refactor-audit.md) and the other
-documents in [`docs/design`](.).
+Sources: the code and the other documents in [`docs/design`](.).
 
 ## 2. Principles
 
