@@ -9,6 +9,9 @@ import {
 import { seatTwoTableField } from "./fixtures/join";
 import { deleteGame } from "./fixtures/delete-game";
 import { fetchAdminToken } from "./fixtures/settings";
+import Database from "better-sqlite3";
+import path from "node:path";
+import { E2E_DATA_DIR } from "./e2e-env";
 
 /**
  * HTTP API contract tests (browser-free assertions).
@@ -144,6 +147,34 @@ test.describe("API contract — games (existing game)", () => {
     });
     expect(res.ok()).toBe(true);
     expect((await res.json()).result).toHaveProperty("canStart");
+  });
+  test("a director session idle for over 60 days is refused, and a use restarts the clock", async ({
+    request,
+  }) => {
+    const url = `/api/games/${gameId}/results-summary`;
+    const headers = { "x-director-token": directorToken };
+    const setLastUsed = (iso: string) => {
+      const db = new Database(path.join(E2E_DATA_DIR, "system.db"));
+      try {
+        db.prepare(
+          "UPDATE loginsessions SET last_used_at = ? WHERE token = ?",
+        ).run(iso, directorToken);
+      } finally {
+        db.close();
+      }
+    };
+    const daysAgo = (n: number) =>
+      new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+
+    try {
+      setLastUsed(daysAgo(61));
+      expect((await request.get(url, { headers })).status()).toBe(401);
+
+      setLastUsed(daysAgo(59));
+      expect((await request.get(url, { headers })).ok()).toBe(true);
+    } finally {
+      setLastUsed(new Date().toISOString());
+    }
   });
   test("director-only reads reject a missing or wrong director token with 401", async ({
     request,

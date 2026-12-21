@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withAdminRoute } from "@/lib/api/adminRoute";
 import { success } from "@/lib/api/success";
@@ -13,17 +12,13 @@ const updateSchema = z.object({
  *
  * Updates the admin key. Requires a valid admin session token (x-admin-token).
  */
-export const POST = withAdminRoute(async ({ req }) => {
-  const parsed = updateSchema.safeParse(await req.json());
-
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Admin key must be at least 4 characters" },
-      { status: 400 },
-    );
-  }
-
-  await setAdminKey(parsed.data.key);
-
-  return success({ message: "Admin key updated." });
-});
+export const POST = withAdminRoute(
+  async ({ body }) => {
+    await setAdminKey(body.key);
+    return success({ message: "Admin key updated." });
+  },
+  {
+    bodySchema: updateSchema,
+    invalidBodyMessage: "Admin key must be at least 4 characters",
+  },
+);

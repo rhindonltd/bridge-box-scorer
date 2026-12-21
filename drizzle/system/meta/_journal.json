@@ -36,6 +36,13 @@
       "when": 1795102347384,
       "tag": "0004_goofy_captain_cross",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797876656080,
+      "tag": "0005_furry_cloak",
+      "breakpoints": true
     }
   ]
 }

@@ -4,11 +4,12 @@ import path from "path";
 import { games } from "@/db/game-index/schema";
 import { getDb as getIndexDb } from "@/db/game-index";
 import { closeDb } from "@/db/games";
+import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
 import { withDirectorEditRoute } from "@/lib/api/directorRoute";
 import { success } from "@/lib/api/success";
 import { broadcastGameDeleted } from "@/socket/broadcast/game-deleted-broadcast";
 
-export const DELETE = withDirectorEditRoute(async ({ gameId }) => {
+export const DELETE = withDirectorEditRoute(async ({ gameId, log }) => {
   // Tell everyone currently viewing this game (players, director, room
   // displays) that it is gone, so their screens show "not found" live. Emitted
   // BEFORE the row/db are removed — the emit only needs the room name, and
@@ -35,5 +36,12 @@ export const DELETE = withDirectorEditRoute(async ({ gameId }) => {
     }
   }
 
+  // The game is gone, so its director tokens are dead weight. Failing to remove
+  // them must not report the deletion as failed.
+  try {
+    await deleteDirectorSessionsForGame(gameId);
+  } catch (err) {
+    log.warn({ err, gameId }, "Could not remove the deleted game's sessions");
+  }
   return success({});
 });

@@ -180,6 +180,10 @@ doubled`).
   director access on another device.
 - Access is stored **per device, per game**, so one device can direct several
   games at once and co-directors keep access on their own devices.
+- Access lapses only after **60 days without use** on that device; every use
+  restarts the count, so a director can come back to correct results or upload
+  them long after the session. If it does lapse, use **Become Director** with
+  the admin key to regain it. Deleting a game removes its director access.
 
 ## The timer
 

@@ -9,6 +9,9 @@ const del = vi.fn(() => ({ where: vi.fn() }));
 // @/db/games#getDb, so that must be mocked truthy for the route to proceed.
 vi.mock("@/db/games", () => ({ getDb: vi.fn(), closeDb: vi.fn() }));
 vi.mock("@/db/game-index", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/system/actions/purge-login-sessions", () => ({
+  deleteDirectorSessionsForGame: vi.fn(),
+}));
 vi.mock("@/services/security/director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
@@ -24,6 +27,7 @@ vi.mock("@/socket/broadcast/game-deleted-broadcast", () => ({
 import fs from "fs";
 import { getDb as getGamesDb, closeDb } from "@/db/games";
 import { getDb as getIndexDb } from "@/db/game-index";
+import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
 import { validateDirectorToken } from "@/services/security/director-token";
 import * as appHandler from "./route";
 
@@ -52,6 +56,32 @@ describe("DELETE /api/games/[gameId]/delete", () => {
           success: true,
           result: {},
         });
+      },
+    });
+  });
+
+  it("revokes the game's director sessions", async () => {
+    await testApiHandler({
+      appHandler,
+      params: { gameId: "g1" },
+      test: async ({ fetch }) => {
+        const res = await fetch({ method: "DELETE", headers });
+        expect(res.status).toBe(200);
+        expect(deleteDirectorSessionsForGame).toHaveBeenCalledWith("g1");
+      },
+    });
+  });
+
+  it("still reports success when the sessions cannot be removed", async () => {
+    vi.mocked(deleteDirectorSessionsForGame).mockRejectedValueOnce(
+      new Error("db locked"),
+    );
+    await testApiHandler({
+      appHandler,
+      params: { gameId: "g1" },
+      test: async ({ fetch }) => {
+        const res = await fetch({ method: "DELETE", headers });
+        expect(res.status).toBe(200);
       },
     });
   });

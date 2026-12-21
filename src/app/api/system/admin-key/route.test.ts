@@ -36,6 +36,21 @@ describe("POST /api/system/admin-key", () => {
     expect(setAdminKey).not.toHaveBeenCalled();
   });
 
+  it("returns 400, not 500, for a body that is not JSON", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/system/admin-key", {
+        method: "POST",
+        headers: { "x-admin-token": "tok" },
+        body: "{not json",
+      }) as never,
+    );
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "Admin key must be at least 4 characters",
+    });
+    expect(setAdminKey).not.toHaveBeenCalled();
+  });
   it("returns 401 for an invalid admin token", async () => {
     vi.mocked(validateAdminToken).mockResolvedValue(false);
     const res = await POST(req({ key: "supersecret" }, null));

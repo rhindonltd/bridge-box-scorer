@@ -94,6 +94,19 @@ describe("POST /api/system/admin-key/verify", () => {
     });
   });
 
+  it("returns 400, not 500, for a body that is not JSON", async () => {
+    await testApiHandler({
+      appHandler,
+      test: async ({ fetch }) => {
+        const res = await fetch({
+          method: "POST",
+          body: "{not json",
+          headers: { "content-type": "application/json" },
+        });
+        expect(res.status).toBe(400);
+      },
+    });
+  });
   it("refuses a blocked device before checking the key", async () => {
     vi.mocked(blockedResponse).mockReturnValueOnce(
       NextResponse.json({ success: false, error: "Too many" }, { status: 429 }),

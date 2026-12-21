@@ -73,6 +73,20 @@ describe("/api/system/club", () => {
     });
   });
 
+  it("POST returns 400, not 500, for a body that is not JSON", async () => {
+    await testApiHandler({
+      appHandler,
+      test: async ({ fetch }) => {
+        const res = await fetch({
+          method: "POST",
+          body: "{not json",
+          headers: ADMIN_HEADERS,
+        });
+        expect(res.status).toBe(400);
+        expect(upsertClub).not.toHaveBeenCalled();
+      },
+    });
+  });
   it("POST returns 401 without a valid admin token", async () => {
     vi.mocked(validateAdminToken).mockResolvedValue(false);
     await testApiHandler({

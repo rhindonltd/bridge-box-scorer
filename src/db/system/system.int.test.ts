@@ -5,8 +5,8 @@ import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 
 /**
  * Integration coverage for the system database: club upsert/read, settings
- * upsert/read, share-code create + validate/claim lifecycle, login sessions,
- * and the director password round-trip — against a real migrated system.db.
+ * upsert/read, share-code create + validate/claim lifecycle, login sessions
+ * and the admin key round-trip — against a real migrated system.db.
  */
 describe("system db", () => {
   let harness: DbHarness;

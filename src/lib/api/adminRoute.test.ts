@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 vi.mock("@/db/system/queries/admin-key", () => ({
   validateAdminToken: vi.fn(),
@@ -52,5 +53,47 @@ describe("withAdminRoute", () => {
     )(makeReq("x"));
 
     expect(res.status).toBe(500);
+  });
+});
+
+describe("withAdminRoute bodySchema", () => {
+  const schema = z.object({ name: z.string() });
+  const reqWithBody = (raw: string): any => ({
+    headers: { get: (h: string) => (h === "x-admin-token" ? "tok" : null) },
+    json: () => Promise.resolve().then(() => JSON.parse(raw)),
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(validateAdminToken).mockResolvedValue(true);
+  });
+
+  it("hands the handler the parsed body", async () => {
+    const handler = vi.fn(async () => NextResponse.json({ ok: true }));
+    await withAdminRoute(handler, { bodySchema: schema })(
+      reqWithBody('{"name":"x"}'),
+    );
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { name: "x" } }),
+    );
+  });
+
+  it("answers 400 for a body that fails the schema or is not JSON", async () => {
+    const handler = vi.fn();
+    for (const raw of ["{}", "{not json"]) {
+      const res = await withAdminRoute(handler, { bodySchema: schema })(
+        reqWithBody(raw),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("answers 401, not 400, to an unauthorised caller with a bad body", async () => {
+    vi.mocked(validateAdminToken).mockResolvedValue(false);
+    const res = await withAdminRoute(vi.fn(), { bodySchema: schema })(
+      reqWithBody("{not json"),
+    );
+    expect(res.status).toBe(401);
   });
 });

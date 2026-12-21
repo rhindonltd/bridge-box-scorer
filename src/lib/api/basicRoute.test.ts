@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 // Silence structured error logging on the 500 path.
 vi.mock("@/lib/log", () => ({
@@ -88,5 +89,35 @@ describe("withBasicRoute", () => {
     await route(makeReq());
 
     expect(handler.mock.calls[0][0].params).toBeUndefined();
+  });
+});
+
+describe("withBasicRoute bodySchema", () => {
+  const schema = z.object({ name: z.string() });
+  const reqWithBody = (raw: string): any => ({
+    ...makeReq(),
+    json: () => Promise.resolve().then(() => JSON.parse(raw)),
+  });
+
+  it("hands the handler the parsed body", async () => {
+    const handler = vi.fn(
+      async (_context: BasicRouteContext<unknown, { name: string }>) =>
+        NextResponse.json({ ok: true }),
+    );
+    await withBasicRoute(handler, { bodySchema: schema })(
+      reqWithBody('{"name":"x"}'),
+    );
+    expect(handler.mock.calls[0][0].body).toEqual({ name: "x" });
+  });
+
+  it("answers 400 and skips the handler for a bad or non-JSON body", async () => {
+    const handler = vi.fn();
+    for (const raw of ["{}", "{not json"]) {
+      const res = await withBasicRoute(handler, { bodySchema: schema })(
+        reqWithBody(raw),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(handler).not.toHaveBeenCalled();
   });
 });
