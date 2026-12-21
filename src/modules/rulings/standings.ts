@@ -166,3 +166,22 @@ export function resolveStandings(
 
   return { excludedFromRanking, withdrawals };
 }
+
+/**
+ * The withdrawn pairs left with no scored board, which are not ranked at all
+ * (combined, per section, by direction, or in the USEBIO placings). That is a
+ * pair that withdrew before playing and whose missed boards were all removed.
+ * A pair whose missed boards were scored AVE− has scores, so it stays ranked.
+ *
+ * Pass the rows AFTER the absence rewrite, so an AVE− board counts as scored
+ * and a removed one does not.
+ */
+export function withdrawnWithNoScoredBoard(
+  standings: readonly ParticipantStandingRow[],
+  boardRows: readonly StandingBoardRow[],
+): string[] {
+  const scored = playedBoardsBySeat(boardRows);
+  return standings
+    .filter((r) => r.standing === "WITHDRAWN" && !scored.has(r.seat))
+    .map((r) => r.seat);
+}

@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import type { ParticipantStandingRow } from "@/model/standings";
-import { resolveStandings, type StandingBoardRow } from "./standings";
+import {
+  resolveStandings,
+  withdrawnWithNoScoredBoard,
+  type StandingBoardRow,
+} from "./standings";
 
 /** A board row at (ns, ew) on a given board, with or without a result. */
 function board(
@@ -221,5 +225,46 @@ describe("resolveStandings — defaults", () => {
       { seat: "A1NS", treatment: "PENALISED", finePercent: 0 },
     ]);
     expect(excludedFromRanking.size).toBe(0);
+  });
+});
+
+describe("withdrawnWithNoScoredBoard", () => {
+  const standing = (
+    seat: string,
+    s: "ACTIVE" | "WITHDRAWN",
+  ): ParticipantStandingRow => ({
+    seat,
+    standing: s,
+    treatment: null,
+    finePercent: null,
+  });
+
+  it("lists a withdrawn pair with no scored board", () => {
+    expect(
+      withdrawnWithNoScoredBoard(
+        [standing("A1NS", "WITHDRAWN"), standing("A2NS", "WITHDRAWN")],
+        // A1NS's missed board was removed (no result); A2NS has a scored board.
+        [board(1, "A1NS", "A1EW", false), board(1, "A2NS", "A2EW", true)],
+      ),
+    ).toEqual(["A1NS"]);
+  });
+
+  it("keeps a withdrawn pair whose missed boards were scored (AVE−)", () => {
+    // After the absence rewrite an AVE− board carries a result.
+    expect(
+      withdrawnWithNoScoredBoard(
+        [standing("A1NS", "WITHDRAWN")],
+        [board(1, "A1NS", "A1EW", true)],
+      ),
+    ).toEqual([]);
+  });
+
+  it("never lists a pair that has not withdrawn", () => {
+    expect(
+      withdrawnWithNoScoredBoard(
+        [standing("A1NS", "ACTIVE")],
+        [board(1, "A1NS", "A1EW", false)],
+      ),
+    ).toEqual([]);
   });
 });

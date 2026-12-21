@@ -1,13 +1,8 @@
 import "server-only";
 
-import { getDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { and, eq } from "drizzle-orm";
+import { appendRoundIfAbsent } from "@/services/append-round";
 import { SectionLetter } from "@/model/participants";
-import {
-  buildSectionRows,
-  insertSectionDrafts,
-} from "@/services/materialize-movement";
+
 import {
   swissRoundToMaterializable,
   type SwissHalfMatchMaterialization,
@@ -39,36 +34,14 @@ export async function materializeSwissRound(
   sitOutPairId: SwissPairId | null,
   halfMatch: SwissHalfMatchMaterialization | null = null,
 ): Promise<{ written: boolean }> {
-  const db = await getDb(gameId);
-  if (!db) {
-    throw new Error("Game db does not exist");
-  }
-
-  // Idempotency guard: bail if this round already has any board row.
-  const existing = await db
-    .select({ n: boards.boardNumber })
-    .from(boards)
-    .where(
-      and(eq(boards.section, section), eq(boards.roundNumber, roundNumber)),
-    )
-    .limit(1);
-
-  if (existing.length > 0) {
-    return { written: false };
-  }
-
-  const movement = swissRoundToMaterializable(
-    tables,
-    roundNumber,
-    boardsPerRound,
-    seating,
-    sitOutPairId,
-    halfMatch,
+  return appendRoundIfAbsent(gameId, section, roundNumber, () =>
+    swissRoundToMaterializable(
+      tables,
+      roundNumber,
+      boardsPerRound,
+      seating,
+      sitOutPairId,
+      halfMatch,
+    ),
   );
-
-  const { boardRows, matchRows, anchors } = buildSectionRows(section, movement);
-
-  insertSectionDrafts(db, matchRows, boardRows, anchors);
-
-  return { written: true };
 }

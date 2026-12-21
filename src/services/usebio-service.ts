@@ -29,7 +29,9 @@ import { TournamentLevel } from "@/model/game-types";
  * module lays the result out as a USEBIO 1.2 file. This file only reads.
  *
  * Choices the file makes (docs/design/interchange.md):
- * - A pair or team with no result is left out (scored with no baseline lines).
+ * - The file is only made for a finalised game, so every competitor has its
+ *   results. A pair that withdrew with all its boards removed has none, and
+ *   the rulings leave it out of every ranking, here as on the leaderboard.
  * - A multi-section game with a combined ranking is written as one SECTION
  *   with the pooled field and section-qualified pair numbers; otherwise one
  *   SECTION per section, ranked within the section.
@@ -41,7 +43,7 @@ export async function generateUsebio(
   tournamentLevel: TournamentLevel,
 ) {
   const { event, ruled, participants } = await readScoringInputs(db, game);
-  const score = scoreEvent(event, ruled, participants, { baseline: false });
+  const score = scoreEvent(event, ruled, participants);
   const teamsGame = scoringNeedsTeams(score.classification);
 
   const [standIns, occupancies] = await Promise.all([

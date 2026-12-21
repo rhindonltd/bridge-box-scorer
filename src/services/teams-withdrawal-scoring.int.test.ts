@@ -221,6 +221,25 @@ describe("whole-team withdrawal voids a team's unplayed teams matches", () => {
     expect(r2("A2NS")).toBe(expected.opponent);
   });
 
+  it("keeps a PENALISED team that withdrew before playing ranked on its AVE− void", async () => {
+    const db = await setup();
+    // Teams 1 and 2 never played their round-1 match.
+    const { boards } = await import("@/db/games/tables/boards");
+    const { eq } = await import("drizzle-orm");
+    db.delete(boards).where(eq(boards.matchId, 1)).run();
+    const { withdrawParticipant } =
+      await import("@/db/games/actions/withdraw-participant");
+    await withdrawParticipant(gameId, "A1NS", {
+      standing: "WITHDRAWN",
+      withdrawnInRound: 1,
+      treatment: "PENALISED",
+      finePercent: 0,
+    });
+    const { ids } = await round2Vp();
+    expect(ids).toContain("A1NS");
+    expect(ids).toContain("A2NS");
+  });
+
   it("does NOT void the unplayed match of a LATE team that retained standing (§2.4.7)", async () => {
     await setup();
     const { withdrawParticipant } =
