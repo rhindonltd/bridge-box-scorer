@@ -1,0 +1,64 @@
+"use client";
+
+import type { ClientSection } from "@/hooks/sections";
+import { errorMessage } from "@/lib/error-message";
+import { evictParticipant } from "@/lib/participant-service";
+import { setSectionSwissMovement } from "@/lib/section-service";
+import type { Seat } from "@/model/participants";
+
+/**
+ * The director's per-seat actions in the table dialog: evict a pair, and for a
+ * Swiss section mark a pair stationary (it keeps its table and direction for
+ * the whole event).
+ */
+export function useTableSeatActions(
+  gameId: string,
+  section: ClientSection | undefined,
+  /** Called once a pair has been evicted, to close the dialog. */
+  onEvicted: () => void,
+) {
+  // Only a Swiss section can mark pairs stationary, so this is null otherwise.
+  const swissSpec =
+    section?.selectedMovement?.source === "SWISS"
+      ? section.selectedMovement.swiss
+      : null;
+
+  async function evict(seat: Seat) {
+    if (!confirm("Evict this pair from the table?")) return;
+    try {
+      await evictParticipant(gameId, seat);
+      onEvicted();
+    } catch (err) {
+      alert(errorMessage(err, "Failed to evict participant"));
+    }
+  }
+
+  // Flips the pair's id in the Swiss spec's stationaryPairs and saves the
+  // whole spec.
+  async function toggleStationary(tableNumber: number, ns: boolean) {
+    /* v8 ignore next -- defensive guard: the stationary toggle only renders in
+       the modal when swissSpec != null, which implies a section, so this
+       early-return is unreachable through the UI. */
+    if (!section || !swissSpec) return;
+
+    // NS pair at table T is id T; EW pair is id tables + T.
+    const pairId = ns ? tableNumber : swissSpec.tables + tableNumber;
+    const current = new Set(swissSpec.stationaryPairs ?? []);
+    if (current.has(pairId)) {
+      current.delete(pairId);
+    } else {
+      current.add(pairId);
+    }
+
+    try {
+      await setSectionSwissMovement(gameId, section.section, {
+        ...swissSpec,
+        stationaryPairs: Array.from(current).sort((a, b) => a - b),
+      });
+    } catch (err) {
+      alert(errorMessage(err, "Failed to update stationary"));
+    }
+  }
+
+  return { isSwiss: swissSpec != null, evict, toggleStationary };
+}
