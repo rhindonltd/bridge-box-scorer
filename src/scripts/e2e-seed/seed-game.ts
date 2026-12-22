@@ -336,7 +336,7 @@ export function pickOutcome(
 }
 
 /** One seat a device can hold, with the token to plant to play it. */
-export interface SeededSeat {
+interface SeededSeat {
   seat: string;
   token: string;
   /** "First Last & First Last". */
@@ -373,7 +373,7 @@ export interface SeedGameResult {
 }
 
 /** Two memorable player names for a seat, so the seating is easy to recognise. */
-export function playersFor(
+function playersFor(
   seat: string,
   prefix = "P",
 ): {

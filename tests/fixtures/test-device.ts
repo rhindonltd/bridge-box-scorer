@@ -21,7 +21,7 @@ export function testDeviceHeaders(
  * popup would sit over whatever the journey is trying to tap, so dismiss it
  * whenever it gets in the way.
  */
-export async function dismissDirectorAlertsOn(page: Page): Promise<void> {
+async function dismissDirectorAlertsOn(page: Page): Promise<void> {
   const dialog = page.getByRole("alertdialog");
   await page.addLocatorHandler(dialog, async () => {
     const dismiss = dialog.getByRole("button", { name: "Dismiss" });

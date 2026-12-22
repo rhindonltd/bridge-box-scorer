@@ -27,4 +27,5 @@ export const expectedLateSeats = sqliteTable("expected_late_seats", {
   treatment: text("treatment", { enum: ["AVERAGE", "REMOVED"] }),
 });
 
+/** @public A row type for this table, kept beside it like the others. */
 export type ExpectedLateSeat = typeof expectedLateSeats.$inferSelect;

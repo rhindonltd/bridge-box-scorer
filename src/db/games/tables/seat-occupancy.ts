@@ -191,4 +191,5 @@ export const seatOccupancy = sqliteTable(
 );
 
 export type SeatOccupancy = typeof seatOccupancy.$inferSelect;
+/** @public A row type for this table, kept beside it like the others. */
 export type NewSeatOccupancy = typeof seatOccupancy.$inferInsert;

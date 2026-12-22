@@ -53,6 +53,7 @@ npm run e2e_ui                     # Playwright UI mode
 npm run lint
 npm run format
 npm run format:check              # what CI runs; fails on unformatted files
+npm run knip                      # unused files, exports, dependencies (CI)
 
 # Storybook
 npm run storybook                  # dev server on port 6006
@@ -73,6 +74,7 @@ Databases: `game-index`, per-game `games`, `movements`, `players`, `system`.
 ## Conventions & gotchas
 
 - Prefer the `@/*` import alias over long relative paths.
+- Don't export what nothing outside the file uses: CI runs knip (`knip.json`) and fails on unused files, exports and dependencies. A table's row types stay exported, tagged `@public`. Scripts run by hand live in `scripts/` or `src/scripts/`, which knip treats as entry points.
 - Screens call the app's own API through `apiRequest` / `apiDownload` in `src/lib/client/api-request.ts`, not `fetch`: it sends the director or admin token, turns refusals and network failures into an `ApiError` whose message is safe to show (`userMessage(err)`), and clears an ended admin session.
 - `any` is disallowed except in test files, mock factories, Storybook decorators, and `src/socket/test/**`.
 - Layering is enforced by ESLint: `services/`, `db/` and `lib/` must not import `@/socket/*` (except `socket-events` and `socket-response`), hooks, contexts, components or `app/`; a service that needs to broadcast takes a callback from its caller. Client code (`components/`, `context/`, `hooks/`, `swr/`, `lib/` outside `lib/api/`, and `app/` outside route handlers, `page.tsx` and `layout.tsx`) may import only types from `@/db` (`import type`).

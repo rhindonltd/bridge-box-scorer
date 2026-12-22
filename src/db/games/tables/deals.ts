@@ -33,6 +33,7 @@ export const deals = sqliteTable("deals", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
+/** @public A row type for this table, kept beside it like the others. */
 export type NewDeal = typeof deals.$inferInsert;
 export type DealRow = typeof deals.$inferSelect;
 

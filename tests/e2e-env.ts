@@ -12,7 +12,7 @@ import path from "node:path";
  */
 
 /** Port the E2E server listens on (distinct from the usual dev port, 3000). */
-export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
+const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
 
 /** Base URL of the E2E server (used by `baseURL`, sockets and fetches). */
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
@@ -56,8 +56,3 @@ export const E2E_SERVER_ENV = {
   // itself (see src/lib/net/client-address.ts). Never set on a real box.
   BRIDGEBOX_TRUST_TEST_DEVICE_HEADER: "1",
 } as const;
-
-/** Path to a game's SQLite file in the E2E data directory. */
-export function gameDbPath(gameId: string): string {
-  return path.join(E2E_GAMES_DIR, `${gameId}.db`);
-}

@@ -193,7 +193,7 @@ export async function seatPair(
 }
 
 /** The six seats of the three-table Mitchell that {@link startTestGame} plays. */
-export const STARTED_GAME_SEATS = [
+const STARTED_GAME_SEATS = [
   "A1NS",
   "A1EW",
   "A2NS",

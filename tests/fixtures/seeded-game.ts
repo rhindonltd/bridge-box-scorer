@@ -144,7 +144,7 @@ export async function openSeat(
 }
 
 /** One device per seat (all seats by default), keyed by seat. */
-export async function openSeats(
+async function openSeats(
   browser: Browser,
   game: SeedGameResult,
   seats: string[] = Object.keys(game.seats),

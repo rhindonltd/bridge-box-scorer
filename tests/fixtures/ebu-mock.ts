@@ -16,7 +16,7 @@ import { AddressInfo } from "node:net";
  *  - records every call (path, Basic-Auth header, body) so a test can assert
  *    what the app sent.
  */
-export type EbuMockMode =
+type EbuMockMode =
   /** Everything accepted; a SessionID comes back. */
   | "success"
   /** The EBU rejects the submission with a `failure` message. */
@@ -24,7 +24,7 @@ export type EbuMockMode =
   /** Every call fails with HTTP 401 (bad credentials). */
   | "unauthorized";
 
-export interface EbuRecordedCall {
+interface EbuRecordedCall {
   /** `parse`, `session-date`, `check-players` or `submission`. */
   step: "parse" | "session-date" | "check-players" | "submission";
   method: string;
@@ -62,7 +62,7 @@ const API_PATH = "/members/api-3.1";
 const PARSE_PATH = "/members/api/p2p/parse-usebio-1.1.php";
 
 /** Port taken from `EBU_API_BASE` (set in playwright.config.ts), else 3998. */
-export function ebuMockPort(): number {
+function ebuMockPort(): number {
   const base = process.env.EBU_API_BASE;
   if (base) {
     try {
