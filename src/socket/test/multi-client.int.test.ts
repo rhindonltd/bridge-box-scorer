@@ -19,10 +19,6 @@ vi.mock("@/db/game-index/actions/create-game", () => ({
   createBridgeGame: vi.fn(),
 }));
 
-vi.mock("@/db/game-index/actions/set-selected-movement", () => ({
-  setSelectedMovement: vi.fn(),
-}));
-
 vi.mock("@/db/games/actions/create-game", () => ({
   createGameDb: vi.fn(),
 }));
@@ -224,46 +220,6 @@ describe("Multi-client Socket.IO scenarios", () => {
   // Eviction moved to the HTTP DELETE .../participants/[seat] route; its
   // PARTICIPANTS broadcast is covered by the participant-broadcast unit test
   // and the route test.
-
-  /* ----------------------------------------------------------
-     DIRECTOR HANDOFF — full flow across two clients
-  ---------------------------------------------------------- */
-  describe("Director authorization over the socket", () => {
-    it("a client holding a valid director token can perform a director-only socket action", async () => {
-      // Share-code generation and claiming are both HTTP routes now (POST
-      // /api/games/[id]/share-code and POST /api/director-codes/claim), each
-      // covered by its own route/service tests. What remains to prove at the
-      // socket layer is that a director token authorizes a director-only socket
-      // event — here, selecting a movement — for a client that obtained one.
-      vi.mocked(findGameById).mockResolvedValue({ gameId: "g1" } as any);
-      vi.mocked(findLoginSession).mockReturnValue({
-        token: "dir-tok",
-        role: "DIRECTOR",
-        gameId: "g1",
-      } as any);
-
-      const { close, addClient } = await createFullServer();
-      closeServer = close;
-
-      const director = await addClient();
-      extraClients.push(director);
-
-      await emitWithAck(director, SocketEvents.JOIN_GAME, { gameId: "g1" });
-
-      const actionResult = await emitWithAck<{ success: boolean }>(
-        director,
-        SocketEvents.SELECT_MOVEMENT,
-        {
-          gameId: "g1",
-          type: "PAIRS",
-          mitchell: { tables: 5, rounds: 5, boardsPerRound: 2 },
-          directorToken: "dir-tok",
-        },
-      );
-
-      expect(actionResult).toMatchObject({ success: true });
-    });
-  });
 
   /* ----------------------------------------------------------
      TIMER SYNC — all room members receive timer:sync

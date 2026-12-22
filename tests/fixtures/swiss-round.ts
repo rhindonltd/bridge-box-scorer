@@ -3,7 +3,7 @@ import { E2E_BASE_URL, E2E_GAMES_DIR } from "../e2e-env";
 import { io as ioClient, Socket } from "socket.io-client";
 import Database from "better-sqlite3";
 import path from "node:path";
-import { gotoStable } from "../journeys/support";
+import { gotoStable } from "./navigation";
 
 /**
  * Helpers for driving a Swiss Pairs game round by round: score a whole round

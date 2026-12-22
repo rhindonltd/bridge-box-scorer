@@ -14,6 +14,7 @@ import type {
   TeamsCatalogMovementSummary,
 } from "./catalog-summary";
 import type { MovementByTable } from "./display/movement-data";
+import type { SelectedMovement } from "@/model/selected-movement";
 import {
   describeGeneratedMovement,
   describeStoredMovement,
@@ -180,6 +181,46 @@ export async function describeMovement(
     getPairMovementSpecById(selected.specId),
   ]);
   return describeStoredMovement(selected, movement, spec?.missingPair);
+}
+
+/**
+ * Why `selected` cannot be played, or null when it can. Checked when a
+ * movement is chosen, so an impossible one is refused then, with a reason,
+ * rather than failing when the game starts.
+ *
+ * - A generated movement (a Mitchell variant or a generated teams movement) is
+ *   built from its spec, exactly as the start builds it; a spec its generator
+ *   rejects (a Standard Mitchell on an even number of tables, a Share and
+ *   Relay with fewer rounds than tables, ...) is refused with the generator's
+ *   reason.
+ * - A stored movement must be one the catalogue holds (and, for teams, one the
+ *   app can run).
+ * - A Swiss movement is drawn round by round, so there is nothing to build yet.
+ */
+export async function movementProblem(
+  selected: SelectedMovement,
+): Promise<string | null> {
+  if (selected.source === "SWISS" || selected.source === "SWISS_TEAMS") {
+    return null;
+  }
+  if (selected.source === "SPEC") {
+    return (await getPairMovementSpecById(selected.specId))
+      ? null
+      : "Unknown movement";
+  }
+  if (selected.source === "TEAMS_SPEC") {
+    return (await getTeamMovementDetail(selected.specId))
+      ? null
+      : "Unknown teams movement";
+  }
+  try {
+    describeGeneratedMovement(selected);
+    return null;
+  } catch (err) {
+    /* v8 ignore next -- every generator throws an Error; the fallback is for safety */
+    const reason = err instanceof Error ? err.message : String(err);
+    return `This movement can't be played: ${reason}`;
+  }
 }
 
 /**

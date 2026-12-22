@@ -334,12 +334,12 @@ where the coverage lives.
   `{totalPlayable, finalized, allResultsIn}` shape; `wifi/diagnostics` added
   (admin-gated + shape). `/games/all` and `start-check` were already covered.
 
-### 10. `game:selectMovement` socket event — TRIAGED (no gap)
+### 10. `game:selectMovement` socket event — REMOVED
 
-- Still used by the client (`src/lib/client/game.ts` `selectMovement` /
-  `selectMitchellMovement`), so not dead code. Its director-auth is already
-  unit-tested (`select-movement.handler.test.ts` — "rejects when directorToken
-  is invalid") plus integration tests. No E2E gap; not a removal candidate.
+- Nothing in the app sent it any more (movements are chosen per section
+  through `PUT /api/games/[gameId]/sections/[section]/movement`, which checks
+  the movement can be played), so the event, its handler and the unused client
+  helpers were removed.
 
 ### 7 & 12. Swiss Teams draw + Teams play & seating — CLOSED
 
@@ -515,8 +515,8 @@ The four phases below were the original prioritized backlog. All are now done
   ✅ player leave-table (item 6); ✅ admin logout + validate (item 8).
 - **P4 — Contract/coverage tidy-ups:** ✅ director-token validate (item 9);
   ✅ `results-summary`/`wifi/diagnostics` contracts, with `/games/all` +
-  `start-check` already covered (item 11); ✅ `game:selectMovement` triaged as
-  used + already-covered (item 10). ✅ Swiss Teams draw + Teams play & seating
+  `start-check` already covered (item 11);✅ `game:selectMovement` removed as
+  unused (item 10). ✅ Swiss Teams draw + Teams play & seating
   (items 7 & 12) closed end-to-end (`swiss-teams.journey.ts`), which also
   uncovered and fixed a leaderboard movement-classification bug.
 

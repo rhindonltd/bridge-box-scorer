@@ -1,7 +1,7 @@
 import type { BridgeGame, NewBridgeGame } from "@/db/game-index/schema";
 import { GameType, GameFormat, ScoringType } from "@/model/game-types";
 import { SocketEvents } from "@/socket/socket-events";
-import { emitWithAck, emitEvent } from "@/lib/socket";
+import { emitWithAck } from "@/lib/socket";
 import { NewParticipant } from "@/model/participants";
 import type { CallingTable } from "@/model/director-alert";
 import { setDirectorToken, getDirectorToken } from "@/lib/director-token";
@@ -13,7 +13,6 @@ import {
   clearPlayerToken,
 } from "../player-token";
 import { apiRequest } from "@/lib/client/api-request";
-import { MitchellMovementSpec } from "@/modules/movement-catalog";
 
 /**
  * Create a game over HTTP. The creator becomes the game's director; the
@@ -34,27 +33,6 @@ export async function createGame(game: NewBridgeGame): Promise<BridgeGame> {
   setDirectorToken(created.gameId, directorToken);
 
   return created;
-}
-
-export async function selectMovement(gameId: string, id: number, type: string) {
-  emitEvent(SocketEvents.SELECT_MOVEMENT, {
-    gameId,
-    type,
-    id,
-    directorToken: getDirectorToken(gameId),
-  });
-}
-
-export async function selectMitchellMovement(
-  gameId: string,
-  mitchell: MitchellMovementSpec,
-) {
-  emitEvent(SocketEvents.SELECT_MOVEMENT, {
-    gameId,
-    type: "PAIRS",
-    mitchell,
-    directorToken: getDirectorToken(gameId),
-  });
 }
 
 export async function startGame(gameId: string): Promise<void> {

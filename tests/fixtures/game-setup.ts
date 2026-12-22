@@ -1,4 +1,5 @@
 import { Page, expect } from "@playwright/test";
+import { gotoStable } from "./navigation";
 
 /**
  * Pure-UI game setup helpers, driven through the director setup menu at
@@ -336,7 +337,9 @@ export async function startGame(page: Page, gameId: string): Promise<void> {
  * game leaves Manage Games and is read-only until it is reopened.
  */
 export async function finaliseGame(page: Page, gameId: string): Promise<void> {
-  await page.goto(`/game/${gameId}/manage/finalise`);
+  // Called straight after steps that end in the app's own redirect (saving a
+  // deal returns to the menu), so ride out a competing navigation.
+  await gotoStable(page, `/game/${gameId}/manage/finalise`);
   const card = page.getByRole("button", { name: "Finalise game" });
   await expect(card).toBeVisible({ timeout: 15000 });
   await card.click();
