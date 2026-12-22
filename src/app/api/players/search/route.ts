@@ -1,6 +1,6 @@
 import { NewPlayer } from "@/db/games/tables/players";
 import { findPlayer } from "@/db/players/queries/find-player";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 
 function isNumeric(query: string): boolean {

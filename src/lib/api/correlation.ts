@@ -4,7 +4,7 @@ import { childLogger } from "@/lib/log";
 import type { Logger } from "pino";
 
 /** Header carrying the request correlation id, in and out. */
-export const CORRELATION_HEADER = "x-correlation-id";
+const CORRELATION_HEADER = "x-correlation-id";
 
 /**
  * Resolve the correlation id for a request: reuse an incoming

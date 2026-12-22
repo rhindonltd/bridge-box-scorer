@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
 import { createBridgeGame } from "@/db/game-index/actions/create-game";

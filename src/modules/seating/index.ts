@@ -13,14 +13,9 @@
 export {
   validateStart,
   type StartProblem,
-  type StartProblemCode,
   type StartValidationResult,
 } from "./start-validator";
-export {
-  deriveExpectedSeats,
-  expectedSeatsFromLayout,
-  type ExpectedSeats,
-} from "./expected-seats";
+export { expectedSeatsFromLayout } from "./expected-seats";
 
 /* ---------- Format rules ---------- */
 export { validateTeamsStructure } from "./teams-structure";
@@ -31,5 +26,4 @@ export {
   aggregateSections,
   flattenSections,
   type AllSectionsValidationResult,
-  type SectionValidationResult,
 } from "./validate-sections";

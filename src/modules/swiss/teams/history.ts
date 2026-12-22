@@ -141,14 +141,14 @@ export interface SwissTeamsCommittedRound {
 }
 
 /** One committed triple: its three teams and its three head-to-head comparisons. */
-export interface CommittedTriple {
+interface CommittedTriple {
   /** The three teams' home-table ids, ascending. */
   members: TeamId[];
   comparisons: CommittedTripleComparison[];
 }
 
 /** One head-to-head comparison inside a committed triple. */
-export interface CommittedTripleComparison {
+interface CommittedTripleComparison {
   /** The lower-table team of this comparison. */
   low: TeamId;
   /** The higher-table team of this comparison. */

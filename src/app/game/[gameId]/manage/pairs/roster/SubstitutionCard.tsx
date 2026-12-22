@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Toggle } from "@/components/common/Toggle";
 import { errorMessage } from "@/lib/error-message";
-import type { OccupantEligibilityInput } from "@/lib/game-service";
+import type { OccupantEligibilityInput } from "@/lib/client/game";
 import type { SubstitutionSeat } from "@/db/games/queries/find-substitution-seats";
 import { boardCountLabel } from "./roster-layout";
 import type { PairsRosterActions } from "./RosterContext";

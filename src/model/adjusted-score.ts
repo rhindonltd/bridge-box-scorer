@@ -51,7 +51,7 @@ const BARE_AVERAGE_TOKENS: Readonly<Record<string, string>> = {
  * adjusted-score predicates so a bare token behaves exactly like the explicit
  * percentage award it is shorthand for.
  */
-export function normalizeAdjustedToken(outcome: string): string {
+function normalizeAdjustedToken(outcome: string): string {
   return BARE_AVERAGE_TOKENS[outcome.toUpperCase()] ?? outcome;
 }
 

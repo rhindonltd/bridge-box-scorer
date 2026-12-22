@@ -29,7 +29,7 @@ vi.mock("@/hooks/sections", () => ({
 }));
 
 const mockFinalise = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   finaliseGame: (...a: unknown[]) => mockFinalise(...a),
 }));
 

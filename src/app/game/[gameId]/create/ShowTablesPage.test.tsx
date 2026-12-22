@@ -117,7 +117,7 @@ vi.mock("swr", async () => {
   };
 });
 
-vi.mock("@/lib/standing-service", () => ({
+vi.mock("@/lib/client/standings", () => ({
   setSeatExpectedLate: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -151,7 +151,7 @@ let currentSections = [
 ];
 let currentSelected = "A";
 const mockSetSelected = vi.fn();
-vi.mock("@/components/manage/sections/useSetupSections", () => ({
+vi.mock("@/components/manage/sections/use-setup-sections", () => ({
   useSetupSections: () => ({
     sections: currentSections,
     selected: currentSelected,
@@ -179,12 +179,12 @@ vi.mock("@/lib/fetcher", () => {
   };
 });
 
-// Table resize now goes through the HTTP section-service.
+// Table resize goes through the HTTP sections client.
 const mockUpdateSectionTables = vi.fn().mockResolvedValue(undefined);
 const mockSetSectionSwissMovement = vi.fn().mockResolvedValue(undefined);
 const mockRenameSection = vi.fn().mockResolvedValue(undefined);
 const mockDeleteSection = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/section-service", () => ({
+vi.mock("@/lib/client/sections", () => ({
   updateSectionTables: (...args: unknown[]) => mockUpdateSectionTables(...args),
   setSectionSwissMovement: (...args: unknown[]) =>
     mockSetSectionSwissMovement(...args),
@@ -192,10 +192,10 @@ vi.mock("@/lib/section-service", () => ({
   deleteSection: (...args: unknown[]) => mockDeleteSection(...args),
 }));
 
-// The combined-ranking toggle persists through game-service; report-error is
+// The combined-ranking toggle persists through the game client; report-error is
 // how the shared hooks surface failures.
 const mockUpdateCombinedRanking = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   updateCombinedRanking: (...args: unknown[]) =>
     mockUpdateCombinedRanking(...args),
 }));
@@ -205,9 +205,9 @@ vi.mock("@/lib/report-error", () => ({
   reportError: (...args: unknown[]) => mockReportError(...args),
 }));
 
-// Eviction now goes through the HTTP participant-service.
+// Eviction goes through the HTTP participants client.
 const mockEvictParticipant = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/participant-service", () => ({
+vi.mock("@/lib/client/participants", () => ({
   evictParticipant: (...args: unknown[]) => mockEvictParticipant(...args),
 }));
 
@@ -236,7 +236,7 @@ vi.mock("@/hooks/stationary-pairs", () => ({
 }));
 
 import { fetcher } from "@/lib/fetcher";
-import { setSeatExpectedLate } from "@/lib/standing-service";
+import { setSeatExpectedLate } from "@/lib/client/standings";
 import { ShowTablesPage } from "./ShowTablesPage";
 
 function makePlayer(name: string) {
@@ -627,7 +627,7 @@ describe("ShowTablesPage", () => {
       // Flip to "Separate" (combined -> false).
       fireEvent.click(within(group).getByRole("button", { name: "Separate" }));
 
-      // Optimistic update applied, then persisted through game-service.
+      // Optimistic update applied, then persisted through the game client.
       expect(mockMutateGame).toHaveBeenCalledWith(
         expect.objectContaining({ combinedRanking: false }),
         false,

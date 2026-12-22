@@ -8,7 +8,7 @@ vi.mock("swr", () => ({
   }),
 }));
 vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
-vi.mock("@/lib/section-service", () => ({
+vi.mock("@/lib/client/sections", () => ({
   setSectionTeamsMovementSpec: vi.fn(),
   setSectionAmericanWhistTeamsMovement: vi.fn(),
   setSectionCirculationTeamsMovement: vi.fn(),
@@ -24,7 +24,7 @@ import {
   setSectionStaggerTeamsMovement,
   setSectionHeadToHeadTeamsMovement,
   setSectionTeamsMovementSpec,
-} from "@/lib/section-service";
+} from "@/lib/client/sections";
 import { TeamsMovementPicker } from "./TeamsMovementPicker";
 import type { SelectedMovement } from "@/model/selected-movement";
 

@@ -241,7 +241,7 @@ vi.mock("@/app/game/[gameId]/play/[initialSeat]/RoundResultsPage", () => ({
 }));
 
 const mockUseScoredBoard = vi.fn();
-vi.mock("./useScoredBoard", () => ({
+vi.mock("./use-scored-board", () => ({
   useScoredBoard: (...a: unknown[]) => mockUseScoredBoard(...a),
 }));
 
@@ -269,7 +269,7 @@ const mockBuildCode = vi.fn();
 vi.mock("@/model/contract", () => ({
   parseContract: (...a: unknown[]) => mockParseContract(...a),
 }));
-vi.mock("@/lib/buildPlayedContractCode", () => ({
+vi.mock("@/lib/build-played-contract-code", () => ({
   buildPlayedContractCode: (...a: unknown[]) => mockBuildCode(...a),
 }));
 

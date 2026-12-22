@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { withBasicRoute } from "@/lib/api/basicRoute";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { getBridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";
 import {

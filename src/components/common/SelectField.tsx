@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export type SelectOption<T extends string | number> = {
+type SelectOption<T extends string | number> = {
   label: string;
   value: T;
 };

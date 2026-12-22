@@ -19,7 +19,7 @@ vi.mock("@/lib/player-token", () => ({
 }));
 
 const mockVerifySeatHeld = vi.fn();
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   verifySeatHeld: (...args: unknown[]) => mockVerifySeatHeld(...args),
 }));
 

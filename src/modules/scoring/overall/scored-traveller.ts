@@ -7,7 +7,7 @@ import * as PairMP from "@/modules/scoring/traveller/pair/mp";
  * from the matching per-board algorithm. Each overall plugin narrows this to
  * the variant it aggregates (via `ScoredTravellerOfType`).
  */
-export type ScoredTraveller =
+type ScoredTraveller =
   | {
       type: "PAIR_XIMP";
       board: number;

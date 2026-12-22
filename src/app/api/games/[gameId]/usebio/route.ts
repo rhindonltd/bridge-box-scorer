@@ -3,7 +3,7 @@ import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findClub } from "@/db/system/queries/find-club";
 import { DEFAULT_TOURNAMENT_LEVEL } from "@/model/tournament-level";
 import { generateUsebio } from "@/services/usebio-service";
-import { withGameRoute } from "@/lib/api/gameRoute";
+import { withGameRoute } from "@/lib/api/game-route";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { failure } from "@/lib/api/failure";
 

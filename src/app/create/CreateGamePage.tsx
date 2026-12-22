@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createGame } from "@/lib/game-service";
+import { createGame } from "@/lib/client/game";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { GameDetailsForm } from "@/components/game/GameDetailsForm";
-import { useGameDetailsForm } from "@/components/game/useGameDetailsForm";
+import { useGameDetailsForm } from "@/components/game/use-game-details-form";
 
 const DEFAULT_TABLES = 5;
 

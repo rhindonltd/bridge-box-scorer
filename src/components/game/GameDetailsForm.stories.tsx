@@ -6,7 +6,7 @@ import { GameDetailsForm } from "./GameDetailsForm";
 import {
   type GameDetailsInitial,
   useGameDetailsForm,
-} from "./useGameDetailsForm";
+} from "./use-game-details-form";
 
 const BRIDGEWEBS_EVENTS = "/api/games/bridgewebs/events";
 

@@ -1,5 +1,5 @@
 import { resolvePlayState } from "@/services/resolve-play-state";
-import { withGameRoute } from "@/lib/api/gameRoute";
+import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
 import { failure } from "@/lib/api/failure";
 

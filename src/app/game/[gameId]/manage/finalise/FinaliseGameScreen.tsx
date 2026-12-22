@@ -7,7 +7,7 @@ import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { useRequiredGame } from "@/context/GameContext";
 import { useFinaliseCheck } from "@/hooks/finalise-check";
 import { useSections } from "@/hooks/sections";
-import { finaliseGame } from "@/lib/game-service";
+import { finaliseGame } from "@/lib/client/game";
 import { errorMessage } from "@/lib/error-message";
 import { clearNavIntent, setNavIntent } from "@/lib/nav-intent";
 import type { FinaliseProblem } from "@/model/finalise-validator";

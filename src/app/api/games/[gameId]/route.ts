@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { withGameRoute } from "@/lib/api/gameRoute";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withGameRoute } from "@/lib/api/game-route";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";

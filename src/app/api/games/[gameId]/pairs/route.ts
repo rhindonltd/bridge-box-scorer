@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   withDirectorEditRoute,
   withDirectorRoute,
-} from "@/lib/api/directorRoute";
+} from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";

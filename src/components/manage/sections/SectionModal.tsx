@@ -16,7 +16,7 @@ import {
   type SectionModalSection,
 } from "./section-modal-form";
 
-export type { SectionModalResult, SectionModalSection };
+export type { SectionModalResult };
 
 interface Props {
   open: boolean;

@@ -29,7 +29,7 @@ export interface ParsedPbnBoard {
 }
 
 /** A problem with one game in the file. The rest of the file still parses. */
-export interface PbnFileError {
+interface PbnFileError {
   /** 1-based position of the game among those carrying a Board or Deal tag. */
   gameIndex: number;
   boardNumber?: number;

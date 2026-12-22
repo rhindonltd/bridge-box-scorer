@@ -10,7 +10,7 @@ import { pairName } from "@/model/player-name";
  * One occupant of a §2.4.7 substitution seat, as the Substitutions screen needs
  * it to render and bind the per-occupant eligibility toggle.
  */
-export interface SubstitutionOccupant {
+interface SubstitutionOccupant {
   /** The occupancy's surrogate id — the key the eligibility write targets. */
   id: number;
   /** "First Last & First Last" for this pair. */

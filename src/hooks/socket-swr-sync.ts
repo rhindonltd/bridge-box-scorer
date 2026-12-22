@@ -26,6 +26,7 @@ export function useSocketSWRSync<E extends keyof SocketEventMap>(
     return () => {
       socket.off(event as string, onEvent);
     };
+    // The caller owns the dependency list, so the rule cannot check it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }

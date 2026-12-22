@@ -35,6 +35,7 @@ function getContext(): AudioContext | null {
 export function primeChime(): void {
   if (typeof window === "undefined") return;
   const unlock = () => {
+    // A refused resume leaves audio locked, so the chime stays silent.
     void getContext()
       ?.resume()
       .catch(() => {});
@@ -47,6 +48,7 @@ export function playChime(): void {
   const ctx = getContext();
   if (!ctx) return;
   try {
+    // Still locked (no tap yet): the resume is refused and the chime is silent.
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     const start = ctx.currentTime;
     // Two notes, a fifth apart, each fading out quickly.

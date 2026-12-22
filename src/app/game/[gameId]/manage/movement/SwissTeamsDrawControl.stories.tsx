@@ -6,7 +6,7 @@ import { SwissTeamsDrawControl } from "@/app/game/[gameId]/manage/movement/Swiss
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "../../../../../lib/swiss-service";
+} from "../../../../../lib/client/swiss";
 
 const previewAck = {
   roundNumber: 2,

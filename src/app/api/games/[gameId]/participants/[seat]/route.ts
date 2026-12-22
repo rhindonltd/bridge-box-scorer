@@ -1,4 +1,4 @@
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { deleteParticipant } from "@/db/games/actions/delete-participant";

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/common/Spinner";
-import { generateShareCode } from "@/lib/game-service";
+import { generateShareCode } from "@/lib/client/game";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 
 interface Props {

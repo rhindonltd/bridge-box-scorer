@@ -7,8 +7,8 @@ import DirectorTableControls, {
 import { DirectorTableModal } from "@/components/tables/DirectorTableModal";
 import { SectionTablesHeader } from "@/components/tables/SectionTablesHeader";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { useSetupSections } from "@/components/manage/sections/useSetupSections";
-import { useCombinedRanking } from "@/components/manage/sections/useCombinedRanking";
+import { useSetupSections } from "@/components/manage/sections/use-setup-sections";
+import { useCombinedRanking } from "@/components/manage/sections/use-combined-ranking";
 import { useRequiredGame } from "@/context/GameContext";
 import { CombinedRankingRow } from "./CombinedRankingRow";
 import { SectionMovementNotice } from "./SectionMovementNotice";

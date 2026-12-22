@@ -29,14 +29,14 @@ import { ebuApiBase, ebuParseUsebioUrl } from "@/lib/config";
  * (and any self-hosted proxy) can point the outbound calls at a stand-in server
  * without touching the client — mirroring BridgeWebs' `BRIDGEWEBS_API_BASE`.
  */
-export const EBU_API_BASE = ebuApiBase();
+const EBU_API_BASE = ebuApiBase();
 
 /**
  * The USEBIO parser lives OUTSIDE the versioned API (under `/members/api/p2p`),
  * so it has its own override. Defaults to the 1.1 parser documented for session
  * submission.
  */
-export const EBU_PARSE_USEBIO_URL = ebuParseUsebioUrl();
+const EBU_PARSE_USEBIO_URL = ebuParseUsebioUrl();
 
 /** The EBU credentials used for every authenticated call. */
 export type EbuAuth = {
@@ -74,7 +74,7 @@ export type EbuCheckPlayersResult = {
 };
 
 /** A Sim Pairs event we are registered for on a given date. */
-export type EbuSim = {
+type EbuSim = {
   id: string;
   description: string;
 };

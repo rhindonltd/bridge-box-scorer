@@ -14,24 +14,14 @@
 
 export {
   buildConfiguredTimerState,
-  DEFAULT_WARNING_SECONDS,
-  getWarningSeconds,
   type BreakConfig,
-  type Phase,
-  type TimerConfig,
   type TimerState,
 } from "./timer-state";
 export { BridgeTimerEngine } from "./bridge-timer-engine";
 export {
-  breakAfterRound,
   computePlayEndByRound,
-  gapPhaseAfterRound,
-  projectPlayEndByRound,
-  resolveBreakDurationMs,
-  validateBreaks,
   validateStateBreaks,
   type BreakProblem,
-  type GapPhase,
 } from "./breaks";
 export { breakConfigSchema, toBreakConfigs } from "./break-config-schema";
 export { deriveTimerView } from "./timer-derived";

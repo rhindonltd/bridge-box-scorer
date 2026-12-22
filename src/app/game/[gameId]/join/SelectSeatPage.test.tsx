@@ -27,7 +27,7 @@ vi.mock("@/hooks/socket-swr-sync", () => ({
 vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
 
 const mockCreateParticipant = vi.fn();
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   createParticipant: (...args: unknown[]) => mockCreateParticipant(...args),
 }));
 

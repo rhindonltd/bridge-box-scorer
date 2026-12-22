@@ -16,7 +16,6 @@ import { SeatContainer } from "./roster/SeatContainer";
 import { groupBySection } from "./roster/roster-layout";
 
 export type {
-  PairsRosterActions,
   StationaryControl,
   SubstitutionSaveOptions,
 } from "./roster/RosterContext";

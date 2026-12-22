@@ -8,7 +8,7 @@ import {
   deleteSection,
   renameSection,
   updateSectionTables,
-} from "@/lib/section-service";
+} from "@/lib/client/sections";
 import { swrKeys } from "@/swr/swr-keys";
 
 /**

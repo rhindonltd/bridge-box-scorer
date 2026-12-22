@@ -1,5 +1,5 @@
 import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 
 export const GET = withDirectorRoute(async ({ db }) => {

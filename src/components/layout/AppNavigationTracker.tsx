@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrackAppNavigation } from "@/hooks/useBackNavigation";
+import { useTrackAppNavigation } from "@/hooks/use-back-navigation";
 
 /**
  * Mount-once tracker that records in-app navigations for the standard header

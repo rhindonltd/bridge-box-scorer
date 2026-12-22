@@ -5,7 +5,7 @@ import { CaptionedSpinner } from "@/components/common/Spinner";
 import { ScoreTableView } from "@/components/scoring/ScoreTableView";
 import { ScoreTable, teamBoardResultTable } from "@/modules/results-views";
 import { teamBoardResult } from "@/modules/scoring";
-import { useRoundResults } from "./useRoundResults";
+import { useRoundResults } from "./use-round-results";
 
 /** One board's Team Result table, or null when it cannot be built yet. */
 export interface RoundBoardResult {

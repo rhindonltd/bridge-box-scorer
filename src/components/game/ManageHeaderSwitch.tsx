@@ -5,7 +5,7 @@ import {
   PlayManageSwitch,
   usePlayManageSwitchItem,
 } from "@/components/game/PlayManageSwitch";
-import { useShareDirectorAccessItem } from "@/components/game/useShareDirectorAccessItem";
+import { useShareDirectorAccessItem } from "@/components/game/use-share-director-access-item";
 
 /**
  * The manage-side header controls for a game header's right-hand slot: a

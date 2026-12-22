@@ -85,7 +85,9 @@ export function DirectorAlerts() {
     setAlerts((current) => current.filter((a) => a.id !== id));
     if (alert?.kind === "callDirector") {
       const gameId = alert.audience.gameId;
-      // The first director to dismiss a call answers it.
+      // The first director to dismiss a call answers it. If the answer is
+      // lost, the calling pair is not told the director is coming; the popup
+      // here is gone either way.
       emitWithAck(SocketEvents.DIRECTOR_ANSWER_CALL, {
         gameId,
         directorToken: getDirectorToken(gameId),

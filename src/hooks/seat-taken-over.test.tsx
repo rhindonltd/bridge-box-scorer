@@ -8,7 +8,7 @@ const socket = {
 };
 vi.mock("@/lib/socket", () => ({ getSocket: () => socket }));
 const watchSeat = vi.fn();
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   watchSeat: (...a: unknown[]) => watchSeat(...a),
 }));
 

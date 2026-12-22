@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   handler: null as null | ((p: { gameId: string; seat: string }) => void),
 }));
 
-vi.mock("@/lib/game-service", () => ({ callDirector: mocks.callDirector }));
+vi.mock("@/lib/client/game", () => ({ callDirector: mocks.callDirector }));
 vi.mock("@/lib/chime", () => ({ primeChime: mocks.primeChime }));
 vi.mock("@/hooks/socket-event", () => ({
   useSocketEvent: (_event: string, handler: typeof mocks.handler) => {

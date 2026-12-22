@@ -1,6 +1,6 @@
 import { z } from "zod";
 import crypto from "crypto";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { parseJsonBody } from "@/lib/api/body";
 import { success } from "@/lib/api/success";
 import { verifyAdminKey } from "@/db/system/queries/admin-key";

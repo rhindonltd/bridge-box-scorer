@@ -18,7 +18,7 @@ import type { MatchKind } from "@/model/game-types";
  * rooms, or any multi-room encounter, collapse into one match). When omitted,
  * the builder keys the match by the round's own `(table, round, ns, ew)`.
  */
-export interface MatchDescriptor {
+interface MatchDescriptor {
   kind: MatchKind;
   scoredAsUnit: boolean;
   /** Stable grouping key within a section; defaults to the round's own seat. */

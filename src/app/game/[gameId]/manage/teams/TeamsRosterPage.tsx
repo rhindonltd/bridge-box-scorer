@@ -9,7 +9,7 @@ import {
 } from "@/app/game/[gameId]/manage/roster/RosterSectionPills";
 import { STATUS_BADGE } from "@/app/game/[gameId]/manage/roster/status-badge";
 import { StandingControl } from "@/app/game/[gameId]/manage/roster/StandingControl";
-import type { StandingChange } from "@/lib/standing-service";
+import type { StandingChange } from "@/lib/client/standings";
 import type {
   TeamRosterEntry,
   TeamRosterSeat,

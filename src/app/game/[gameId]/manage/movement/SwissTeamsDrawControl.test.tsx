@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/swiss-service", () => ({
+vi.mock("@/lib/client/swiss", () => ({
   previewNextSwissTeamsRound: vi.fn(),
   commitNextSwissTeamsRound: vi.fn(),
 }));
@@ -9,7 +9,7 @@ vi.mock("@/lib/swiss-service", () => ({
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "@/lib/swiss-service";
+} from "@/lib/client/swiss";
 import { SwissTeamsDrawControl } from "./SwissTeamsDrawControl";
 
 /** A minimal preview ack for a 4-team field: matches 1v3 and 2v4, no bye. */

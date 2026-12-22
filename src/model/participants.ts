@@ -9,7 +9,7 @@ export interface PlayerRecord {
 }
 
 /** A player being added; the id is assigned when it is stored. */
-export interface NewPlayerRecord {
+interface NewPlayerRecord {
   id?: number;
   firstName: string;
   lastName: string;
@@ -39,7 +39,7 @@ export type SectionLetter = string;
  * "A3NS". Every seat in the system carries its section prefix; there is no
  * unprefixed form.
  */
-export type SectionedSeat = `${SectionLetter}${number}${PairDirection}`;
+type SectionedSeat = `${SectionLetter}${number}${PairDirection}`;
 
 // Retained name for the pair seat type; now always section-qualified.
 export type PairSeat = SectionedSeat;
@@ -91,9 +91,8 @@ export function baseSeatOf(id: string): string {
  * Accepts a plain `string` rather than the `Seat` template-literal type,
  * because the values callers most often decode — a board row's `ns`/`ew`
  * participant id, or a team id — are stored as `string`. The regex still
- * validates the shape and throws on anything unqualified, so widening the
- * parameter removes the `as Parameters<typeof parseSeat>[0]` casts callers
- * previously needed without loosening the actual check.
+ * validates the shape and throws on anything unqualified, so the wider
+ * parameter spares callers a cast without loosening the check.
  *
  * @throws if the seat is not a valid section-qualified seat (e.g. an
  *   unprefixed "3NS"); all seats in the system are expected to be qualified.
@@ -178,7 +177,7 @@ export function deriveTeamId(seat: Seat): string {
 
 /* ---------- participants ---------- */
 
-export type NewPair = {
+type NewPair = {
   type: "PAIR";
   initialSeat: PairSeat;
   player1: NewPlayerRecord;
@@ -237,7 +236,7 @@ export type Pair = {
   displayNameLines?: string[];
 } & Partial<ParticipantStanding>;
 
-export type Team = {
+type Team = {
   type: "TEAM";
   pair1: Pair;
   pair2: Pair;
@@ -249,12 +248,12 @@ export type Participant = Pair | Team;
 
 /* ---------- assignment ---------- */
 
-export type PairAssignment = {
+type PairAssignment = {
   type: "PAIR";
   id: string;
 };
 
-export type TeamAssignment = {
+type TeamAssignment = {
   type: "TEAM";
   id: string;
 };
@@ -274,8 +273,6 @@ export type AssignedTeam = Team &
      */
     name: string;
   };
-
-export type AssignedParticipant = AssignedTeam | AssignedPair;
 
 interface PairsParticipants {
   type: "PAIRS";

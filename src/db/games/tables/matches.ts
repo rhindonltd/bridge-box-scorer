@@ -79,8 +79,8 @@ export const matches = sqliteTable(
     boardEnd: integer("board_end").notNull(),
 
     /**
-     * The match-level director ruling, replacing the tokens previously smeared
-     * across every board row of the match. One of:
+     * The match-level director ruling, held once per match rather than on
+     * each of its board rows. One of:
      *   VOID:<cause> | VOIDP:<cause> | MM:<side>:<direction>:<fault> | null.
      */
     ruling: text("ruling"),

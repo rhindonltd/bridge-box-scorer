@@ -3,9 +3,7 @@ import { isPlayedContractCode, parsePlayedContract } from "@/model/result";
 import {
   isAdjustedScore,
   isAssignedOutcome,
-  isWeightedScore,
   parseAdjustedScore,
-  parseWeightedScore,
 } from "@/model/adjusted-score";
 
 /**
@@ -25,13 +23,7 @@ export type UsebioResult = {
 
 // Re-export the adjusted/weighted predicates so existing callers that import
 // them from here continue to work without changes.
-export {
-  isAdjustedScore,
-  isWeightedScore,
-  parseAdjustedScore,
-  parseWeightedScore,
-  isAssignedOutcome,
-};
+export { isAdjustedScore, parseAdjustedScore, isAssignedOutcome };
 
 /**
  * Converts our internal BoardOutcome format to USEBIO result fields.

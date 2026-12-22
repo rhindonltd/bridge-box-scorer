@@ -36,7 +36,7 @@ vi.mock("@/swr/swr-keys", () => ({
 
 const mockSaveLevel = vi.fn().mockResolvedValue(undefined);
 const mockReopen = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   saveTournamentLevel: (...a: unknown[]) => mockSaveLevel(...a),
   reopenGame: (...a: unknown[]) => mockReopen(...a),
 }));

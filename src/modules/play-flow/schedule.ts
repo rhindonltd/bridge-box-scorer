@@ -25,7 +25,7 @@ export type PairBoardRow = {
 };
 
 /** The two players seated as one pair, by the board id their rows carry. */
-export type SchedulePairPlayers = {
+type SchedulePairPlayers = {
   player1: PlayerRecord;
   player2: PlayerRecord;
 };
@@ -64,7 +64,7 @@ export function buildScheduleRounds(input: ScheduleInput): ScheduleRound[] {
 }
 
 /** The four seat players for one table, as resolved from an assignment lookup. */
-export type TablePlayers = {
+type TablePlayers = {
   N: PlayerRecord | null;
   S: PlayerRecord | null;
   E: PlayerRecord | null;
@@ -76,7 +76,7 @@ export type TablePlayers = {
  * has two segments (its two opponents across the midpoint); a non-anchor has
  * one (its played half). `half` is which half of the round it is.
  */
-export type HalfMatchSegment = {
+type HalfMatchSegment = {
   half: "first" | "second";
   boards: number[];
   players: TablePlayers;

@@ -144,7 +144,7 @@ export type UsebioGameData =
 /* ---- Swiss Pairs ---- */
 
 /** One board's traveller line within a Swiss Pairs match. */
-export type UsebioSwissBoard = {
+type UsebioSwissBoard = {
   boardNumber: number;
   contract: string;
   playedBy: string;
@@ -154,7 +154,7 @@ export type UsebioSwissBoard = {
 };
 
 /** One Swiss Pairs match: a round's head-to-head between two pairs. */
-export type UsebioSwissPairsMatch = {
+type UsebioSwissPairsMatch = {
   /** The SECTION this match is written under (see `sections`). */
   section?: string;
   round: number;
@@ -167,7 +167,7 @@ export type UsebioSwissPairsMatch = {
 };
 
 /** One entry in a Swiss (VP) ranking. */
-export type UsebioVpRankEntry = {
+type UsebioVpRankEntry = {
   /** Pair or team number. */
   number: string;
   sectionId: string;
@@ -227,7 +227,7 @@ export type UsebioTeam = {
 };
 
 /** One board within a Swiss Teams match (both rooms), with the net IMPs. */
-export type UsebioTeamBoard = {
+type UsebioTeamBoard = {
   boardNumber: number;
   /** Net IMPs from the primary TEAM's perspective (may be negative). */
   imps: number;
@@ -254,7 +254,7 @@ export type UsebioTeamTravellerLine = {
 };
 
 /** One Swiss Teams match: a round's team-vs-team encounter. */
-export type UsebioSwissTeamsMatch = {
+type UsebioSwissTeamsMatch = {
   /** The SECTION this match is written under (see `sections`). */
   section?: string;
   round: number;
@@ -302,14 +302,14 @@ export type UsebioSwissTeamsData = {
  * The USEBIO scoring tag for a board-comparison teams file: "BAM" for
  * Board-a-Match (points 0/0.5/1) or "PAB" for Point-a-Board (points 0/1/2).
  */
-export type UsebioBoardComparisonScoring = "BAM" | "PAB";
+type UsebioBoardComparisonScoring = "BAM" | "PAB";
 
 /**
  * One board within a board-comparison team match (both rooms), with the board's
  * points for each side. Points are already on the file's scale (the assembler
  * applies BAM 0/0.5/1 or PAB 0/1/2). No cross-IMP points are emitted.
  */
-export type UsebioBoardComparisonBoard = {
+type UsebioBoardComparisonBoard = {
   boardNumber: number;
   /** Points for the primary team on this board, on the file's scale. */
   teamPoints: number;
@@ -319,7 +319,7 @@ export type UsebioBoardComparisonBoard = {
 };
 
 /** One board-comparison team match: a round's team-vs-team encounter. */
-export type UsebioBoardComparisonMatch = {
+type UsebioBoardComparisonMatch = {
   /** The SECTION this match is written under (see `sections`). */
   section?: string;
   round: number;
@@ -334,7 +334,7 @@ export type UsebioBoardComparisonMatch = {
 };
 
 /** One team's placing in the board-comparison ranking (by total points won). */
-export type UsebioBoardComparisonRankEntry = {
+type UsebioBoardComparisonRankEntry = {
   number: string;
   sectionId: string;
   /** Total points won across the event, on the file's scale. */

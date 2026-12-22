@@ -1,8 +1,8 @@
 import { findClub } from "@/db/system/queries/find-club";
 import { upsertClub } from "@/db/system/actions/upsert-club";
 import { z } from "zod";
-import { withBasicRoute } from "@/lib/api/basicRoute";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 
 const clubSchema = z.object({

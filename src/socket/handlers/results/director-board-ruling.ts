@@ -14,7 +14,7 @@ import { broadcastResultsChanged } from "./broadcast-results";
  * ruling extends this with its own field (an outcome string, a `cause`, a
  * `fault`, …) via {@link directorRulingSchema}.
  */
-export const boardRulingBaseSchema = z.object({
+const boardRulingBaseSchema = z.object({
   gameId: z.string().min(1),
   directorToken: z.string().min(1),
   boardNumber: z.number().int().positive(),

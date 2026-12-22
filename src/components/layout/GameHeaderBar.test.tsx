@@ -11,7 +11,7 @@ vi.mock("@/context/GameContext", () => ({
 
 // HeaderBar's default back arrow uses the router-backed hook; stub it so this
 // test stays focused on GameHeaderBar's subtitle logic.
-vi.mock("@/hooks/useBackNavigation", () => ({
+vi.mock("@/hooks/use-back-navigation", () => ({
   useBackNavigation: () => ({ onBack: vi.fn() }),
 }));
 

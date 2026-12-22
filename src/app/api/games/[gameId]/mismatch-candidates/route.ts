@@ -1,4 +1,4 @@
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { detectSectionMismatches } from "@/services/detect-swiss-mismatch-service";
 import { SectionLetter } from "@/model/participants";

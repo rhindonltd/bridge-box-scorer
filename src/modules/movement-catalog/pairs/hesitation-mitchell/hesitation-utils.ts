@@ -19,7 +19,7 @@ import { Table, Tables } from "@/model/movement";
  */
 
 /** A physical seat at a table for one round. */
-export type Direction = "NS" | "EW";
+type Direction = "NS" | "EW";
 
 export interface SeatOccupant {
   /** The movement-wide pair number occupying this seat (block numbering). */

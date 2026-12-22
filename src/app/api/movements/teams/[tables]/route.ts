@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { listTeamMovements } from "@/modules/movement-catalog/server";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 import { failure } from "@/lib/api/failure";
 

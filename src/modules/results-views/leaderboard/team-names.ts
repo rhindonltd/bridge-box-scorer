@@ -6,7 +6,7 @@ import {
 } from "@/modules/results-views/table/score-table";
 
 /** The four player names of a team ("First Last"), in NS-then-EW order. */
-export function teamPlayerLines(team: AssignedTeam): string[] {
+function teamPlayerLines(team: AssignedTeam): string[] {
   return [team.pair1, team.pair2].flatMap((pair) => [
     `${pair.player1.firstName} ${pair.player1.lastName}`.trim(),
     `${pair.player2.firstName} ${pair.player2.lastName}`.trim(),

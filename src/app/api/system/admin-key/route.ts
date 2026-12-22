@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { setAdminKey } from "@/db/system/queries/admin-key";
 

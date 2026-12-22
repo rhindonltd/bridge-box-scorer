@@ -6,7 +6,7 @@ import type { AssignedPair } from "@/model/participants";
  * assignment id used for row highlighting, but kept as an object so views can
  * gain options without changing every signature.
  */
-export interface ViewOptions {
+interface ViewOptions {
   highlightAssignmentId?: string;
   /**
    * Drop the section prefix from pair ids in the rows (e.g. "A1EW" -> "1EW").

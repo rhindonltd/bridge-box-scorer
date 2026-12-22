@@ -10,7 +10,7 @@ import {
 // ---- mocks ----
 
 const mockCreateGame = vi.fn();
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   createGame: (...args: unknown[]) => mockCreateGame(...args),
 }));
 
@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 // The header's back arrow: record where it falls back to.
 const mockOnBack = vi.fn();
 const mockBackFallback = vi.fn();
-vi.mock("@/hooks/useBackNavigation", () => ({
+vi.mock("@/hooks/use-back-navigation", () => ({
   useBackNavigation: (fallback: string) => {
     mockBackFallback(fallback);
     return { onBack: mockOnBack };

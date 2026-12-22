@@ -4,8 +4,8 @@ import { useRequiredGame } from "@/context/GameContext";
 import { useSections } from "@/hooks/sections";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { GameDetailsForm } from "@/components/game/GameDetailsForm";
-import { useGameDetailsForm } from "@/components/game/useGameDetailsForm";
-import { updateEventDetails } from "@/lib/game-service";
+import { useGameDetailsForm } from "@/components/game/use-game-details-form";
+import { updateEventDetails } from "@/lib/client/game";
 import { eventDay } from "@/model/event-date";
 import { eventTypeChoiceOf, splitScoring } from "@/model/event-type-choice";
 

@@ -32,6 +32,10 @@ function setStoredIO(server: Server | null): void {
 
 export function startSocketServer(server: http.Server) {
   const io = new Server(server, {
+    // Devices load the app from this server and connect back to the same
+    // origin, which CORS never restricts. This only lets a page served from
+    // `appUrl()` on another origin use the HTTP long-polling transport. It is
+    // not an access control: director and player actions are checked by token.
     cors: {
       origin: appUrl(),
     },

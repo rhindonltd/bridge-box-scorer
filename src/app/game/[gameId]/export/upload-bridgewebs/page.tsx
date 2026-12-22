@@ -2,7 +2,7 @@
 
 import { UploadBridgewebsPage } from "@/app/game/[gameId]/export/upload-bridgewebs/UploadBridgewebsPage";
 import { useParams } from "next/navigation";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { DirectorGuard } from "@/app/game/[gameId]/manage/DirectorGuard";
 import { FinalisedGuard } from "@/app/game/[gameId]/export/FinalisedGuard";
 

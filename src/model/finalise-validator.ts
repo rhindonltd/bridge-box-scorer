@@ -3,7 +3,7 @@
  * Game problems only: settings (club, BridgeWebs, EBU) and Swiss mismatch
  * review are deliberately NOT part of finalising.
  */
-export type FinaliseProblemCode =
+type FinaliseProblemCode =
   "NOT_STARTED" | "RESULTS_OUTSTANDING" | "ALREADY_FINALISED";
 
 export interface FinaliseProblem {

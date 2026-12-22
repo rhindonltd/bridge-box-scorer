@@ -13,7 +13,7 @@ import type {
   CatalogMovementSummary,
   TeamsCatalogMovementSummary,
 } from "./catalog-summary";
-import type { MovementByTable } from "./display/movementData";
+import type { MovementByTable } from "./display/movement-data";
 import {
   describeGeneratedMovement,
   describeStoredMovement,

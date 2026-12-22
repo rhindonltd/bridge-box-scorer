@@ -6,9 +6,9 @@ import DateField from "@/components/common/DateField";
 import SelectField from "@/components/common/SelectField";
 import TextField from "@/components/common/TextField";
 import { Toggle } from "@/components/common/Toggle";
-import { useTranslations } from "@/i18n/useTranslations";
+import { useTranslations } from "@/i18n/use-translations";
 import { EVENT_TYPE_OPTIONS, isPairsChoice } from "@/model/event-type-choice";
-import type { GameDetailsFormState } from "./useGameDetailsForm";
+import type { GameDetailsFormState } from "./use-game-details-form";
 
 interface Props {
   /** The form's state, from {@link useGameDetailsForm}. */

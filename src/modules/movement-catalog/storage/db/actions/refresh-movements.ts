@@ -21,8 +21,8 @@ import {
   createPairMovementRoundSpec,
   createTeamMovementRoundSpec,
 } from "./create-movement-round-spec";
-import { generatePairsMovements } from "@/modules/movement-catalog/storage/pairsMovements";
-import { generateTeamsMovements } from "@/modules/movement-catalog/storage/teamsMovements";
+import { generatePairsMovements } from "@/modules/movement-catalog/storage/pairs-movements";
+import { generateTeamsMovements } from "@/modules/movement-catalog/storage/teams-movements";
 import {
   boardSetFor,
   MovementFileEntry,

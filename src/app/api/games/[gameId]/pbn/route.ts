@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findClub } from "@/db/system/queries/find-club";
 import { generatePbnExport } from "@/services/pbn-service";
-import { withGameRoute } from "@/lib/api/gameRoute";
+import { withGameRoute } from "@/lib/api/game-route";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { failure } from "@/lib/api/failure";
 

@@ -107,7 +107,7 @@ export function mergedLineOf<T extends RankedCandidate>(
  * Reads the seat's `split` flag (carried on both occupancies). A freshly
  * handed-over seat is one line until the director chooses "split by board".
  */
-export function seatIsOneLine(forSeat: readonly OccupantCandidate[]): boolean {
+function seatIsOneLine(forSeat: readonly OccupantCandidate[]): boolean {
   return !forSeat.some((o) => o.split === 1);
 }
 
@@ -177,7 +177,7 @@ export function buildOccupantScoredIdResolver(
  * non-primary (handover stand-in). For an ordinary game every value is the bare
  * board id. Lets a per-occupancy reader (e.g. the standings derivation) key each
  * occupancy's lifecycle fact to the SAME id its board rows carry after the
- * scoring-path rewrite, so a stand-in's WITHOUT_STANDING no longer collides with
+ * scoring-path rewrite, so a stand-in's WITHOUT_STANDING does not collide with
  * the real pair's standing on the shared seat.
  */
 export function scoredIdByOccupancyId(

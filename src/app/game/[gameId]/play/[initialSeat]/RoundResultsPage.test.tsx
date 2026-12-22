@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 const mockUseRoundResults = vi.fn();
-vi.mock("./useRoundResults", () => ({
+vi.mock("./use-round-results", () => ({
   useRoundResults: (...a: unknown[]) => mockUseRoundResults(...a),
 }));
 const mockBuild = vi.fn();

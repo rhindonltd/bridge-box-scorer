@@ -1,4 +1,4 @@
-import { generatePairsMovements } from "@/modules/movement-catalog/storage/pairsMovements";
+import { generatePairsMovements } from "@/modules/movement-catalog/storage/pairs-movements";
 import { movementTypeToFamily } from "@/modules/movement-catalog/recommendations/recommendation-types";
 import { SpecCatalogEntry } from "@/modules/movement-catalog/recommendations/resolve-recommendation";
 

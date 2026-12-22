@@ -147,7 +147,7 @@ describe("/api/games/[gameId]/pairs", () => {
       appHandler,
       params,
       test: async ({ fetch }) => {
-        // "reinstate" is no longer a verb here — it goes through a code flow.
+        // "reinstate" is not a verb here: reinstating goes through a code flow.
         const bad = await fetch({
           method: "PATCH",
           headers: HEADERS,

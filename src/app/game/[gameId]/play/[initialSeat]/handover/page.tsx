@@ -6,7 +6,7 @@ import { HandoverChooser } from "@/app/game/[gameId]/play/[initialSeat]/handover
 import { HandoverPlayersPage } from "@/app/game/[gameId]/play/[initialSeat]/handover/HandoverPlayersPage";
 import { HandoverDifferentDevicePage } from "@/app/game/[gameId]/play/[initialSeat]/handover/HandoverDifferentDevicePage";
 import { useAssignment } from "@/context/AssignmentContext";
-import { handoverSameDevice } from "@/lib/game-service";
+import { handoverSameDevice } from "@/lib/client/game";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
 import { useSeatTakenOver } from "@/hooks/seat-taken-over";
 import type { NewPlayer } from "@/db/games/tables/players";

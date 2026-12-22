@@ -25,7 +25,7 @@ vi.mock("@/hooks/sections", () => ({
 }));
 
 const mockFetch = vi.fn();
-vi.mock("@/lib/mismatch-service", () => ({
+vi.mock("@/lib/client/mismatches", () => ({
   fetchMismatchCandidates: (...a: unknown[]) => mockFetch(...a),
 }));
 

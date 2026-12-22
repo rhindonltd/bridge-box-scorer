@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 
 const mockUpdateEventDetails = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   updateEventDetails: (...a: unknown[]) => mockUpdateEventDetails(...a),
 }));
 

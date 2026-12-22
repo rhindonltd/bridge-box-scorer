@@ -5,7 +5,7 @@ import type {
   SwissTeamsPreviewAck,
   TeamsMatchEntry,
   TeamsTripleEntry,
-} from "@/lib/swiss-service";
+} from "@/lib/client/swiss";
 import type { NamedTeam } from "@/model/swiss-seating";
 import type { TeamId } from "@/model/teams-match-layout";
 import {

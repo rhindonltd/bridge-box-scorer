@@ -13,7 +13,7 @@ import {
 } from "./standings";
 
 /** The director's decisions, read by the core adapter. */
-export interface DirectorDecisions {
+interface DirectorDecisions {
   /** Every seat occupancy in the game (`readSeatOccupancies`). */
   occupancies: readonly OccupancyRecord[];
   /**

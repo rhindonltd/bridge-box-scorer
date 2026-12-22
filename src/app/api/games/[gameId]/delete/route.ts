@@ -5,7 +5,7 @@ import { games } from "@/db/game-index/schema";
 import { getDb as getIndexDb } from "@/db/game-index";
 import { closeDb } from "@/db/games";
 import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { broadcastGameDeleted } from "@/socket/broadcast/game-deleted-broadcast";
 import { gamesDir } from "@/lib/config";

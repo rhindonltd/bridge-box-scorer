@@ -11,7 +11,7 @@ import type { EbuStatus } from "@/db/system/queries/ebu-credentials";
 import { errorMessage } from "@/lib/error-message";
 import { fetcher } from "@/lib/fetcher";
 import { clearNavIntent, setNavIntent } from "@/lib/nav-intent";
-import { reopenGame, saveTournamentLevel } from "@/lib/game-service";
+import { reopenGame, saveTournamentLevel } from "@/lib/client/game";
 import { DEFAULT_TOURNAMENT_LEVEL } from "@/model/tournament-level";
 import { swrKeys } from "@/swr/swr-keys";
 

@@ -1,4 +1,4 @@
-import { MovementFamily, movementTypeToFamily } from "./recommendation-types";
+import { MovementFamily } from "./recommendation-types";
 import { MovementDescriptor, MitchellSubtype } from "./movement-descriptor";
 
 /**
@@ -287,9 +287,3 @@ export function resolveRecommendationDescriptor(
       };
   }
 }
-
-/**
- * Convenience re-export so callers can classify a seeded spec name/type into a
- * family when building a SpecCatalogEntry.
- */
-export { movementTypeToFamily };

@@ -16,8 +16,6 @@ import { TimerSetup } from "@/app/game/[gameId]/manage/timer/TimerSetup";
  * The screens of the game setup flow. "menu" is the landing page (the default,
  * with no `?step=`); the others are the pages its buttons open.
  */
-export type SetupStep = "menu" | "tables" | "movements" | "timer" | "start";
-
 const setupGameFlow = createFlow(
   {
     menu: {},

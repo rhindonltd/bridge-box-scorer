@@ -20,9 +20,7 @@ interface PlayContextValue {
   clearRound: () => void;
 }
 
-export const PlayContext = createContext<PlayContextValue | undefined>(
-  undefined,
-);
+const PlayContext = createContext<PlayContextValue | undefined>(undefined);
 
 export function PlayProvider({ children }: { children: ReactNode }) {
   const [boardSelection, setBoardSelection] = useState<BoardSelection>(null);

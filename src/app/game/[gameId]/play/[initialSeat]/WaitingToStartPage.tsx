@@ -6,7 +6,7 @@ import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { parseSeat, Seat } from "@/model/participants";
 import { PairDirection } from "@/model/common";
 import { useSections } from "@/hooks/sections";
-import { leaveTable } from "@/lib/game-service";
+import { leaveTable } from "@/lib/client/game";
 
 interface Props {
   gameId: string;

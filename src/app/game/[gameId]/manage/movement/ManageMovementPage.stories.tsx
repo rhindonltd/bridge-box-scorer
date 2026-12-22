@@ -10,7 +10,7 @@ import type { MovementByTable } from "@/modules/movement-catalog";
 // Imported with the full relative path + extension so the mocked() call below
 // targets the same module instance registered for mocking in
 // .storybook/preview.tsx (used by the embedded SwissDrawControl).
-import { previewNextSwissRound } from "../../../../../lib/swiss-service";
+import { previewNextSwissRound } from "../../../../../lib/client/swiss";
 
 const GAME_ID = mockGame.gameId;
 

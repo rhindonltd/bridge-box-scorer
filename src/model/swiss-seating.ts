@@ -69,13 +69,13 @@ export interface NamedTeam {
 }
 
 /** One drawn match with both teams' names. */
-export interface NamedTeamsMatch {
+interface NamedTeamsMatch {
   a: NamedTeam;
   b: NamedTeam;
 }
 
 /** A three-way triple with all three teams' names. */
-export interface NamedTeamsTriple {
+interface NamedTeamsTriple {
   a: NamedTeam;
   b: NamedTeam;
   c: NamedTeam;

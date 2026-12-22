@@ -1,7 +1,7 @@
 "use client";
 
 import { useRequiredGame } from "@/context/GameContext";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { CorrectResultPage } from "@/app/game/[gameId]/manage/travellers/CorrectResultPage";
 import { StartedGuard } from "@/app/game/[gameId]/manage/StateGuards";
 

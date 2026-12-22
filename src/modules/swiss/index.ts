@@ -11,49 +11,29 @@
 
 /* ---------- Pairs: engine, edits, advisories ---------- */
 export {
-  chooseHalfMatchGroup,
   drawSwissRound,
   evaluateSwissSeating,
-  halfMatchGroupIds,
-  opponentKey,
-  reanchorHalfMatchGroup,
   reassignBye,
   rehydrateAdvisoryInputs,
-  seatedPairIds,
   serializeAdvisoryInputs,
   swapPairs,
   swissPairHomeSeat,
-  swissPairIdFromHomeSeat,
-  swissPairIds,
-  swissRoundOne,
   type SerializableAdvisoryInputs,
   type SwissDrawInput,
-  type SwissDrawResult,
-  type SwissHalfMatchGroup,
   type SwissHalfMatchSeating,
-  type SwissHomeSeat,
   type SwissPairId,
   type SwissSeating,
-  type SwissSeatingAdvisories,
 } from "./pairs/swiss-pairing";
 
 /* ---------- Pairs: ids, history, draw input, plan ---------- */
 export {
   swissPairIdFromParticipant,
-  swissPairIdFromSeat,
   swissPairMovementId,
 } from "./pairs/pair-ids";
-export {
-  swissPairsHistory,
-  type SwissBoardHistory,
-  type SwissHistoryBoardRow,
-  type SwissHistoryMatchRow,
-} from "./pairs/history";
+export { swissPairsHistory, type SwissBoardHistory } from "./pairs/history";
 export {
   committedRoundNeedsBoards,
   swissCommittedRound,
-  type SwissCommittedBoardRow,
-  type SwissCommittedMatchRow,
   type SwissCommittedRound,
 } from "./pairs/committed-round";
 export {
@@ -68,34 +48,19 @@ export {
   swissHalfMatchToMaterializable,
   swissRoundToMaterializable,
   type SwissHalfMatchMaterialization,
-  type SwissHalfMatchSeat,
 } from "./pairs/plan-round";
 
 /* ---------- Teams: engine, edits, advisories ---------- */
 export {
-  chooseTeamTriple,
-  continueLongTriple,
   drawSwissTeamsRound,
   evaluateSwissTeamsRound,
-  expandTeamTriple,
-  roundOddResolution,
-  roundTeamIds,
   swapTeams,
-  swissTeamsRoundOne,
   teamOpponentKey,
   type OddHandling,
   type OddRoundResolution,
   type SerializableTeamsAdvisoryInputs,
-  type SwissTeamsDrawInput,
-  type SwissTeamsDrawInputWithBye,
-  type SwissTeamsDrawResult,
   type SwissTeamsRound,
-  type SwissTeamsRoundAdvisories,
-  type SwissTeamsRoundOneResult,
   type TeamsTriple,
-  type TripleBoardSet,
-  type TripleComparison,
-  type TripleKind,
 } from "./teams/swiss-teams-pairing";
 
 /* ---------- Teams: history, draw input, plan ---------- */
@@ -103,12 +68,8 @@ export {
   swissTeamsCommittedRound,
   swissTeamsHistory,
   teamTableOf,
-  type CommittedTriple,
-  type CommittedTripleComparison,
   type SwissTeamsCommittedRound,
   type SwissTeamsHistory,
-  type SwissTeamsMatchRow,
-  type SwissTeamsTripleRecord,
 } from "./teams/history";
 export {
   isStructurallyValidTeamsRound,
@@ -129,9 +90,7 @@ export {
   PAIRS_ROUND_COMPLETION,
   swissTeamsOddFieldRejection,
   TEAMS_ROUND_COMPLETION,
-  type RoundBoardState,
   type RoundCompletionPolicy,
-  type SwissDrawGateReads,
   type SwissDrawGateRejection,
 } from "./draw-gate";
 
@@ -141,42 +100,18 @@ export {
   swissPairsRoundOnePlan,
   swissRoundOneIsHalfMatch,
   swissRoundOneLayout,
-  type SwissHomeAnchor,
 } from "./pairs/round-one";
 export { swissTeamsRoundOnePlan } from "./teams/round-one";
 
 /* ---------- Shared ---------- */
-export {
-  swissHalfMatchBoardSplit,
-  swissRoundBoardRange,
-  type BoardSpan,
-} from "./board-ranges";
+export { swissHalfMatchBoardSplit, swissRoundBoardRange } from "./board-ranges";
 export type { SwissStandingEntry } from "./swiss-standings";
 export {
   decodeStandingsOrder,
   decodeVpById,
   pairLeaderboardDecoder,
   teamLeaderboardDecoder,
-  type LeaderboardDecoder,
-  type RankedStandings,
 } from "./standings-decode";
-
-/* ---------- §3.5 mismatch detection ---------- */
-export {
-  MISMATCH_VP_THRESHOLD,
-  detectRoundMismatches,
-  type DetectRoundInput,
-  type MismatchCandidate,
-} from "./detection/detect-mismatch";
-export {
-  detectTeamsRoundMismatches,
-  detectTripleMismatches,
-  type DetectTeamsRoundInput,
-  type DetectTripleMismatchInput,
-  type TeamsMismatchCandidate,
-  type TripleComparisonInput,
-  type TripleMismatchCandidate,
-} from "./detection/detect-teams-mismatch";
 export {
   detectSwissPairsMismatches,
   detectSwissTeamsMismatches,
@@ -184,7 +119,6 @@ export {
   teamsRoundToAssess,
   type PairsRoundReplay,
   type RuledMismatch,
-  type RulingMatchRow,
   type SectionMismatchCandidate,
   type TeamsRoundReplay,
 } from "./detection/replay";

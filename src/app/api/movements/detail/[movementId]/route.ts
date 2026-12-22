@@ -1,4 +1,4 @@
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 import { getMovementDetail } from "@/modules/movement-catalog/server";
 import { failure } from "@/lib/api/failure";

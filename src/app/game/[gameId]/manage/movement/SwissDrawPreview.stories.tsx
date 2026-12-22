@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { SwissDrawPreview } from "@/app/game/[gameId]/manage/movement/SwissDrawPreview";
-import type { SwissPreviewAck } from "@/lib/swiss-service";
+import type { SwissPreviewAck } from "@/lib/client/swiss";
 
 /** A minimal full Player row for story fixtures. */
 let nextPlayerId = 1;

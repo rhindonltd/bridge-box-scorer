@@ -7,9 +7,7 @@ interface ContextType {
   initialSeat: Seat | null;
 }
 
-export const InitialSeatContext = createContext<ContextType | undefined>(
-  undefined,
-);
+const InitialSeatContext = createContext<ContextType | undefined>(undefined);
 
 export function InitialSeatProvider({
   children,

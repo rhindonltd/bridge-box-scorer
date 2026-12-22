@@ -13,7 +13,7 @@ import {
 } from "@/lib/bridgewebs/client";
 
 /** Why an upload could not even be attempted (missing prerequisites). */
-export type BridgewebsUploadBlockedReason = "club" | "credentials";
+type BridgewebsUploadBlockedReason = "club" | "credentials";
 
 export type BridgewebsUploadResult =
   | { status: "sent"; reply: BridgewebsReply }

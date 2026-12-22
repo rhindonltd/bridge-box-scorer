@@ -8,7 +8,7 @@ import {
   useTravellerContext,
 } from "@/context/TravellerContext";
 import { ContractWizard } from "@/app/game/[gameId]/play/[initialSeat]/ContractWizard";
-import { buildPlayedContractCode } from "@/lib/buildPlayedContractCode";
+import { buildPlayedContractCode } from "@/lib/build-played-contract-code";
 import { parseContract } from "@/model/contract";
 import { WaitingForConfirmation } from "@/app/game/[gameId]/play/[initialSeat]/WaitingForConfirmation";
 import { ResultMismatch } from "@/app/game/[gameId]/play/[initialSeat]/ResultMismatch";
@@ -35,7 +35,7 @@ import { parseSeat } from "@/model/participants";
 import { PlayHeaderMenu } from "@/app/game/[gameId]/play/[initialSeat]/PlayHeaderMenu";
 import type { HeaderMenuItem } from "@/components/layout/HeaderMenu";
 import { FullScreenSpinner } from "@/components/common/Spinner";
-import { useScoredBoard } from "./useScoredBoard";
+import { useScoredBoard } from "./use-scored-board";
 
 /** The handler callbacks the play screens fire, as returned by usePlayFlow. */
 export type PlayHandlers = Pick<

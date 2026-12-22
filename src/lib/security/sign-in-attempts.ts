@@ -14,7 +14,7 @@
  * see the same counts. It is in memory only, so a restart clears it.
  */
 
-export const FAILURE_LIMIT = 3;
+const FAILURE_LIMIT = 3;
 export const FAILURE_WINDOW_MS = 2 * 60 * 1000;
 export const BLOCK_MS = 5 * 60 * 1000;
 

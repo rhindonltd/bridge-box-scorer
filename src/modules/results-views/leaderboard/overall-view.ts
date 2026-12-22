@@ -46,7 +46,7 @@ export function buildImpView<TLine extends RankedLine>(config: {
   label: string;
   value: (line: TLine) => number;
   /**
-   * Decimal places for the score cell. Both IMP and Cross-IMP overalls are now
+   * Decimal places for the score cell. Both IMP and Cross-IMP overalls are
    * per-board AVERAGES (§4.2.5 scales the final score by boards played), so
    * both are fractional and shown to 2 decimal places.
    */

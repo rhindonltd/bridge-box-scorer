@@ -1,6 +1,6 @@
 "use client";
 
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import useSWR, { useSWRConfig } from "swr";
 import {
   PairsRosterPage,
@@ -9,16 +9,16 @@ import {
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
 import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
 import { useSections } from "@/hooks/sections";
-import { setSectionSwissMovement } from "@/lib/section-service";
+import { setSectionSwissMovement } from "@/lib/client/sections";
 import {
   setAbsenceTreatment,
   setSubstitutionOptions,
   withdrawPairAsDirector,
-} from "@/lib/game-service";
+} from "@/lib/client/game";
 import {
   setParticipantStanding,
   type StandingChange,
-} from "@/lib/standing-service";
+} from "@/lib/client/standings";
 import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";

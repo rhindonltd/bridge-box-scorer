@@ -12,14 +12,12 @@
 
 /* ---------- views ---------- */
 export { travellerViews, leaderboardViews } from "./views";
-export type { TableView, ViewOptions } from "./view-types";
+export type { TableView } from "./view-types";
 
 /* ---------- table model ---------- */
 export {
   contractCell,
-  expandableCell,
   formatNumberCell,
-  multilineCell,
   numberCell,
   textCell,
   type ScoreCell,
@@ -32,7 +30,10 @@ export {
   buildScorecardVpTable,
   scorecardViews,
 } from "./scorecard/scorecard-table";
-export { adjustedScoreLookup, swissRoundVps } from "./scorecard/scorecard-figures";
+export {
+  adjustedScoreLookup,
+  swissRoundVps,
+} from "./scorecard/scorecard-figures";
 
 /* ---------- teams board result ---------- */
 export { teamBoardResultTable } from "./team-board-result/team-board-result-table";

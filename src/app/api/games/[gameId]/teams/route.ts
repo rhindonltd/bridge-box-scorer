@@ -1,4 +1,4 @@
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findTeamsRoster } from "@/db/games/queries/find-teams-roster";

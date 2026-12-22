@@ -7,7 +7,7 @@ import { WifiSettingsForm } from "@/app/settings/wifi/WifiSettingsForm";
 import { WifiUnavailablePage } from "@/app/settings/wifi/WifiUnavailablePage";
 import { fetcher } from "@/lib/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useWifiActions } from "./useWifiActions";
+import { useWifiActions } from "./use-wifi-actions";
 
 export default function WifiSettings() {
   const router = useRouter();

@@ -27,7 +27,7 @@ export class HandlerError extends Error {
  * side-effects throw. Mirrors `SocketResponse<T>` so the client's
  * `emitWithAck` unwraps it directly.
  */
-export type SocketAck<T> = (response: SocketResponse<T>) => void;
+type SocketAck<T> = (response: SocketResponse<T>) => void;
 
 /**
  * Everything a wrapped handler needs: the validated payload, the socket and io,

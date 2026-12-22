@@ -6,8 +6,8 @@ import { SwissDrawControl } from "@/app/game/[gameId]/manage/movement/SwissDrawC
 import {
   previewNextSwissRound,
   commitNextSwissRound,
-} from "../../../../../lib/swiss-service";
-import type { SwissPreviewAck } from "@/lib/swiss-service";
+} from "../../../../../lib/client/swiss";
+import type { SwissPreviewAck } from "@/lib/client/swiss";
 
 /** A minimal full Player row for story fixtures. */
 let nextPlayerId = 1;

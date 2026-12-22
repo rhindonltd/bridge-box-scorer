@@ -2,8 +2,8 @@
 
 import type { ClientSection } from "@/hooks/sections";
 import { errorMessage } from "@/lib/error-message";
-import { evictParticipant } from "@/lib/participant-service";
-import { setSectionSwissMovement } from "@/lib/section-service";
+import { evictParticipant } from "@/lib/client/participants";
+import { setSectionSwissMovement } from "@/lib/client/sections";
 import type { Seat } from "@/model/participants";
 
 /**

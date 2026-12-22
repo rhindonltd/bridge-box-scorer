@@ -31,7 +31,7 @@ vi.mock("@/hooks/start-check", () => ({
 }));
 
 const mockStartGame = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   startGame: (...args: unknown[]) => mockStartGame(...args),
 }));
 

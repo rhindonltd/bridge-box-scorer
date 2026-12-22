@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";

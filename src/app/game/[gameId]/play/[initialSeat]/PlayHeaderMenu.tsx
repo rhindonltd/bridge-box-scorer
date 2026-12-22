@@ -16,7 +16,7 @@ import {
   PlayManageSwitch,
   usePlayManageSwitchItem,
 } from "@/components/game/PlayManageSwitch";
-import { useShareDirectorAccessItem } from "@/components/game/useShareDirectorAccessItem";
+import { useShareDirectorAccessItem } from "@/components/game/use-share-director-access-item";
 import { useCallDirector } from "@/hooks/call-director";
 import { PairDetailsDialog } from "./PairDetailsDialog";
 import { CallDirectorDialog } from "./CallDirectorDialog";
