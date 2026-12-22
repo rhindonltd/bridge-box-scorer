@@ -35,17 +35,29 @@ describe("UpdateAdminKeyPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("rejects a key shorter than 4 characters without calling the API", () => {
+  it("rejects a key that is not 8 characters without calling the API", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("abc");
-    typeConfirm("abc");
+    typeNew("abcdefg");
+    typeConfirm("abcdefg");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     expect(
-      screen.getByText("Admin key must be at least 4 characters"),
+      screen.getByText("Admin key must be exactly 8 characters"),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("rejects a key longer than 8 characters without calling the API", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<UpdateAdminKeyPage />);
+    typeNew("abcdefghi");
+    typeConfirm("abcdefghi");
+    fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
+    expect(
+      screen.getByText("Admin key must be exactly 8 characters"),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -55,8 +67,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("abcd");
-    typeConfirm("abce");
+    typeNew("abcdefgh");
+    typeConfirm("abcdefgi");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     expect(screen.getByText("Keys do not match")).toBeInTheDocument();
@@ -68,8 +80,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("newsecret");
-    typeConfirm("newsecret");
+    typeNew("newkey12");
+    typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     await waitFor(() =>
@@ -80,7 +92,7 @@ describe("UpdateAdminKeyPage", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ "x-admin-token": "admin-tok" }),
-        body: JSON.stringify({ key: "newsecret" }),
+        body: JSON.stringify({ key: "newkey12" }),
       }),
     );
     // Fields cleared after success.
@@ -96,8 +108,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("newsecret");
-    typeConfirm("newsecret");
+    typeNew("newkey12");
+    typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     expect(await screen.findByText("Key rejected")).toBeInTheDocument();
@@ -108,8 +120,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("newsecret");
-    typeConfirm("newsecret");
+    typeNew("newkey12");
+    typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     expect(await screen.findByText("Network error")).toBeInTheDocument();
@@ -122,8 +134,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("newsecret");
-    typeConfirm("newsecret");
+    typeNew("newkey12");
+    typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -145,8 +157,8 @@ describe("UpdateAdminKeyPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
-    typeNew("newsecret");
-    typeConfirm("newsecret");
+    typeNew("newkey12");
+    typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
     expect(

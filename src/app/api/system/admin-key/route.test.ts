@@ -25,13 +25,22 @@ describe("POST /api/system/admin-key", () => {
   });
 
   it("updates the admin key for a valid key + token", async () => {
-    const res = await POST(req({ key: "supersecret" }));
+    const res = await POST(req({ key: "secret12" }));
     expect(res.status).toBe(200);
-    expect(setAdminKey).toHaveBeenCalledWith("supersecret");
+    expect(setAdminKey).toHaveBeenCalledWith("secret12");
   });
 
-  it("returns 400 when the key is too short", async () => {
-    const res = await POST(req({ key: "abc" }));
+  it("returns 400 for a key of 7 characters", async () => {
+    const res = await POST(req({ key: "abcdefg" }));
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "Admin key must be exactly 8 characters",
+    });
+    expect(setAdminKey).not.toHaveBeenCalled();
+  });
+  it("returns 400 for a key of 9 characters", async () => {
+    const res = await POST(req({ key: "abcdefghi" }));
     expect(res.status).toBe(400);
     expect(setAdminKey).not.toHaveBeenCalled();
   });
@@ -47,13 +56,13 @@ describe("POST /api/system/admin-key", () => {
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({
       success: false,
-      error: "Admin key must be at least 4 characters",
+      error: "Admin key must be exactly 8 characters",
     });
     expect(setAdminKey).not.toHaveBeenCalled();
   });
   it("returns 401 for an invalid admin token", async () => {
     vi.mocked(validateAdminToken).mockResolvedValue(false);
-    const res = await POST(req({ key: "supersecret" }, null));
+    const res = await POST(req({ key: "secret12" }, null));
     expect(res.status).toBe(401);
     expect(setAdminKey).not.toHaveBeenCalled();
   });

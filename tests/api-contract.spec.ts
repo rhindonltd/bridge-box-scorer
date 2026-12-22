@@ -347,12 +347,12 @@ test.describe("API contract — system / device", () => {
 
     const short = await request.post("/api/system/admin-key", {
       headers: { "x-admin-token": token },
-      data: { key: "abc" },
+      data: { key: "abcdefg" },
     });
     expect(short.status()).toBe(400);
 
     const noToken = await request.post("/api/system/admin-key", {
-      data: { key: "a-valid-length-key" },
+      data: { key: "valid-k8" },
     });
     expect(noToken.status()).toBe(401);
   });

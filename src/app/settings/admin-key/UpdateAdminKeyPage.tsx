@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getAdminToken } from "@/lib/admin-token";
 import { UpdateAdminKeyForm } from "@/app/settings/admin-key/UpdateAdminKeyForm";
+import {
+  ADMIN_KEY_LENGTH,
+  ADMIN_KEY_WRONG_LENGTH,
+} from "@/model/admin-key-policy";
 
 /**
  * Container for the "update admin key" screen: owns the field state, the
@@ -22,8 +26,8 @@ export function UpdateAdminKeyPage() {
 
     const key = newKey.trim();
 
-    if (key.length < 4) {
-      setMessage("Admin key must be at least 4 characters");
+    if (key.length !== ADMIN_KEY_LENGTH) {
+      setMessage(ADMIN_KEY_WRONG_LENGTH);
       return;
     }
     if (key !== confirmKey.trim()) {

@@ -360,7 +360,7 @@ async function assertDirectorAndAdminRoutes(
   expect(club.status()).toBe(401);
 
   const adminKey = await request.post("/api/system/admin-key", {
-    data: { key: "a-new-key" },
+    data: { key: "newkey12" },
   });
   expect(adminKey.status()).toBe(401);
 }

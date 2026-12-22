@@ -153,16 +153,16 @@ test.describe("Admin-key APIs", () => {
 
     const token = (await verifyKey(request, key!)).token!;
 
-    // < 4 chars -> 400 (non-destructive: the key is not changed).
+    // not 8 chars -> 400 (non-destructive: the key is not changed).
     const short = await request.post("/api/system/admin-key", {
       headers: { "x-admin-token": token },
-      data: { key: "abc" },
+      data: { key: "abcdefg" },
     });
     expect(short.status()).toBe(400);
 
     // No admin token -> 401.
     const noAuth = await request.post("/api/system/admin-key", {
-      data: { key: "a-valid-length-key" },
+      data: { key: "valid-k8" },
     });
     expect(noAuth.status()).toBe(401);
   });
@@ -178,7 +178,7 @@ test.describe("Admin-key APIs", () => {
       "could not derive the device admin key on this host",
     );
 
-    const newKey = "e2e-temp-key-1234";
+    const newKey = "e2etmp12";
     const token = (await verifyKey(request, originalKey!)).token!;
     expect(token).toBeTruthy();
 

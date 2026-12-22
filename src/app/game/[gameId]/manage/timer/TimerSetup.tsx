@@ -53,9 +53,7 @@ function TimerConfigContainer({
   const { sections } = useSections(game.gameId);
   const selectedMovement =
     sections.find((s) => s.section === section)?.selectedMovement ?? null;
-  const { info: movementInfo } = useMovementRoundInfo(
-    selectedMovement,
-  );
+  const { info: movementInfo } = useMovementRoundInfo(selectedMovement);
   const derived = movementInfo
     ? {
         boardsPerRound: movementInfo.boardsPerRound,
@@ -175,10 +173,9 @@ function TimerLiveContainer({
     useTimerConfigState(timerState);
 
   // Timer controls are acknowledged: the server validates, mutates the live
-  // engine, and acks success/failure. We surface failures (unauthorized, no
-  // live timer, internal error) rather than firing and forgetting, so a control
-  // that silently didn't take effect is visible instead of leaving the director
-  // guessing.
+  // engine, and acks success/failure. A failure (unauthorized, no live timer,
+  // internal error) is only logged: the director sees it because the live
+  // status on this screen does not change.
   function runControl(event: string, extra?: Record<string, unknown>) {
     void emitWithAck(event, {
       gameType: game.gameType,

@@ -31,7 +31,8 @@ export function ClaimDirectorCodeView({
           <button
             type="submit"
             form="claim-director-code"
-            // A share code is 6 characters; an admin key is at least 4.
+            // A share code is 6 characters. A new admin key is exactly 8, but
+            // one set before that rule may be as short as 4 and still signs in.
             disabled={loading || code.trim().length < 4}
             className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
