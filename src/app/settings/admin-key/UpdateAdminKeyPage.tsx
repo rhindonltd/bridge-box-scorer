@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { getAdminToken } from "@/lib/admin-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { UpdateAdminKeyForm } from "@/app/settings/admin-key/UpdateAdminKeyForm";
 import {
   ADMIN_KEY_LENGTH,
@@ -39,25 +39,18 @@ export function UpdateAdminKeyPage() {
     setMessage(null);
 
     try {
-      const res = await fetch("/api/system/admin-key", {
+      await apiRequest("/api/system/admin-key", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": getAdminToken() ?? "",
-        },
-        body: JSON.stringify({ key }),
+        asAdmin: true,
+        body: { key },
+        errorMessage: "Failed to update admin key",
       });
-
-      if (res.ok) {
-        setMessage("✅ Admin key updated");
-        setNewKey("");
-        setConfirmKey("");
-      } else {
-        const body = await res.json();
-        setMessage(body.error ?? "Failed to update admin key");
-      }
-    } catch {
-      setMessage("Network error");
+      setMessage("✅ Admin key updated");
+      setNewKey("");
+      setConfirmKey("");
+    } catch (err) {
+      // An ended admin session is cleared by apiRequest, which says so.
+      setMessage(userMessage(err));
     } finally {
       setSaving(false);
     }

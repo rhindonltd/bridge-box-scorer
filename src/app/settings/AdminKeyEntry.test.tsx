@@ -140,7 +140,7 @@ describe("AdminKeyEntry", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("error")).toHaveTextContent(
-        "Could not verify admin key. Please try again.",
+        "Network error. Please try again.",
       ),
     );
     expect(screen.getByTestId("loading")).toHaveTextContent("false");

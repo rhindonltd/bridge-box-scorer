@@ -79,7 +79,7 @@ describe("useWifiActions", () => {
       vi.stubGlobal("fetch", fetchMock);
       const { result } = renderHook(() => useWifiActions());
       await waitFor(() => expect(result.current.hasScanned).toBe(true));
-      expect(result.current.message).toBe("❌ Error scanning for networks");
+      expect(result.current.message).toBe("Network error. Please try again.");
     });
   });
 
@@ -146,7 +146,9 @@ describe("useWifiActions", () => {
         connected = await hook.result.current.test("Home", "pw");
       });
       expect(connected).toBe(false);
-      expect(hook.result.current.message).toBe("❌ Error testing connection");
+      expect(hook.result.current.message).toBe(
+        "Network error. Please try again.",
+      );
     });
   });
 
@@ -184,14 +186,15 @@ describe("useWifiActions", () => {
       expect(hook.result.current.message).toBe("Failed to save WiFi");
     });
 
-    it("reports failure when the save request throws", async () => {
+    it("reports a network error when the save request throws", async () => {
       const { hook, fetchMock } = await renderSettled();
       fetchMock.mockRejectedValueOnce(new Error("network down"));
-
       await act(async () => {
         await hook.result.current.save("Home", "pw");
       });
-      expect(hook.result.current.message).toBe("Failed to save WiFi");
+      expect(hook.result.current.message).toBe(
+        "Network error. Please try again.",
+      );
     });
   });
 

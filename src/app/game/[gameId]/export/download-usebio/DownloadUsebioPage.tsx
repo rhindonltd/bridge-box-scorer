@@ -7,6 +7,7 @@ import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { Club } from "@/db/system/schema";
 import { fetcher } from "@/lib/fetcher";
+import { apiDownload, saveFile, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 
 interface DownloadUsebioPageProps {
@@ -51,32 +52,16 @@ export function DownloadUsebioPage({
       // Fetch the USEBIO file and trigger download via blob URL. Downloads are
       // open to anyone once the director has finalised the game; the file uses
       // the tournament level the director saved on the game.
-      const usebioRes = await fetch(`/api/games/${game.gameId}/usebio`);
-      if (!usebioRes.ok) {
-        const errData = await usebioRes.json().catch(() => null);
-        setError(errData?.error ?? "Failed to generate USEBIO file");
-        setSaving(false);
-        return;
-      }
-
-      const blob = await usebioRes.blob();
-      const url = URL.createObjectURL(blob);
-      const filename =
-        usebioRes.headers
-          .get("Content-Disposition")
-          ?.match(/filename="(.+)"/)?.[1] ?? "results.xml";
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveFile(
+        await apiDownload(`/api/games/${game.gameId}/usebio`, {
+          errorMessage: "Failed to generate USEBIO file",
+          fallbackFilename: "results.xml",
+        }),
+      );
 
       onUsebioDownloaded();
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (err) {
+      setError(userMessage(err));
       setSaving(false);
     }
   }

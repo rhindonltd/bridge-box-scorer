@@ -7,6 +7,7 @@ import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { Club } from "@/db/system/schema";
 import { fetcher } from "@/lib/fetcher";
+import { apiDownload, saveFile, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 
 interface DownloadPbnPageProps {
@@ -49,32 +50,16 @@ export function DownloadPbnPage({
     try {
       // Fetch the PBN file and trigger download via blob URL. Downloads are
       // open to anyone once the director has finalised the game.
-      const pbnRes = await fetch(`/api/games/${game.gameId}/pbn`);
-      if (!pbnRes.ok) {
-        const errData = await pbnRes.json().catch(() => null);
-        setError(errData?.error ?? "Failed to generate PBN file");
-        setSaving(false);
-        return;
-      }
-
-      const blob = await pbnRes.blob();
-      const url = URL.createObjectURL(blob);
-      const filename =
-        pbnRes.headers
-          .get("Content-Disposition")
-          ?.match(/filename="(.+)"/)?.[1] ?? "results.pbn";
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveFile(
+        await apiDownload(`/api/games/${game.gameId}/pbn`, {
+          errorMessage: "Failed to generate PBN file",
+          fallbackFilename: "results.pbn",
+        }),
+      );
 
       onPbnDownloaded();
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (err) {
+      setError(userMessage(err));
       setSaving(false);
     }
   }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Network } from "@/model/network";
-import { getAdminToken, clearAdminToken } from "@/lib/admin-token";
+import { ApiError, apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 
 /**
@@ -20,6 +20,27 @@ import { swrKeys } from "@/swr/swr-keys";
  * Extracted from the page component so the page is left as SWR reads +
  * presentation over this hook's returned state/actions.
  */
+/** Shown when a scan fails and the box gives no reason. */
+const SCAN_FAILED = "Scan failed. Please try again.";
+
+/**
+ * The message for a failed WiFi call. An ended admin session or an unreachable
+ * box reads the same as on every settings screen. A reason the box gave is
+ * shown after `prefix`, so the real cause (an nmcli permission error, say)
+ * helps diagnosis; with no reason, `fallback` is shown on its own.
+ */
+function failureMessage(
+  err: unknown,
+  prefix: string,
+  fallback: string,
+): string {
+  if (err instanceof ApiError && (err.status === 401 || err.status === 0)) {
+    return err.message;
+  }
+  const reason = userMessage(err);
+  return reason === fallback ? `❌ ${fallback}` : `❌ ${prefix}${reason}`;
+}
+
 export function useWifiActions() {
   const [loading, setLoading] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -41,30 +62,17 @@ export function useWifiActions() {
     setMessage(null);
 
     try {
-      const res = await fetch(swrKeys.wifiScan(), {
-        method: "POST",
-        headers: { "x-admin-token": getAdminToken() ?? "" },
-      });
-      const body = await res.json();
-
-      if (!body?.success) {
-        // Surface the real reason (e.g. an nmcli permission error) to aid
-        // diagnosis, falling back to a generic message.
-        setMessage(
-          body?.error
-            ? `❌ Scan failed: ${body.error}`
-            : "❌ Scan failed. Please try again.",
-        );
-        return;
-      }
-
-      const found = (body.result?.networks ?? []) as Network[];
+      const result = await apiRequest<{ networks?: Network[] }>(
+        swrKeys.wifiScan(),
+        { method: "POST", asAdmin: true, errorMessage: SCAN_FAILED },
+      );
+      const found = result?.networks ?? [];
       setNetworks(found);
       if (found.length === 0) {
         setMessage("No networks found. Try scanning again.");
       }
-    } catch {
-      setMessage("❌ Error scanning for networks");
+    } catch (err) {
+      setMessage(failureMessage(err, "Scan failed: ", SCAN_FAILED));
     } finally {
       setScanning(false);
       setHasScanned(true);
@@ -89,34 +97,32 @@ export function useWifiActions() {
     setMessage(null);
 
     try {
-      const res = await fetch("/api/system/wifi/test", {
+      const result = await apiRequest<{
+        connected?: boolean;
+        internet?: boolean;
+      }>("/api/system/wifi/test", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": getAdminToken() ?? "",
-        },
-        body: JSON.stringify({ ssid, password }),
+        asAdmin: true,
+        body: { ssid, password },
+        errorMessage: "Failed to connect",
       });
-      const body = await res.json();
-
-      const connected = !!body?.success && !!body?.result?.connected;
-
+      const connected = !!result?.connected;
       if (connected) {
         // Associated (credentials valid) — Save is allowed. Distinguish a full
         // connection from one with no route out to the internet.
         setMessage(
-          body?.result?.internet === false
+          result?.internet === false
             ? "✅ Connected (no internet access detected)"
             : "✅ Connection successful",
         );
       } else {
-        // Surface the real reason from the server (e.g. a helper/sudo failure)
-        // so a misconfiguration is diagnosable, not masked as a bad password.
-        setMessage(body?.error ? `❌ ${body.error}` : "❌ Failed to connect");
+        setMessage("❌ Failed to connect");
       }
       return connected;
-    } catch {
-      setMessage("❌ Error testing connection");
+    } catch (err) {
+      // The server's own reason (e.g. a helper/sudo failure) is shown, so a
+      // misconfiguration is diagnosable, not masked as a bad password.
+      setMessage(failureMessage(err, "", "Failed to connect"));
       return false;
     } finally {
       setTesting(false);
@@ -128,34 +134,20 @@ export function useWifiActions() {
     setLoading(true);
     setMessage("Saving WiFi settings...");
     try {
-      const adminToken = getAdminToken() ?? "";
-      const saveRes = await fetch("/api/system/wifi", {
+      await apiRequest("/api/system/wifi", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": adminToken,
-        },
-        body: JSON.stringify({ ssid, password }),
+        asAdmin: true,
+        body: { ssid, password },
+        errorMessage: "Failed to save WiFi",
       });
-
-      if (saveRes.status === 401) {
-        // Stale/invalid admin token — clear it so the settings gate re-prompts
-        // instead of rebooting on a save that didn't take.
-        clearAdminToken();
-        setMessage("Session expired. Please re-enter the admin key.");
-        return;
-      }
-      if (!saveRes.ok) {
-        setMessage("Failed to save WiFi");
-        return;
-      }
-
       // The network was already verified by the test, and the save persists the
       // chosen config. No reboot is needed — the box applies it without
       // restarting — so we stay on the page and confirm success in place.
       setMessage("✅ WiFi settings saved");
-    } catch {
-      setMessage("Failed to save WiFi");
+    } catch (err) {
+      // An ended admin session is cleared by apiRequest (so the settings gate
+      // asks for the key again), which says so.
+      setMessage(userMessage(err));
     } finally {
       setLoading(false);
     }

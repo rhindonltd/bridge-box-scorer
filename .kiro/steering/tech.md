@@ -73,6 +73,7 @@ Databases: `game-index`, per-game `games`, `movements`, `players`, `system`.
 ## Conventions & gotchas
 
 - Prefer the `@/*` import alias over long relative paths.
+- Screens call the app's own API through `apiRequest` / `apiDownload` in `src/lib/client/api-request.ts`, not `fetch`: it sends the director or admin token, turns refusals and network failures into an `ApiError` whose message is safe to show (`userMessage(err)`), and clears an ended admin session.
 - `any` is disallowed except in test files, mock factories, Storybook decorators, and `src/socket/test/**`.
 - Layering is enforced by ESLint: `services/`, `db/` and `lib/` must not import `@/socket/*` (except `socket-events` and `socket-response`), hooks, contexts, components or `app/`; a service that needs to broadcast takes a callback from its caller. Client code (`components/`, `context/`, `hooks/`, `swr/`, `lib/` outside `lib/api/`, and `app/` outside route handlers, `page.tsx` and `layout.tsx`) may import only types from `@/db` (`import type`).
 - TypeScript 7 lacks the compiler API Next.js expects; `next.config.ts` sets `useTypeScriptCli: true` and there is a TS6 shim (`scripts/link-ts6.mjs` postinstall). Do not remove these.
