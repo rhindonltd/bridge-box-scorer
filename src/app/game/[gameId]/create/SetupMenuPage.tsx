@@ -10,6 +10,8 @@ export interface SetupMenuPageProps {
   onStartGameClick: () => void;
   /** Open Share Director Access, to let a co-director manage the game. */
   onShareAccessClick: () => void;
+  /** Open Sign Out, to stop directing this game on this device. */
+  onSignOutClick: () => void;
   onDeleteGameClick: () => void;
 }
 
@@ -21,8 +23,8 @@ const deleteButtonClass =
 
 /**
  * The menu a director lands on after creating a game, or after picking a game
- * that is still being set up, with a button for each setup screen and for
- * sharing director access. Presentational only: the wiring is in
+ * that is still being set up, with a button for each setup screen, for
+ * sharing director access and for signing out of the game. Presentational only: the wiring is in
  * {@link SetupGamePage}.
  */
 export function SetupMenuPage({
@@ -32,6 +34,7 @@ export function SetupMenuPage({
   onTimerClick,
   onStartGameClick,
   onShareAccessClick,
+  onSignOutClick,
   onDeleteGameClick,
 }: SetupMenuPageProps) {
   const buttons = (
@@ -53,6 +56,9 @@ export function SetupMenuPage({
       </button>
       <button onClick={onShareAccessClick} className={standardButtonClass}>
         Share Director Access
+      </button>
+      <button onClick={onSignOutClick} className={standardButtonClass}>
+        Sign Out of This Game
       </button>
 
       <div className="mt-6">

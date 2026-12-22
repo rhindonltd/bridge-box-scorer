@@ -30,6 +30,7 @@ const ACCESS: Record<string, Access> = {
   "POST /api/games/[gameId]/bridgewebs/upload": "director",
   "DELETE /api/games/[gameId]/delete": "director",
   "GET /api/games/[gameId]/director/validate": "director",
+  "POST /api/games/[gameId]/director/logout": "director",
   "POST /api/games/[gameId]/ebu/upload": "director",
   "GET /api/games/[gameId]/expected-late-seats": "director",
   "GET /api/games/[gameId]/finalise-check": "director",

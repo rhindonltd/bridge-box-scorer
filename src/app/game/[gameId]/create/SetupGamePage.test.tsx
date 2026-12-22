@@ -183,6 +183,16 @@ describe("SetupGamePage setup menu page", () => {
     );
   });
 
+  it("opens Sign Out from its button, with no hamburger", async () => {
+    render(<SetupGamePage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign Out of This Game" }),
+    );
+    expect(mockPush).toHaveBeenCalledWith(
+      "/game/g1/manage/sign-out?from=setup",
+    );
+  });
+
   it("opens the event-details editor and returns to the menu when done", async () => {
     render(<SetupGamePage />);
 

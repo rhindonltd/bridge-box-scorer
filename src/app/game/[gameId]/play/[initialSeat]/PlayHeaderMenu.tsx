@@ -17,6 +17,7 @@ import {
   usePlayManageSwitchItem,
 } from "@/components/game/PlayManageSwitch";
 import { useShareDirectorAccessItem } from "@/components/game/use-share-director-access-item";
+import { useSignOutDirectorItem } from "@/components/game/use-sign-out-director-item";
 import { useCallDirector } from "@/hooks/call-director";
 import { PairDetailsDialog } from "./PairDetailsDialog";
 import { CallDirectorDialog } from "./CallDirectorDialog";
@@ -75,6 +76,7 @@ export function PlayHeaderMenu({ gameId, seat, extraItems = [] }: Props) {
   // hooks); the resulting item is only added to the menu for a director.
   const manageItem = usePlayManageSwitchItem(gameId, "toManage");
   const shareItem = useShareDirectorAccessItem(gameId);
+  const signOutItem = useSignOutDirectorItem(gameId);
   const callDirector = useCallDirector(gameId, seat);
 
   const items: HeaderMenuItem[] = [
@@ -122,6 +124,8 @@ export function PlayHeaderMenu({ gameId, seat, extraItems = [] }: Props) {
     ...(isDirector ? [{ ...manageItem, className: "sm:hidden" }] : []),
     // Director-only: hand a co-director a share code from wherever you are.
     ...(isDirector ? [shareItem] : []),
+    // Director-only: stop directing this game on this device (asks first).
+    ...(isDirector ? [signOutItem] : []),
     // Ask the director to come to this table (confirm first).
     { label: "Call Director", onSelect: callDirector.open },
   ];
