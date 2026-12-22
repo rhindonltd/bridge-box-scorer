@@ -1,62 +1,72 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
+import {
+  apiRequest,
+  loadMovementCatalog,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { beforeAll, describe, it, expect } from "vitest";
+import { listTeamMovements } from "@/modules/movement-catalog/server";
+import { GET } from "./route";
 
-vi.mock("@/modules/movement-catalog/server", () => ({
-  getTeamMovementDetail: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
+function detail(movementId: string) {
+  return GET(
+    apiRequest(`/api/movements/teams/detail/${movementId}`),
+    routeParams({ movementId }),
+  );
+}
 
-import { getTeamMovementDetail } from "@/modules/movement-catalog/server";
-import * as appHandler from "./route";
+beforeAll(loadMovementCatalog);
 
 describe("GET /api/movements/teams/detail/[movementId]", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("returns a teams movement's layout", async () => {
-    vi.mocked(getTeamMovementDetail).mockResolvedValue({
-      name: "Stagger",
-      tables: [],
-    });
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "3" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        expect(getTeamMovementDetail).toHaveBeenCalledWith(3);
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: { name: "Stagger", tables: [] },
-        });
-      },
+  it("returns a teams movement's layout by table, with home team NS and board numbers per round", async () => {
+    const [spec] = await listTeamMovements(6);
+    const res = await detail(String(spec.id));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      success: boolean;
+      result: {
+        name: string;
+        tables: {
+          tableNumber: number;
+          rounds: {
+            roundNumber: number;
+            ns: string;
+            ew: string;
+            boardStart: number;
+            boardEnd: number;
+          }[];
+        }[];
+      };
+    };
+    expect(body.success).toBe(true);
+    expect(body.result.name).toBe(spec.name);
+    expect(body.result.tables).toHaveLength(spec.tables);
+    expect(body.result.tables[0].rounds).toHaveLength(spec.rounds);
+    expect(body.result.tables[0].rounds[0]).toEqual({
+      roundNumber: 1,
+      ns: expect.any(String),
+      ew: expect.any(String),
+      boardStart: 1,
+      boardEnd: spec.boardsPerRound,
     });
   });
 
   it("returns 400 for an invalid id", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "1.5" },
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(400);
-      },
-    });
+    for (const id of ["1.5", "abc", "0", "-2"]) {
+      const res = await detail(id);
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toMatchObject({
+        success: false,
+        error: "Invalid movement ID",
+      });
+    }
   });
 
   it("returns 404 when no supported teams movement has the id", async () => {
-    vi.mocked(getTeamMovementDetail).mockResolvedValue(null);
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "9" },
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(404);
-      },
+    const res = await detail("999999");
+    expect(res.status).toBe(404);
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      error: "Movement not found",
     });
   });
 });

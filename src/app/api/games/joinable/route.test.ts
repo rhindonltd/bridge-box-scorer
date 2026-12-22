@@ -1,27 +1,53 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
+import {
+  addPlayedBoard,
+  apiRequest,
+  createTestGame,
+} from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { localDateOnly } from "@/model/event-date";
 
-vi.mock("@/db/game-index/queries", () => ({ findJoinableGames: vi.fn() }));
+import { GET } from "./route";
 
-import { findJoinableGames } from "@/db/game-index/queries";
-import * as appHandler from "./route";
+async function listedIds() {
+  const res = await GET(apiRequest("/api/games/joinable"));
+  expect(res.status).toBe(200);
+  const body = (await res.json()) as {
+    success: boolean;
+    result: { games: { gameId: string }[] };
+  };
+  expect(body.success).toBe(true);
+  return body.result.games.map((g) => g.gameId);
+}
+
+function daysFromToday(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return localDateOnly(date);
+}
 
 describe("GET /api/games/joinable", () => {
-  beforeEach(() => vi.clearAllMocks());
+  it("lists open games dated today or later, whether or not they have started", async () => {
+    const draft = await createTestGame({ eventDate: daysFromToday(0) });
+    const started = await createTestGame({ eventDate: daysFromToday(0) });
+    await addPlayedBoard(started.gameId);
+    const future = await createTestGame({ eventDate: daysFromToday(2) });
 
-  it("returns joinable games in a success envelope", async () => {
-    vi.mocked(findJoinableGames).mockResolvedValue([{ gameId: "g1" }] as never);
+    expect(await listedIds()).toEqual(
+      expect.arrayContaining([draft.gameId, started.gameId, future.gameId]),
+    );
+  });
 
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        expect(res.status).toBe(200);
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: { games: [{ gameId: "g1" }] },
-        });
-      },
-    });
+  it("leaves out finalised games, completed games and games from earlier days", async () => {
+    const finalised = await createTestGame({ eventDate: daysFromToday(0) });
+    await finaliseGame(finalised.gameId);
+    const completed = await createTestGame({ eventDate: daysFromToday(0) });
+    await addPlayedBoard(completed.gameId, "3NTN=");
+    const past = await createTestGame({ eventDate: daysFromToday(-1) });
+
+    const ids = await listedIds();
+    expect(ids).not.toContain(finalised.gameId);
+    expect(ids).not.toContain(completed.gameId);
+    expect(ids).not.toContain(past.gameId);
   });
 });

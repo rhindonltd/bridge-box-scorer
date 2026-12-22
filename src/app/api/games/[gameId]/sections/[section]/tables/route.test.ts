@@ -1,122 +1,147 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/games/actions/update-section-tables", () => ({
-  updateSectionTables: vi.fn(),
-}));
-vi.mock("@/db/games/queries/find-sections", () => ({
-  findSections: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/section-broadcast", () => ({
-  broadcastSections: vi.fn(),
-}));
-vi.mock("@/services/game-table-count", () => ({
-  syncGameTableCount: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import {
+  apiRequest,
+  broadcasts,
+  createTestGame,
+  routeParams,
+  seatPair,
+  clearBroadcasts,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi } from "vitest";
+// The real action, which one test makes fail to reach the 500 path.
+vi.mock("@/db/games/actions/update-section-tables", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/games/actions/update-section-tables")
+    >();
+  return { updateSectionTables: vi.fn(real.updateSectionTables) };
+});
 import { updateSectionTables } from "@/db/games/actions/update-section-tables";
-import { findSections } from "@/db/games/queries/find-sections";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
-import { syncGameTableCount } from "@/services/game-table-count";
-import { logger } from "@/lib/log";
-import { ClientError } from "@/lib/api/client-error";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { GET as listSections } from "../../route";
 import { PUT } from "./route";
 
-function invoke(
-  gameId: string,
-  section: string,
-  body: unknown,
-  token: string | null = "tok",
-) {
-  const req = new Request(
-    `http://localhost/api/games/${gameId}/sections/${section}/tables`,
-    {
+function put(gameId: string, section: string, body: unknown, token?: string) {
+  return PUT(
+    apiRequest(`/api/games/${gameId}/sections/${section}/tables`, {
       method: "PUT",
       headers: token ? { "x-director-token": token } : {},
-      body: JSON.stringify(body),
-    },
+      body,
+    }),
+    routeParams({ gameId, section }),
   );
-  return PUT(req, { params: Promise.resolve({ gameId, section }) } as never);
+}
+
+async function tablesOf(gameId: string, section = "A") {
+  const res = await listSections(
+    apiRequest(`/api/games/${gameId}/sections`),
+    routeParams({ gameId }),
+  );
+  const body = (await res.json()) as {
+    result: { sections: { section: string; tables: number }[] };
+  };
+  return body.result.sections.find((s) => s.section === section)?.tables;
 }
 
 describe("PUT /api/games/[gameId]/sections/[section]/tables", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-    vi.mocked(findSections).mockResolvedValue([
+  it("resizes the section, updates the game's table count and tells the game's devices", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    const res = await put(gameId, "A", { tables: 6 }, directorToken);
+    expect(res.status).toBe(200);
+    expect(await tablesOf(gameId)).toBe(6);
+    expect((await findGameById(gameId))?.tables).toBe(6);
+    expect(broadcasts()).toEqual([
       {
-        section: "A",
-        label: "A",
-        tables: 4,
-        ordinal: 0,
-        selectedMovement: null,
+        room: `game:${gameId}`,
+        event: "game:updated",
+        payload: { game: expect.objectContaining({ gameId, tables: 6 }) },
       },
-    ] as never);
+    ]);
   });
 
-  it("resizes the section and broadcasts", async () => {
-    const res = await invoke("g1", "A", { tables: 6 });
-
+  it("shrinks the section when no seated pair is beyond the new count", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    await seatPair(gameId, "A2NS");
+    const res = await put(gameId, "A", { tables: 2 }, directorToken);
     expect(res.status).toBe(200);
-    expect(updateSectionTables).toHaveBeenCalledWith("g1", "A", 6);
-    // The game lists' table count is brought up to date first.
-    expect(syncGameTableCount).toHaveBeenCalledWith("g1");
-    expect(broadcastSections).toHaveBeenCalledWith("g1");
+    expect(await tablesOf(gameId)).toBe(2);
   });
 
   it("returns 404 when the section does not exist", async () => {
-    const res = await invoke("g1", "Z", { tables: 6 });
+    const { gameId, directorToken } = await createTestGame();
+    const res = await put(gameId, "Z", { tables: 6 }, directorToken);
     expect(res.status).toBe(404);
-    expect(updateSectionTables).not.toHaveBeenCalled();
+    expect(broadcasts()).toEqual([]);
   });
 
   it("returns 400 for an invalid table count", async () => {
-    const res = await invoke("g1", "A", { tables: 0 });
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    const res = await put(gameId, "A", { tables: 0 }, directorToken);
     expect(res.status).toBe(400);
-    expect(updateSectionTables).not.toHaveBeenCalled();
+    expect(await tablesOf(gameId)).toBe(4);
   });
 
-  it("returns 401 without a valid token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke("g1", "A", { tables: 6 }, null);
+  it("returns 401 and changes nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame({ tables: 4 });
+    const res = await put(gameId, "A", { tables: 6 });
     expect(res.status).toBe(401);
+    expect(await tablesOf(gameId)).toBe(4);
   });
 
-  it("returns 400 with the shrink-guard reason (ClientError)", async () => {
-    vi.mocked(updateSectionTables).mockRejectedValue(
-      new ClientError("Cannot remove a table with seated participants"),
-    );
-    const res = await invoke("g1", "A", { tables: 1 });
+  it("returns 400 with the reason when a seated pair is beyond the new count", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    await seatPair(gameId, "A3NS");
+    clearBroadcasts();
+    const res = await put(gameId, "A", { tables: 2 }, directorToken);
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
-      error: "Cannot remove a table with seated participants",
+      success: false,
+      error: expect.stringContaining("table 3 has seated participants"),
     });
+    expect(await tablesOf(gameId)).toBe(4);
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 500 (generic, logged) on an internal failure", async () => {
-    const errSpy = vi.mocked(logger.error);
-    vi.mocked(updateSectionTables).mockRejectedValue(new Error("db exploded"));
-    const res = await invoke("g1", "A", { tables: 6 });
+  it("returns 409 and changes nothing once the game is finalised", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    await finaliseGame(gameId);
+    const res = await put(gameId, "A", { tables: 6 }, directorToken);
+    expect(res.status).toBe(409);
+    expect(await tablesOf(gameId)).toBe(4);
+  });
+
+  it("returns a generic 500 when resizing fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(updateSectionTables).mockRejectedValueOnce(
+      new Error("db exploded"),
+    );
+    const res = await put(gameId, "A", { tables: 6 }, directorToken);
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({
+    await expect(res.json()).resolves.toEqual({
+      success: false,
       error: "Internal server error",
     });
-    expect(errSpy).toHaveBeenCalled();
-    errSpy.mockClear();
+    expect(broadcasts()).toEqual([]);
+  });
+
+  it("returns 404 for a game that does not exist", async () => {
+    const res = await put("no-such-game", "A", { tables: 6 }, "tok");
+    expect(res.status).toBe(404);
+  });
+  it("returns 400 when the section is missing from the route", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    const res = await PUT(
+      apiRequest(`/api/games/${gameId}/sections//tables`, {
+        method: "PUT",
+        headers: { "x-director-token": directorToken },
+        body: { tables: 6 },
+      }),
+      routeParams({ gameId }),
+    );
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: "Invalid request",
+    });
+    expect(await tablesOf(gameId)).toBe(4);
   });
 });

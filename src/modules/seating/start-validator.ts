@@ -6,6 +6,8 @@ import { ExpectedSeats } from "@/modules/seating/expected-seats";
  * these (or their messages) into director-facing guidance.
  */
 type StartProblemCode =
+  // The game already has boards, so it cannot be started again.
+  | "ALREADY_STARTED"
   | "NO_MOVEMENT_SELECTED"
   | "NO_PAIRS_SEATED"
   | "TOO_MANY_TABLES"

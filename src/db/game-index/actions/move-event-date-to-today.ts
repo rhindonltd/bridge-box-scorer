@@ -20,7 +20,7 @@ export async function moveEventDateToToday(
   today: string,
 ): Promise<{ changed: boolean }> {
   const db = getDb();
-  const result = await db
+  const { changes } = await db
     .update(games)
     .set({
       eventDate: today,
@@ -34,6 +34,5 @@ export async function moveEventDateToToday(
         ne(sql`substr(${games.eventDate}, 1, 10)`, today),
       ),
     );
-  const changes = (result as { changes?: number }).changes ?? 0;
   return { changed: changes > 0 };
 }

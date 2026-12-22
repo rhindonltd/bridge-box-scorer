@@ -1,171 +1,231 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/services/start-game-service", () => ({ startGame: vi.fn() }));
-vi.mock("@/services/timer/promote-timer", () => ({
-  promoteTimerAtGameStart: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/game-broadcast", () => ({
-  broadcastGameStarted: vi.fn(),
-}));
-vi.mock("@/socket/websocket", () => ({ getIO: vi.fn() }));
-vi.mock("@/db/game-index/actions/move-event-date-to-today", () => ({
-  moveEventDateToToday: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import {
+  apiRequest,
+  broadcasts,
+  createTestGame,
+  routeParams,
+  seatPair,
+  type TestGameDetails,
+} from "@/db/test/route-fixture";
+import { afterEach, describe, it, expect, vi } from "vitest";
+// The real actions, which single tests make fail to reach the failure paths.
+vi.mock("@/services/start-game-service", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/services/start-game-service")>();
+  return { ...real, startGame: vi.fn(real.startGame) };
+});
+vi.mock(
+  "@/db/game-index/actions/move-event-date-to-today",
+  async (original) => {
+    const real =
+      await original<
+        typeof import("@/db/game-index/actions/move-event-date-to-today")
+      >();
+    return { moveEventDateToToday: vi.fn(real.moveEventDateToToday) };
+  },
+);
 import { startGame } from "@/services/start-game-service";
-import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
-import { broadcastGameStarted } from "@/socket/broadcast/game-broadcast";
-import { getIO } from "@/socket/websocket";
 import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
+import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
+import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { localDateOnly } from "@/model/event-date";
-import { logger } from "@/lib/log";
 import { POST } from "./route";
-
-function invoke(gameId: string, token: string | null = "tok") {
-  const req = new Request(`http://localhost/api/games/${gameId}/start`, {
-    method: "POST",
-    headers: token ? { "x-director-token": token } : {},
-  });
-  return POST(req, { params: Promise.resolve({ gameId }) } as never);
+function post(gameId: string, token?: string) {
+  return POST(
+    apiRequest(`/api/games/${gameId}/start`, {
+      method: "POST",
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
 }
-
-describe("POST /api/games/[gameId]/start", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-    vi.mocked(getIO).mockReturnValue({} as never);
-    vi.mocked(moveEventDateToToday).mockResolvedValue({ changed: false });
+/** A 3-table game on a Mitchell movement with every seat filled. */
+async function startableGame(details: TestGameDetails = {}) {
+  const game = await createTestGame({ ...details, tables: 3 });
+  await setSectionMovement(game.gameId, "A", {
+    source: "MITCHELL",
+    mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
   });
-
-  it("moves the event date to today before broadcasting the start", async () => {
-    vi.mocked(startGame).mockResolvedValue({
-      canStart: true,
-      problems: [],
-      sitOutSeat: null,
-    });
-
-    const res = await invoke("g1");
-
+  for (const seat of ["A1NS", "A1EW", "A2NS", "A2EW", "A3NS", "A3EW"]) {
+    await seatPair(game.gameId, seat);
+  }
+  return game;
+}
+const startedGames: string[] = [];
+afterEach(() => {
+  // Starting can leave a live timer engine and its scheduled phase change.
+  for (const gameId of startedGames.splice(0)) {
+    cancelGameSchedule(gameId, "A");
+    clearEngine(gameId, "A");
+  }
+});
+describe("POST /api/games/[gameId]/start", () => {
+  it("starts a valid game: boards exist, the date moves to today and devices are told", async () => {
+    const { gameId, directorToken } = await startableGame();
+    const res = await post(gameId, directorToken);
     expect(res.status).toBe(200);
-    expect(moveEventDateToToday).toHaveBeenCalledWith(
-      "g1",
+    expect(await isGameStarted(gameId)).toBe(true);
+    expect((await findGameById(gameId))?.eventDate).toBe(
       localDateOnly(new Date()),
     );
-    expect(
-      vi.mocked(moveEventDateToToday).mock.invocationCallOrder[0],
-    ).toBeLessThan(vi.mocked(broadcastGameStarted).mock.invocationCallOrder[0]);
-  });
-
-  it("still starts the game when moving the date fails", async () => {
-    vi.mocked(startGame).mockResolvedValue({
-      canStart: true,
-      problems: [],
-      sitOutSeat: null,
-    });
-    vi.mocked(moveEventDateToToday).mockRejectedValue(new Error("db locked"));
-
-    const res = await invoke("g1");
-
-    expect(res.status).toBe(200);
-    expect(logger.error).toHaveBeenCalled();
-    expect(promoteTimerAtGameStart).toHaveBeenCalled();
-    expect(broadcastGameStarted).toHaveBeenCalledWith("g1");
-  });
-
-  it("starts a valid game: promotes the timer, broadcasts, returns 200", async () => {
-    vi.mocked(startGame).mockResolvedValue({
-      canStart: true,
-      problems: [],
-      sitOutSeat: null,
-    });
-
-    const res = await invoke("g1");
-
-    expect(res.status).toBe(200);
-    expect(promoteTimerAtGameStart).toHaveBeenCalledWith(
-      "g1",
-      expect.anything(),
+    expect(broadcasts()).toContainEqual(
+      expect.objectContaining({ room: `game:${gameId}` }),
     );
-    expect(broadcastGameStarted).toHaveBeenCalledWith("g1");
   });
-
-  it("returns 409 with problems when the game cannot start", async () => {
-    vi.mocked(startGame).mockResolvedValue({
-      canStart: false,
-      problems: [
-        { code: "NO_PAIRS_SEATED", message: "No pairs are seated yet." },
-      ],
-      sitOutSeat: null,
+  it("promotes a timer configured during setup into a running one", async () => {
+    const { gameId, directorToken } = await startableGame();
+    startedGames.push(gameId);
+    await updateTimerState(
+      gameId,
+      "A",
+      buildConfiguredTimerState({
+        boardsPerRound: 2,
+        totalRounds: 2,
+        playDuration: 420,
+        moveDuration: 90,
+      }),
+    );
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await findTimerState(gameId, "A")).toMatchObject({
+      phase: "play",
+      isRunning: true,
     });
-
-    const res = await invoke("g1");
-
+    expect(getAllEngines().has(`${gameId}:A`)).toBe(true);
+  });
+  it("still starts the game when moving the date fails", async () => {
+    const { gameId, directorToken } = await startableGame();
+    vi.mocked(moveEventDateToToday).mockRejectedValueOnce(
+      new Error("db locked"),
+    );
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await isGameStarted(gameId)).toBe(true);
+    expect((await findGameById(gameId))?.eventDate).toBe("2026-01-05");
+    expect(broadcasts().length).toBeGreaterThan(0);
+  });
+  it("starts without promoting a timer when no live server is available", async () => {
+    const { gameId, directorToken } = await startableGame();
+    startedGames.push(gameId);
+    await updateTimerState(
+      gameId,
+      "A",
+      buildConfiguredTimerState({
+        boardsPerRound: 2,
+        totalRounds: 2,
+        playDuration: 420,
+        moveDuration: 90,
+      }),
+    );
+    const globals = globalThis as { __bridgeBoxIO?: unknown };
+    const io = globals.__bridgeBoxIO;
+    globals.__bridgeBoxIO = null;
+    try {
+      const res = await post(gameId, directorToken);
+      expect(res.status).toBe(200);
+    } finally {
+      globals.__bridgeBoxIO = io;
+    }
+    expect(await isGameStarted(gameId)).toBe(true);
+    expect(await findTimerState(gameId, "A")).toMatchObject({
+      phase: null,
+      isRunning: false,
+    });
+    expect(getAllEngines().has(`${gameId}:A`)).toBe(false);
+  });
+  it("returns 409 with the problems and starts nothing when no movement is selected", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 3 });
+    await seatPair(gameId, "A1NS");
+    const res = await post(gameId, directorToken);
     expect(res.status).toBe(409);
     await expect(res.json()).resolves.toMatchObject({
       success: false,
       error: "Game cannot be started",
-      problems: [expect.objectContaining({ code: "NO_PAIRS_SEATED" })],
+      problems: [expect.objectContaining({ code: "NO_MOVEMENT_SELECTED" })],
     });
-    expect(broadcastGameStarted).not.toHaveBeenCalled();
-    expect(promoteTimerAtGameStart).not.toHaveBeenCalled();
-    expect(moveEventDateToToday).not.toHaveBeenCalled();
+    expect(await isGameStarted(gameId)).toBe(false);
+    expect((await findGameById(gameId))?.eventDate).toBe("2026-01-05");
+    expect(broadcasts()).toEqual([]);
   });
-
-  it("skips timer promotion when no live server is available", async () => {
-    vi.mocked(getIO).mockReturnValue(null);
-    vi.mocked(startGame).mockResolvedValue({
-      canStart: true,
-      problems: [],
-      sitOutSeat: null,
+  it("returns 409 when seats are missing for the selected movement", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 3 });
+    await setSectionMovement(gameId, "A", {
+      source: "MITCHELL",
+      mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
     });
-
-    const res = await invoke("g1");
-
-    expect(res.status).toBe(200);
-    expect(promoteTimerAtGameStart).not.toHaveBeenCalled();
-    // broadcastGameStarted itself no-ops without a server, but is still called.
-    expect(broadcastGameStarted).toHaveBeenCalledWith("g1");
+    await seatPair(gameId, "A1NS");
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(409);
+    expect(await isGameStarted(gameId)).toBe(false);
+    expect(broadcasts()).toEqual([]);
+  });
+  it("returns 409 when the game has already been started", async () => {
+    const { gameId, directorToken } = await startableGame();
+    expect((await post(gameId, directorToken)).status).toBe(200);
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toMatchObject({
+      problems: [
+        {
+          code: "ALREADY_STARTED",
+          message: "This game has already been started.",
+        },
+      ],
+    });
+  });
+  it("returns 409 and starts nothing once the game is finalised", async () => {
+    // Finalised directly, so the game is otherwise ready to start: only the
+    // lifecycle rule stops it.
+    const { gameId, directorToken } = await startableGame();
+    await finaliseGame(gameId);
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "This game is finalised. Reopen it to make changes.",
+    });
+    expect(await isGameStarted(gameId)).toBe(false);
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 401 without a valid director token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke("g1", null);
-    expect(res.status).toBe(401);
-    expect(startGame).not.toHaveBeenCalled();
+  it("returns 401 and starts nothing without the game's director token", async () => {
+    const { gameId } = await startableGame();
+    const other = await createTestGame();
+    for (const token of [undefined, other.directorToken]) {
+      expect((await post(gameId, token)).status).toBe(401);
+    }
+    expect(await isGameStarted(gameId)).toBe(false);
   });
-
   it("returns 404 when the game does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
-    const res = await invoke("ghost");
-    expect(res.status).toBe(404);
+    expect((await post("ghost", "tok")).status).toBe(404);
   });
-
-  it("returns 500 when the start service throws (infra failure)", async () => {
-    vi.mocked(startGame).mockRejectedValue(new Error("Game db does not exist"));
-
-    const res = await invoke("g1");
-
+  it("returns a generic 500 when the start service fails unexpectedly", async () => {
+    const { gameId, directorToken } = await startableGame();
+    vi.mocked(startGame).mockRejectedValueOnce(
+      new Error("Game db does not exist"),
+    );
+    const res = await post(gameId, directorToken);
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toMatchObject({
       error: "Internal server error",
     });
-    expect(broadcastGameStarted).not.toHaveBeenCalled();
-    expect(moveEventDateToToday).not.toHaveBeenCalled();
+    expect(await isGameStarted(gameId)).toBe(false);
+    expect(broadcasts()).toEqual([]);
+  });
+  it("leaves the event date and BridgeWebs event alone when the game is already dated today", async () => {
+    const today = localDateOnly(new Date());
+    const { gameId, directorToken } = await startableGame({
+      eventDate: today,
+    });
+    const res = await post(gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await isGameStarted(gameId)).toBe(true);
+    expect((await findGameById(gameId))?.eventDate).toBe(today);
   });
 });

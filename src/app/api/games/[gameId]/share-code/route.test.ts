@@ -1,77 +1,81 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/system/actions/create-share-code", () => ({
-  createShareCode: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import {
+  apiRequest,
+  broadcasts,
+  createTestGame,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi } from "vitest";
+// The real action, which one test makes fail to reach the 500 path.
+vi.mock("@/db/system/actions/create-share-code", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/system/actions/create-share-code")
+    >();
+  return { createShareCode: vi.fn(real.createShareCode) };
+});
 import { createShareCode } from "@/db/system/actions/create-share-code";
+import { getDb } from "@/db/system";
+import { shareCodes } from "@/db/system/schema";
+import { eq } from "drizzle-orm";
 import { POST } from "./route";
 
-function invoke(gameId: string, token: string | null = "tok") {
-  const req = new Request(`http://localhost/api/games/${gameId}/share-code`, {
-    method: "POST",
-    headers: token ? { "x-director-token": token } : {},
-  });
-  return POST(req, { params: Promise.resolve({ gameId }) } as never);
+function post(gameId: string, token?: string) {
+  return POST(
+    apiRequest(`/api/games/${gameId}/share-code`, {
+      method: "POST",
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
+}
+
+async function storedCodes(gameId: string) {
+  const db = await getDb();
+  return db.select().from(shareCodes).where(eq(shareCodes.gameId, gameId));
 }
 
 describe("POST /api/games/[gameId]/share-code", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-  });
-
-  it("mints a code for an authorized director", async () => {
-    vi.mocked(createShareCode).mockResolvedValue("K7M2PX");
-
-    const res = await invoke("g1");
-
+  it("mints a single-use code for the game and stores it", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await post(gameId, directorToken);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({
-      success: true,
-      result: { code: "K7M2PX" },
+    const { result } = (await res.json()) as { result: { code: string } };
+    expect(result.code).toMatch(/^[A-Z0-9]{6}$/);
+    const stored = await storedCodes(gameId);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({
+      code: result.code,
+      gameId,
+      used: 0,
     });
-    expect(createShareCode).toHaveBeenCalledWith("g1");
+    expect(new Date(stored[0].expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 401 without a valid director token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke("g1", null);
-    expect(res.status).toBe(401);
-    expect(createShareCode).not.toHaveBeenCalled();
+  it("returns 401 and mints nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    const other = await createTestGame();
+    for (const token of [undefined, other.directorToken]) {
+      const res = await post(gameId, token);
+      expect(res.status).toBe(401);
+    }
+    expect(await storedCodes(gameId)).toEqual([]);
   });
 
-  it("returns 404 when the game does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
-    const res = await invoke("ghost");
+  it("returns 404 for a game that does not exist", async () => {
+    const res = await post("no-such-game", "tok");
     expect(res.status).toBe(404);
-    expect(createShareCode).not.toHaveBeenCalled();
   });
 
-  it("returns 500 when createShareCode throws", async () => {
-    vi.mocked(createShareCode).mockRejectedValue(new Error("DB error"));
-
-    const res = await invoke("g1");
-
+  it("returns a generic 500 when minting the code fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(createShareCode).mockRejectedValueOnce(new Error("DB error"));
+    const res = await post(gameId, directorToken);
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({
+    await expect(res.json()).resolves.toEqual({
+      success: false,
       error: "Internal server error",
     });
+    expect(await storedCodes(gameId)).toEqual([]);
   });
 });

@@ -1,101 +1,117 @@
+import { apiRequest, createAdminToken } from "@/db/test/route-fixture";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/system/queries/admin-key", () => ({
-  validateAdminToken: vi.fn(),
-}));
-
-const { isWifiManagementAvailable } = vi.hoisted(() => ({
+// Probing for nmcli and running it are the outside world. The own-AP lookup
+// is real code on top of nmcli.
+const { isWifiManagementAvailable, runNmcli } = vi.hoisted(() => ({
   isWifiManagementAvailable: vi.fn(),
+  runNmcli: vi.fn(),
 }));
 vi.mock("@/lib/system/wifi-availability", () => ({
   isWifiManagementAvailable,
 }));
-
-const { runNmcli } = vi.hoisted(() => ({ runNmcli: vi.fn() }));
 vi.mock("@/lib/system/nmcli", () => ({ runNmcli }));
-
-const { getOwnAp } = vi.hoisted(() => ({ getOwnAp: vi.fn() }));
-vi.mock("@/lib/system/wifi-ap", () => ({ getOwnAp }));
-
-import { validateAdminToken } from "@/db/system/queries/admin-key";
 import { GET } from "./route";
-
-const req = (token: string | null = "tok") => {
-  const headers = new Headers();
-  if (token) headers.set("x-admin-token", token);
-  return new Request("http://localhost/api/system/wifi/diagnostics", {
-    method: "GET",
-    headers,
-  }) as never;
-};
-
+function get(token?: string) {
+  return GET(
+    apiRequest("/api/system/wifi/diagnostics", {
+      headers: token ? { "x-admin-token": token } : {},
+    }),
+  );
+}
+/** nmcli as seen on a box whose hotspot "BridgeBox-AP" is up. */
+function nmcliWithHotspot(args: string[]): Promise<string> {
+  if (args.includes("permissions")) {
+    return Promise.resolve(
+      [
+        "org.freedesktop.NetworkManager.network-control:yes",
+        "org.freedesktop.NetworkManager.enable-disable-wifi:auth",
+      ].join("\n"),
+    );
+  }
+  if (args.includes("--active")) {
+    return Promise.resolve(
+      "BridgeBox-AP:802-11-wireless\nWired:802-3-ethernet",
+    );
+  }
+  return Promise.resolve(
+    "802-11-wireless.mode:ap\n802-11-wireless.ssid:BridgeBox",
+  );
+}
 describe("GET /api/system/wifi/diagnostics", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(true);
-    vi.mocked(getOwnAp).mockResolvedValue({
-      connectionName: "BridgeBox-AP",
-      ssid: "BridgeBox",
+    runNmcli.mockReset();
+    isWifiManagementAvailable.mockResolvedValue(true);
+  });
+  it("returns parsed permissions, active connections and the detected hotspot", async () => {
+    runNmcli.mockImplementation(nmcliWithHotspot);
+    const res = await get(await createAdminToken());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      result: {
+        wifiManagementAvailable: true,
+        permissions: [
+          {
+            key: "org.freedesktop.NetworkManager.network-control",
+            value: "yes",
+          },
+          {
+            key: "org.freedesktop.NetworkManager.enable-disable-wifi",
+            value: "auth",
+          },
+        ],
+        activeConnections: "BridgeBox-AP:802-11-wireless\nWired:802-3-ethernet",
+        ownAp: { connectionName: "BridgeBox-AP", ssid: "BridgeBox" },
+      },
     });
   });
-
-  it("returns parsed permissions, active connections, and detected AP", async () => {
-    vi.mocked(runNmcli).mockImplementation(async (args: string[]) => {
-      if (args.includes("permissions")) {
-        return [
-          "org.freedesktop.NetworkManager.network-control:yes",
-          "org.freedesktop.NetworkManager.enable-disable-wifi:auth",
-        ].join("\n");
-      }
-      // active connections
-      return "BridgeBox-AP:802-11-wireless\nWired:802-3-ethernet";
-    });
-
-    const res = await GET(req());
+  it("captures an nmcli failure instead of throwing", async () => {
+    runNmcli.mockRejectedValue(new Error("nmcli boom"));
+    const res = await get(await createAdminToken());
+    expect(res.status).toBe(200);
     const body = await res.json();
-
-    expect(body.success).toBe(true);
-    expect(body.result.wifiManagementAvailable).toBe(true);
-    expect(body.result.permissions).toContainEqual({
-      key: "org.freedesktop.NetworkManager.network-control",
-      value: "yes",
-    });
-    expect(body.result.ownAp).toEqual({
-      connectionName: "BridgeBox-AP",
-      ssid: "BridgeBox",
-    });
-    expect(body.result.activeConnections).toContain("BridgeBox-AP");
-  });
-
-  it("captures a permissions lookup error instead of throwing", async () => {
-    vi.mocked(runNmcli).mockRejectedValue(new Error("nmcli boom"));
-    vi.mocked(getOwnAp).mockResolvedValue(null);
-
-    const res = await GET(req());
-    const body = await res.json();
-
     expect(body.success).toBe(true);
     expect(body.result.permissions).toBeNull();
     expect(body.result.permissionsError).toContain("nmcli boom");
+    expect(body.result.activeConnections).toBeNull();
+    expect(body.result.activeConnectionsError).toContain("nmcli boom");
     expect(body.result.ownAp).toBeNull();
   });
-
-  it("reports wifiManagementAvailable:false without probing when nmcli is absent", async () => {
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(false);
-
-    const res = await GET(req());
+  it("keeps a permission line without a colon as a key with an empty value", async () => {
+    runNmcli.mockImplementation((args: string[]) =>
+      args.includes("permissions")
+        ? Promise.resolve("malformed-line")
+        : nmcliWithHotspot(args),
+    );
+    const res = await get(await createAdminToken());
     const body = await res.json();
-
-    expect(body.result.wifiManagementAvailable).toBe(false);
-    expect(body.result.permissions).toBeNull();
+    expect(body.result.permissions).toEqual([
+      { key: "malformed-line", value: "" },
+    ]);
+  });
+  it("reports the text of a non-Error nmcli failure", async () => {
+    runNmcli.mockRejectedValue("nmcli exploded");
+    const res = await get(await createAdminToken());
+    const body = await res.json();
+    expect(body.result.permissionsError).toBe("nmcli exploded");
+    expect(body.result.activeConnectionsError).toBe("nmcli exploded");
+  });
+  it("reports wifiManagementAvailable:false without running nmcli when it is absent", async () => {
+    isWifiManagementAvailable.mockResolvedValue(false);
+    const res = await get(await createAdminToken());
+    expect(await res.json()).toEqual({
+      success: true,
+      result: {
+        wifiManagementAvailable: false,
+        permissions: null,
+        ownAp: null,
+        activeConnections: null,
+      },
+    });
     expect(runNmcli).not.toHaveBeenCalled();
   });
-
-  it("returns 401 without a valid admin token", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
-
-    const res = await GET(req(null));
+  it("returns 401 without an admin token and runs nothing", async () => {
+    const res = await get();
     expect(res.status).toBe(401);
     expect(runNmcli).not.toHaveBeenCalled();
   });

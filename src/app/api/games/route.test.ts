@@ -1,128 +1,138 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/game-index/actions/create-game", () => ({
-  createBridgeGame: vi.fn(),
-}));
-vi.mock("@/db/games/actions/create-game", () => ({ createGameDb: vi.fn() }));
-vi.mock("@/db/system/actions/create-login-session", () => ({
-  createLoginSession: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/joinable-broadcast", () => ({
-  broadcastJoinableGames: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { createBridgeGame } from "@/db/game-index/actions/create-game";
+import {
+  apiRequest,
+  broadcasts,
+  clearBroadcasts,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi } from "vitest";
+// The real action, which one test makes fail to reach the 500 path.
+vi.mock("@/db/games/actions/create-game", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/db/games/actions/create-game")>();
+  return { createGameDb: vi.fn(real.createGameDb) };
+});
 import { createGameDb } from "@/db/games/actions/create-game";
-import { createLoginSession } from "@/db/system/actions/create-login-session";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { getDb } from "@/db/games";
+import { localDateOnly } from "@/model/event-date";
 import { POST } from "./route";
+import { POST as addSection } from "./[gameId]/sections/route";
+
+/** A date safely in the future, so the new game stays joinable. */
+function futureDate(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 30);
+  return localDateOnly(date);
+}
 
 const validBody = {
   eventName: "Monday Pairs",
   director: "Jane",
   gameType: "PAIRS",
   sectionName: "",
-  eventDate: "2026-09-11",
+  eventDate: futureDate(),
   tables: 4,
   leadCardRequired: true,
 };
 
-function invoke(body: unknown) {
-  const req = new Request("http://localhost/api/games", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return POST(req as never);
+function post(body: unknown) {
+  return POST(apiRequest("/api/games", { method: "POST", body }));
 }
 
+type Created = {
+  result: { game: { gameId: string }; directorToken: string };
+};
+
 describe("POST /api/games", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(createBridgeGame).mockResolvedValue({
-      gameId: "g1",
+  it("creates the game and its database, makes the caller director and tells every device", async () => {
+    clearBroadcasts();
+    const res = await post(validBody);
+    expect(res.status).toBe(201);
+    const { result } = (await res.json()) as Created;
+    const gameId = result.game.gameId;
+    const directorToken = result.directorToken;
+
+    expect(await findGameById(gameId)).toMatchObject({
+      gameId,
+      eventName: "Monday Pairs",
+      director: "Jane",
       gameType: "PAIRS",
+      eventDate: futureDate(),
       tables: 4,
-    } as never);
-    vi.mocked(createGameDb).mockResolvedValue(undefined as never);
-    vi.mocked(createLoginSession).mockResolvedValue(undefined as never);
-  });
-
-  it("creates the game, session, broadcasts, and returns 201 with a token", async () => {
-    const res = await invoke(validBody);
-
-    expect(res.status).toBe(201);
-    const json = await res.json();
-    expect(json).toMatchObject({
-      success: true,
-      result: {
-        game: { gameId: "g1" },
-        directorToken: expect.any(String),
-      },
+      leadCardRequired: true,
+      finalisedAt: null,
     });
+    expect(await getDb(gameId)).toBeTruthy();
 
-    expect(createGameDb).toHaveBeenCalledWith("g1", 4);
-    expect(createLoginSession).toHaveBeenCalledWith(
-      expect.objectContaining({ gameId: "g1", role: "DIRECTOR" }),
+    // The returned token is a director session for this game: it is accepted
+    // where a director is required.
+    const added = await addSection(
+      apiRequest(`/api/games/${gameId}/sections`, {
+        method: "POST",
+        headers: { "x-director-token": directorToken },
+        body: { section: "B", tables: 2 },
+      }),
+      routeParams({ gameId }),
     );
-    expect(broadcastJoinableGames).toHaveBeenCalled();
+    expect(added.status).toBe(200);
+
+    const joinable = broadcasts().find((b) => b.event === "joinable-games");
+    expect(joinable).toMatchObject({ room: null });
+    expect(
+      (joinable?.payload as { joinableGames: { gameId: string }[] })
+        .joinableGames,
+    ).toEqual(expect.arrayContaining([expect.objectContaining({ gameId })]));
   });
 
-  it("accepts and forwards eventFormat (e.g. a Swiss game)", async () => {
-    const res = await invoke({ ...validBody, eventFormat: "SWISS" });
-
+  it("stores the event format (e.g. a Swiss game)", async () => {
+    const res = await post({ ...validBody, eventFormat: "SWISS" });
     expect(res.status).toBe(201);
-    expect(createBridgeGame).toHaveBeenCalledWith(
-      expect.objectContaining({ eventFormat: "SWISS" }),
-    );
+    const { result } = (await res.json()) as Created;
+    expect((await findGameById(result.game.gameId))?.eventFormat).toBe("SWISS");
   });
 
-  it("rejects an unknown eventFormat value", async () => {
-    const res = await invoke({ ...validBody, eventFormat: "ROUND_ROBIN" });
-
+  it("rejects an unknown event format", async () => {
+    clearBroadcasts();
+    const res = await post({ ...validBody, eventFormat: "ROUND_ROBIN" });
     expect(res.status).toBe(400);
-    expect(createBridgeGame).not.toHaveBeenCalled();
+    expect(broadcasts()).toEqual([]);
   });
 
   it("rejects an event date that is not date-only", async () => {
-    const res = await invoke({
+    clearBroadcasts();
+    const res = await post({
       ...validBody,
-      eventDate: "2026-09-11T10:00:00.000Z",
+      eventDate: `${futureDate()}T10:00:00.000Z`,
     });
-
     expect(res.status).toBe(400);
-    expect(createBridgeGame).not.toHaveBeenCalled();
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 400 for an invalid body (client error)", async () => {
-    const res = await invoke({ eventName: "" });
-
+  it("returns 400 for an invalid body", async () => {
+    clearBroadcasts();
+    const res = await post({ eventName: "" });
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
       success: false,
       error: "Invalid game details",
     });
-    expect(createBridgeGame).not.toHaveBeenCalled();
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 500 and does not broadcast when creation fails (server error)", async () => {
-    vi.mocked(createBridgeGame).mockRejectedValue(new Error("db exploded"));
+  it("returns 400 when the body is not JSON", async () => {
+    const res = await post("not json");
+    expect(res.status).toBe(400);
+  });
 
-    const res = await invoke(validBody);
-
+  it("returns a generic 500 and does not broadcast when creation fails unexpectedly", async () => {
+    clearBroadcasts();
+    vi.mocked(createGameDb).mockRejectedValueOnce(new Error("db exploded"));
+    const res = await post(validBody);
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toMatchObject({
+      success: false,
       error: "Internal server error",
     });
-    expect(broadcastJoinableGames).not.toHaveBeenCalled();
+    expect(broadcasts()).toEqual([]);
   });
 });

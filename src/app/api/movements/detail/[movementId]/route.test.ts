@@ -1,98 +1,89 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
+import {
+  apiRequest,
+  loadMovementCatalog,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { beforeAll, describe, it, expect, vi } from "vitest";
+// The real catalogue, which one test makes fail to reach the 500 path.
+vi.mock("@/modules/movement-catalog/server", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/modules/movement-catalog/server")>();
+  return { ...real, getMovementDetail: vi.fn(real.getMovementDetail) };
+});
+import {
+  getMovementDetail,
+  listPairMovements,
+} from "@/modules/movement-catalog/server";
+import { GET } from "./route";
 
-vi.mock("@/modules/movement-catalog/storage/db/queries/get-movement", () => ({
-  getPairMovement: vi.fn(),
-}));
-vi.mock(
-  "@/modules/movement-catalog/storage/db/queries/get-movement-spec",
-  () => ({
-    getPairMovementSpecById: vi.fn(),
-  }),
-);
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
+function detail(movementId: string) {
+  return GET(
+    apiRequest(`/api/movements/detail/${movementId}`),
+    routeParams({ movementId }),
+  );
+}
 
-import { getPairMovement } from "@/modules/movement-catalog/storage/db/queries/get-movement";
-import { getPairMovementSpecById } from "@/modules/movement-catalog/storage/db/queries/get-movement-spec";
-import * as appHandler from "./route";
+beforeAll(loadMovementCatalog);
 
 describe("GET /api/movements/detail/[movementId]", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("returns a stored movement's detail with computed board ranges", async () => {
-    vi.mocked(getPairMovementSpecById).mockResolvedValue({
-      id: 1,
-      name: "3 Table Howell",
-      boardsPerRound: 2,
-    } as never);
-    vi.mocked(getPairMovement).mockResolvedValue([
-      {
-        tableNumber: 1,
-        rounds: [{ roundNumber: 1, ns: "1", ew: "2", boardSet: 1 }],
-      },
-    ] as never);
-
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        expect(res.status).toBe(200);
-        const body = await res.json();
-        expect(body.success).toBe(true);
-        expect(body.result.name).toBe("3 Table Howell");
-        expect(body.result.tables[0].tableNumber).toBe(1);
-        expect(body.result.tables[0].rounds[0]).toMatchObject({
-          roundNumber: 1,
-          ns: "1",
-          ew: "2",
-        });
-      },
+  it("returns a stored movement laid out by table, with board ranges from its boards per round", async () => {
+    const [spec] = await listPairMovements(5);
+    const res = await detail(String(spec.id));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      success: boolean;
+      result: {
+        name: string;
+        tables: {
+          tableNumber: number;
+          rounds: {
+            roundNumber: number;
+            ns: string;
+            ew: string;
+            boardStart: number;
+            boardEnd: number;
+          }[];
+        }[];
+      };
+    };
+    expect(body.success).toBe(true);
+    expect(body.result.name).toBe(spec.name);
+    expect(body.result.tables).toHaveLength(spec.tables);
+    expect(body.result.tables[0]).toMatchObject({ tableNumber: 1 });
+    const [first] = body.result.tables[0].rounds;
+    expect(first).toEqual({
+      roundNumber: 1,
+      ns: expect.any(String),
+      ew: expect.any(String),
+      boardStart: 1,
+      boardEnd: spec.boardsPerRound,
     });
+    expect(body.result.tables[0].rounds).toHaveLength(spec.rounds);
   });
 
   it("returns 400 for an invalid movement id", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "abc" },
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(400);
-      },
+    for (const id of ["abc", "0", "-1"]) {
+      const res = await detail(id);
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toMatchObject({
+        success: false,
+        error: "Invalid movement ID",
+      });
+    }
+  });
+
+  it("returns 404 when no movement has the id", async () => {
+    const res = await detail("999999");
+    expect(res.status).toBe(404);
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      error: "Movement not found",
     });
   });
 
-  it("returns 404 when the spec is missing", async () => {
-    vi.mocked(getPairMovementSpecById).mockResolvedValue(null as never);
-    vi.mocked(getPairMovement).mockResolvedValue([] as never);
-
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "99" },
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(404);
-      },
-    });
+  it("returns a generic 500 when the catalogue fails unexpectedly", async () => {
+    vi.mocked(getMovementDetail).mockRejectedValueOnce(new Error("boom"));
+    const res = await detail("1");
+    expect(res.status).toBe(500);
   });
-
-  it("returns 500 when a query rejects", async () => {
-    vi.mocked(getPairMovementSpecById).mockRejectedValue(new Error("boom"));
-    vi.mocked(getPairMovement).mockResolvedValue([] as never);
-
-    await testApiHandler({
-      appHandler,
-      params: { movementId: "1" },
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(500);
-      },
-    });
-  });
-
 });

@@ -1,5 +1,4 @@
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { DEFAULT_TOURNAMENT_LEVEL } from "@/model/tournament-level";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -30,11 +29,7 @@ export const POST = withDirectorRoute(async ({ db, gameId, log }) => {
   if (notFinalised) return notFinalised;
   let result;
   try {
-    result = await uploadResultsToEbu(
-      db,
-      game,
-      game.tournamentLevel ?? DEFAULT_TOURNAMENT_LEVEL,
-    );
+    result = await uploadResultsToEbu(db, game, game.tournamentLevel);
   } catch (err) {
     log.warn({ err, gameId }, "EBU upload transport failure");
     return failure(

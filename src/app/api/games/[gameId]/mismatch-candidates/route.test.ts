@@ -1,75 +1,60 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/services/detect-swiss-mismatch-service", () => ({
-  detectSectionMismatches: vi.fn(),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
-import { detectSectionMismatches } from "@/services/detect-swiss-mismatch-service";
+import {
+  apiRequest,
+  createTestGame,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
+import { setSectionMovement } from "@/db/games/actions/set-section-movement";
 import { GET } from "./route";
-
-function invoke(gameId: string, section: string | null = "A") {
-  const url = section
-    ? `http://localhost/api/games/${gameId}/mismatch-candidates?section=${section}`
-    : `http://localhost/api/games/${gameId}/mismatch-candidates`;
-  const req = new Request(url, {
-    method: "GET",
-    headers: { "x-director-token": "tok" },
-  });
-  return GET(req, { params: Promise.resolve({ gameId }) } as never);
+function get(gameId: string, section: string | null, token?: string) {
+  const query = section === null ? "" : `?section=${section}`;
+  return GET(
+    apiRequest(`/api/games/${gameId}/mismatch-candidates${query}`, {
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
 }
-
 describe("GET /api/games/[gameId]/mismatch-candidates", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({ marker: "db" } as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-  });
-
-  it("returns the detected candidates for an authorised director", async () => {
-    const candidates = [
-      {
-        section: "A",
-        roundNumber: 2,
-        mismatchedPair: 1,
-        actualOpponent: 3,
-        correctOpponent: 6,
-        actualOpponentVp: 10,
-        correctOpponentVp: 30,
-        direction: "LOWER",
-        tableNumber: 1,
-        side: "NS",
-        boardNumber: 3,
-      },
-    ];
-    vi.mocked(detectSectionMismatches).mockResolvedValue(candidates as never);
-
-    const res = await invoke("g1", "A");
+  it("returns no candidates for a section that is not Swiss", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 3 });
+    await setSectionMovement(gameId, "A", {
+      source: "MITCHELL",
+      mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+    });
+    const res = await get(gameId, "A", directorToken);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.result.candidates).toEqual(candidates);
-    expect(detectSectionMismatches).toHaveBeenCalledWith("g1", "A");
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: { candidates: [] },
+    });
   });
-
-  it("returns 400 when the section query param is missing", async () => {
-    const res = await invoke("g1", null);
+  it("returns no candidates for a Swiss section that has not started", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    await setSectionMovement(gameId, "A", {
+      source: "SWISS",
+      swiss: { tables: 4, rounds: 5, boardsPerRound: 3 },
+    });
+    const res = await get(gameId, "A", directorToken);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({
+      result: { candidates: [] },
+    });
+  });
+  it("returns 400 when the section query parameter is missing", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await get(gameId, null, directorToken);
     expect(res.status).toBe(400);
-    expect(detectSectionMismatches).not.toHaveBeenCalled();
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      error: "Missing section",
+    });
   });
-
-  it("returns 401 when the director token is invalid", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    expect((await invoke("g1", "A")).status).toBe(401);
-    expect(detectSectionMismatches).not.toHaveBeenCalled();
+  it("returns 401 without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    expect((await get(gameId, "A")).status).toBe(401);
   });
-
-  it("returns 404 when the game is not found", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
-    expect((await invoke("g1", "A")).status).toBe(404);
+  it("returns 404 when the game does not exist", async () => {
+    expect((await get("ghost", "A", "tok")).status).toBe(404);
   });
 });

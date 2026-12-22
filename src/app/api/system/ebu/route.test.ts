@@ -1,130 +1,110 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
-
-vi.mock("@/db/system/queries/ebu-credentials", () => ({
-  getEbuStatus: vi.fn(),
-}));
-vi.mock("@/db/system/actions/save-ebu-credentials", () => ({
-  saveEbuCredentials: vi.fn(),
-  saveEbuNumber: vi.fn(),
-}));
-vi.mock("@/db/system/actions/upsert-club", () => ({ upsertClub: vi.fn() }));
-// POST is admin-gated; control token validation per-test.
-vi.mock("@/db/system/queries/admin-key", () => ({
-  validateAdminToken: vi.fn(),
-}));
-
-import { getEbuStatus } from "@/db/system/queries/ebu-credentials";
-import {
-  saveEbuCredentials,
-  saveEbuNumber,
-} from "@/db/system/actions/save-ebu-credentials";
-import { upsertClub } from "@/db/system/actions/upsert-club";
-import { validateAdminToken } from "@/db/system/queries/admin-key";
-import * as appHandler from "./route";
-
-const ADMIN_HEADERS = {
-  "content-type": "application/json",
-  "x-admin-token": "admin-tok",
-};
-
-async function post(
-  body: unknown,
-  headers: Record<string, string> = ADMIN_HEADERS,
-) {
-  let status = 0;
-  await testApiHandler({
-    appHandler,
-    test: async ({ fetch }) => {
-      const res = await fetch({
-        method: "POST",
-        body: JSON.stringify(body),
-        headers,
-      });
-      status = res.status;
-    },
-  });
-  return status;
+import { apiRequest, createAdminToken } from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
+import { getEbuCredentials } from "@/db/system/queries/ebu-credentials";
+import { findClub } from "@/db/system/queries/find-club";
+import { findSetting } from "@/db/system/queries/settings";
+import { GET, POST } from "./route";
+function post(body: unknown, token?: string) {
+  return POST(
+    apiRequest("/api/system/ebu", {
+      method: "POST",
+      headers: token ? { "x-admin-token": token } : {},
+      body,
+    }),
+  );
 }
-
+async function status() {
+  const res = await GET(apiRequest("/api/system/ebu"));
+  return (await res.json()) as {
+    success: boolean;
+    result: { configured: boolean; ebuNumber: string | null };
+  };
+}
+// The tests share one system database, so they run in order and each one
+// states the saved details it relies on.
 describe("/api/system/ebu", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
-  });
-
-  it("GET returns the EBU status", async () => {
-    vi.mocked(getEbuStatus).mockResolvedValue({
-      configured: true,
-      ebuNumber: "1234",
-    });
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: { configured: true, ebuNumber: "1234" },
-        });
-      },
+  it("GET reports nothing configured before anything is saved", async () => {
+    expect(await status()).toEqual({
+      success: true,
+      result: { configured: false, ebuNumber: null },
     });
   });
-
   it("saves the club record and the EBU login together", async () => {
-    const status = await post({
-      clubName: "  Anytown BC ",
-      ebuNumber: " 1234 ",
+    const res = await post(
+      { clubName: "  Anytown BC ", ebuNumber: " 1234 ", password: "secret" },
+      await createAdminToken(),
+    );
+    expect(res.status).toBe(200);
+    expect(await findClub()).toMatchObject({
+      name: "Anytown BC",
+      clubNumber: "1234",
+    });
+    expect(await getEbuCredentials()).toEqual({
+      ebuNumber: "1234",
       password: "secret",
     });
-    expect(status).toBe(200);
-    expect(upsertClub).toHaveBeenCalledWith("Anytown BC", "1234");
-    expect(saveEbuCredentials).toHaveBeenCalledWith("1234", "secret");
-    expect(saveEbuNumber).not.toHaveBeenCalled();
+    const body = await status();
+    expect(body.result).toEqual({ configured: true, ebuNumber: "1234" });
+    expect(JSON.stringify(body)).not.toContain("secret");
+    // The stored value is encrypted, not the plain password.
+    expect(await findSetting("ebu_password_enc")).not.toContain("secret");
   });
-
-  it("saves the club record and number without a password (no EBU login needed)", async () => {
-    const status = await post({
-      clubName: "Anytown BC",
-      ebuNumber: "1234",
-      password: "",
-    });
-    expect(status).toBe(200);
-    expect(upsertClub).toHaveBeenCalledWith("Anytown BC", "1234");
-    expect(saveEbuNumber).toHaveBeenCalledWith("1234");
-    expect(saveEbuCredentials).not.toHaveBeenCalled();
-  });
-
-  it("leaves the club record alone when no club name is sent", async () => {
-    const status = await post({ ebuNumber: "1234", password: "secret" });
-    expect(status).toBe(200);
-    expect(upsertClub).not.toHaveBeenCalled();
-    expect(saveEbuCredentials).toHaveBeenCalledWith("1234", "secret");
-  });
-
-  it("rejects a blank club name", async () => {
-    const status = await post({
-      clubName: "   ",
-      ebuNumber: "1234",
-      password: "",
-    });
-    expect(status).toBe(400);
-    expect(upsertClub).not.toHaveBeenCalled();
-    expect(saveEbuNumber).not.toHaveBeenCalled();
-  });
-
-  it("rejects a missing EBU number", async () => {
-    const status = await post({ clubName: "Anytown BC", password: "" });
-    expect(status).toBe(400);
-    expect(upsertClub).not.toHaveBeenCalled();
-  });
-
-  it("returns 401 without a valid admin token", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
-    const status = await post(
-      { clubName: "Anytown BC", ebuNumber: "1234", password: "" },
-      { "content-type": "application/json" },
+  it("saves the club and number without a password, keeping the stored password", async () => {
+    const res = await post(
+      { clubName: "Anytown BC", ebuNumber: "5678", password: "" },
+      await createAdminToken(),
     );
-    expect(status).toBe(401);
-    expect(upsertClub).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(await findClub()).toMatchObject({
+      name: "Anytown BC",
+      clubNumber: "5678",
+    });
+    expect(await getEbuCredentials()).toEqual({
+      ebuNumber: "5678",
+      password: "secret",
+    });
+  });
+  it("leaves the club record alone when no club name is sent", async () => {
+    const res = await post(
+      { ebuNumber: "9999", password: "newsecret" },
+      await createAdminToken(),
+    );
+    expect(res.status).toBe(200);
+    expect(await findClub()).toMatchObject({ clubNumber: "5678" });
+    expect(await getEbuCredentials()).toEqual({
+      ebuNumber: "9999",
+      password: "newsecret",
+    });
+  });
+  it("rejects a blank club name and saves nothing", async () => {
+    const res = await post(
+      { clubName: "   ", ebuNumber: "1111", password: "" },
+      await createAdminToken(),
+    );
+    expect(res.status).toBe(400);
+    expect((await status()).result.ebuNumber).toBe("9999");
+    expect(await findClub()).toMatchObject({ clubNumber: "5678" });
+  });
+  it("rejects a missing EBU number", async () => {
+    const res = await post(
+      { clubName: "Other BC", password: "" },
+      await createAdminToken(),
+    );
+    expect(res.status).toBe(400);
+    expect(await findClub()).toMatchObject({ name: "Anytown BC" });
+  });
+  it("returns 400, not 500, for a body that is not JSON", async () => {
+    const res = await post("{not json", await createAdminToken());
+    expect(res.status).toBe(400);
+  });
+  it("returns 401 without an admin token and saves nothing", async () => {
+    const res = await post({
+      clubName: "Intruder BC",
+      ebuNumber: "0000",
+      password: "",
+    });
+    expect(res.status).toBe(401);
+    expect((await status()).result.ebuNumber).toBe("9999");
+    expect(await findClub()).toMatchObject({ name: "Anytown BC" });
   });
 });

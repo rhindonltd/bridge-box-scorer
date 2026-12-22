@@ -1,99 +1,113 @@
+import { apiRequest, createAdminToken } from "@/db/test/route-fixture";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/system/queries/admin-key", () => ({
-  validateAdminToken: vi.fn(),
-}));
-
-const { isWifiManagementAvailable } = vi.hoisted(() => ({
+// Probing for nmcli, running it and the sudo helper are the outside world.
+// The own-AP lookup and the scan parser are real code.
+const { isWifiManagementAvailable, runNmcli, runWifiCtl } = vi.hoisted(() => ({
   isWifiManagementAvailable: vi.fn(),
+  runNmcli: vi.fn(),
+  runWifiCtl: vi.fn(),
 }));
 vi.mock("@/lib/system/wifi-availability", () => ({
   isWifiManagementAvailable,
 }));
-
-const { getOwnAp } = vi.hoisted(() => ({ getOwnAp: vi.fn() }));
-vi.mock("@/lib/system/wifi-ap", () => ({ getOwnAp }));
-
-const { runWifiCtl } = vi.hoisted(() => ({ runWifiCtl: vi.fn() }));
-// Keep the real error classes so `instanceof` checks in the route work.
+vi.mock("@/lib/system/nmcli", () => ({ runNmcli }));
+// Keep the real error classes so the route's `instanceof` check works.
 vi.mock("@/lib/system/wifi-ctl", async (importActual) => {
   const actual = await importActual<typeof import("@/lib/system/wifi-ctl")>();
   return { ...actual, runWifiCtl };
 });
-
-import { validateAdminToken } from "@/db/system/queries/admin-key";
 import { WifiCtlBusyError } from "@/lib/system/wifi-ctl";
 import { POST } from "./route";
-
-const req = (token: string | null = "tok") => {
-  const headers = new Headers();
-  if (token) headers.set("x-admin-token", token);
-  return new Request("http://localhost/api/system/wifi/scan", {
-    method: "POST",
-    headers,
-  }) as never;
-};
-
+function post(token?: string) {
+  return POST(
+    apiRequest("/api/system/wifi/scan", {
+      method: "POST",
+      headers: token ? { "x-admin-token": token } : {},
+    }),
+  );
+}
+/** nmcli as seen on a box whose hotspot "BridgeBox" is up. */
+function nmcliWithHotspot(args: string[]): Promise<string> {
+  if (args.includes("--active")) {
+    return Promise.resolve("BridgeBox-AP:802-11-wireless");
+  }
+  return Promise.resolve(
+    "802-11-wireless.mode:ap\n802-11-wireless.ssid:BridgeBox",
+  );
+}
 describe("POST /api/system/wifi/scan", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(true);
-    vi.mocked(getOwnAp).mockResolvedValue({
-      connectionName: "BridgeBox-AP",
-      ssid: "BridgeBox",
-    });
+    runNmcli.mockReset();
+    runWifiCtl.mockReset();
+    isWifiManagementAvailable.mockResolvedValue(true);
+    runNmcli.mockImplementation(nmcliWithHotspot);
   });
-
-  it("delegates the scan to wifi-ctl and parses its raw output, excluding the own AP", async () => {
-    vi.mocked(runWifiCtl).mockResolvedValue(
+  it("scans through the helper and lists the networks without the box's own hotspot", async () => {
+    runWifiCtl.mockResolvedValue(
       ["BridgeBox:WPA2:99", "HomeNet:WPA2:80", "Cafe:--:55"].join("\n"),
     );
-
-    const res = await POST(req());
-    const body = await res.json();
-
+    const res = await post(await createAdminToken());
+    expect(res.status).toBe(200);
     expect(runWifiCtl).toHaveBeenCalledWith("scan");
+    const body = await res.json();
     expect(body.success).toBe(true);
-    const ssids = body.result.networks.map((n: { ssid: string }) => n.ssid);
-    expect(ssids).toEqual(["HomeNet", "Cafe"]); // own AP filtered out
+    expect(body.result.available).toBe(true);
+    expect(body.result.networks.map((n: { ssid: string }) => n.ssid)).toEqual([
+      "HomeNet",
+      "Cafe",
+    ]);
   });
-
+  it("lists every network when no hotspot is detected", async () => {
+    runNmcli.mockRejectedValue(new Error("nmcli missing"));
+    runWifiCtl.mockResolvedValue("BridgeBox:WPA2:99\nHomeNet:WPA2:80");
+    const res = await post(await createAdminToken());
+    const body = await res.json();
+    expect(body.result.networks.map((n: { ssid: string }) => n.ssid)).toEqual([
+      "BridgeBox",
+      "HomeNet",
+    ]);
+  });
   it("reports a retriable busy result when a provisioning window holds the lock", async () => {
-    vi.mocked(runWifiCtl).mockRejectedValue(new WifiCtlBusyError());
-
-    const res = await POST(req());
-    const body = await res.json();
-
-    expect(body.success).toBe(false);
-    expect(body.busy).toBe(true);
+    runWifiCtl.mockRejectedValue(new WifiCtlBusyError());
+    const res = await post(await createAdminToken());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "Another network operation is in progress. Please try again.",
+      busy: true,
+    });
   });
-
   it("returns the failure reason when the helper errors", async () => {
-    vi.mocked(runWifiCtl).mockRejectedValue(new Error("wifi-ctl scan failed"));
-
-    const res = await POST(req());
-    const body = await res.json();
-
-    expect(body.success).toBe(false);
-    expect(body.error).toContain("wifi-ctl scan failed");
+    runWifiCtl.mockRejectedValue(new Error("wifi-ctl scan failed"));
+    const res = await post(await createAdminToken());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "wifi-ctl scan failed",
+    });
   });
-
-  it("returns 401 without a valid admin token and never scans", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
-
-    const res = await POST(req(null));
+  it("returns the text of a non-Error failure from the helper", async () => {
+    runWifiCtl.mockRejectedValue("helper exploded");
+    const res = await post(await createAdminToken());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "helper exploded",
+    });
+  });
+  it("returns 401 without an admin token and never scans", async () => {
+    const res = await post();
     expect(res.status).toBe(401);
     expect(runWifiCtl).not.toHaveBeenCalled();
   });
-
-  it("reports available:false without scanning when WiFi management is absent", async () => {
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(false);
-
-    const res = await POST(req());
-    const body = await res.json();
-
-    expect(body.success).toBe(false);
+  it("answers success:false without scanning when WiFi management is absent", async () => {
+    isWifiManagementAvailable.mockResolvedValue(false);
+    const res = await post(await createAdminToken());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "WiFi management not available on this device",
+    });
     expect(runWifiCtl).not.toHaveBeenCalled();
   });
 });

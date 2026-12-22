@@ -1,4 +1,4 @@
-import { withDirectorRoute } from "@/lib/api/director-route";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { startGame } from "@/services/start-game-service";
@@ -25,7 +25,9 @@ import { failure } from "@/lib/api/failure";
  * Returns 409 with the blocking `problems` when the game is not in a startable
  * state.
  */
-export const POST = withDirectorRoute(async ({ gameId }) => {
+// A game goes create → play → finalise, so a finalised game is refused (409)
+// before anything else runs.
+export const POST = withDirectorEditRoute(async ({ gameId }) => {
   try {
     const validation = await startGame(gameId);
 

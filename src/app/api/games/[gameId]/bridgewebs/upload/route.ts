@@ -1,5 +1,4 @@
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { DEFAULT_TOURNAMENT_LEVEL } from "@/model/tournament-level";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -26,11 +25,7 @@ export const POST = withDirectorRoute(async ({ db, gameId, log }) => {
   if (notFinalised) return notFinalised;
   let result;
   try {
-    result = await uploadResultsToBridgewebs(
-      db,
-      game,
-      game.tournamentLevel ?? DEFAULT_TOURNAMENT_LEVEL,
-    );
+    result = await uploadResultsToBridgewebs(db, game, game.tournamentLevel);
   } catch (err) {
     log.warn({ err, gameId }, "BridgeWebs upload transport failure");
     return failure(

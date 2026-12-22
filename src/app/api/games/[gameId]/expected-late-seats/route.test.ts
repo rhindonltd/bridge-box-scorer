@@ -1,51 +1,53 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/games/queries/expected-late-seats", () => ({
-  readExpectedLateSeats: vi.fn(),
-}));
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
-import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
-import * as appHandler from "./route";
-
-const DIRECTOR_HEADERS = { "x-director-token": "dir" };
-const params = { gameId: "g1" };
-
+import {
+  apiRequest,
+  createTestGame,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
+import { requireGameDb } from "@/db/games";
+import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
+import { GET } from "./route";
+function get(gameId: string, token?: string) {
+  return GET(
+    apiRequest(`/api/games/${gameId}/expected-late-seats`, {
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
+}
 describe("GET /api/games/[gameId]/expected-late-seats", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-    vi.mocked(readExpectedLateSeats).mockResolvedValue(new Set(["A1EW"]));
+  it("returns the seats marked expected late", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const db = await requireGameDb(gameId);
+    await addExpectedLateSeat(db, "A1EW");
+    await addExpectedLateSeat(db, "A3NS");
+    const res = await get(gameId, directorToken);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { seats: string[] } };
+    expect([...body.result.seats].sort()).toEqual(["A1EW", "A3NS"]);
   });
-
-  it("returns the expected-late seats as an array", async () => {
-    await testApiHandler({
-      appHandler,
-      params,
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET", headers: DIRECTOR_HEADERS });
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: { seats: ["A1EW"] },
-        });
-      },
+  it("returns an empty list when no seat is marked", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await get(gameId, directorToken);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: { seats: [] },
     });
   });
-
-  it("returns 401 without a valid director token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    await testApiHandler({
-      appHandler,
-      params,
-      test: async ({ fetch }) => {
-        expect((await fetch({ method: "GET" })).status).toBe(401);
-      },
+  it("does not show another game's marked seats", async () => {
+    const game = await createTestGame();
+    const other = await createTestGame();
+    await addExpectedLateSeat(await requireGameDb(other.gameId), "A2NS");
+    const res = await get(game.gameId, game.directorToken);
+    await expect(res.json()).resolves.toMatchObject({
+      result: { seats: [] },
     });
+  });
+  it("returns 401 without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    expect((await get(gameId)).status).toBe(401);
+  });
+  it("returns 404 when the game does not exist", async () => {
+    expect((await get("ghost", "tok")).status).toBe(404);
   });
 });

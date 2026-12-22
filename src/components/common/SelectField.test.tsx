@@ -107,4 +107,34 @@ describe("SelectField", () => {
     expect(screen.getByRole("combobox")).toHaveClass("text-base");
     expect(screen.getByRole("combobox")).not.toHaveClass("text-lg");
   });
+  it("lays the label and dropdown out on one row when inline", () => {
+    render(
+      <SelectField
+        label="Role"
+        value="admin"
+        options={options}
+        onSelect={vi.fn()}
+        inline
+      />,
+    );
+    // The label still names the dropdown, and the dropdown gets the fixed
+    // inline width so stacked rows line up.
+    const select = screen.getByRole("combobox", { name: "Role" });
+    expect(select).toHaveClass("w-44");
+    expect(select.parentElement).toHaveClass("flex", "items-center");
+    expect(select.parentElement).not.toHaveClass("flex-col");
+  });
+  it("stacks the label above the dropdown by default", () => {
+    render(
+      <SelectField
+        label="Role"
+        value="admin"
+        options={options}
+        onSelect={vi.fn()}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "Role" });
+    expect(select).not.toHaveClass("w-44");
+    expect(select.parentElement).toHaveClass("flex-col");
+  });
 });

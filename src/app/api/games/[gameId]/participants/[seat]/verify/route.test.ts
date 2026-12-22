@@ -1,58 +1,76 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/player-token", () => ({
-  validatePlayerToken: vi.fn(),
-}));
-
-import { getDb } from "@/db/games";
-import { validatePlayerToken } from "@/services/security/player-token";
+import {
+  apiRequest,
+  createTestGame,
+  routeParams,
+  seatPair,
+} from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
 import { GET } from "./route";
 
-function invoke(gameId: string, seat: string, token?: string) {
-  const req = new Request(
-    `http://localhost/api/games/${gameId}/participants/${encodeURIComponent(seat)}/verify`,
-    { headers: token ? { "x-player-token": token } : {} },
+function verify(gameId: string, seat: string, token?: string) {
+  return GET(
+    apiRequest(
+      `/api/games/${gameId}/participants/${encodeURIComponent(seat)}/verify`,
+      { headers: token ? { "x-player-token": token } : {} },
+    ),
+    routeParams({ gameId, seat }),
   );
-  return GET(req, { params: Promise.resolve({ gameId, seat }) } as never);
 }
 
 describe("GET /api/games/[gameId]/participants/[seat]/verify", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({ marker: "db" } as never);
-  });
-
-  it("reports held: true when the token matches the seat", async () => {
-    vi.mocked(validatePlayerToken).mockResolvedValue(true);
-
-    const res = await invoke("g1", "A1NS", "secret");
+  it("reports held: true when the token is the seat's secret", async () => {
+    const { gameId } = await createTestGame();
+    const { token } = await seatPair(gameId, "A1NS");
+    const res = await verify(gameId, "A1NS", token);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toMatchObject({ success: true, result: { held: true } });
-    expect(validatePlayerToken).toHaveBeenCalledWith("g1", "A1NS", "secret");
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: { held: true },
+    });
   });
 
-  it("reports held: false (not a 401) when the token does not match", async () => {
-    vi.mocked(validatePlayerToken).mockResolvedValue(false);
+  it("reports held: false (not a 401) for another seat's token, a wrong token or no token", async () => {
+    const { gameId } = await createTestGame();
+    const north = await seatPair(gameId, "A1NS");
+    const east = await seatPair(gameId, "A1EW");
+    for (const token of [east.token, "wrong", undefined]) {
+      const res = await verify(gameId, north.seat, token);
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toMatchObject({
+        success: true,
+        result: { held: false },
+      });
+    }
+  });
 
-    const res = await invoke("g1", "A1NS", "wrong");
+  it("reports held: false for a seat nobody has taken", async () => {
+    const { gameId } = await createTestGame();
+    const { token } = await seatPair(gameId, "A1NS");
+    const res = await verify(gameId, "A2NS", token);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toMatchObject({ success: true, result: { held: false } });
+    await expect(res.json()).resolves.toMatchObject({
+      result: { held: false },
+    });
   });
 
-  it("passes a null token through when the header is absent", async () => {
-    vi.mocked(validatePlayerToken).mockResolvedValue(false);
-
-    const res = await invoke("g1", "A1NS");
-    expect(res.status).toBe(200);
-    expect(validatePlayerToken).toHaveBeenCalledWith("g1", "A1NS", null);
+  it("does not accept a token from a different game", async () => {
+    const first = await createTestGame();
+    const second = await createTestGame();
+    const { token } = await seatPair(first.gameId, "A1NS");
+    await seatPair(second.gameId, "A1NS");
+    const res = await verify(second.gameId, "A1NS", token);
+    await expect(res.json()).resolves.toMatchObject({
+      result: { held: false },
+    });
   });
 
-  it("rejects a malformed seat with 400 and does not check the token", async () => {
-    const res = await invoke("g1", "not-a-seat", "secret");
+  it("rejects a malformed seat with 400", async () => {
+    const { gameId } = await createTestGame();
+    const res = await verify(gameId, "not-a-seat", "secret");
     expect(res.status).toBe(400);
-    expect(validatePlayerToken).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when the game does not exist", async () => {
+    expect((await verify("no-such-game", "A1NS", "secret")).status).toBe(404);
   });
 });

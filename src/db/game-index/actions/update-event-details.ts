@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getDb } from "@/db/game-index";
-import { games } from "@/db/game-index/schema";
+import { games, type BridgeGame } from "@/db/game-index/schema";
 import { GameType, GameFormat, ScoringType } from "@/model/game-types";
 import { eq } from "drizzle-orm";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
@@ -23,6 +23,25 @@ export interface EventDetailsUpdate {
 }
 
 /**
+ * Whether `update` changes how the field is organised or scored: the game type
+ * (pairs or teams), the format (standard or Swiss) or the scoring type. Such a
+ * change can make a chosen movement invalid, and is refused once play starts.
+ * A field sent with its current value is not a change.
+ */
+export function changesStructure(
+  current: Pick<BridgeGame, "gameType" | "eventFormat" | "scoringType">,
+  update: Pick<EventDetailsUpdate, "gameType" | "eventFormat" | "scoringType">,
+): boolean {
+  return (
+    (update.gameType !== undefined && update.gameType !== current.gameType) ||
+    (update.eventFormat !== undefined &&
+      update.eventFormat !== current.eventFormat) ||
+    (update.scoringType !== undefined &&
+      update.scoringType !== current.scoringType)
+  );
+}
+
+/**
  * Update a game's core event details (name, director, event type, scoring, and
  * the per-game toggles) after creation, so a director can review and adjust
  * what they set on the create form.
@@ -32,7 +51,7 @@ export interface EventDetailsUpdate {
  * chosen for the game (e.g. switching Pairs↔Teams, or to a Swiss draw). When
  * any structural field actually changes, the selected movement is cleared so
  * the director re-picks one that fits; the name/director/toggles never touch
- * it. Only valid before the game is started (no boards are materialised yet).
+ * it. The PATCH route refuses a structural change once the game has started.
  *
  * Moving the event date to another day drops the BridgeWebs event: it was
  * picked from the old day's calendar, so unless the update names a new one the
@@ -47,21 +66,8 @@ export async function updateEventDetails(
   update: EventDetailsUpdate,
 ): Promise<{ structuralChange: boolean; dateChanged: boolean }> {
   const db = getDb();
-
   const current = await findGameById(gameId);
-
-  // A structural change is one that alters how the field is organised or
-  // scored — these can make an already-chosen movement invalid.
-  const structuralChange =
-    (update.gameType !== undefined &&
-      current != null &&
-      update.gameType !== current.gameType) ||
-    (update.eventFormat !== undefined &&
-      current != null &&
-      update.eventFormat !== current.eventFormat) ||
-    (update.scoringType !== undefined &&
-      current != null &&
-      update.scoringType !== current.scoringType);
+  const structuralChange = current != null && changesStructure(current, update);
 
   const dateChanged =
     update.eventDate !== undefined &&

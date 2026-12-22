@@ -1,150 +1,114 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
-
-vi.mock("@/db/system/queries/admin-key", () => ({ verifyAdminKey: vi.fn() }));
-vi.mock("@/db/system/actions/create-login-session", () => ({
-  createLoginSession: vi.fn(),
-}));
-vi.mock("@/services/security/sign-in-guard", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  blockedResponse: vi.fn(() => null),
-  signInFailed: vi.fn(),
-  signInSucceeded: vi.fn(async () => undefined),
-}));
-
-import { verifyAdminKey } from "@/db/system/queries/admin-key";
-import { createLoginSession } from "@/db/system/actions/create-login-session";
 import {
-  blockedResponse,
-  signInFailed,
-  signInSucceeded,
-} from "@/services/security/sign-in-guard";
-import { NextResponse } from "next/server";
-import * as appHandler from "./route";
-import { raiseDirectorAlert } from "@/socket/broadcast/director-alerts";
-
+  apiRequest,
+  broadcasts,
+  clearBroadcasts,
+  createTestGame,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { setAdminKey, validateAdminToken } from "@/db/system/queries/admin-key";
+import { seatPair } from "@/db/test/route-fixture";
+import { resetSignInAttempts } from "@/lib/security/sign-in-attempts";
+import { CLIENT_ADDRESS_HEADER } from "@/lib/net/client-address";
+import { SocketEvents } from "@/socket/socket-events";
+import { POST } from "./route";
+const KEY = "correct1";
+let deviceCount = 0;
+/** A device address no other test uses, so failures do not carry over. */
+function newDevice(): string {
+  deviceCount += 1;
+  return `10.0.0.${deviceCount}`;
+}
+function post(body: unknown, device: string = newDevice()) {
+  return POST(
+    apiRequest("/api/system/admin-key/verify", {
+      method: "POST",
+      headers: { [CLIENT_ADDRESS_HEADER]: device },
+      body,
+    }),
+  );
+}
+function alerts() {
+  return broadcasts().filter((b) => b.event === SocketEvents.DIRECTOR_ALERT);
+}
 describe("POST /api/system/admin-key/verify", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("mints an ADMIN session token for a correct key", async () => {
-    vi.mocked(verifyAdminKey).mockResolvedValue(true);
-
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({
-          method: "POST",
-          body: JSON.stringify({ key: "correct" }),
-          headers: { "content-type": "application/json" },
-        });
-        expect(res.status).toBe(200);
-        const body = await res.json();
-        expect(body.success).toBe(true);
-        expect(typeof body.result.adminToken).toBe("string");
-        // Every director is told.
-        expect(signInSucceeded).toHaveBeenCalledWith(
-          raiseDirectorAlert,
-          expect.any(Request),
-          { kind: "settings" },
-          "adminKey",
-          undefined,
-          undefined,
-        );
-        expect(createLoginSession).toHaveBeenCalledWith(
-          expect.objectContaining({ role: "ADMIN", gameId: null }),
-        );
-      },
+  beforeAll(async () => {
+    await setAdminKey(KEY);
+  });
+  beforeEach(() => {
+    resetSignInAttempts();
+    clearBroadcasts();
+  });
+  it("mints a working ADMIN session token for the correct key and tells the directors", async () => {
+    const res = await post({ key: KEY, originId: "o-1" });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      success: boolean;
+      result: { adminToken: string };
+    };
+    expect(body.success).toBe(true);
+    expect(await validateAdminToken(body.result.adminToken)).toBe(true);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0].payload).toMatchObject({
+      kind: "signedIn",
+      audience: { kind: "settings" },
+      method: "adminKey",
+      originId: "o-1",
     });
   });
-
-  it("returns 401 for an incorrect key without minting a session", async () => {
-    vi.mocked(verifyAdminKey).mockResolvedValue(false);
-
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({
-          method: "POST",
-          body: JSON.stringify({ key: "wrong" }),
-          headers: { "content-type": "application/json" },
-        });
-        expect(res.status).toBe(401);
-        expect(createLoginSession).not.toHaveBeenCalled();
-        expect(signInFailed).toHaveBeenCalledWith(
-          raiseDirectorAlert,
-          expect.any(Request),
-          { kind: "settings" },
-          undefined,
-        );
-      },
+  it("returns 401 for an incorrect key, mints nothing and sends no alert yet", async () => {
+    const res = await post({ key: "wrong-key" });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "Incorrect admin key",
     });
+    expect(alerts()).toEqual([]);
   });
-
   it("returns 400 for a missing key", async () => {
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({
-          method: "POST",
-          body: JSON.stringify({}),
-          headers: { "content-type": "application/json" },
-        });
-        expect(res.status).toBe(400);
-      },
-    });
+    expect((await post({})).status).toBe(400);
   });
-
   it("returns 400, not 500, for a body that is not JSON", async () => {
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({
-          method: "POST",
-          body: "{not json",
-          headers: { "content-type": "application/json" },
-        });
-        expect(res.status).toBe(400);
-      },
-    });
+    expect((await post("{not json")).status).toBe(400);
   });
-  it("refuses a blocked device before checking the key", async () => {
-    vi.mocked(blockedResponse).mockReturnValueOnce(
-      NextResponse.json({ success: false, error: "Too many" }, { status: 429 }),
-    );
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        const res = await fetch({
-          method: "POST",
-          body: JSON.stringify({ key: "correct" }),
-          headers: { "content-type": "application/json" },
-        });
-        expect(res.status).toBe(429);
-        expect(verifyAdminKey).not.toHaveBeenCalled();
-      },
+  it("alerts the directors on the third failure and then blocks the device", async () => {
+    const device = newDevice();
+    expect((await post({ key: "bad-1" }, device)).status).toBe(401);
+    expect((await post({ key: "bad-2" }, device)).status).toBe(401);
+    expect(alerts()).toEqual([]);
+    expect((await post({ key: "bad-3" }, device)).status).toBe(401);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0].payload).toMatchObject({
+      kind: "repeatedFailures",
+      audience: { kind: "settings" },
+      failures: 3,
     });
+    // Blocked, even with the right key.
+    const blocked = await post({ key: KEY }, device);
+    expect(blocked.status).toBe(429);
+    // A different device is not affected.
+    expect((await post({ key: KEY })).status).toBe(200);
   });
-
-  it("passes the device's held seats and origin id on", async () => {
-    vi.mocked(verifyAdminKey).mockResolvedValue(true);
-    const seats = [{ gameId: "g1", seat: "A3NS", token: "t" }];
-    await testApiHandler({
-      appHandler,
-      test: async ({ fetch }) => {
-        await fetch({
-          method: "POST",
-          body: JSON.stringify({ key: "correct", seats, originId: "o-1" }),
-          headers: { "content-type": "application/json" },
-        });
-        expect(signInSucceeded).toHaveBeenCalledWith(
-          raiseDirectorAlert,
-          expect.any(Request),
-          { kind: "settings" },
-          "adminKey",
-          seats,
-          "o-1",
-        );
-      },
+  it("clears a device's failures when it signs in", async () => {
+    const device = newDevice();
+    await post({ key: "bad-1" }, device);
+    await post({ key: "bad-2" }, device);
+    expect((await post({ key: KEY }, device)).status).toBe(200);
+    await post({ key: "bad-3" }, device);
+    await post({ key: "bad-4" }, device);
+    // Only two failures since the success, so no block.
+    expect((await post({ key: KEY }, device)).status).toBe(200);
+  });
+  it("names the seat the device holds in the alert", async () => {
+    const { gameId } = await createTestGame();
+    const { seat, token } = await seatPair(gameId, "A1NS");
+    clearBroadcasts();
+    const res = await post({
+      key: KEY,
+      seats: [{ gameId, seat, token }],
+      originId: "o-2",
     });
+    expect(res.status).toBe(200);
+    const payload = alerts()[0].payload as { seatedAs?: unknown };
+    expect(payload.seatedAs).toBeTruthy();
   });
 });

@@ -1,69 +1,62 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/system/queries/admin-key", () => ({
-  validateAdminToken: vi.fn(),
-  setAdminKey: vi.fn(),
-}));
-
-import { validateAdminToken, setAdminKey } from "@/db/system/queries/admin-key";
+import { apiRequest, createAdminToken } from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
+import { verifyAdminKey } from "@/db/system/queries/admin-key";
 import { POST } from "./route";
-
-function req(body: unknown, token: string | null = "tok") {
-  const headers = new Headers({ "content-type": "application/json" });
-  if (token) headers.set("x-admin-token", token);
-  return new Request("http://localhost/api/system/admin-key", {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  }) as never;
+function post(body: unknown, token?: string) {
+  return POST(
+    apiRequest("/api/system/admin-key", {
+      method: "POST",
+      headers: token ? { "x-admin-token": token } : {},
+      body,
+    }),
+  );
 }
-
+const WRONG_LENGTH = {
+  success: false,
+  error: "Admin key must be exactly 8 characters",
+};
 describe("POST /api/system/admin-key", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
-  });
-
-  it("updates the admin key for a valid key + token", async () => {
-    const res = await POST(req({ key: "secret12" }));
+  it("stores the new key, which then verifies and replaces the old one", async () => {
+    const token = await createAdminToken();
+    expect((await post({ key: "oldkey12" }, token)).status).toBe(200);
+    const res = await post({ key: "newkey34" }, token);
     expect(res.status).toBe(200);
-    expect(setAdminKey).toHaveBeenCalledWith("secret12");
-  });
-
-  it("returns 400 for a key of 7 characters", async () => {
-    const res = await POST(req({ key: "abcdefg" }));
-    expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toEqual({
-      success: false,
-      error: "Admin key must be exactly 8 characters",
+    expect(await res.json()).toEqual({
+      success: true,
+      result: { message: "Admin key updated." },
     });
-    expect(setAdminKey).not.toHaveBeenCalled();
+    expect(await verifyAdminKey("newkey34")).toBe(true);
+    expect(await verifyAdminKey("oldkey12")).toBe(false);
+  });
+  it("returns 400 for a key of 7 characters and keeps the current key", async () => {
+    const token = await createAdminToken();
+    await post({ key: "keepthis" }, token);
+    const res = await post({ key: "abcdefg" }, token);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(WRONG_LENGTH);
+    expect(await verifyAdminKey("keepthis")).toBe(true);
+    expect(await verifyAdminKey("abcdefg")).toBe(false);
   });
   it("returns 400 for a key of 9 characters", async () => {
-    const res = await POST(req({ key: "abcdefghi" }));
+    const token = await createAdminToken();
+    await post({ key: "keepthis" }, token);
+    const res = await post({ key: "abcdefghi" }, token);
     expect(res.status).toBe(400);
-    expect(setAdminKey).not.toHaveBeenCalled();
+    expect(await verifyAdminKey("keepthis")).toBe(true);
+    expect(await verifyAdminKey("abcdefghi")).toBe(false);
   });
-
   it("returns 400, not 500, for a body that is not JSON", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/system/admin-key", {
-        method: "POST",
-        headers: { "x-admin-token": "tok" },
-        body: "{not json",
-      }) as never,
-    );
+    const token = await createAdminToken();
+    const res = await post("{not json", token);
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toEqual({
-      success: false,
-      error: "Admin key must be exactly 8 characters",
-    });
-    expect(setAdminKey).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual(WRONG_LENGTH);
   });
-  it("returns 401 for an invalid admin token", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
-    const res = await POST(req({ key: "secret12" }, null));
+  it("returns 401 without an admin token and leaves the key alone", async () => {
+    const token = await createAdminToken();
+    await post({ key: "keepthis" }, token);
+    const res = await post({ key: "hijacked" });
     expect(res.status).toBe(401);
-    expect(setAdminKey).not.toHaveBeenCalled();
+    expect(await verifyAdminKey("keepthis")).toBe(true);
+    expect(await verifyAdminKey("hijacked")).toBe(false);
   });
 });

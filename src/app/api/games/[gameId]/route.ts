@@ -6,7 +6,12 @@ import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";
-import { updateEventDetails } from "@/db/game-index/actions/update-event-details";
+import {
+  changesStructure,
+  updateEventDetails,
+} from "@/db/game-index/actions/update-event-details";
+import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { failure } from "@/lib/api/failure";
 import { clearSectionMovements } from "@/services/clear-section-movements";
 import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
 import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
@@ -15,6 +20,9 @@ import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
+
+const STARTED_STRUCTURE_MESSAGE =
+  "The game has started, so its type, format and scoring can no longer be changed.";
 
 export const GET = withGameRoute(async ({ gameId }) => {
   return success({ game: await findGameById(gameId) });
@@ -65,7 +73,8 @@ const bodySchema = z
  *    `gameType`, `eventFormat`, `scoringType`, `leadCardRequired`,
  *    `handEntryEnabled`): the create-form options, editable from the setup
  *    screen's back arrow. A structural change (game type / format / scoring)
- *    clears the selected movement so the director re-picks one that fits. A
+ *    clears the selected movement so the director re-picks one that fits, and
+ *    is refused (409) once the game has started. A
  *    new event date drops the BridgeWebs event unless the request names one,
  *    and refreshes the Join list.
  *
@@ -74,6 +83,14 @@ const bodySchema = z
  */
 export const PATCH = withDirectorEditRoute(
   async ({ gameId, body }) => {
+    // Once play has begun the field's shape is fixed: changing the game type,
+    // format or scoring would invalidate the boards already played.
+    if (await isGameStarted(gameId)) {
+      const current = await findGameById(gameId);
+      if (current && changesStructure(current, body)) {
+        return failure(STARTED_STRUCTURE_MESSAGE, 409);
+      }
+    }
     try {
       if (body.combinedRanking !== undefined) {
         await updateCombinedRanking(gameId, body.combinedRanking);
@@ -119,12 +136,11 @@ export const PATCH = withDirectorEditRoute(
 
       await broadcastGameUpdated(gameId);
 
-      // The combined-ranking change and any event-details change (scoring /
-      // type can change how the field ranks) affect live standings.
-      if (body.combinedRanking !== undefined || hasEventDetails) {
-        const io = getIO();
-        if (io) await broadcastLeaderboardChanged(io, gameId);
-      }
+      // Every accepted change can affect live standings: the body must set
+      // combinedRanking or an event detail (scoring and type change how the
+      // field ranks).
+      const io = getIO();
+      if (io) await broadcastLeaderboardChanged(io, gameId);
 
       return success({});
     } catch (err) {

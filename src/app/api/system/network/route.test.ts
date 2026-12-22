@@ -1,65 +1,58 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-const { exec, existsSync, readFileSync } = vi.hoisted(() => ({
+// The saved-network file lives in a temp directory. The path is read when the
+// route's module loads, so set it before anything is imported.
+const { wifiFile } = await vi.hoisted(async () => {
+  const fsMod = await import("node:fs");
+  const osMod = await import("node:os");
+  const pathMod = await import("node:path");
+  const dir = fsMod.mkdtempSync(pathMod.join(osMod.tmpdir(), "bbs-network-"));
+  const file = pathMod.join(dir, "wifi.json");
+  process.env.WIFI_CONFIG_PATH = file;
+  return { wifiFile: file };
+});
+import fs from "node:fs";
+import path from "node:path";
+import { apiRequest } from "@/db/test/route-fixture";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+// Running nmcli and probing for it are the outside world.
+const { exec, isWifiManagementAvailable } = vi.hoisted(() => ({
   exec: vi.fn(),
-  existsSync: vi.fn(),
-  readFileSync: vi.fn(),
+  isWifiManagementAvailable: vi.fn(),
 }));
 vi.mock("child_process", async (importActual) => {
   const actual = await importActual<typeof import("child_process")>();
   return { ...actual, exec, default: { ...actual, exec } };
 });
-vi.mock("fs", async (importActual) => {
-  const actual = await importActual<typeof import("fs")>();
-  return {
-    ...actual,
-    existsSync,
-    readFileSync,
-    default: { ...actual, existsSync, readFileSync },
-  };
-});
-
-const { isWifiManagementAvailable } = vi.hoisted(() => ({
-  isWifiManagementAvailable: vi.fn(),
-}));
 vi.mock("@/lib/system/wifi-availability", () => ({
   isWifiManagementAvailable,
 }));
-
-import { exec as mockExec } from "child_process";
 import { GET } from "./route";
-
-function mockExecStdout(stdout: string) {
-  vi.mocked(mockExec).mockImplementation(((_cmd: string, cb: unknown) => {
+function nmcliSays(stdout: string) {
+  exec.mockImplementation(((_cmd: string, cb: unknown) => {
     (cb as (e: unknown, r: { stdout: string; stderr: string }) => void)(null, {
       stdout,
       stderr: "",
     });
   }) as never);
 }
-
-const req = () =>
-  new Request("http://localhost/api/system/network", {
-    method: "GET",
-  }) as never;
-
+async function get() {
+  const res = await GET(apiRequest("/api/system/network"));
+  return res.json();
+}
 describe("GET /api/system/network", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(true);
+    exec.mockReset();
+    isWifiManagementAvailable.mockResolvedValue(true);
+    fs.rmSync(wifiFile, { force: true });
   });
-
-  it("reports the active SSID and saved config when WiFi is available", async () => {
+  afterAll(() => {
+    fs.rmSync(path.dirname(wifiFile), { recursive: true, force: true });
+  });
+  it("reports the active SSID and the saved one when WiFi is available", async () => {
     // nmcli's egrep output for the active line, without a trailing newline
     // (the route does not trim, so a trailing "\n" would leak into the SSID).
-    mockExecStdout("yes:HomeNet");
-    existsSync.mockReturnValue(true);
-    readFileSync.mockReturnValue(JSON.stringify({ ssid: "SavedNet" }));
-
-    const res = await GET(req());
-    const body = await res.json();
-
-    expect(body).toEqual({
+    nmcliSays("yes:HomeNet");
+    fs.writeFileSync(wifiFile, JSON.stringify({ ssid: "SavedNet" }));
+    expect(await get()).toEqual({
       success: true,
       result: {
         wifi: {
@@ -71,14 +64,9 @@ describe("GET /api/system/network", () => {
       },
     });
   });
-
   it("reports disconnected with no saved config", async () => {
-    mockExecStdout("");
-    existsSync.mockReturnValue(false);
-
-    const res = await GET(req());
-    const body = await res.json();
-
+    nmcliSays("");
+    const body = await get();
     expect(body.result.wifi).toEqual({
       available: true,
       connected: false,
@@ -86,20 +74,22 @@ describe("GET /api/system/network", () => {
       savedSSID: null,
     });
   });
-
-  it("reports available:false without invoking nmcli when WiFi management is absent", async () => {
-    vi.mocked(isWifiManagementAvailable).mockResolvedValue(false);
-    existsSync.mockReturnValue(false);
-
-    const res = await GET(req());
-    const body = await res.json();
-
+  it("reports no saved network when the saved file is not valid JSON", async () => {
+    nmcliSays("");
+    fs.writeFileSync(wifiFile, "{not json");
+    const body = await get();
+    expect(body.result.wifi.savedSSID).toBeNull();
+  });
+  it("reports available:false without running nmcli when WiFi management is absent", async () => {
+    isWifiManagementAvailable.mockResolvedValue(false);
+    fs.writeFileSync(wifiFile, JSON.stringify({ ssid: "SavedNet" }));
+    const body = await get();
     expect(body.result.wifi).toEqual({
       available: false,
       connected: false,
       currentSSID: null,
-      savedSSID: null,
+      savedSSID: "SavedNet",
     });
-    expect(mockExec).not.toHaveBeenCalled();
+    expect(exec).not.toHaveBeenCalled();
   });
 });
