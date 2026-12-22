@@ -268,7 +268,9 @@ export function staggerPreview(spec: StaggerTeamsSpec): MovementByTable[] {
  * A head-to-head laid out by table for the movement preview: each stanza shows
  * the teams at each table and the stanza's boards (which both tables play).
  */
-export function headToHeadPreview(spec: HeadToHeadTeamsSpec): MovementByTable[] {
+export function headToHeadPreview(
+  spec: HeadToHeadTeamsSpec,
+): MovementByTable[] {
   return teamsPreview(generateHeadToHeadTeams(spec));
 }
 

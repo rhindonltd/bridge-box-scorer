@@ -63,7 +63,10 @@ function stationaryFromTables(
  */
 export function fixedMovementSetup(
   tables: MovementByTable[],
-  { shareAndRelay, sectionTables }: { shareAndRelay: boolean; sectionTables: number },
+  {
+    shareAndRelay,
+    sectionTables,
+  }: { shareAndRelay: boolean; sectionTables: number },
 ): MovementResolution {
   const movementTables = tables.length;
   // Table-count gate: the movement must describe exactly this many tables, or

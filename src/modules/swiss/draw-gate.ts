@@ -98,7 +98,8 @@ export async function nextSwissDrawRound(
   | { ok: true; nextRound: number }
   | { ok: false; reason: SwissDrawGateRejection }
 > {
-  if (currentRound >= totalRounds) return { ok: false, reason: "EVENT_COMPLETE" };
+  if (currentRound >= totalRounds)
+    return { ok: false, reason: "EVENT_COMPLETE" };
   if (currentRound >= 1 && !(await reads.isRoundComplete(currentRound))) {
     return { ok: false, reason: "ROUND_INCOMPLETE" };
   }

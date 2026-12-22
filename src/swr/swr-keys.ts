@@ -16,8 +16,7 @@ export const swrKeys = {
 
   sections: (gameId: string) => `/api/games/${gameId}/sections`,
 
-  movementDetail: (movementId: number) =>
-    `/api/movements/detail/${movementId}`,
+  movementDetail: (movementId: number) => `/api/movements/detail/${movementId}`,
   teamsMovements: (tables: number) => `/api/movements/teams/${tables}`,
   teamsMovementDetail: (movementId: number) =>
     `/api/movements/teams/detail/${movementId}`,
@@ -28,7 +27,6 @@ export const swrKeys = {
   boards: (gameId: string) => `/api/games/${gameId}/boards`,
 
   resultsSummary: (gameId: string) => `/api/games/${gameId}/results-summary`,
-
 
   /** Design §11: the director's Pairs roster. */
   roster: (gameId: string) => `/api/games/${gameId}/pairs`,

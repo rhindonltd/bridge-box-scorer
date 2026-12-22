@@ -69,7 +69,6 @@ describe("swrKeys", () => {
     expect(swrKeys.resultsSummary("g1")).toBe("/api/games/g1/results-summary");
   });
 
-
   it("bridgewebs returns static path", () => {
     expect(swrKeys.bridgewebs()).toBe("/api/system/bridgewebs");
   });
