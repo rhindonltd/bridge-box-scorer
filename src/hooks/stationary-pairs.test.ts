@@ -14,9 +14,7 @@ describe("useMovementResolution", () => {
   });
 
   it("returns empty maps when no movement is selected", () => {
-    const { result } = renderHook(() =>
-      useMovementResolution(null, 5),
-    );
+    const { result } = renderHook(() => useMovementResolution(null, 5));
     expect(result.current.stationary.size).toBe(0);
     expect(result.current.placement.size).toBe(0);
     expect(result.current.movementTables).toBe(0);
@@ -48,18 +46,14 @@ describe("useMovementResolution", () => {
     });
 
     it("returns empty stationary/placement (but reports tables) on a table-count mismatch", () => {
-      const { result } = renderHook(() =>
-        useMovementResolution(swiss(6), 4),
-      );
+      const { result } = renderHook(() => useMovementResolution(swiss(6), 4));
       expect(result.current.stationary.size).toBe(0);
       expect(result.current.placement.size).toBe(0);
       expect(result.current.movementTables).toBe(6);
     });
 
     it("defaults all directions to non-stationary when no pairs are designated", () => {
-      const { result } = renderHook(() =>
-        useMovementResolution(swiss(3), 3),
-      );
+      const { result } = renderHook(() => useMovementResolution(swiss(3), 3));
       expect(result.current.stationary.get(1)).toEqual({
         ns: false,
         ew: false,
@@ -115,9 +109,7 @@ describe("useMovementResolution", () => {
         source: "MITCHELL",
         mitchell: { tables: 1, rounds: 1, boardsPerRound: 2 },
       };
-      const { result } = renderHook(() =>
-        useMovementResolution(bad, 1),
-      );
+      const { result } = renderHook(() => useMovementResolution(bad, 1));
       expect(result.current.movementTables).toBe(0);
     });
   });
@@ -148,9 +140,7 @@ describe("useMovementResolution", () => {
         source: "HEAD_TO_HEAD_TEAMS",
         headToHeadTeams: { boardsPerRound: 12 },
       };
-      const { result } = renderHook(() =>
-        useMovementResolution(headToHead, 2),
-      );
+      const { result } = renderHook(() => useMovementResolution(headToHead, 2));
       expect(result.current.placement.get(2)).toMatchObject({
         boardStart: 7,
         boardEnd: 12,
@@ -211,9 +201,7 @@ describe("useMovementResolution", () => {
 
     it("returns empty while the movement detail is still loading", () => {
       mockUseSWR.mockReturnValue({ data: undefined });
-      const { result } = renderHook(() =>
-        useMovementResolution(spec, 2),
-      );
+      const { result } = renderHook(() => useMovementResolution(spec, 2));
       expect(result.current.movementTables).toBe(0);
     });
 
@@ -226,9 +214,7 @@ describe("useMovementResolution", () => {
           ],
         },
       });
-      const { result } = renderHook(() =>
-        useMovementResolution(spec, 2),
-      );
+      const { result } = renderHook(() => useMovementResolution(spec, 2));
       expect(result.current.movementTables).toBe(2);
       expect(result.current.stationary.size).toBe(2);
     });
@@ -241,9 +227,7 @@ describe("useMovementResolution", () => {
           ],
         },
       });
-      const { result } = renderHook(() =>
-        useMovementResolution(spec, 4),
-      );
+      const { result } = renderHook(() => useMovementResolution(spec, 4));
       expect(result.current.stationary.size).toBe(0);
       expect(result.current.movementTables).toBe(1);
     });
@@ -256,9 +240,7 @@ describe("useMovementResolution", () => {
           tables: [{ tableNumber: 1, rounds: [] }],
         },
       });
-      const { result } = renderHook(() =>
-        useMovementResolution(spec, 1),
-      );
+      const { result } = renderHook(() => useMovementResolution(spec, 1));
       expect(result.current.stationary.get(1)).toEqual({
         ns: false,
         ew: false,
@@ -282,9 +264,7 @@ describe("useMovementResolution", () => {
           ],
         },
       });
-      const { result } = renderHook(() =>
-        useMovementResolution(spec, 1),
-      );
+      const { result } = renderHook(() => useMovementResolution(spec, 1));
       expect(result.current.stationary.get(1)).toEqual({ ns: true, ew: false });
     });
   });

@@ -48,7 +48,8 @@ export function adjustedScoreLookup(
   adjusted: readonly AdjustedBoardScore[],
   field: string,
 ): (boardNumber: number, pairId: string) => AdjustedBoardScore | undefined {
-  const key = (boardNumber: number, pairId: string) => `${boardNumber}|${pairId}`;
+  const key = (boardNumber: number, pairId: string) =>
+    `${boardNumber}|${pairId}`;
   const byKey = new Map<string, AdjustedBoardScore>();
   for (const a of adjusted) {
     if (a.field === field) byKey.set(key(a.boardNumber, a.pairId), a);

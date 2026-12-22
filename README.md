@@ -58,6 +58,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run lint`               | ESLint check                                              |
 | `npm run typecheck`          | TypeScript check (`tsc --noEmit`)                         |
 | `npm run format`             | Prettier format                                           |
+| `npm run format:check`       | Prettier check (run by CI)                                |
 | `npm run storybook`          | Launch Storybook on port 6006                             |
 | `npm run test:storybook`     | Run Storybook stories as tests (headless browser + a11y)  |
 | `npm run check:page-stories` | Verify every route `*Page`/`*Flow` has a co-located story |

@@ -136,7 +136,9 @@ export function describeGeneratedMovement(
     // Head-to-head: both stanzas, each table starting on its own half.
     return {
       selected,
-      layout: generatedLayout(generateHeadToHeadTeams(selected.headToHeadTeams)),
+      layout: generatedLayout(
+        generateHeadToHeadTeams(selected.headToHeadTeams),
+      ),
       missingPair: null,
     };
   }

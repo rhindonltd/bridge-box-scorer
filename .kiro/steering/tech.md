@@ -52,6 +52,7 @@ npm run e2e_ui                     # Playwright UI mode
 # Lint & format
 npm run lint
 npm run format
+npm run format:check              # what CI runs; fails on unformatted files
 
 # Storybook
 npm run storybook                  # dev server on port 6006

@@ -156,4 +156,3 @@ export async function buildPairScorecard(
 
   return { pairId, scoring, boards, roundVps };
 }
-

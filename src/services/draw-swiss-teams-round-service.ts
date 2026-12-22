@@ -35,9 +35,7 @@ import type { SectionLetter } from "@/model/participants";
  * "Draw next round" control can explain the block.
  */
 type DrawSwissTeamsRejection =
-  | "NOT_SWISS_TEAMS"
-  | "ODD_TEAM_COUNT"
-  | SwissDrawGateRejection;
+  "NOT_SWISS_TEAMS" | "ODD_TEAM_COUNT" | SwissDrawGateRejection;
 
 /**
  * A previewed (but NOT committed) Swiss Teams draw: the proposed matches (stable

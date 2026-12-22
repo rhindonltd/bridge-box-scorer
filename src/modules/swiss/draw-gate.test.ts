@@ -30,7 +30,10 @@ describe("isSwissRoundFinal", () => {
       ),
     ).toBe(false);
     expect(
-      isSwissRoundFinal([board("CONFIRMED"), board(null)], PAIRS_ROUND_COMPLETION),
+      isSwissRoundFinal(
+        [board("CONFIRMED"), board(null)],
+        PAIRS_ROUND_COMPLETION,
+      ),
     ).toBe(false);
   });
 
@@ -51,15 +54,15 @@ describe("isSwissRoundFinal", () => {
       ),
     ).toBe(true);
     // A round of only scorer-resolved boards has nothing to draw from.
-    expect(
-      isSwissRoundFinal([board("SIT_OUT")], PAIRS_ROUND_COMPLETION),
-    ).toBe(false);
+    expect(isSwissRoundFinal([board("SIT_OUT")], PAIRS_ROUND_COMPLETION)).toBe(
+      false,
+    );
   });
 
   it("counts a teams bye as resolved", () => {
-    expect(
-      isSwissRoundFinal([board("SIT_OUT")], TEAMS_ROUND_COMPLETION),
-    ).toBe(true);
+    expect(isSwissRoundFinal([board("SIT_OUT")], TEAMS_ROUND_COMPLETION)).toBe(
+      true,
+    );
     expect(
       isSwissRoundFinal([board("HALF_AVERAGE")], TEAMS_ROUND_COMPLETION),
     ).toBe(false);
