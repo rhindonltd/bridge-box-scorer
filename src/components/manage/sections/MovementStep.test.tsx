@@ -5,7 +5,7 @@ let mockSections = [
   { section: "A", label: "A", tables: 4, selectedMovement: null },
 ];
 let mockSelected = "A";
-vi.mock("./useSetupSections", () => ({
+vi.mock("./use-setup-sections", () => ({
   useSetupSections: () => ({
     sections: mockSections,
     selected: mockSelected,

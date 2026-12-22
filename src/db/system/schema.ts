@@ -9,6 +9,11 @@ export const loginSessions = sqliteTable("loginsessions", {
   // shown only the security alerts raised since it became a director. Null for
   // sessions created before this column existed.
   createdAt: text("created_at"),
+  // When the session was last used (ISO timestamp), refreshed on use. A session
+  // idle for longer than its role's limit has expired (see
+  // `model/session-policy.ts`). Null only for rows from before this
+  // column existed; the migration backfills those to the upgrade time.
+  lastUsedAt: text("last_used_at"),
 });
 
 export type LoginSession = typeof loginSessions.$inferSelect;

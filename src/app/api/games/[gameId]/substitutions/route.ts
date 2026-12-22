@@ -1,27 +1,14 @@
 import { z } from "zod";
-import { NextResponse } from "next/server";
 
-import { withGameRoute } from "@/lib/api/gameRoute";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { findSubstitutionSeats } from "@/db/games/queries/find-substitution-seats";
 import { setSubstitutionOptions } from "@/db/games/actions/set-substitution-options";
 import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
-
-/**
- * GET /api/games/[gameId]/substitutions — the substituted seats (§2.4.7 mid-game
- * substitutions), each with both occupants and its current split/eligibility
- * choices. Drives the "Substitutions" screen and gates its menu item (empty
- * list ⇒ no substitutions ⇒ item hidden). Not director-gated (the names are
- * already on the leaderboard / traveller); the WRITE (PATCH) is director-only.
- */
-export const GET = withGameRoute(async ({ db }) => {
-  return success({ substitutions: await findSubstitutionSeats(db) });
-});
+import { failure } from "@/lib/api/failure";
 
 const patchSchema = z.object({
   seat: z.string().min(1),
@@ -52,13 +39,7 @@ export const PATCH = withDirectorEditRoute(
       // Split / eligibility are pairs-only concepts: a team's score is never
       // affected by which pair sat a seat, so there is nothing to configure.
       if (await isTeamsGame(gameId)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Substitution options do not apply to a teams event.",
-          },
-          { status: 400 },
-        );
+        return failure("Substitution options do not apply to a teams event.");
       }
 
       const updated = await setSubstitutionOptions(gameId, body.seat, {
@@ -68,10 +49,7 @@ export const PATCH = withDirectorEditRoute(
       });
 
       if (!updated) {
-        return NextResponse.json(
-          { success: false, error: "No pair is seated there." },
-          { status: 404 },
-        );
+        return failure("No pair is seated there.", 404);
       }
 
       const io = getIO();

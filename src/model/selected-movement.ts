@@ -73,10 +73,10 @@ export const mitchellSpecSchema = z.object({
  * Only meaningful when the pair count is odd. There is no "long" variant for
  * pairs (it would be equivalent to two byes).
  */
-export const swissPairsOddHandlingSchema = z.enum(["BYE", "HALF_MATCHES"]);
+const swissPairsOddHandlingSchema = z.enum(["BYE", "HALF_MATCHES"]);
 
 /** How a single Swiss Pairs round resolves the odd pair. */
-export const swissPairsOddRoundSchema = z.enum(["BYE", "HALF_MATCHES"]);
+const swissPairsOddRoundSchema = z.enum(["BYE", "HALF_MATCHES"]);
 
 /**
  * Setup parameters for a Swiss Pairs movement. There is no per-round layout:
@@ -216,9 +216,6 @@ export function withStationaryHistory(
   };
 }
 
-/** How an odd Swiss Pairs field is resolved (`oddHandling`); default "BYE". */
-export type SwissPairsOddHandling = z.infer<typeof swissPairsOddHandlingSchema>;
-
 /** One round's odd-pair resolution in a Swiss Pairs plan. */
 export type SwissPairsOddRound = z.infer<typeof swissPairsOddRoundSchema>;
 
@@ -236,7 +233,7 @@ export type SwissPairsOddRound = z.infer<typeof swissPairsOddRoundSchema>;
  * per-round `oddRoundPlan` (a bye, a short triple, or part of a long triple).
  * An even count ignores both. See `docs/swiss-teams-triples-design.md`.
  */
-export const swissTeamsOddHandlingSchema = z.enum(["BYE", "TRIPLE"]);
+const swissTeamsOddHandlingSchema = z.enum(["BYE", "TRIPLE"]);
 
 /**
  * How a single Swiss Teams round resolves the odd team, under "TRIPLE":
@@ -248,7 +245,7 @@ export const swissTeamsOddHandlingSchema = z.enum(["BYE", "TRIPLE"]);
  *   long triple's two rounds share the same `group` id so its halves are
  *   unambiguously linked (even when two long triples sit back to back).
  */
-export const swissTeamsOddRoundSchema = z.union([
+const swissTeamsOddRoundSchema = z.union([
   z.literal("BYE"),
   z.literal("SHORT"),
   z.object({
@@ -327,9 +324,6 @@ export type SwissTeamsMovementSpec = z.infer<typeof swissTeamsSpecSchema>;
 /** One round's odd-team resolution in a Swiss Teams plan. */
 export type SwissTeamsOddRound = z.infer<typeof swissTeamsOddRoundSchema>;
 
-/** How an odd Swiss Teams field is resolved (`oddHandling`); default "BYE". */
-export type SwissTeamsOddHandling = z.infer<typeof swissTeamsOddHandlingSchema>;
-
 /**
  * American Whist teams setup: the team count (odd, at least 3, one table per
  * team) and boards per round. It always plays every round (teams − 1), as a
@@ -347,10 +341,6 @@ export const americanWhistTeamsSpecSchema = z.object({
   boardsPerRound: z.number().int().positive(),
 });
 
-export type AmericanWhistTeamsMovementSpec = z.infer<
-  typeof americanWhistTeamsSpecSchema
->;
-
 /**
  * Circulation teams setup: the boards per round (one match), which the four
  * tables share out evenly at the start of the round, so a multiple of 4. The
@@ -366,9 +356,6 @@ export const circulationTeamsSpecSchema = z.object({
       "A Circulation needs a multiple of 4 boards per round",
     ),
 });
-export type CirculationTeamsMovementSpec = z.infer<
-  typeof circulationTeamsSpecSchema
->;
 
 /**
  * Thurner teams setup: the team count (even, at least 6, and teams − 1 not a
@@ -386,7 +373,6 @@ export const thurnerTeamsSpecSchema = z.object({
     ),
   boardsPerRound: z.number().int().positive(),
 });
-export type ThurnerTeamsMovementSpec = z.infer<typeof thurnerTeamsSpecSchema>;
 
 /**
  * Stagger teams setup: the team count (even, at least 4, one table per team)
@@ -403,7 +389,6 @@ export const staggerTeamsSpecSchema = z.object({
     ),
   boardsPerRound: z.number().int().positive(),
 });
-export type StaggerTeamsMovementSpec = z.infer<typeof staggerTeamsSpecSchema>;
 
 /**
  * Head-to-head teams setup: the boards per stanza (one round), even so the two
@@ -419,11 +404,8 @@ export const headToHeadTeamsSpecSchema = z.object({
       "A head-to-head needs an even number of boards per stanza",
     ),
 });
-export type HeadToHeadTeamsMovementSpec = z.infer<
-  typeof headToHeadTeamsSpecSchema
->;
 
-export const selectedMovementSchema = z.discriminatedUnion("source", [
+const selectedMovementSchema = z.discriminatedUnion("source", [
   z.object({
     source: z.literal("SPEC"),
     specId: z.number().int().positive(),

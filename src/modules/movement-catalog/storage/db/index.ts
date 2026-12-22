@@ -17,6 +17,8 @@ export async function getDb() {
   }
   /* v8 ignore stop */
 
+  // Same directory as `dataDir()` in `@/lib/config`. A module may not import
+  // from `lib/` (docs/design/modules.md), so the default is repeated here.
   const dataDir = process.env.DATABASE_URL ?? "/home/bridgebox/data";
   if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir))
     fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });

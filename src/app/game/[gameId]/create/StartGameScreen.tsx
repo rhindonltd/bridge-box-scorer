@@ -7,7 +7,7 @@ import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { useRequiredGame } from "@/context/GameContext";
 import { useStartCheck } from "@/hooks/start-check";
 import { useSections } from "@/hooks/sections";
-import { startGame } from "@/lib/game-service";
+import { startGame } from "@/lib/client/game";
 import { errorMessage } from "@/lib/error-message";
 import type { StartProblem } from "@/modules/seating";
 

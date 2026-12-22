@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PillToggle } from "@/components/common/PillToggle";
 import { NumberStepper } from "@/components/common/NumberStepper";
 import type { ParticipantStanding } from "@/model/participants";
-import type { StandingChange } from "@/lib/standing-service";
+import type { StandingChange } from "@/lib/client/standings";
 
 type StandingValue = ParticipantStanding["standing"];
 

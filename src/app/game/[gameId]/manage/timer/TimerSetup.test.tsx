@@ -39,7 +39,7 @@ vi.mock("@/lib/director-token", () => ({
 }));
 
 const mockSaveTimerConfig = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/timer-service", () => ({
+vi.mock("@/lib/client/timer", () => ({
   saveTimerConfig: (...args: unknown[]) => mockSaveTimerConfig(...args),
 }));
 

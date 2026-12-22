@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { withGameRoute } from "@/lib/api/gameRoute";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withGameRoute } from "@/lib/api/game-route";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { createSection } from "@/db/games/actions/create-section";

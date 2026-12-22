@@ -492,6 +492,72 @@ describe("section-aware leaderboard (real scoring)", () => {
     expect(a1ew.totalMP).toBe(0);
   });
 
+  /** Five tables; table 1 (A1NS v A1EW) misses both boards, the rest play. */
+  async function fieldWithTableOneMissed(db: any) {
+    const { boards } = await import("@/db/games/tables/boards");
+    for (let t = 1; t <= 5; t++) {
+      await seatPair(db, "A", t, [`N${t}`, `N${t}b`], [`E${t}`, `E${t}b`]);
+    }
+    const rows: any[] = [];
+    for (const bn of [1, 2]) {
+      for (let t = 2; t <= 5; t++) {
+        rows.push({
+          section: "A",
+          roundNumber: bn,
+          tableNumber: t,
+          boardNumber: bn,
+          ns: `A${t}NS`,
+          ew: `A${t}EW`,
+          confirmedResult: "3NTN=" as BoardOutcome,
+          status: "CONFIRMED" as const,
+        });
+      }
+      rows.push({
+        section: "A",
+        roundNumber: bn,
+        tableNumber: 1,
+        boardNumber: bn,
+        ns: "A1NS",
+        ew: "A1EW",
+        status: "ABSENT" as const,
+      });
+    }
+    db.insert(boards).values(rows.map(withFixtureMatchId)).run();
+  }
+
+  async function combinedIds(db: any) {
+    const { computeLeaderboard } = await import("./leaderboard-service");
+    const combined = await computeLeaderboard(db, gameId);
+    return (combined.overallScore.lines as MpLine[]).map((l) => l.pairId);
+  }
+
+  it("a pair that withdrew before playing with its boards scored AVE− stays ranked on them", async () => {
+    const db = await setup();
+    await fieldWithTableOneMissed(db);
+    await markAbsent(db, "WITHDRAWN", 1, "AVERAGE");
+
+    const section = await sectionA(db);
+    const a1ns = section.find((l) => l.pairId === "A1NS")!;
+    const a1ew = section.find((l) => l.pairId === "A1EW")!;
+    expect(a1ns).toBeDefined();
+    // AVE− for the withdrawn pair, AVE+ for its opponent, on both boards.
+    expect(a1ns.totalMP).toBeLessThan(a1ns.maxMP / 2);
+    expect(a1ew.totalMP).toBeGreaterThan(a1ew.maxMP / 2);
+    expect(await combinedIds(db)).toContain("A1NS");
+  });
+
+  it("a pair that withdrew before playing with its boards removed is in no ranking", async () => {
+    const db = await setup();
+    await fieldWithTableOneMissed(db);
+    await markAbsent(db, "WITHDRAWN", 1, "REMOVED");
+
+    const ids = (await sectionA(db)).map((l) => l.pairId);
+    expect(ids).not.toContain("A1NS");
+    // Its opponent did not withdraw: it is still listed.
+    expect(ids).toContain("A1EW");
+    expect(await combinedIds(db)).not.toContain("A1NS");
+  });
+
   it("does not touch a withdrawn pair's boards from before it withdrew", async () => {
     const db = await setup();
     // The table-1 board-2 row is in round 2, but the pair withdrew in round 3:

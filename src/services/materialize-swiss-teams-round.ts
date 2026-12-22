@@ -1,13 +1,8 @@
 import "server-only";
 
-import { getDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { and, eq } from "drizzle-orm";
+import { appendRoundIfAbsent } from "@/services/append-round";
 import { SectionLetter } from "@/model/participants";
-import {
-  buildSectionRows,
-  insertSectionDrafts,
-} from "@/services/materialize-movement";
+
 import type { TeamsMatch } from "@/model/teams-match-layout";
 import {
   swissTeamsRoundToMaterializable,
@@ -30,35 +25,14 @@ export async function materializeSwissTeamsRound(
   byeTeamId: number | null = null,
   triple: TeamsTriple | null = null,
 ): Promise<{ written: boolean }> {
-  const db = await getDb(gameId);
-  if (!db) {
-    throw new Error("Game db does not exist");
-  }
-
-  const existing = await db
-    .select({ n: boards.boardNumber })
-    .from(boards)
-    .where(
-      and(eq(boards.section, section), eq(boards.roundNumber, roundNumber)),
-    )
-    .limit(1);
-
-  if (existing.length > 0) {
-    return { written: false };
-  }
-
-  const movement = swissTeamsRoundToMaterializable(
-    roundNumber,
-    boardsPerRound,
-    totalRounds,
-    matches,
-    byeTeamId,
-    triple,
+  return appendRoundIfAbsent(gameId, section, roundNumber, () =>
+    swissTeamsRoundToMaterializable(
+      roundNumber,
+      boardsPerRound,
+      totalRounds,
+      matches,
+      byeTeamId,
+      triple,
+    ),
   );
-
-  const { boardRows, matchRows, anchors } = buildSectionRows(section, movement);
-
-  insertSectionDrafts(db, matchRows, boardRows, anchors);
-
-  return { written: true };
 }

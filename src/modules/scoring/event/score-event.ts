@@ -245,41 +245,35 @@ function teamMatchesInto(sink: DetailSink, field: string) {
 }
 
 /**
- * Score a set of board rows into an overall score under the given scoring type.
- * Rows are bucketed by board number; every row for a board forms one traveller,
- * so pooling rows from multiple sections combines them into a single field.
+ * One traveller per board number from the rows that have a result (director
+ * override first, else the confirmed result), each scored under the scoring
+ * type. Pooling rows from several sections pools them into one traveller.
  *
- * @param sectionLabel  The value written to each traveller's `section` field.
- *   For a per-section leaderboard this is the real section; for the combined
- *   leaderboard it is a synthetic label (the game id) since the traveller
- *   pools every section.
+ * `sectionLabel` is written to each traveller's `section`: the real section
+ * for a per-section leaderboard, or a synthetic label (the game id) for the
+ * combined one, since its travellers pool every section.
  */
-function scoreBoardsToOverall(
+function scoreTravellers(
   boardRows: ResultRow[],
   scoringType: ScoringType,
   sectionLabel: string,
-  sink: DetailSink,
-): OverallScore {
-  const boardMap = new Map<number, ResultRow[]>();
-  for (const row of boardRows) {
-    const arr = boardMap.get(row.boardNumber) ?? [];
-    arr.push(row);
-    boardMap.set(row.boardNumber, arr);
-  }
-
+): ScoredBoard[] {
   const scoredBoards: ScoredBoard[] = [];
-  for (const [boardNumber, rows] of boardMap) {
-    const linesWithResults = rows.filter((r) => {
-      const result = r.directorOverrideResult ?? r.confirmedResult;
-      return result != null;
-    });
-
+  for (const [boardNumber, rows] of groupBy(boardRows, (r) =>
+    String(r.boardNumber),
+  )) {
+    // A pair that sits out a round (an odd field in a Mitchell or a stored
+    // movement) gets no line for the boards it missed: its percentage, or
+    // average cross-IMP, is over the boards it played — EBU White Book §8.80.5.
+    // The SIT_OUT rows carry no result, so they are dropped here.
+    const linesWithResults = rows.filter(
+      (r) => (r.directorOverrideResult ?? r.confirmedResult) != null,
+    );
     if (linesWithResults.length === 0) continue;
-
     const pairTraveller: PairTraveller = {
       type: "PAIR",
       mode: "PAIR",
-      board: boardNumber,
+      board: Number(boardNumber),
       section: sectionLabel,
       // `r.ns`/`r.ew` already carry the OCCUPANT's scored-field id: ordinary
       // seats keep their bare board id, while a §2.4.7 handover seat's stand-in
@@ -296,103 +290,95 @@ function scoreBoardsToOverall(
         row: r,
       })),
     };
-
     scoredBoards.push(scoreBoard(pairTraveller, scoringType));
   }
+  return scoredBoards;
+}
 
-  // EBU White Book §4.2.3: for matchpoints, equalise boards played a different
-  // number of times (half-table, fouled/short boards) by scaling each short
-  // board up to the full field via Neuberg (or the §4.2.3.3 small-sub-field
-  // rule). A no-op when every board was played the same number of times.
-  if (getCombination(scoringType).perBoard === "MP") {
-    const equalised = equaliseMpBoards(
-      scoredBoards.map((b) => ({
-        board: b.board,
-        lines: b.lines as MatchpointLine[],
-      })),
-    );
-    equalised.forEach((b, i) => {
-      scoredBoards[i].lines = b.lines;
-    });
+/**
+ * Run one standings pass over the scored boards, writing each board's new
+ * lines back in place. `Line` is the line type the pass works on (matchpoint
+ * or cross-IMP lines).
+ */
+function runPass<Line>(
+  scoredBoards: ScoredBoard[],
+  pass: (
+    boards: { board: number; lines: Line[] }[],
+  ) => { board: number; lines: Line[] }[],
+): void {
+  const passed = pass(
+    scoredBoards.map((b) => ({ board: b.board, lines: b.lines as Line[] })),
+  );
+  passed.forEach((b, i) => {
+    scoredBoards[i].lines = b.lines as ScoredBoard["lines"];
+  });
+}
+
+/**
+ * Apply the standings passes to the scored boards, in order, before they are
+ * summed. They change only the standings; each traveller's own display is
+ * untouched.
+ *
+ * Matchpoints:
+ * 1. EBU White Book §4.2.3: equalise boards played a different number of times
+ *    (half-table, fouled/short boards) by scaling each short board up to the
+ *    full field via Neuberg (or the §4.2.3.3 small-sub-field rule). A no-op
+ *    when every board was played the same number of times.
+ * 2. §4.1.1.1: an AVE+/AVE− award gives the pair the greater-of-60% /
+ *    lesser-of-40% vs its windowed average on the boards it actually played.
+ *    (A withdrawn or late pair's missed boards are already rewritten as AVE±
+ *    outcomes by `applyAbsences`, so they get the uplift too.)
+ * 3. §4.2.6.1: round each board's matchpoints to the nearest whole matchpoint
+ *    (exact halves away from the board average). Last, because Neuberg and
+ *    the uplift must run at full precision; the overall then sums the rounded
+ *    scores, so a published total equals the sum of the shown board scores.
+ *
+ * Cross-IMPs: the §4.1.1.1 uplift on the IMP scale — an AVE+ board gives the
+ * pair the greater of +3 and its average cross-IMP on its other boards, AVE−
+ * the lesser of −3 and its average.
+ */
+function applyStandingsPasses(
+  scoredBoards: ScoredBoard[],
+  perBoard: string,
+): void {
+  if (perBoard === "MP") {
+    runPass<MatchpointLine>(scoredBoards, equaliseMpBoards);
+    runPass<MatchpointLine>(scoredBoards, applyBetterThanAverage);
+    runPass<MatchpointLine>(scoredBoards, roundMpBoards);
+  } else if (perBoard === "XIMP") {
+    runPass<XimpLine>(scoredBoards, applyBetterThanAverageXimpBoards);
   }
+}
 
-  // A pair that sits out a round (an odd field in a Mitchell or a stored
-  // movement) gets no line for the boards it missed: its percentage, or average
-  // cross-IMP, is over the boards it played — EBU White Book §8.80.5 ("their
-  // average … factoring their score by the number of boards played"). The
-  // SIT_OUT rows carry no result, so they are already dropped above.
+/**
+ * Score a set of board rows into an overall score under the given scoring
+ * type: score each board's traveller, apply the standings passes, record the
+ * adjusted figures, then sum them with the scoring type's overall plugin.
+ * Board-pooled pairs only (MP / Cross-IMP, and the IMP-family fallback).
+ */
+function scoreBoardsToOverall(
+  boardRows: ResultRow[],
+  scoringType: ScoringType,
+  sectionLabel: string,
+  sink: DetailSink,
+): OverallScore {
+  const combination = getCombination(scoringType);
+  const scoredBoards = scoreTravellers(boardRows, scoringType, sectionLabel);
+  applyStandingsPasses(scoredBoards, combination.perBoard);
 
-  // EBU White Book §4.1.1.1: in the STANDINGS, an AVE+/AVE− award gives the
-  // pair the greater-of-60% / lesser-of-40% vs its windowed average on the
-  // boards it actually played. (A withdrawn or late pair's missed boards are
-  // already rewritten as AVE± outcomes by `applyAbsences` before scoring, so
-  // they get the uplift too.) The per-board traveller display keeps the flat
-  // 60/40 (this touches only the copy fed to the aggregator).
-  if (getCombination(scoringType).perBoard === "MP") {
-    const adjusted = applyBetterThanAverage(
-      scoredBoards.map((b) => ({
-        board: b.board,
-        lines: b.lines as MatchpointLine[],
-      })),
-    );
-    adjusted.forEach((b, i) => {
-      scoredBoards[i].lines = b.lines;
-    });
-  }
-
-  // EBU White Book §4.1.1.1 at Cross-IMP: the same "better than average"
-  // uplift, but on the IMP scale — an AVE+ board gives the pair the greater of
-  // +3 and its average cross-IMP on its other boards, AVE− the lesser of −3 and
-  // its average. Standings only, like the MP pass; the per-board display keeps
-  // the flat ±3.
-  if (getCombination(scoringType).perBoard === "XIMP") {
-    const adjusted = applyBetterThanAverageXimpBoards(
-      scoredBoards.map((b) => ({
-        board: b.board,
-        lines: b.lines as XimpLine[],
-      })),
-    );
-    adjusted.forEach((b, i) => {
-      scoredBoards[i].lines = b.lines;
-    });
-  }
-
-  // EBU White Book §4.2.6.1: round each board's matchpoints to the nearest
-  // whole matchpoint (exact halves away from the board average) as the LAST
-  // step — after Neuberg equalisation and the better-than-average uplift, both
-  // of which must be computed at full precision.
-  // The overall ranking sums these rounded per-board scores, so a published
-  // total equals the sum of the shown board scores.
-  if (getCombination(scoringType).perBoard === "MP") {
-    const rounded = roundMpBoards(
-      scoredBoards.map((b) => ({
-        board: b.board,
-        lines: b.lines as MatchpointLine[],
-      })),
-    );
-    rounded.forEach((b, i) => {
-      scoredBoards[i].lines = b.lines;
-    });
-  }
-
-  // This board-pooled overall path is only reached for pairs scorings (MP /
-  // Cross-IMP, and the IMP-family fallback), which always declare an `overall`
-  // plugin. Teams never reach here — they are routed to their dedicated
-  // scorers before this — so a missing `overall` would be a wiring error.
-  const overallId = getCombination(scoringType).overall;
+  // Pairs scorings always declare an `overall` plugin, and teams never reach
+  // here (they have their own scorers), so a missing one is a wiring error.
+  const overallId = combination.overall;
   if (!overallId) {
     throw new Error(
       `Scoring type "${scoringType}" has no overall plugin for the board-pooled path`,
     );
   }
-  // Record each pair's figure on each board exactly as the standings sum it
-  // (after equalisation, the better-than-average uplift and rounding), so the
-  // personal scorecard shows the same numbers its total is built from (D5).
+  // Record each pair's figure on each board exactly as the standings sum it,
+  // so the personal scorecard shows the same numbers its total is built from.
   sink.adjusted.push(...adjustedBoardScores(sectionLabel, scoredBoards));
   sink.lines.push(...scoredLines(sectionLabel, scoredBoards));
-
-  const overallPlugin = getOverallPlugin(overallId);
-  return overallPlugin.aggregate(
+  return getOverallPlugin(overallId).aggregate(
     scoredBoards.map((b) => ({ lines: b.lines })),
   ) as OverallScore;
 }
@@ -645,281 +631,208 @@ function pairOrTeamRankValue(line: OverallScore["lines"][number]): number {
 }
 
 /**
- * Pure combined leaderboard: pool all sections' results per board number into
- * one traveller and score them together, producing a single ranking across the
- * whole game (bucketing purely by board number, preserving the pre-sections
- * behaviour). Operates on already-read board/pair rows.
+ * How an event is scored, decided once from its classification and movement
+ * and shared by every field it ranks.
  */
-function computeCombined(
-  boardRows: ResultRow[],
-  matchRows: MatchRow[],
-  pairs: AssignedPair[],
-  combinedLabel: string,
-  scoringType: ScoringType,
-  swissVpMode: SwissVpMode,
-  isTeamsVp: boolean,
-  teamsImpAggregate: boolean,
-  teamsBoardComparison: BoardComparisonScoring | null,
-  barometer: boolean,
-  twoWinner: boolean,
-  teams: AssignedTeam[],
-  expectedBoards: number | undefined,
-  withdrawals: WithdrawalRecord[],
-  excludedFromRanking: ReadonlySet<string>,
-  sink: DetailSink,
-): Standings {
-  // A board-comparison teams game (BAM/PAB) ranks teams on boards won; a
-  // teams-VP game ranks teams on Victory Points; an aggregate-IMP teams game
-  // ranks teams on total net IMPs; every other game ranks pairs (Swiss VP or
-  // the standard board-pooled overall).
-  const teamIds = teams.map((t) => t.id);
-  if (teamsBoardComparison !== null) {
-    const detail = teamMatchesInto(sink, combinedLabel);
-    const overallScore = padBaselineLines(
-      calculateTeamsBoardComparisonOverall(boardRows, matchRows, {
-        barometer,
-        scoring: teamsBoardComparison,
-        expectedBoards,
-        matches: detail.matches,
-      }),
-      teamIds,
-      excludedFromRanking,
-    );
-    detail.flush();
-    return { type: overallScore.type, overallScore, participants: teams };
-  }
+interface ScoringSettings {
+  /**
+   * Which standings to build: teams on boards won (BAM/PAB), on total net IMPs,
+   * or on Victory Points; otherwise pairs (Swiss VP or board-pooled).
+   */
+  method:
+    | { kind: "teamsBoardComparison"; scoring: BoardComparisonScoring }
+    | { kind: "teamsImpAggregate" }
+    | { kind: "teamsVp" }
+    | { kind: "pairs" };
+  scoringType: ScoringType;
+  /** Swiss Pairs scored by VP, and how; null for board-pooled pairs. */
+  swissVpMode: SwissVpMode;
+  /**
+   * A barometer teams movement (Swiss Teams: every table plays the same boards
+   * each round) drives the per-round table; a fixed schedule (Round Robin)
+   * drives the cumulative table.
+   */
+  barometer: boolean;
+  /** A two-winner pairs movement: also rank NS and EW separately. */
+  twoWinner: boolean;
+  /**
+   * Boards per teams match, to size the §3.3.9 void split (AVE+/AVE− over
+   * ⌈N/2⌉ boards). Undefined when unknown, when the void scorer falls back to
+   * the flat §3.3.6.1 scoring.
+   */
+  expectedBoards: number | undefined;
+}
 
-  if (teamsImpAggregate) {
-    const detail = teamMatchesInto(sink, combinedLabel);
-    const overallScore = padBaselineLines(
-      calculateTeamsImpAggregateOverall(boardRows, matchRows, {
-        barometer,
-        matches: detail.matches,
-      }),
-      teamIds,
-      excludedFromRanking,
-    );
-    detail.flush();
-    return { type: overallScore.type, overallScore, participants: teams };
-  }
+/** One field to rank: every section pooled, or a single section. */
+interface Field {
+  /**
+   * The field's name on travellers and match detail: the section letter, or
+   * the combined label (the game id) when every section is pooled.
+   */
+  label: string;
+  rows: ResultRow[];
+  matches: MatchRow[];
+  pairs: AssignedPair[];
+  teams: AssignedTeam[];
+  withdrawals: WithdrawalRecord[];
+}
 
-  if (isTeamsVp) {
-    // §2.4.3–§2.4.6: a withdrawn team's unplayed matches score as a §3.3.9
-    // void (withdrawer AVE−, opponent AVE+). Synthesise those rulings in-memory
-    // onto the match rows before scoring — never persisted.
-    const ruledMatches = applyTeamWithdrawalRulings(
-      matchRows,
-      withdrawals,
-      boardRows,
-    );
-    const detail = teamMatchesInto(sink, combinedLabel);
-    const overallScore = padBaselineLines(
-      calculateTeamsVpOverall(boardRows, ruledMatches, {
-        expectedBoards,
-        matches: detail.matches,
-      }),
-      teamIds,
-      excludedFromRanking,
-    );
-    detail.flush();
-    return { type: overallScore.type, overallScore, participants: teams };
-  }
+/** Adds the baseline zero lines for a roster (or leaves the score alone). */
+type Pad = (overallScore: OverallScore, rosterIds: string[]) => OverallScore;
 
-  const participants = pairs;
-  const overallScore = padBaselineLines(
-    scoreSwissVp(
-      boardRows,
-      matchRows,
-      swissVpMode,
-      expectedBoards,
-      combinedLabel,
-      sink,
-    ) ?? scoreBoardsToOverall(boardRows, scoringType, combinedLabel, sink),
-    participants.map((p) => p.id),
-    excludedFromRanking,
-  );
-  return {
-    type: overallScore.type,
-    overallScore,
-    participants,
-    // Two-winner Mitchell: also expose NS and EW as separate rankings. Swiss VP
-    // is one-winner, so only split the board-pooled overall.
-    ...(twoWinner && swissVpMode === null
-      ? { directional: splitByDirection(overallScore, participants) }
-      : {}),
-  };
+/** The method of `settings` as the tagged union for the format. */
+function scoringMethod(
+  format: EventClassification["format"],
+): ScoringSettings["method"] {
+  switch (format) {
+    case "TEAMS_BAM":
+      return { kind: "teamsBoardComparison", scoring: "BAM" };
+    case "TEAMS_PAB":
+      return { kind: "teamsBoardComparison", scoring: "PAB" };
+    case "TEAMS_IMP_AGG":
+      return { kind: "teamsImpAggregate" };
+    case "TEAMS_VP":
+      return { kind: "teamsVp" };
+    default:
+      return { kind: "pairs" };
+  }
 }
 
 /**
- * Pure per-section leaderboards: each section is scored independently (only its
- * own board rows are pooled and only its own participants returned), in
- * ascending letter order. Operates on already-read board/pair rows.
+ * Rank one field under the event's scoring method, recording its match and
+ * line detail in `sink`. Teams formats rank the field's teams; pairs formats
+ * rank its pairs (Swiss VP, else board-pooled), and a two-winner Mitchell is
+ * also split into NS and EW rankings. `pad` adds the baseline zero lines.
  */
-function computeSections(
-  boardRows: ResultRow[],
-  matchRows: MatchRow[],
-  pairs: AssignedPair[],
-  scoringType: ScoringType,
-  swissVpMode: SwissVpMode,
-  isTeamsVp: boolean,
-  teamsImpAggregate: boolean,
-  teamsBoardComparison: BoardComparisonScoring | null,
-  barometer: boolean,
-  twoWinner: boolean,
-  teams: AssignedTeam[],
-  expectedBoards: number | undefined,
-  withdrawals: WithdrawalRecord[],
-  excludedFromRanking: ReadonlySet<string>,
-  // Seed the full seated field at a baseline score so the standings list every
-  // competitor from the start. Disabled for the §3.5 "as-of" replay, which must
-  // reproduce the exact field that drove a past Swiss draw.
-  baseline = true,
+function scoreField(
+  field: Field,
+  settings: ScoringSettings,
   sink: DetailSink,
-): SectionStandings[] {
-  const rowsBySection = new Map<string, ResultRow[]>();
-  for (const row of boardRows) {
-    const arr = rowsBySection.get(row.section) ?? [];
-    arr.push(row);
-    rowsBySection.set(row.section, arr);
-  }
+  pad: Pad,
+): Standings {
+  const { method, barometer, expectedBoards } = settings;
 
-  // Withdrawers are section-qualified by seat (e.g. "A1NS"); bucket per section
-  // so each section's board-pooled scoring sees only its own withdrawers.
-  const withdrawersBySection = new Map<string, WithdrawalRecord[]>();
-  for (const w of withdrawals) {
-    const section = sectionOf(w.seat);
-    const arr = withdrawersBySection.get(section) ?? [];
-    arr.push(w);
-    withdrawersBySection.set(section, arr);
-  }
-
-  const matchesBySection = new Map<string, MatchRow[]>();
-  for (const m of matchRows) {
-    const arr = matchesBySection.get(m.section) ?? [];
-    arr.push(m);
-    matchesBySection.set(m.section, arr);
-  }
-
-  const pairsBySection = new Map<string, AssignedPair[]>();
-  for (const pair of pairs) {
-    const section = sectionOf(pair.initialSeat);
-    const arr = pairsBySection.get(section) ?? [];
-    arr.push(pair);
-    pairsBySection.set(section, arr);
-  }
-
-  // Teams are section-qualified by their home NS seat id (e.g. "A1NS").
-  const teamsBySection = new Map<string, AssignedTeam[]>();
-  for (const team of teams) {
-    const section = sectionOf(team.id);
-    const arr = teamsBySection.get(section) ?? [];
-    arr.push(team);
-    teamsBySection.set(section, arr);
-  }
-
-  const sections = Array.from(
-    new Set([...rowsBySection.keys(), ...pairsBySection.keys()]),
-  ).sort();
-
-  // Seed the baseline field unless this is the §3.5 as-of replay.
-  const pad = (overallScore: OverallScore, rosterIds: string[]) =>
-    baseline
-      ? padBaselineLines(overallScore, rosterIds, excludedFromRanking)
-      : overallScore;
-
-  return sections.map((section): SectionStandings => {
-    const sectionRows = rowsBySection.get(section) ?? [];
-    const sectionMatches = matchesBySection.get(section) ?? [];
-
-    const sectionTeamIds = (teamsBySection.get(section) ?? []).map((t) => t.id);
-
-    if (teamsBoardComparison !== null) {
-      const detail = teamMatchesInto(sink, section);
-      const overallScore = pad(
-        calculateTeamsBoardComparisonOverall(sectionRows, sectionMatches, {
-          barometer,
-          scoring: teamsBoardComparison,
-          expectedBoards,
-          matches: detail.matches,
-        }),
-        sectionTeamIds,
-      );
-      detail.flush();
-      return {
-        section,
-        type: overallScore.type,
-        overallScore,
-        participants: teamsBySection.get(section) ?? [],
-      };
-    }
-
-    if (teamsImpAggregate) {
-      const detail = teamMatchesInto(sink, section);
-      const overallScore = pad(
-        calculateTeamsImpAggregateOverall(sectionRows, sectionMatches, {
-          barometer,
-          matches: detail.matches,
-        }),
-        sectionTeamIds,
-      );
-      detail.flush();
-      return {
-        section,
-        type: overallScore.type,
-        overallScore,
-        participants: teamsBySection.get(section) ?? [],
-      };
-    }
-
-    if (isTeamsVp) {
-      // §2.4.3–§2.4.6: void a withdrawn team's unplayed matches (per section).
-      const ruledMatches = applyTeamWithdrawalRulings(
-        sectionMatches,
-        withdrawersBySection.get(section) ?? [],
-        sectionRows,
-      );
-      const detail = teamMatchesInto(sink, section);
-      const overallScore = pad(
-        calculateTeamsVpOverall(sectionRows, ruledMatches, {
-          expectedBoards,
-          matches: detail.matches,
-        }),
-        sectionTeamIds,
-      );
-      detail.flush();
-      return {
-        section,
-        type: overallScore.type,
-        overallScore,
-        participants: teamsBySection.get(section) ?? [],
-      };
-    }
-
-    const sectionParticipants = pairsBySection.get(section) ?? [];
+  // Every teams format ranks the field's teams the same way: score with a
+  // match collector, pad the team roster, then record the matches.
+  const teamStandings = (
+    score: (matches: TeamMatchDetail<ResultRow>[]) => OverallScore,
+  ): Standings => {
+    const detail = teamMatchesInto(sink, field.label);
     const overallScore = pad(
-      scoreSwissVp(
-        sectionRows,
-        sectionMatches,
-        swissVpMode,
-        expectedBoards,
-        section,
-        sink,
-      ) ?? scoreBoardsToOverall(sectionRows, scoringType, section, sink),
-      sectionParticipants.map((p) => p.id),
+      score(detail.matches),
+      field.teams.map((t) => t.id),
     );
+    detail.flush();
     return {
-      section,
       type: overallScore.type,
       overallScore,
-      participants: sectionParticipants,
-      // Two-winner Mitchell: split each section into its own NS and EW
-      // rankings too. Swiss VP is one-winner, so only split the board-pooled
-      // overall.
-      ...(twoWinner && swissVpMode === null
-        ? { directional: splitByDirection(overallScore, sectionParticipants) }
-        : {}),
+      participants: field.teams,
     };
-  });
+  };
+
+  switch (method.kind) {
+    case "teamsBoardComparison":
+      return teamStandings((matches) =>
+        calculateTeamsBoardComparisonOverall(field.rows, field.matches, {
+          barometer,
+          scoring: method.scoring,
+          expectedBoards,
+          matches,
+        }),
+      );
+    case "teamsImpAggregate":
+      return teamStandings((matches) =>
+        calculateTeamsImpAggregateOverall(field.rows, field.matches, {
+          barometer,
+          matches,
+        }),
+      );
+    case "teamsVp": {
+      // §2.4.3–§2.4.6: a withdrawn team's unplayed matches score as a §3.3.9
+      // void (withdrawer AVE−, opponent AVE+). Synthesise those rulings
+      // in-memory onto the match rows before scoring — never persisted.
+      const ruledMatches = applyTeamWithdrawalRulings(
+        field.matches,
+        field.withdrawals,
+        field.rows,
+      );
+      return teamStandings((matches) =>
+        calculateTeamsVpOverall(field.rows, ruledMatches, {
+          expectedBoards,
+          matches,
+        }),
+      );
+    }
+    case "pairs": {
+      const overallScore = pad(
+        scoreSwissVp(
+          field.rows,
+          field.matches,
+          settings.swissVpMode,
+          expectedBoards,
+          field.label,
+          sink,
+        ) ??
+          scoreBoardsToOverall(
+            field.rows,
+            settings.scoringType,
+            field.label,
+            sink,
+          ),
+        field.pairs.map((p) => p.id),
+      );
+      return {
+        type: overallScore.type,
+        overallScore,
+        participants: field.pairs,
+        // Two-winner Mitchell: also expose NS and EW as separate rankings.
+        // Swiss VP is one-winner, so only split the board-pooled overall.
+        ...(settings.twoWinner && settings.swissVpMode === null
+          ? { directional: splitByDirection(overallScore, field.pairs) }
+          : {}),
+      };
+    }
+  }
+}
+
+/** Group items by a key, keeping first-seen key order and item order. */
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) {
+      group.push(item);
+    } else {
+      groups.set(key, [item]);
+    }
+  }
+  return groups;
+}
+
+/**
+ * Split the whole event into one field per section, in ascending letter order.
+ * A section exists when it has board rows or seated pairs. Seats, withdrawers
+ * and teams are section-qualified by seat (a team by its home NS seat, e.g.
+ * "A1NS"), so each section sees only its own.
+ */
+function sectionFields(event: Field): Field[] {
+  const rows = groupBy(event.rows, (r) => r.section);
+  const withdrawals = groupBy(event.withdrawals, (w) => sectionOf(w.seat));
+  const matches = groupBy(event.matches, (m) => m.section);
+  const pairs = groupBy(event.pairs, (p) => sectionOf(p.initialSeat));
+  const teams = groupBy(event.teams, (t) => sectionOf(t.id));
+
+  return Array.from(new Set([...rows.keys(), ...pairs.keys()]))
+    .sort()
+    .map((section) => ({
+      label: section,
+      rows: rows.get(section) ?? [],
+      matches: matches.get(section) ?? [],
+      pairs: pairs.get(section) ?? [],
+      teams: teams.get(section) ?? [],
+      withdrawals: withdrawals.get(section) ?? [],
+    }));
 }
 
 /** The game settings that choose the scoring method. */
@@ -1040,32 +953,24 @@ export function scoreEvent(
     event.scoringType,
     movement,
   );
-  const isTeamsVp = classification.format === "TEAMS_VP";
-  // An aggregate-IMP teams format: ranks teams on total net IMPs (no VP).
-  const teamsImpAggregate = classification.format === "TEAMS_IMP_AGG";
-  // A board-comparison teams format (Board-a-Match / Point-a-Board), or null
-  // for any other format.
-  const teamsBoardComparison: BoardComparisonScoring | null =
-    classification.format === "TEAMS_BAM"
-      ? "BAM"
-      : classification.format === "TEAMS_PAB"
-        ? "PAB"
-        : null;
-  const swissVpMode: SwissVpMode = classification.swissVpMode;
-  // A barometer teams movement (Swiss Teams: all tables play the same boards
-  // each round) drives the per-round table; a fixed-schedule movement (Round
-  // Robin) drives the cumulative table. Only meaningful for the teams formats.
-  const barometer = movement?.source === "SWISS_TEAMS";
-  // A two-winner pairs movement (standard Mitchell) is ranked as separate NS
-  // and EW fields.
-  const twoWinner = isTwoWinnerPairs(event.gameType, movement);
-  // The expected boards per teams match — needed only to size the §3.3.9 void
-  // split (AVE+/AVE− over ⌈N/2⌉ boards). Undefined when unknown (the void
-  // scorer then falls back to the flat §3.3.6.1 scoring).
-  const expectedBoards = boardsPerRoundOf(movement) ?? undefined;
+  const settings: ScoringSettings = {
+    method: scoringMethod(classification.format),
+    scoringType: event.scoringType,
+    swissVpMode: classification.swissVpMode,
+    barometer: movement?.source === "SWISS_TEAMS",
+    twoWinner: isTwoWinnerPairs(event.gameType, movement),
+    expectedBoards: boardsPerRoundOf(movement) ?? undefined,
+  };
 
   const { rows, matches, withdrawals, excludedFromRanking } = ruled;
-  const { pairs, teams } = participants;
+  const wholeEvent: Field = {
+    label: event.combinedLabel,
+    rows,
+    matches,
+    pairs: participants.pairs,
+    teams: participants.teams,
+    withdrawals,
+  };
   const sink: DetailSink = {
     adjusted: [],
     lines: [],
@@ -1073,27 +978,29 @@ export function scoreEvent(
     teamMatches: [],
   };
 
+  const padBaseline: Pad = (overallScore, rosterIds) =>
+    padBaselineLines(overallScore, rosterIds, excludedFromRanking);
+  // The §3.5 as-of replay (baseline off) must reproduce the exact field that
+  // drove a past Swiss draw, so its sections get no baseline lines. The
+  // combined standings are always padded.
+  const padSection: Pad = baseline
+    ? padBaseline
+    : (overallScore) => overallScore;
+
+  // Sections are scored before the combined field, so their detail comes
+  // first in the sink.
   const sections =
     scope === "combined"
       ? []
-      : computeSections(
-          rows,
-          matches,
-          pairs,
-          event.scoringType,
-          swissVpMode,
-          isTeamsVp,
-          teamsImpAggregate,
-          teamsBoardComparison,
-          barometer,
-          twoWinner,
-          teams,
-          expectedBoards,
-          withdrawals,
-          excludedFromRanking,
-          baseline,
-          sink,
-        ).map((s) => excludeFromLeaderboard(s, excludedFromRanking));
+      : sectionFields(wholeEvent).map((field): SectionStandings =>
+          excludeFromLeaderboard(
+            {
+              section: field.label,
+              ...scoreField(field, settings, sink, padSection),
+            },
+            excludedFromRanking,
+          ),
+        );
 
   // The director can turn off the combined overall ranking for a multi-section
   // event, keeping sections separate. It stays on by default, and is always
@@ -1105,24 +1012,7 @@ export function scoreEvent(
 
   const overall = showCombined
     ? excludeFromLeaderboard(
-        computeCombined(
-          rows,
-          matches,
-          pairs,
-          event.combinedLabel,
-          event.scoringType,
-          swissVpMode,
-          isTeamsVp,
-          teamsImpAggregate,
-          teamsBoardComparison,
-          barometer,
-          twoWinner,
-          teams,
-          expectedBoards,
-          withdrawals,
-          excludedFromRanking,
-          sink,
-        ),
+        scoreField(wholeEvent, settings, sink, padBaseline),
         excludedFromRanking,
       )
     : null;

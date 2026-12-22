@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
@@ -12,9 +11,9 @@ import {
 } from "@/modules/timer";
 import { clearEngine } from "@/services/timer/game-store";
 import { broadcastTimerConfigSaved } from "@/socket/broadcast/timer-broadcast";
-import { getDb } from "@/db/games";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { isSwissMovement } from "@/model/event-format";
+import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
   boardsPerRound: z.number().int().positive(),
@@ -38,57 +37,55 @@ const bodySchema = z.object({
  *
  * Bad body → 400; infra failures → 500.
  */
-export const PUT = withDirectorEditRoute(async ({ gameId, section, req }) => {
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+export const PUT = withDirectorEditRoute(
+  async ({ db, gameId, section, req }) => {
+    const parsed = bodySchema.safeParse(await req.json().catch(() => null));
 
-  if (!section || !parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid timer configuration" },
-      { status: 400 },
-    );
-  }
+    if (!section || !parsed.success) {
+      return failure("Invalid timer configuration");
+    }
 
-  const {
-    boardsPerRound,
-    totalRounds,
-    playDuration,
-    moveDuration,
-    timingMode,
-    breaks,
-    warningSeconds,
-  } = parsed.data;
-
-  try {
-    // A Swiss section waits for the director to draw each round rather than
-    // auto-advancing through a move gap, so stamp that onto the saved config.
-    const db = await getDb(gameId);
-    const movement = db ? await getSectionMovement(db, section) : null;
-    const requiresDrawBetweenRounds = isSwissMovement(movement);
-
-    const timerState = buildConfiguredTimerState({
+    const {
       boardsPerRound,
       totalRounds,
       playDuration,
       moveDuration,
       timingMode,
-      breaks: toBreakConfigs(breaks),
+      breaks,
       warningSeconds,
-      requiresDrawBetweenRounds,
-    });
+    } = parsed.data;
 
-    await updateTimerState(gameId, section, timerState);
-    // Drop any cached in-memory engine for this section so the next snapshot
-    // read (timer:requestState → getEngine) rebuilds from the freshly-saved
-    // state rather than serving a stale engine. Safe: a configured-but-not-
-    // started timer has no running engine/schedule to preserve.
-    clearEngine(gameId, section);
-    broadcastTimerConfigSaved(gameId, section, timerState);
+    try {
+      // A Swiss section waits for the director to draw each round rather than
+      // auto-advancing through a move gap, so stamp that onto the saved config.
+      const movement = await getSectionMovement(db, section);
+      const requiresDrawBetweenRounds = isSwissMovement(movement);
 
-    return success({});
-  } catch (err) {
-    return respondToActionError(
-      err,
-      `Failed to save timer config for game ${gameId} section ${section}:`,
-    );
-  }
-});
+      const timerState = buildConfiguredTimerState({
+        boardsPerRound,
+        totalRounds,
+        playDuration,
+        moveDuration,
+        timingMode,
+        breaks: toBreakConfigs(breaks),
+        warningSeconds,
+        requiresDrawBetweenRounds,
+      });
+
+      await updateTimerState(gameId, section, timerState);
+      // Drop any cached in-memory engine for this section so the next snapshot
+      // read (timer:requestState → getEngine) rebuilds from the freshly-saved
+      // state rather than serving a stale engine. Safe: a configured-but-not-
+      // started timer has no running engine/schedule to preserve.
+      clearEngine(gameId, section);
+      broadcastTimerConfigSaved(gameId, section, timerState);
+
+      return success({});
+    } catch (err) {
+      return respondToActionError(
+        err,
+        `Failed to save timer config for game ${gameId} section ${section}:`,
+      );
+    }
+  },
+);

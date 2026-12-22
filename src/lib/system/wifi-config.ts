@@ -2,6 +2,7 @@ import "server-only";
 
 import fs from "fs";
 import path from "path";
+import { wifiConfigPath } from "@/lib/config";
 
 /**
  * Path to the committed WiFi config the app writes to hand a chosen network to
@@ -10,8 +11,7 @@ import path from "path";
  * `/home/bridgebox/wifi.json`. Overridable via env for tests / non-default
  * installs.
  */
-export const WIFI_CONFIG_PATH =
-  process.env.WIFI_CONFIG_PATH ?? "/home/bridgebox/wifi.json";
+export const WIFI_CONFIG_PATH = wifiConfigPath();
 
 /** Shape of the committed WiFi config consumed by provisioning. */
 export type WifiConfig = {

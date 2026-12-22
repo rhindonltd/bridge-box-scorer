@@ -7,7 +7,7 @@ import {
   type SwissTeamsPreviewAck,
   type TeamsMatchEntry,
   type TeamsTripleEntry,
-} from "@/lib/swiss-service";
+} from "@/lib/client/swiss";
 import { SwissTeamsDrawPreview } from "./SwissTeamsDrawPreview";
 
 /**

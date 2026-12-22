@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 import { getTeamMovementDetail } from "@/modules/movement-catalog/server";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/movements/teams/detail/[id]
@@ -14,17 +14,11 @@ export const GET = withBasicRoute<{ movementId: string }>(
   async ({ params }) => {
     const movementIdNo = Number(params.movementId);
     if (!Number.isInteger(movementIdNo) || movementIdNo < 1) {
-      return NextResponse.json(
-        { success: false, error: "Invalid movement ID" },
-        { status: 400 },
-      );
+      return failure("Invalid movement ID");
     }
     const detail = await getTeamMovementDetail(movementIdNo);
     if (!detail) {
-      return NextResponse.json(
-        { success: false, error: "Movement not found" },
-        { status: 404 },
-      );
+      return failure("Movement not found", 404);
     }
     return success(detail);
   },

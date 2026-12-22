@@ -1,302 +1,415 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/games/actions/set-section-movement", () => ({
-  setSectionMovement: vi.fn(),
-}));
-vi.mock("@/db/games/queries/get-section-movement", () => ({
-  getSectionMovement: vi.fn(),
-}));
-vi.mock("@/db/games/queries/swiss-board-history", () => ({
-  getSwissBoardHistory: vi.fn(),
-}));
-vi.mock("@/modules/movement-catalog/server", () => ({
-  getTeamMovementDetail: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/section-broadcast", () => ({
-  broadcastSectionMovementChanged: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import {
+  apiRequest,
+  broadcasts,
+  clearBroadcasts,
+  createTestGame,
+  loadMovementCatalog,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi, beforeAll } from "vitest";
+// The real action, which one test makes fail to reach the 500 path.
+vi.mock("@/db/games/actions/set-section-movement", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/games/actions/set-section-movement")
+    >();
+  return { setSectionMovement: vi.fn(real.setSectionMovement) };
+});
 import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { getSectionMovement } from "@/db/games/queries/get-section-movement";
-import { getSwissBoardHistory } from "@/db/games/queries/swiss-board-history";
-import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
-import { logger } from "@/lib/log";
-import { getTeamMovementDetail } from "@/modules/movement-catalog/server";
+import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { listTeamMovements } from "@/modules/movement-catalog/server";
+import { buildConfiguredTimerState } from "@/modules/timer";
+import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { GET as listSections } from "../../route";
 import { PUT } from "./route";
 
-function invoke(
-  gameId: string,
-  section: string,
-  body: unknown,
-  token: string | null = "tok",
-) {
-  const req = new Request(
-    `http://localhost/api/games/${gameId}/sections/${section}/movement`,
-    {
+beforeAll(loadMovementCatalog);
+
+function put(gameId: string, body: unknown, token?: string, section = "A") {
+  return PUT(
+    apiRequest(`/api/games/${gameId}/sections/${section}/movement`, {
       method: "PUT",
       headers: token ? { "x-director-token": token } : {},
-      body: JSON.stringify(body),
-    },
+      body,
+    }),
+    routeParams({ gameId, section }),
   );
-  return PUT(req, { params: Promise.resolve({ gameId, section }) } as never);
 }
 
+async function movementOf(gameId: string, section = "A") {
+  const res = await listSections(
+    apiRequest(`/api/games/${gameId}/sections`),
+    routeParams({ gameId }),
+  );
+  const body = (await res.json()) as {
+    result: {
+      sections: { section: string; selectedMovement: unknown }[];
+    };
+  };
+  return body.result.sections.find((s) => s.section === section)
+    ?.selectedMovement;
+}
+
+const timerConfig = () =>
+  buildConfiguredTimerState({
+    boardsPerRound: 2,
+    totalRounds: 4,
+    playDuration: 420,
+    moveDuration: 60,
+    breaks: [],
+    requiresDrawBetweenRounds: false,
+  });
+
 describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-    vi.mocked(getSectionMovement).mockResolvedValue(null);
-  });
-
-  it("sets a MITCHELL movement and broadcasts the change", async () => {
+  it("sets a Mitchell movement and tells the section and the game", async () => {
+    const { gameId, directorToken } = await createTestGame();
     const mitchell = { tables: 3, rounds: 3, boardsPerRound: 2 };
-    const res = await invoke("g1", "A", { mitchell });
-
+    const res = await put(gameId, { mitchell }, directorToken);
     expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "MITCHELL",
-      mitchell,
+    expect(await movementOf(gameId)).toEqual({ source: "MITCHELL", mitchell });
+    // A new movement makes any saved timer stale, so the timer room is reset.
+    expect(broadcasts()).toEqual([
+      {
+        room: `game:${gameId}:timer:A`,
+        event: "timer:cleared",
+        payload: { section: "A" },
+      },
+      {
+        room: `game:${gameId}:section:A`,
+        event: "game:sectionUpdated",
+        payload: { gameId, section: "A" },
+      },
+      {
+        room: `game:${gameId}`,
+        event: "game:updated",
+        payload: { game: expect.objectContaining({ gameId }) },
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "AMERICAN_WHIST_TEAMS",
+      "americanWhistTeams",
+      { teams: 5, boardsPerRound: 4 },
+    ],
+    ["CIRCULATION_TEAMS", "circulationTeams", { boardsPerRound: 8 }],
+    ["THURNER_TEAMS", "thurnerTeams", { teams: 8, boardsPerRound: 3 }],
+    ["STAGGER_TEAMS", "staggerTeams", { teams: 6, boardsPerRound: 4 }],
+    ["HEAD_TO_HEAD_TEAMS", "headToHeadTeams", { boardsPerRound: 12 }],
+  ])("sets a %s movement", async (source, key, spec) => {
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
     });
-    expect(broadcastSectionMovementChanged).toHaveBeenCalledWith(
-      "g1",
-      "A",
-      null,
-      { source: "MITCHELL", mitchell },
+    const res = await put(gameId, { [key]: spec }, directorToken);
+    expect(res.status).toBe(200);
+    expect(await movementOf(gameId)).toEqual({ source, [key]: spec });
+  });
+
+  it("sets a Swiss Pairs movement", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const swiss = { tables: 5, rounds: 7, boardsPerRound: 3 };
+    const res = await put(gameId, { swiss }, directorToken);
+    expect(res.status).toBe(200);
+    expect(await movementOf(gameId)).toEqual({ source: "SWISS", swiss });
+  });
+
+  it("refuses a Circulation whose boards do not share out over four tables", async () => {
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
+    });
+    const res = await put(
+      gameId,
+      { circulationTeams: { boardsPerRound: 6 } },
+      directorToken,
     );
-  });
-
-  it("sets an AMERICAN_WHIST_TEAMS movement and broadcasts the change", async () => {
-    const americanWhistTeams = { teams: 5, boardsPerRound: 4 };
-    const res = await invoke("g1", "A", { americanWhistTeams });
-
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "AMERICAN_WHIST_TEAMS",
-      americanWhistTeams,
-    });
-    expect(broadcastSectionMovementChanged).toHaveBeenCalledWith(
-      "g1",
-      "A",
-      null,
-      { source: "AMERICAN_WHIST_TEAMS", americanWhistTeams },
-    );
-  });
-
-  it("sets a HEAD_TO_HEAD_TEAMS movement", async () => {
-    const headToHeadTeams = { boardsPerRound: 12 };
-    const res = await invoke("g1", "A", { headToHeadTeams });
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "HEAD_TO_HEAD_TEAMS",
-      headToHeadTeams,
-    });
-  });
-  it("sets a STAGGER_TEAMS movement", async () => {
-    const staggerTeams = { teams: 6, boardsPerRound: 4 };
-    const res = await invoke("g1", "A", { staggerTeams });
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "STAGGER_TEAMS",
-      staggerTeams,
-    });
-  });
-  it("sets a THURNER_TEAMS movement", async () => {
-    const thurnerTeams = { teams: 8, boardsPerRound: 3 };
-    const res = await invoke("g1", "A", { thurnerTeams });
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "THURNER_TEAMS",
-      thurnerTeams,
-    });
-  });
-  it("sets a CIRCULATION_TEAMS movement", async () => {
-    const circulationTeams = { boardsPerRound: 8 };
-    const res = await invoke("g1", "A", { circulationTeams });
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
-      source: "CIRCULATION_TEAMS",
-      circulationTeams,
-    });
-  });
-  it("refuses a Circulation whose boards don't share out over four tables", async () => {
-    const res = await invoke("g1", "A", {
-      circulationTeams: { boardsPerRound: 6 },
-    });
     expect(res.status).toBe(400);
-    expect(setSectionMovement).not.toHaveBeenCalled();
+    expect(await movementOf(gameId)).toBeNull();
   });
+
   it("refuses an American Whist with an even number of teams", async () => {
-    const res = await invoke("g1", "A", {
-      americanWhistTeams: { teams: 4, boardsPerRound: 4 },
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
     });
+    const res = await put(
+      gameId,
+      { americanWhistTeams: { teams: 4, boardsPerRound: 4 } },
+      directorToken,
+    );
     expect(res.status).toBe(400);
-    expect(setSectionMovement).not.toHaveBeenCalled();
+    expect(await movementOf(gameId)).toBeNull();
   });
 
-  it("sets a SPEC movement with id + boardsPerRound", async () => {
-    const res = await invoke("g1", "A", { id: 12, boardsPerRound: 2 });
-
+  it("sets a stored pairs movement from its id and boards per round", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await put(gameId, { id: 12, boardsPerRound: 2 }, directorToken);
     expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
+    expect(await movementOf(gameId)).toEqual({
       source: "SPEC",
       specId: 12,
       boardsPerRound: 2,
     });
   });
 
-  it("sets a stored teams movement from the library", async () => {
-    vi.mocked(getTeamMovementDetail).mockResolvedValue({
-      name: "Stagger",
-      tables: [],
+  it("returns 400 for a stored pairs movement with no boards per round", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await put(gameId, { id: 12 }, directorToken);
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: "No boards per round specified",
     });
-    const res = await invoke("g1", "A", { teamsSpecId: 3, boardsPerRound: 8 });
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("sets a stored teams movement from the teams library", async () => {
+    const [stored] = await listTeamMovements(5);
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
+    });
+    const res = await put(
+      gameId,
+      { teamsSpecId: stored.id, boardsPerRound: 8 },
+      directorToken,
+    );
     expect(res.status).toBe(200);
-    expect(getTeamMovementDetail).toHaveBeenCalledWith(3);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
+    expect(await movementOf(gameId)).toEqual({
       source: "TEAMS_SPEC",
-      specId: 3,
+      specId: stored.id,
       boardsPerRound: 8,
     });
   });
 
   it("refuses a teams movement the app cannot run", async () => {
-    vi.mocked(getTeamMovementDetail).mockResolvedValue(null);
-    const res = await invoke("g1", "A", { teamsSpecId: 9, boardsPerRound: 8 });
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
+    });
+    const res = await put(
+      gameId,
+      { teamsSpecId: 999999, boardsPerRound: 8 },
+      directorToken,
+    );
     expect(res.status).toBe(400);
-    expect(setSectionMovement).not.toHaveBeenCalled();
+    await expect(res.json()).resolves.toMatchObject({
+      error: "Unknown teams movement",
+    });
+    expect(await movementOf(gameId)).toBeNull();
   });
 
-  it("returns 400 for a teams movement with no boardsPerRound", async () => {
-    const res = await invoke("g1", "A", { teamsSpecId: 3 });
-    expect(res.status).toBe(400);
-    expect(getTeamMovementDetail).not.toHaveBeenCalled();
-  });
-
-  it("clears the movement when the body is empty", async () => {
-    const res = await invoke("g1", "A", {});
-    expect(res.status).toBe(200);
-    expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", null);
-  });
-
-  it("returns 400 for a SPEC id with no boardsPerRound", async () => {
-    const res = await invoke("g1", "A", { id: 12 });
+  it("returns 400 for a teams movement with no boards per round", async () => {
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
+    });
+    const res = await put(gameId, { teamsSpecId: 3 }, directorToken);
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
       error: "No boards per round specified",
     });
-    expect(setSectionMovement).not.toHaveBeenCalled();
   });
 
-  it("returns 401 without a valid token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke(
-      "g1",
-      "A",
-      { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
-      null,
-    );
-    expect(res.status).toBe(401);
-    expect(setSectionMovement).not.toHaveBeenCalled();
-  });
-
-  it("returns 500 (generic, logged) when persisting the movement fails", async () => {
-    const errSpy = vi.mocked(logger.error);
-    vi.mocked(setSectionMovement).mockRejectedValue(new Error("db exploded"));
-    const res = await invoke("g1", "A", {
+  it("clears the movement when the body is empty", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await setSectionMovement(gameId, "A", {
+      source: "MITCHELL",
       mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
     });
+    const res = await put(gameId, {}, directorToken);
+    expect(res.status).toBe(200);
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("clears the section's saved timer when the movement changes", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await setSectionMovement(gameId, "A", {
+      source: "MITCHELL",
+      mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+    });
+    await updateTimerState(gameId, "A", timerConfig());
+    clearBroadcasts();
+    const res = await put(
+      gameId,
+      { mitchell: { tables: 4, rounds: 4, boardsPerRound: 2 } },
+      directorToken,
+    );
+    expect(res.status).toBe(200);
+    expect(await findTimerState(gameId, "A")).toBeNull();
+    expect(broadcasts()).toContainEqual({
+      room: `game:${gameId}:timer:A`,
+      event: "timer:cleared",
+      payload: { section: "A" },
+    });
+  });
+
+  it("keeps the section's saved timer when the same movement is saved again", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const mitchell = { tables: 3, rounds: 3, boardsPerRound: 2 };
+    await setSectionMovement(gameId, "A", { source: "MITCHELL", mitchell });
+    await updateTimerState(gameId, "A", timerConfig());
+    clearBroadcasts();
+    const res = await put(gameId, { mitchell }, directorToken);
+    expect(res.status).toBe(200);
+    expect(await findTimerState(gameId, "A")).not.toBeNull();
+    expect(broadcasts().map((b) => b.event)).not.toContain("timer:cleared");
+  });
+
+  it("returns 401 and changes nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    const res = await put(gameId, {
+      mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+    });
+    expect(res.status).toBe(401);
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("returns 409 and changes nothing once the game is finalised", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await finaliseGame(gameId);
+    const res = await put(
+      gameId,
+      { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+      directorToken,
+    );
+    expect(res.status).toBe(409);
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("returns a generic 500 when saving the movement fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(setSectionMovement).mockRejectedValueOnce(
+      new Error("db exploded"),
+    );
+    const res = await put(
+      gameId,
+      { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+      directorToken,
+    );
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({
+    await expect(res.json()).resolves.toEqual({
+      success: false,
       error: "Internal server error",
     });
-    expect(errSpy).toHaveBeenCalled();
-    errSpy.mockClear();
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("returns 404 for a game that does not exist", async () => {
+    const res = await put("no-such-game", {}, "tok");
+    expect(res.status).toBe(404);
   });
 
   describe("stationary pairs on a Swiss section", () => {
     const swiss = (over: Record<string, unknown> = {}) => ({
-      tables: 5,
-      rounds: 7,
-      boardsPerRound: 3,
+      tables: 2,
+      rounds: 4,
+      boardsPerRound: 2,
       ...over,
     });
 
-    beforeEach(() => {
-      // An earlier test makes the save reject; start these from a clean save.
-      vi.mocked(setSectionMovement).mockReset();
-      vi.mocked(setSectionMovement).mockResolvedValue(undefined);
-    });
+    // Plays round 1 of a 2-table Swiss event so the section has a drawn round.
+    async function drawRoundOne(gameId: string) {
+      await materializeSwissRound(
+        gameId,
+        "A",
+        2,
+        1,
+        2,
+        [
+          { tableNumber: 1, ns: 1, ew: 3 },
+          { tableNumber: 2, ns: 2, ew: 4 },
+        ],
+        null,
+      );
+    }
 
     it("records the old list for rounds already drawn when it changes mid-event", async () => {
-      vi.mocked(getSectionMovement).mockResolvedValue({
+      const { gameId, directorToken } = await createTestGame({ tables: 2 });
+      await setSectionMovement(gameId, "A", {
         source: "SWISS",
         swiss: swiss({ stationaryPairs: [2] }),
       });
-      vi.mocked(getSwissBoardHistory).mockResolvedValue({
-        highestRound: 3,
-      } as never);
-      const res = await invoke("g1", "A", {
-        swiss: swiss({ stationaryPairs: [2, 4] }),
-      });
+      await drawRoundOne(gameId);
+      const res = await put(
+        gameId,
+        { swiss: swiss({ stationaryPairs: [2, 4] }) },
+        directorToken,
+      );
       expect(res.status).toBe(200);
-      expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
+      expect(await movementOf(gameId)).toEqual({
         source: "SWISS",
         swiss: swiss({
           stationaryPairs: [2, 4],
-          stationaryEarlier: [{ throughRound: 3, pairs: [2] }],
+          stationaryEarlier: [{ throughRound: 1, pairs: [2] }],
         }),
       });
     });
 
     it("ignores any history the client sends", async () => {
-      vi.mocked(getSectionMovement).mockResolvedValue({
+      const { gameId, directorToken } = await createTestGame({ tables: 2 });
+      await setSectionMovement(gameId, "A", {
         source: "SWISS",
         swiss: swiss({ stationaryPairs: [2] }),
       });
-      vi.mocked(getSwissBoardHistory).mockResolvedValue({
-        highestRound: 3,
-      } as never);
-      await invoke("g1", "A", {
-        swiss: swiss({
-          stationaryPairs: [2],
-          stationaryEarlier: [{ throughRound: 1, pairs: [1, 2, 3] }],
-        }),
+      await drawRoundOne(gameId);
+      await put(
+        gameId,
+        {
+          swiss: swiss({
+            stationaryPairs: [2],
+            stationaryEarlier: [{ throughRound: 1, pairs: [1, 2, 3] }],
+          }),
+        },
+        directorToken,
+      );
+      expect(await movementOf(gameId)).toEqual({
+        source: "SWISS",
+        swiss: swiss({ stationaryPairs: [2] }),
       });
-      const saved = vi.mocked(setSectionMovement).mock.calls[0][2] as {
-        swiss: { stationaryEarlier?: unknown };
-      };
-      expect(saved.swiss.stationaryEarlier).toBeUndefined();
     });
 
     it("records nothing for a change made before any round is drawn", async () => {
-      vi.mocked(getSectionMovement).mockResolvedValue({
+      const { gameId, directorToken } = await createTestGame({ tables: 2 });
+      await setSectionMovement(gameId, "A", {
         source: "SWISS",
         swiss: swiss(),
       });
-      vi.mocked(getSwissBoardHistory).mockResolvedValue({
-        highestRound: 0,
-      } as never);
-      await invoke("g1", "A", { swiss: swiss({ stationaryPairs: [1] }) });
-      expect(setSectionMovement).toHaveBeenCalledWith("g1", "A", {
+      await put(
+        gameId,
+        { swiss: swiss({ stationaryPairs: [1] }) },
+        directorToken,
+      );
+      expect(await movementOf(gameId)).toEqual({
         source: "SWISS",
         swiss: swiss({ stationaryPairs: [1] }),
       });
+    });
+  });
+  it("returns 400 when the section is missing from the route", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await PUT(
+      apiRequest(`/api/games/${gameId}/sections//movement`, {
+        method: "PUT",
+        headers: { "x-director-token": directorToken },
+        body: { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+      }),
+      routeParams({ gameId }),
+    );
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: "Invalid request",
+    });
+    expect(await movementOf(gameId)).toBeNull();
+  });
+  it("sets a Swiss Teams movement", async () => {
+    const { gameId, directorToken } = await createTestGame({
+      gameType: "TEAMS",
+      eventFormat: "SWISS",
+    });
+    const swissTeams = { teams: 6, rounds: 5, boardsPerRound: 7 };
+    const res = await put(gameId, { swissTeams }, directorToken);
+    expect(res.status).toBe(200);
+    expect(await movementOf(gameId)).toEqual({
+      source: "SWISS_TEAMS",
+      swissTeams,
     });
   });
 });

@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { recordAppNavigation, resetAppNavigation } from "@/lib/nav-history";
 // The global setup stubs this hook; these tests check the real back behaviour.
-vi.unmock("@/hooks/useBackNavigation");
+vi.unmock("@/hooks/use-back-navigation");
 const mockMutate = vi.fn();
 let rosterState: { data: unknown; isLoading: boolean };
 vi.mock("swr", () => ({
@@ -19,10 +19,13 @@ vi.mock("@/hooks/sections", () => ({
   useSections: () => ({ sections: sectionsData }),
 }));
 const mockSetStanding = vi.fn();
-vi.mock("@/lib/standing-service", () => ({
+vi.mock("@/lib/client/standings", () => ({
   setParticipantStanding: (...a: unknown[]) => mockSetStanding(...a),
 }));
-vi.mock("@/lib/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+vi.mock("@/lib/fetcher", () => ({
+  directorFetcher: () => vi.fn(),
+  unwrapFetcher: () => vi.fn(),
+}));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { teamsRoster: (id: string) => `teams-roster:${id}` },
 }));

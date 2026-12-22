@@ -52,4 +52,3 @@ async function getPairMovementRoundSpecsForMovementSpecTableId(
     .from(pairmovementroundspec)
     .where(eq(pairmovementroundspec.tableId, movementTableSpecId));
 }
-

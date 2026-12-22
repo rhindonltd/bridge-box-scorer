@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import crypto from "crypto";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
+import { parseJsonBody } from "@/lib/api/body";
 import { success } from "@/lib/api/success";
 import { verifyAdminKey } from "@/db/system/queries/admin-key";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
@@ -13,6 +13,7 @@ import {
   signInSucceeded,
 } from "@/services/security/sign-in-guard";
 import { raiseDirectorAlert } from "@/socket/broadcast/director-alerts";
+import { failure } from "@/lib/api/failure";
 
 const verifySchema = z.object({
   key: z.string().min(1),
@@ -28,7 +29,7 @@ const SETTINGS = { kind: "settings" } as const;
  * POST /api/system/admin-key/verify
  *
  * The one place the admin key is sent to the server to unlock Settings. On a
- * correct key we mint a short-lived ADMIN login session and return its token;
+ * correct key we mint an ADMIN login session (idle for 12 hours and it expires) and return its token;
  * the client uses that token (not the key) for subsequent admin/device calls.
  *
  * Every attempt is watched: a success alerts every director device, and a
@@ -40,20 +41,12 @@ export const POST = withBasicRoute(async ({ req }) => {
   const blocked = blockedResponse(req);
   if (blocked) return blocked;
 
-  const parsed = verifySchema.safeParse(await req.json());
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid request" },
-      { status: 400 },
-    );
-  }
-
-  if (!(await verifyAdminKey(parsed.data.key))) {
-    await signInFailed(raiseDirectorAlert, req, SETTINGS, parsed.data.seats);
-    return NextResponse.json(
-      { success: false, error: "Incorrect admin key" },
-      { status: 401 },
-    );
+  // Parsed after the block check, so a blocked device still gets 429.
+  const parsed = await parseJsonBody(req, { bodySchema: verifySchema });
+  if (!parsed.ok) return parsed.response;
+  if (!(await verifyAdminKey(parsed.body.key))) {
+    await signInFailed(raiseDirectorAlert, req, SETTINGS, parsed.body.seats);
+    return failure("Incorrect admin key", 401);
   }
 
   const adminToken = crypto.randomUUID();
@@ -67,8 +60,8 @@ export const POST = withBasicRoute(async ({ req }) => {
     req,
     SETTINGS,
     "adminKey",
-    parsed.data.seats,
-    parsed.data.originId,
+    parsed.body.seats,
+    parsed.body.originId,
   );
   return success({ adminToken });
 });

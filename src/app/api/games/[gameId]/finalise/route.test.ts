@@ -1,113 +1,168 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/services/finalise-game-service", () => ({
-  checkFinalise: vi.fn(),
-}));
-vi.mock("@/db/game-index/actions/set-finalised", () => ({
-  finaliseGame: vi.fn(),
-  reopenGame: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/game-broadcast", () => ({
-  broadcastGameUpdated: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/joinable-broadcast", () => ({
-  broadcastJoinableGames: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
-import { checkFinalise } from "@/services/finalise-game-service";
 import {
-  finaliseGame,
+  apiRequest,
+  broadcasts,
+  clearBroadcasts,
+  confirmBoards,
+  createTestGame,
+  routeParams,
+  startTestGame,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi } from "vitest";
+// The real actions, which one test each makes fail to reach the 500 path.
+vi.mock("@/db/game-index/actions/set-finalised", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/game-index/actions/set-finalised")
+    >();
+  return {
+    ...real,
+    finaliseGame: vi.fn(real.finaliseGame),
+    reopenGame: vi.fn(real.reopenGame),
+  };
+});
+import {
   reopenGame,
+  finaliseGame,
 } from "@/db/game-index/actions/set-finalised";
-import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
-import { POST, DELETE } from "./route";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 
-function invoke(
+import { DELETE, POST } from "./route";
+function call(
   handler: typeof POST,
   method: "POST" | "DELETE",
-  token: string | null = "tok",
+  gameId: string,
+  token?: string,
 ) {
-  const req = new Request("http://localhost/api/games/g1/finalise", {
-    method,
-    headers: token ? { "x-director-token": token } : {},
-  });
-  return handler(req, { params: Promise.resolve({ gameId: "g1" }) } as never);
+  return handler(
+    apiRequest(`/api/games/${gameId}/finalise`, {
+      method,
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
 }
-
-describe("/api/games/[gameId]/finalise", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
+async function finalisedAt(gameId: string) {
+  return (await findGameById(gameId))?.finalisedAt ?? null;
+}
+describe("POST /api/games/[gameId]/finalise", () => {
+  it("finalises a game whose results are all in, and tells the devices", async () => {
+    const { gameId, directorToken } = await startTestGame();
+    await confirmBoards(gameId);
+    const res = await call(POST, "POST", gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await finalisedAt(gameId)).not.toBeNull();
+    const events = broadcasts();
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        room: `game:${gameId}`,
+        event: "game:updated",
+      }),
+    );
+    expect(events.length).toBeGreaterThan(1);
   });
-
-  it("POST returns 401 without a valid director token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke(POST, "POST", null);
-    expect(res.status).toBe(401);
-    expect(finaliseGame).not.toHaveBeenCalled();
-  });
-
-  it("POST returns 409 with problems when results are outstanding", async () => {
-    vi.mocked(checkFinalise).mockResolvedValue({
-      canFinalise: false,
-      problems: [{ code: "RESULTS_OUTSTANDING", message: "2 left" }],
-    });
-    const res = await invoke(POST, "POST");
+  it("returns 409 and finalises nothing while results are outstanding", async () => {
+    const { gameId, directorToken } = await startTestGame();
+    const res = await call(POST, "POST", gameId, directorToken);
     expect(res.status).toBe(409);
     await expect(res.json()).resolves.toMatchObject({
       success: false,
-      problems: [{ code: "RESULTS_OUTSTANDING" }],
+      error: "Game cannot be finalised",
+      problems: [expect.objectContaining({ code: "RESULTS_OUTSTANDING" })],
     });
-    expect(finaliseGame).not.toHaveBeenCalled();
+    expect(await finalisedAt(gameId)).toBeNull();
+    expect(broadcasts()).toEqual([]);
   });
-
-  it("POST finalises a clean game and broadcasts", async () => {
-    vi.mocked(checkFinalise).mockResolvedValue({
-      canFinalise: true,
-      problems: [],
+  it("names the boards still to be played when only a few are outstanding", async () => {
+    const { gameId, directorToken } = await startTestGame();
+    await confirmBoards(gameId, { leave: 1 });
+    const res = await call(POST, "POST", gameId, directorToken);
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { problems: { message: string }[] };
+    expect(body.problems).toHaveLength(1);
+    expect(body.problems[0].message).toMatch(/^No result yet: Round \d/);
+  });
+  it("returns 409 for a game that has not been started", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call(POST, "POST", gameId, directorToken);
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toMatchObject({
+      problems: [expect.objectContaining({ code: "NOT_STARTED" })],
     });
-    const res = await invoke(POST, "POST");
+    expect(await finalisedAt(gameId)).toBeNull();
+  });
+  it("returns 409 for a game that is already finalised", async () => {
+    const { gameId, directorToken } = await startTestGame();
+    await confirmBoards(gameId);
+    await finaliseGame(gameId);
+    const res = await call(POST, "POST", gameId, directorToken);
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toMatchObject({
+      problems: [expect.objectContaining({ code: "ALREADY_FINALISED" })],
+    });
+  });
+  it("returns 401 and finalises nothing without the game's director token", async () => {
+    const { gameId } = await startTestGame();
+    await confirmBoards(gameId);
+    const other = await createTestGame();
+    for (const token of [undefined, other.directorToken]) {
+      expect((await call(POST, "POST", gameId, token)).status).toBe(401);
+    }
+    expect(await finalisedAt(gameId)).toBeNull();
+  });
+  it("returns 404 for a game that does not exist", async () => {
+    expect((await call(POST, "POST", "ghost", "tok")).status).toBe(404);
+  });
+});
+describe("DELETE /api/games/[gameId]/finalise", () => {
+  it("reopens a finalised game and tells the devices", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await finaliseGame(gameId);
+    clearBroadcasts();
+    const res = await call(DELETE, "DELETE", gameId, directorToken);
     expect(res.status).toBe(200);
-    expect(finaliseGame).toHaveBeenCalledWith("g1");
-    expect(broadcastGameUpdated).toHaveBeenCalledWith("g1");
-    expect(broadcastJoinableGames).toHaveBeenCalled();
+    expect(await finalisedAt(gameId)).toBeNull();
+    expect(broadcasts()).toContainEqual(
+      expect.objectContaining({
+        room: `game:${gameId}`,
+        event: "game:updated",
+      }),
+    );
   });
-
-  it("DELETE returns 401 without a valid director token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await invoke(DELETE, "DELETE", null);
+  it("succeeds for a game that is already open", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call(DELETE, "DELETE", gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await finalisedAt(gameId)).toBeNull();
+  });
+  it("returns 401 and leaves the game finalised without the director token", async () => {
+    const { gameId } = await createTestGame();
+    await finaliseGame(gameId);
+    const res = await call(DELETE, "DELETE", gameId);
     expect(res.status).toBe(401);
-    expect(reopenGame).not.toHaveBeenCalled();
+    expect(await finalisedAt(gameId)).not.toBeNull();
   });
-
-  it("DELETE reopens the game and broadcasts", async () => {
-    const res = await invoke(DELETE, "DELETE");
-    expect(res.status).toBe(200);
-    expect(reopenGame).toHaveBeenCalledWith("g1");
-    expect(broadcastGameUpdated).toHaveBeenCalledWith("g1");
-    expect(broadcastJoinableGames).toHaveBeenCalled();
-  });
-
-  it("DELETE responds 500 when reopening fails", async () => {
-    vi.mocked(reopenGame).mockRejectedValue(new Error("db down"));
-    const res = await invoke(DELETE, "DELETE");
+  it("returns a generic 500 when reopening fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(reopenGame).mockRejectedValueOnce(new Error("db down"));
+    const res = await call(DELETE, "DELETE", gameId, directorToken);
     expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "Internal server error",
+    });
+    expect(broadcasts()).toEqual([]);
+  });
+  it("returns a generic 500 and leaves the game open when finalising fails unexpectedly", async () => {
+    const { gameId, directorToken } = await startTestGame();
+    await confirmBoards(gameId);
+    vi.mocked(finaliseGame).mockRejectedValueOnce(new Error("disk full"));
+    const res = await call(POST, "POST", gameId, directorToken);
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "Internal server error",
+    });
+    expect(await finalisedAt(gameId)).toBeNull();
+    expect(broadcasts()).toEqual([]);
   });
 });

@@ -15,24 +15,24 @@ They can be done before, during or after the split, each with its own tests.
 | F2  | **Done** ([interchange](interchange.md), E3). Not-played boards are left out of the USEBIO export.                                                                                             |           |
 | F3  | **Done** ([interchange](interchange.md), E4). The USEBIO export pools sections exactly when the director chose combined ranking at setup (`combinedRanking`), as the leaderboard already does. | check C2  |
 | F4  | Remove `WithdrawalRecord.unplayedBoards` and mark the matching part of the handover design superseded.                                                                                         | see below |
-| F5  | Fix the `TripleComparison` comment (`src/movement/swiss-teams/swiss-teams-pairing.ts:117`): long triples use board sets A, B and C too, not "R1"/"R2" (`TripleBoardSet`, `:129`).              |           |
-| F6  | `mitchellSpecSchema` (`src/model/selected-movement.ts:36`) keeps the Mitchell variant fields `blackpool`, `doubleHesitation`, `revengeRounds` and `modified`.                                  | see below |
+| F5  | Fix the `TripleComparison` comment (`src/movement/swiss-teams/swiss-teams-pairing.ts`): long triples use board sets A, B and C too, not "R1"/"R2" (`TripleBoardSet`).                          |           |
+| F6  | `mitchellSpecSchema` (`src/model/selected-movement.ts`) keeps the Mitchell variant fields `blackpool`, `doubleHesitation`, `revengeRounds` and `modified`.                                     | see below |
 
 ### F1: sit-out credit
 
 The 60% credit is added by `swissSitOutScoredBoards`
-(`src/services/leaderboard-service.ts:535`). Reading the code, it does the
+(`swissSitOutScoredBoards` in `src/services/leaderboard-service.ts`). Reading the code, it does the
 opposite of what is wanted:
 
 - It runs only for ordinary (board-pooled) pairs games. A Swiss Pairs game
   never takes that route, because its scoring is MP or Cross-IMP and both go to
-  the Swiss VP scoring (`classifyEvent`, `src/model/event-format.ts:131`).
+  the Swiss VP scoring (`classifyEvent`, `src/model/event-format.ts`).
 - The Swiss VP scoring skips `SIT_OUT` rows
-  (`src/scoring/swiss/swiss-mp-vp-overall.ts:36`, `swiss-ximp-vp-overall.ts:39`,
-  `swiss-vp-round.ts:136`), and nothing reads the bye's `BYE` match
-  (`src/services/materialize-swiss-round.ts:319`).
+  (`calculateSwissMpVpOverall`, `calculateSwissXimpVpOverall`,
+  `byBoardOf` in `swiss-vp-round.ts`), and nothing reads the bye's `BYE` match
+  (`swissRoundToMaterializable` in `src/services/materialize-swiss-round.ts`).
 - Mitchell and stored-movement sit-outs also write `SIT_OUT` rows
-  (`src/services/materialize-movement.ts:226`), so the credit reaches them.
+  (`buildSectionRows` in `src/services/materialize-movement.ts`), so the credit reaches them.
 
 So a Swiss Pairs bye appears to get no credit, although e2e checks SITOUT-1
 and SITOUT-2 (`docs/e2e/03-manage-game.md`) expect 60% of the top for MP
@@ -67,25 +67,25 @@ C1).
 
 ### F4: `unplayedBoards`
 
-`WithdrawalRecord.unplayedBoards` (`src/db/games/queries/ranking-exclusions.ts:81`)
+`WithdrawalRecord.unplayedBoards` (`src/db/games/queries/ranking-exclusions.ts`)
 was added in commit `3e17781` ("Handover logic"). It carried the boards an
 arriving pair missed before a handover, so they could be scored AVE−. Commit
 `7db839f` ("Add handover capability") removed the code that set and read it,
 and left the field. Today an arriving pair is ranked only on the boards it
-played (`leaderboard-service.ts:1027`), which e2e checks SUB-9 and SUB-10
+played (`readLeaderboardInputs` in `leaderboard-service.ts`), which e2e checks SUB-9 and SUB-10
 (`docs/e2e/03-manage-game.md`) confirm.
 
 `docs/design/seat-occupancy-handover.md` still describes the old AVE− rule
-(`:44`–`:48`, `:276`–`:283`) and needs a "superseded" note there. If the AVE−
+(section 1, "The scenario and the exact rule", and "The real pair's gap") and needs a "superseded" note there. If the AVE−
 rule is wanted after all, that is a new feature.
 
 ### F6: Mitchell variant fields
 
 The generators already support all four fields
-(`src/movement/mitchell/mitchell.ts:52`, `:60`; `blackpool.ts:46`;
-`double-hesitation-mitchell.ts:57`), so this is a schema fix. The movement
+(`VARIANT_GENERATORS` in `src/movement/mitchell/mitchell.ts`; `generateBlackpool`;
+`generateDoubleHesitationMitchell`), so this is a schema fix. The movement
 picker's list (`MITCHELL_SUBTYPES`,
-`src/movement/recommendations/movement-descriptor.ts:36`) offers Hesitation
+`MITCHELL_SUBTYPES` in `src/movement/recommendations/movement-descriptor.ts`) offers Hesitation
 and Web but not Blackpool or Double Hesitation. Offering those two is a
 separate choice.
 
@@ -104,14 +104,14 @@ separate choice.
   a stand-in's boards and the arriving pair's boards separately (for example
   `A1NS#12` and `A1NS`). The Swiss Pairs export credits every board at that
   seat to one pair. The teams exports get the seat occupancies directly
-  (`src/services/usebio-service.ts:227`) and appear to handle substitutes their
+  (`readTeamOccupancies` in `src/services/usebio-service.ts`) and appear to handle substitutes their
   own way. Recommendation: split the seat as the leaderboard does.
 - **O3. A pair that never arrives, in Swiss and teams exports.** **Done** (E8). A seat
   marked "expected late" whose pair never turns up does not stop finalising,
   because its boards count as not needing a result
-  (`src/db/games/queries/board-resolution.ts:41`–`:43`). For Swiss and teams
+  (`isResolvedRow` in `src/db/games/queries/board-resolution.ts`). For Swiss and teams
   formats the leaderboard credits those opponents AVE+ and leaves the seat out
-  of the ranking (`leaderboard-service.ts:1039`–`:1052`). The export does
+  of the ranking (`readLeaderboardInputs` in `leaderboard-service.ts`). The export does
   neither, so the opponents score lower in the published file, and Swiss
   Teams matches against the empty seat are not voided. Recommendation: match
   the leaderboard.

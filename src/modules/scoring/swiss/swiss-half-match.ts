@@ -30,20 +30,20 @@ import type { PairVoidFault } from "@/model/pairs-match-void";
  */
 
 /** The board status marking a non-anchor's unplayed (compensated) half. */
-export const HALF_AVERAGE_STATUS = "HALF_AVERAGE";
+const HALF_AVERAGE_STATUS = "HALF_AVERAGE";
 
 /** Matchpoint average-plus award for a compensated board: 60% of the top. */
-export const HALF_MATCH_MP_AVE_PLUS = 0.6;
+const HALF_MATCH_MP_AVE_PLUS = 0.6;
 /** Matchpoint average award for a compensated board: 50% of the top. */
-export const HALF_MATCH_MP_AVE = 0.5;
+const HALF_MATCH_MP_AVE = 0.5;
 /** Matchpoint average-minus award for a compensated board: 40% of the top. */
-export const HALF_MATCH_MP_AVE_MINUS = 0.4;
+const HALF_MATCH_MP_AVE_MINUS = 0.4;
 /** Cross-IMP average-plus award for a compensated board: +2 IMP / comparison. */
-export const HALF_MATCH_XIMP_AVE_PLUS = 2;
+const HALF_MATCH_XIMP_AVE_PLUS = 2;
 /** Cross-IMP average award for a compensated board: 0 IMP / comparison. */
-export const HALF_MATCH_XIMP_AVE = 0;
+const HALF_MATCH_XIMP_AVE = 0;
 /** Cross-IMP average-minus award for a compensated board: −2 IMP / comparison. */
-export const HALF_MATCH_XIMP_AVE_MINUS = -2;
+const HALF_MATCH_XIMP_AVE_MINUS = -2;
 
 /**
  * How a pair's round splits into segments. A segment is identified by the

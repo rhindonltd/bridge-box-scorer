@@ -17,7 +17,7 @@ import { MismatchRuling, parseMismatches } from "@/model/swiss-mismatch";
  * row for, so a per-board list can be emitted even when only one side has
  * played a board yet.
  */
-export function unionBoardNumbers(...maps: Map<number, unknown>[]): number[] {
+function unionBoardNumbers(...maps: Map<number, unknown>[]): number[] {
   const nums = new Set<number>();
   for (const map of maps) {
     for (const n of map.keys()) nums.add(n);
@@ -598,7 +598,7 @@ function invertRemovalFaultForOpponent<R extends TeamMatchRow>(
    ========================================================================= */
 
 /** Which kind of three-way a reconstructed triple is. */
-export type TeamTripleKind = "SHORT" | "LONG";
+type TeamTripleKind = "SHORT" | "LONG";
 
 /** One table of a triple (its home team), kept for the traveller/board view. */
 interface TripleTable {

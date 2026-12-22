@@ -128,8 +128,8 @@ describe("ContractWizard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Monday Pairs")).toBeInTheDocument();
     expect(screen.getByText("Section A")).toBeInTheDocument();
-    // The pair number is no longer inline in the header; the header-right slot
-    // (the play menu) takes its place. Pair details live behind that menu.
+    // The header shows the play menu, not the pair number. Pair details live
+    // behind that menu.
     expect(screen.getByTestId("play-menu")).toBeInTheDocument();
     expect(screen.queryByText(/^Pair /)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Team /)).not.toBeInTheDocument();

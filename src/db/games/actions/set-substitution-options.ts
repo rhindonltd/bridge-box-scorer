@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { PairSeat } from "@/model/participants";
 
 /** One occupant's eligibility choice: its id + whether it counts for the ranking. */
-export interface OccupantEligibility {
+interface OccupantEligibility {
   /** The occupancy's surrogate id. */
   id: number;
   /** true ⇒ ACTIVE (ranked); false ⇒ WITHOUT_STANDING (unranked, counts for opponents). */

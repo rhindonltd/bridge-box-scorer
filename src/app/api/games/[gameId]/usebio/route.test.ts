@@ -1,104 +1,95 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  apiRequest,
+  createTestGame,
+  finalisedGameWithResult,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, beforeEach } from "vitest";
 
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(),
-}));
-vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
-  isGameFinalised: vi.fn(),
-}));
-vi.mock("@/db/system/queries/find-club", () => ({ findClub: vi.fn() }));
-vi.mock("@/services/usebio-service", () => ({ generateUsebio: vi.fn() }));
+import { eq } from "drizzle-orm";
+import { getDb as getGameIndexDb } from "@/db/game-index";
+import { games } from "@/db/game-index/schema";
+import { getDb as getSystemDb } from "@/db/system";
+import { club } from "@/db/system/schema";
+import { upsertClub } from "@/db/system/actions/upsert-club";
 
-import { getDb } from "@/db/games";
-import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { isGameFinalised } from "@/db/game-index/queries/is-game-finalised";
-import { findClub } from "@/db/system/queries/find-club";
-import { generateUsebio } from "@/services/usebio-service";
+import { updateTournamentLevel } from "@/db/game-index/actions/update-tournament-level";
 import { GET } from "./route";
 
-// An open GET: no director token and no query string. The tournament level is
-// the one saved on the game.
-function invoke(gameId = "g1") {
-  const req = new Request(`http://localhost/api/games/${gameId}/usebio`, {
-    method: "GET",
-  });
-  return GET(req, { params: Promise.resolve({ gameId }) } as never);
+function get(gameId: string) {
+  return GET(
+    apiRequest(`/api/games/${gameId}/usebio`),
+    routeParams({ gameId }),
+  );
 }
 
-const GAME = {
-  eventName: "Monday Pairs",
-  eventDate: "2024-11-18T00:00:00.000Z",
-  tournamentLevel: "NATIONAL_HEAT",
-};
-
 describe("GET /api/games/[gameId]/usebio", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({ marker: "db" } as never);
-    vi.mocked(isGameFinalised).mockResolvedValue(true);
+  beforeEach(async () => {
+    await upsertClub("Test Bridge Club", "12345");
   });
 
-  it("returns downloadable XML for a finalised game without a director token", async () => {
-    vi.mocked(findGameById).mockResolvedValue(GAME as never);
-    vi.mocked(findClub).mockResolvedValue({
-      name: "Club",
-      clubNumber: "1",
-    } as never);
-    vi.mocked(generateUsebio).mockResolvedValue("<USEBIO/>");
-
-    const res = await invoke();
-
+  it("returns downloadable USEBIO XML for a finalised game, without a director token", async () => {
+    const { gameId } = await finalisedGameWithResult({
+      eventName: "Monday Pairs!",
+      eventDate: "2024-11-18",
+    });
+    const res = await get(gameId);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/xml");
-    expect(res.headers.get("content-disposition")).toContain("attachment");
-    await expect(res.text()).resolves.toBe("<USEBIO/>");
-    // The level saved on the game is threaded into the generator.
-    expect(generateUsebio).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      "NATIONAL_HEAT",
+    expect(res.headers.get("content-disposition")).toBe(
+      'attachment; filename="Monday_Pairs__2024-11-18.xml"',
     );
+    const xml = await res.text();
+    expect(xml).toContain('<USEBIO Version="1.2">');
+    expect(xml).toContain("<CLUB_NAME>Test Bridge Club</CLUB_NAME>");
+    expect(xml).toContain(
+      "<EVENT_DESCRIPTION>Monday Pairs!</EVENT_DESCRIPTION>",
+    );
+    expect(xml).toContain("<PLAYER_NAME>Ann A1NS</PLAYER_NAME>");
+    expect(xml).toContain("<BOARD_NUMBER>1</BOARD_NUMBER>");
   });
 
-  it("falls back to the default level for a game with none saved", async () => {
-    vi.mocked(findGameById).mockResolvedValue({
-      ...GAME,
-      tournamentLevel: null,
-    } as never);
-    vi.mocked(findClub).mockResolvedValue({
-      name: "Club",
-      clubNumber: "1",
-    } as never);
-    vi.mocked(generateUsebio).mockResolvedValue("<USEBIO/>");
+  it("uses the tournament level saved on the game", async () => {
+    const { gameId } = await finalisedGameWithResult();
+    await updateTournamentLevel(gameId, "NATIONAL_HEAT");
+    const xml = await (await get(gameId)).text();
+    expect(xml).toContain("<MASTER_POINT_SCALE>National</MASTER_POINT_SCALE>");
+    expect(xml).toContain("<P2P_CHARGE_RATE>30</P2P_CHARGE_RATE>");
+  });
 
-    await invoke();
-
-    expect(generateUsebio).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      "NORMAL_CLUB",
-    );
+  it("uses the club level for a game whose level was never changed", async () => {
+    const { gameId } = await finalisedGameWithResult();
+    const xml = await (await get(gameId)).text();
+    expect(xml).toContain("<MASTER_POINT_SCALE>Club</MASTER_POINT_SCALE>");
+    expect(xml).toContain("<P2P_CHARGE_RATE>10</P2P_CHARGE_RATE>");
   });
 
   it("returns 403 until the game is finalised", async () => {
-    vi.mocked(findGameById).mockResolvedValue(GAME as never);
-    vi.mocked(isGameFinalised).mockResolvedValue(false);
-    const res = await invoke();
-    expect(res.status).toBe(403);
-    expect(generateUsebio).not.toHaveBeenCalled();
+    const { gameId } = await createTestGame();
+    expect((await get(gameId)).status).toBe(403);
   });
 
-  it("returns 404 when the game is not found", async () => {
-    vi.mocked(findGameById).mockResolvedValue(null as never);
-    expect((await invoke()).status).toBe(404);
+  it("returns 404 when the game does not exist", async () => {
+    expect((await get("no-such-game")).status).toBe(404);
   });
 
   it("returns 400 when the club is not configured", async () => {
-    vi.mocked(findGameById).mockResolvedValue(GAME as never);
-    vi.mocked(findClub).mockResolvedValue(null as never);
-    expect((await invoke()).status).toBe(400);
+    const { gameId } = await finalisedGameWithResult();
+    await (await getSystemDb()).delete(club);
+    const res = await get(gameId);
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: expect.stringContaining("Club info not configured"),
+    });
+  });
+
+  it("returns 404 when the game's index row is gone but its database remains", async () => {
+    const { gameId } = await finalisedGameWithResult();
+    getGameIndexDb().delete(games).where(eq(games.gameId, gameId)).run();
+    const res = await get(gameId);
+    expect(res.status).toBe(404);
+    await expect(res.json()).resolves.toMatchObject({
+      error: "Game not found.",
+    });
   });
 });

@@ -5,7 +5,7 @@ import {
   previewNextSwissRound,
   commitNextSwissRound,
   type SwissPreviewAck,
-} from "@/lib/swiss-service";
+} from "@/lib/client/swiss";
 import type {
   SwissHalfMatchSeating,
   SwissPairId,

@@ -56,6 +56,27 @@ export function isDirectorFor(gameId: string): boolean {
 }
 
 /**
+ * Sign this device out of directing `gameId`: end the session on the server,
+ * then forget the token here. The token is cleared even if the server cannot
+ * be reached, so the device is signed out either way.
+ */
+export async function signOutDirector(gameId: string): Promise<void> {
+  const token = getDirectorToken(gameId);
+  if (token) {
+    try {
+      await fetch(`/api/games/${gameId}/director/logout`, {
+        method: "POST",
+        headers: { "x-director-token": token },
+        cache: "no-store",
+      });
+    } catch {
+      // Unreachable server: the session expires on its own once unused.
+    }
+  }
+  clearDirectorToken(gameId);
+}
+
+/**
  * Verify the stored director token for a game against the server.
  *
  * The presence of a `director:<gameId>` token in localStorage is NOT proof of

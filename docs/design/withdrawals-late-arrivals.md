@@ -890,7 +890,7 @@ auth path.
   same transaction** that flips the standing. The device that held the old secret
   no longer matches, so its submissions are rejected — no stale token lingers.
 - The player self-withdraw path additionally clears its own localStorage token:
-  `withdrawPair` (`src/lib/game-service.ts`) calls `clearPlayerToken(gameId)`
+  `withdrawPair` (`src/lib/client/game.ts`) calls `clearPlayerToken(gameId)`
   after the ack. (A director-driven withdrawal cannot touch the walked-out
   device's storage; secret rotation is what protects that case.)
 

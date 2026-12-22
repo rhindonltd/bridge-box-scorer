@@ -19,7 +19,7 @@ export type ScoreCell =
   // owns the toggle; the scoring layer only supplies the label and lines.
   | { kind: "expandable"; label: string; lines: string[] };
 
-export interface ScoreColumn {
+interface ScoreColumn {
   /** Header label shown at the top of the column. */
   label: string;
 }

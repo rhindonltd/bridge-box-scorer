@@ -19,6 +19,7 @@ const meta: Meta<typeof SetupMenuPage> = {
     onTimerClick: fn(),
     onStartGameClick: fn(),
     onShareAccessClick: fn(),
+    onSignOutClick: fn(),
     onDeleteGameClick: fn(),
   },
 };

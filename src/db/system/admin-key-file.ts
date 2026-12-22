@@ -1,16 +1,16 @@
 import "server-only";
 
 import path from "path";
+import { dataDir } from "@/lib/config";
 
 /**
  * Resolves the directory that holds the appliance's data files (the SQLite
  * databases and the one-time plaintext admin-key label file). Mirrors the
- * resolution used by the system DB (`process.env.DATABASE_URL`, falling back to
- * the built-in appliance path) so the label file always sits next to
+ * resolution used by the system DB (`dataDir()` in `@/lib/config`) so the label file always sits next to
  * `system.db`.
  */
 export function adminKeyDataDir(): string {
-  return process.env.DATABASE_URL ?? "/home/bridgebox/data";
+  return dataDir();
 }
 
 /**

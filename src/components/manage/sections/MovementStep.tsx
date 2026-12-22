@@ -1,6 +1,6 @@
 "use client";
 
-import { useSetupSections } from "./useSetupSections";
+import { useSetupSections } from "./use-setup-sections";
 import { SectionMovementPicker } from "./SectionMovementPicker";
 import { useRequiredGame } from "@/context/GameContext";
 

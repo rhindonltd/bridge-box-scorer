@@ -34,7 +34,7 @@ import type { SectionLetter } from "@/model/participants";
  * Why a Swiss Teams draw could not proceed. Surfaced to the director so the
  * "Draw next round" control can explain the block.
  */
-export type DrawSwissTeamsRejection =
+type DrawSwissTeamsRejection =
   | "NOT_SWISS_TEAMS"
   | "ODD_TEAM_COUNT"
   | SwissDrawGateRejection;

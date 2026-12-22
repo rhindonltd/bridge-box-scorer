@@ -11,6 +11,7 @@ import {
 } from "@/lib/security/sign-in-attempts";
 import type { AlertAudience, NewDirectorAlert } from "@/model/director-alert";
 import { identifyDevice } from "./identify-device";
+import { failure } from "@/lib/api/failure";
 
 /**
  * The seats a device holds, sent with a sign-in attempt so the director alert
@@ -40,12 +41,9 @@ export function blockedResponse(req: Request): NextResponse | null {
   const ms = blockedFor(clientAddress(req));
   if (ms === null) return null;
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  return NextResponse.json(
-    {
-      success: false,
-      error: `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
-    },
-    { status: 429 },
+  return failure(
+    `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+    429,
   );
 }
 

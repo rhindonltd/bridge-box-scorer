@@ -1,107 +1,53 @@
 "use client";
 
 import { useState } from "react";
-import { Spinner } from "@/components/common/Spinner";
 import useSWR from "swr";
+import { Spinner } from "@/components/common/Spinner";
 import { useRequiredGame } from "@/context/GameContext";
-import { useSections } from "@/hooks/sections";
-import { parseContract, ContractCode } from "@/model/contract";
-import { SpecialBoardOutcome } from "@/model/result";
-import { buildPlayedContractCode } from "@/lib/buildPlayedContractCode";
-import { buildAdjustedScore, buildWeightedScore } from "@/model/adjusted-score";
+import { TravellerProvider } from "@/context/TravellerContext";
 import { getDirectorToken } from "@/lib/director-token";
+import { errorMessage } from "@/lib/error-message";
 import { fetcher } from "@/lib/fetcher";
-import { swrKeys } from "@/swr/swr-keys";
 import { emitWithAck } from "@/lib/socket";
-import { SocketEvents } from "@/socket/socket-events";
+import type { BoardInstance } from "@/model/participants";
+import { swrKeys } from "@/swr/swr-keys";
 import { SelectBoardPage } from "@/app/game/[gameId]/manage/travellers/SelectBoardPage";
-import { Traveller } from "./Traveller";
-import {
-  TravellerProvider,
-  useTravellerContext,
-} from "@/context/TravellerContext";
+import { CorrectResultTraveller } from "./CorrectResultTraveller";
 import {
   DirectorContractWizard,
   DirectorWizardResult,
 } from "./DirectorContractWizard";
-import { BoardInstance } from "@/model/participants";
+import { directorRulingRequest, rulingOptionsFor } from "./director-ruling";
 
 interface CorrectResultPageProps {
   onResultCorrected: () => void;
 }
 
+/** Where the director is in correcting a result. */
+type WizardStep =
+  | { step: "selectBoard" }
+  | { step: "viewTraveller"; boardNumber: number }
+  | {
+      step: "enterContract";
+      boardNumber: number;
+      roundNumber: number;
+      tableNumber: number;
+      /** Whether the selected instance is currently marked played-reversed. */
+      seatsSwapped: boolean;
+    }
+  | { step: "saving" };
+
 /**
- * The traveller view for the correction wizard. Reads the board's instances
- * live from the shared traveller context (same data path as the display /
- * play-page traveller), so a director's own override — or a concurrent result —
- * updates the list without a refetch.
+ * The director's result correction: pick a board, pick a line on its
+ * traveller, then enter the corrected result or a ruling in the wizard. The
+ * ruling is sent over the socket (see `director-ruling.ts` for which event each
+ * one uses); a failure returns to the board picker with the reason shown.
  */
-function CorrectResultTraveller({
-  boardNumber,
-  onLineSelected,
-  onBack,
-}: {
-  boardNumber: number;
-  onLineSelected: (instance: BoardInstance) => void;
-  onBack: () => void;
-}) {
-  const { instances, deal, teamMatches, isLoading } = useTravellerContext();
-  const { game } = useRequiredGame();
-  const { sections } = useSections(game.gameId);
-  // Same rule as the player Board Results screen: the section only means
-  // something when results are combined across more than one section.
-  const hideSection = !(sections.length > 1 && game.combinedRanking);
-
-  return (
-    <Traveller
-      hideSection={hideSection}
-      boardNumber={boardNumber}
-      instances={instances}
-      deal={deal}
-      teamMatches={teamMatches}
-      isLoading={isLoading}
-      onLineSelected={onLineSelected}
-      onBack={onBack}
-    />
-  );
-}
-
 export function CorrectResultPage({
   onResultCorrected,
 }: CorrectResultPageProps) {
-  type WizardStep =
-    | { step: "selectBoard" }
-    | { step: "viewTraveller"; boardNumber: number }
-    | {
-        step: "enterContract";
-        boardNumber: number;
-        roundNumber: number;
-        tableNumber: number;
-        /** Whether the selected instance is currently marked played-reversed. */
-        seatsSwapped: boolean;
-      }
-    | { step: "saving" };
-
   const { game } = useRequiredGame();
-
-  // The §3.3.7 board-removal and §3.3.6/§3.3.9 void rulings apply to every teams
-  // game. Board-comparison teams (BAM/PAB) score the indemnity in board-win
-  // units rather than IMPs/VP, so the ruling steps adapt their wording.
-  const allowTeamsRulings = game.gameType === "TEAMS";
-  const boardComparison =
-    game.scoringType === "BAM" || game.scoringType === "PAB";
-
-  // The §3.3.8/§3.3.9 pairs void applies to Swiss Pairs (scored by VP), where a
-  // voided match is removed from the field and each pair gets an AVE
-  // compensation.
-  const allowPairsVoid =
-    game.gameType === "PAIRS" && game.eventFormat === "SWISS";
-
-  // The §3.5 mismatch ruling applies to any SWISS game (pairs or teams), where
-  // a wrong draw can pit a contestant against the wrong-strength opponents. The
-  // step labels sides as teams rather than pairs for a teams game.
-  const allowMismatch = game.eventFormat === "SWISS";
-  const teamsMismatch = game.gameType === "TEAMS";
+  const rulingOptions = rulingOptionsFor(game);
 
   const [wizardStep, setWizardStep] = useState<WizardStep>({
     step: "selectBoard",
@@ -118,10 +64,6 @@ export function CorrectResultPage({
   );
   const boards = boardsData?.boards ?? [];
 
-  function handleBoardSelected(boardNumber: number) {
-    setWizardStep({ step: "viewTraveller", boardNumber });
-  }
-
   function handleLineSelected(instance: BoardInstance) {
     setWizardStep({
       step: "enterContract",
@@ -133,165 +75,34 @@ export function CorrectResultPage({
   }
 
   /**
-   * Emit one director ruling and advance the wizard. Owns the shared scaffold
-   * every ruling repeats: flip to the saving spinner, clear any prior error,
-   * emit the event with the standard `{ gameId, directorToken, round/table/board }`
-   * envelope plus the ruling's own `extra` fields, then either finish (on
-   * success) or surface a ruling-specific error and return to the board picker.
-   *
-   * `location` is captured from the `enterContract` step the wizard was opened
-   * on; `handleWizardComplete` passes it through so this stays independent of
-   * which `wizardStep` React has committed by the time the promise resolves.
+   * Send the completed wizard's ruling for the line it was opened on, then
+   * finish, or show the reason and go back to the board picker. The line is
+   * read from the step the wizard was opened on, before the step changes to
+   * "saving".
    */
-  async function submitRuling(
-    location: { roundNumber: number; tableNumber: number; boardNumber: number },
-    event: string,
-    extra: Record<string, unknown>,
-    errorMessage: string,
-  ) {
-    setWizardStep({ step: "saving" });
-    setError(null);
-
-    try {
-      await emitWithAck(event, {
-        gameId: game.gameId,
-        directorToken: getDirectorToken(game.gameId),
-        boardNumber: location.boardNumber,
-        roundNumber: location.roundNumber,
-        tableNumber: location.tableNumber,
-        ...extra,
-      });
-
-      onResultCorrected();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : errorMessage);
-      setWizardStep({ step: "selectBoard" });
-    }
-  }
-
-  /**
-   * Map a completed wizard result to the ruling it emits: the socket event, the
-   * ruling-specific payload fields, and the error message shown if it fails.
-   * The `contract` / special-outcome (PO/NP) / played-contract cases are not in
-   * this table — they all override with a computed `result` string and are
-   * handled as the default in `handleWizardComplete`.
-   */
-  function rulingFor(
-    data: DirectorWizardResult,
-  ): {
-    event: string;
-    extra: Record<string, unknown>;
-    errorMessage: string;
-  } | null {
-    switch (data.type) {
-      case "adjusted":
-        return {
-          event: SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-          extra: { result: buildAdjustedScore(data.nsPercent, data.ewPercent) },
-          errorMessage: "Failed to save override",
-        };
-      case "weighted":
-        return {
-          event: SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-          extra: { result: buildWeightedScore(data.components) },
-          errorMessage: "Failed to save override",
-        };
-      case "cancel":
-        return {
-          event: SocketEvents.CANCEL_BOARD_TRAVELLER,
-          extra: { result: buildAdjustedScore(data.nsPercent, data.ewPercent) },
-          errorMessage: "Failed to cancel board",
-        };
-      case "removeTeams":
-        return {
-          event: SocketEvents.REMOVE_TEAMS_BOARD_TRAVELLER,
-          extra: { fault: data.fault },
-          errorMessage: "Failed to remove teams board",
-        };
-      case "voidMatch":
-        return {
-          event: SocketEvents.VOID_TEAMS_MATCH_TRAVELLER,
-          extra: { cause: data.cause },
-          errorMessage: "Failed to void match",
-        };
-      case "voidPairs":
-        return {
-          event: SocketEvents.VOID_PAIRS_MATCH_TRAVELLER,
-          extra: { cause: data.cause },
-          errorMessage: "Failed to void match",
-        };
-      case "mismatch":
-        return {
-          event: SocketEvents.MISMATCH_TRAVELLER,
-          extra: {
-            side: data.side,
-            direction: data.direction,
-            fault: data.fault,
-          },
-          errorMessage: "Failed to mark mismatch",
-        };
-      case "seatsSwapped":
-        return {
-          event: SocketEvents.SET_SEATS_SWAPPED_TRAVELLER,
-          extra: { swapped: data.swapped },
-          errorMessage: "Failed to update played-reversed flag",
-        };
-      // A `contract` result (and any non-ruling result) overrides with a
-      // computed `result` string instead — handled by the caller's default.
-      default:
-        return null;
-    }
-  }
-
-  function handleWizardComplete(data: DirectorWizardResult) {
-    // Defensive type-narrowing guard. `handleWizardComplete` is only ever wired
-    // to the wizard rendered in the "enterContract" state, so this early return
-    // is unreachable in practice but required to narrow the union below.
+  async function handleWizardComplete(data: DirectorWizardResult) {
+    // The wizard only renders in the "enterContract" step; this narrows it.
     /* v8 ignore next */
     if (wizardStep.step !== "enterContract") return;
+    const { boardNumber, roundNumber, tableNumber } = wizardStep;
+    const ruling = directorRulingRequest(data);
 
-    const location = {
-      roundNumber: wizardStep.roundNumber,
-      tableNumber: wizardStep.tableNumber,
-      boardNumber: wizardStep.boardNumber,
-    };
-
-    // Every ruling that overrides to a FIXED payload is a straight table
-    // lookup. A `contract` result overrides with a COMPUTED `result` string, so
-    // it is not in the table and falls through to the contract path below.
-    const ruling = rulingFor(data);
-    if (ruling) {
-      submitRuling(location, ruling.event, ruling.extra, ruling.errorMessage);
-      return;
+    setWizardStep({ step: "saving" });
+    setError(null);
+    try {
+      await emitWithAck(ruling.event, {
+        gameId: game.gameId,
+        directorToken: getDirectorToken(game.gameId),
+        boardNumber,
+        roundNumber,
+        tableNumber,
+        ...ruling.extra,
+      });
+      onResultCorrected();
+    } catch (err) {
+      setError(errorMessage(err, ruling.errorMessage));
+      setWizardStep({ step: "selectBoard" });
     }
-
-    // A played or special-outcome (PO/NP) contract: both override with a
-    // computed `result` string. PO/NP pass straight through; a played contract
-    // is parsed and reassembled into its full result code first.
-    const { contract, result } = data as {
-      contract: ContractCode | SpecialBoardOutcome;
-      result: number;
-    };
-    const resultCode =
-      contract === "PO" || contract === "NP"
-        ? contract
-        : (() => {
-            const parsed = parseContract(contract);
-            return buildPlayedContractCode(
-              parsed.level,
-              parsed.suit,
-              parsed.doubling,
-              parsed.declarer,
-              result,
-            );
-          })();
-
-    submitRuling(
-      location,
-      SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-      { result: resultCode },
-      "Failed to save override",
-    );
   }
 
   switch (wizardStep.step) {
@@ -306,7 +117,9 @@ export function CorrectResultPage({
           <SelectBoardPage
             boards={boards}
             isLoading={boardsLoading}
-            onBoardSelected={handleBoardSelected}
+            onBoardSelected={(boardNumber) =>
+              setWizardStep({ step: "viewTraveller", boardNumber })
+            }
           />
         </>
       );
@@ -329,13 +142,9 @@ export function CorrectResultPage({
           round={wizardStep.roundNumber}
           table={wizardStep.tableNumber}
           leadCardRequired={game.leadCardRequired}
-          allowTeamsRulings={allowTeamsRulings}
-          boardComparison={boardComparison}
-          allowPairsVoid={allowPairsVoid}
-          allowMismatch={allowMismatch}
-          teamsMismatch={teamsMismatch}
+          {...rulingOptions}
           seatsSwapped={wizardStep.seatsSwapped}
-          onComplete={handleWizardComplete}
+          onComplete={(data) => void handleWizardComplete(data)}
           onBack={() =>
             setWizardStep({
               step: "viewTraveller",

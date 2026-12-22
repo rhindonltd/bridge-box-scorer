@@ -7,7 +7,7 @@
  * a single copy, so this is optional here and defaults to "A" at
  * materialization (see materialize-movement.ts / the boards.copy column).
  */
-export type BoardCopy = string;
+type BoardCopy = string;
 
 /**
  * The two seats of a table in a given round, named by the participant id that
@@ -65,7 +65,7 @@ export interface Tables {
 // Top-level movement. The `type` discriminant is retained (always "PAIR") so
 // existing consumers that narrow on it keep working; there is only one movement
 // shape now that the mode parameter is gone.
-export type Movement = {
+type Movement = {
   type: "PAIR";
 } & Rounds;
 

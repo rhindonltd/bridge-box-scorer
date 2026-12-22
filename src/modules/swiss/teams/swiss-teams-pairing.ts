@@ -124,7 +124,7 @@ export interface TripleComparison {
 export type TripleBoardSet = "A" | "B" | "C";
 
 /** Everything the engine needs to draw the next round. */
-export interface SwissTeamsDrawInput {
+interface SwissTeamsDrawInput {
   /** Number of teams in play (must be even). */
   teams: number;
   /**

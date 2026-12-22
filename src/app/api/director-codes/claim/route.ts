@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { success } from "@/lib/api/success";
 import { validateAndClaimShareCode } from "@/db/system/queries/validate-share-code";

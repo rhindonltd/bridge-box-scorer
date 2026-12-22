@@ -17,8 +17,8 @@ interface CodeRecord {
  * as-is. Feature-specific steps (claiming, secret rotation) stay in the caller.
  *
  * The caller does the case-insensitive lookup (each feature reads its own
- * table); this collapses the identical "not found / used / expired" branches
- * the two validators previously duplicated.
+ * table); this holds the "not found / used / expired" branches both
+ * validators share.
  */
 export function checkCodeValidity(
   record: CodeRecord | undefined,

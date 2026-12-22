@@ -16,8 +16,6 @@ import { TimerSetup } from "@/app/game/[gameId]/manage/timer/TimerSetup";
  * The screens of the game setup flow. "menu" is the landing page (the default,
  * with no `?step=`); the others are the pages its buttons open.
  */
-export type SetupStep = "menu" | "tables" | "movements" | "timer" | "start";
-
 const setupGameFlow = createFlow(
   {
     menu: {},
@@ -53,12 +51,14 @@ export function SetupGamePage() {
   // The step pages are reached from the setup menu page and return to it with
   // the back arrow; every setup action is a button on that menu, so none of
   // them has a hamburger.
-  // Delete Game and Share Director Access are manage screens; opened from
-  // setup they leave out the manage hamburger too.
+  // Delete Game, Share Director Access and Sign Out are manage screens;
+  // opened from setup they leave out the manage hamburger too.
   const deleteGame = () =>
     router.push(`/game/${game.gameId}/manage/delete-game?from=setup`);
   const shareAccess = () =>
     router.push(`/game/${game.gameId}/manage/share-access?from=setup`);
+  const signOut = () =>
+    router.push(`/game/${game.gameId}/manage/sign-out?from=setup`);
 
   // Back from Tables, Movement or Timer returns to the setup menu.
   const handleSetupBack = () => rawGoTo("menu");
@@ -81,6 +81,7 @@ export function SetupGamePage() {
         onTimerClick={() => goTo("timer")}
         onStartGameClick={() => goTo("start")}
         onShareAccessClick={shareAccess}
+        onSignOutClick={signOut}
         onDeleteGameClick={deleteGame}
       />
     );

@@ -1,10 +1,10 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { isWifiManagementAvailable } from "@/lib/system/wifi-availability";
 import { runWifiCtl, WifiCtlBusyError } from "@/lib/system/wifi-ctl";
 import { logger } from "@/lib/log";
+import { failure } from "@/lib/api/failure";
 
 /** Outcome parsed from the helper's `TEST_RESULT:` line. */
 type TestOutcome = "ok" | "connected-no-internet" | "failed";
@@ -49,10 +49,7 @@ function parseTestResult(stdout: string): TestOutcome {
  */
 export const POST = withAdminRoute(async ({ req }) => {
   if (!(await isWifiManagementAvailable())) {
-    return NextResponse.json(
-      { success: false, error: "WiFi management not available on this device" },
-      { status: 200 },
-    );
+    return failure("WiFi management not available on this device", 200);
   }
 
   // Malformed JSON is a client error (400), not a 500.
@@ -67,10 +64,7 @@ export const POST = withAdminRoute(async ({ req }) => {
   const parsed = schema.safeParse(body);
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid request" },
-      { status: 400 },
-    );
+    return failure("Invalid request");
   }
 
   const { ssid, password, hidden } = parsed.data;
@@ -89,17 +83,11 @@ export const POST = withAdminRoute(async ({ req }) => {
     if (connected) {
       return success({ connected, internet });
     }
-    return NextResponse.json(
-      { success: false, error: "Failed to connect to the network" },
-      { status: 200 },
-    );
+    return failure("Failed to connect to the network", 200);
   } catch (err) {
     if (err instanceof WifiCtlBusyError) {
       // A provisioning window holds the lock; retriable, not a failure.
-      return NextResponse.json(
-        { success: false, error: err.message, busy: true },
-        { status: 200 },
-      );
+      return failure(err.message, 200, { busy: true });
     }
 
     // Surface the real reason (e.g. a sudo/helper invocation failure) rather
@@ -109,9 +97,6 @@ export const POST = withAdminRoute(async ({ req }) => {
     const reason = err instanceof Error ? err.message : String(err);
     logger.error({ err }, "WiFi test failed");
 
-    return NextResponse.json(
-      { success: false, error: `Test failed: ${reason}` },
-      { status: 200 },
-    );
+    return failure(`Test failed: ${reason}`, 200);
   }
 });

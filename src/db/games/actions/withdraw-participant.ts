@@ -11,7 +11,7 @@ import { PairSeat } from "@/model/participants";
  *   - REMOVE     drop from the ranking entirely (a genuine illness)
  *   - PENALISED  AVE− plus a 0..40% fine on the unplayed boards
  */
-export type WithdrawalTreatment = "REMOVE" | "PENALISED";
+type WithdrawalTreatment = "REMOVE" | "PENALISED";
 
 /** The lifecycle change to apply to a seated contestant (post-start only). */
 export type StandingChange =

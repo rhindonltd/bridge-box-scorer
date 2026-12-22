@@ -7,8 +7,7 @@ import { pairName } from "@/model/player-name";
 import { MAX_PAIRS_PER_TEAM } from "@/modules/rulings";
 
 /** A team's standing on the roster (the lifecycle facts the director edits). */
-export type TeamRosterStatus =
-  "ACTIVE" | "WITHDRAWN" | "LATE" | "WITHOUT_STANDING";
+type TeamRosterStatus = "ACTIVE" | "WITHDRAWN" | "LATE" | "WITHOUT_STANDING";
 
 /** One of a team's two seats and every pair that has sat it. */
 export interface TeamRosterSeat {

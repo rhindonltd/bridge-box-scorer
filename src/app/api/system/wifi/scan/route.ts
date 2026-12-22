@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { isWifiManagementAvailable } from "@/lib/system/wifi-availability";
 import { parseWifiScan } from "@/lib/system/wifi-scan";
 import { getOwnAp } from "@/lib/system/wifi-ap";
 import { runWifiCtl, WifiCtlBusyError } from "@/lib/system/wifi-ctl";
 import { logger } from "@/lib/log";
+import { failure } from "@/lib/api/failure";
 
 /**
  * POST /api/system/wifi/scan
@@ -32,10 +32,7 @@ import { logger } from "@/lib/log";
  */
 export const POST = withAdminRoute(async () => {
   if (!(await isWifiManagementAvailable())) {
-    return NextResponse.json(
-      { success: false, error: "WiFi management not available on this device" },
-      { status: 200 },
-    );
+    return failure("WiFi management not available on this device", 200);
   }
 
   // Read-only lookup of our own hotspot SSID so we can hide it from the picker.
@@ -52,18 +49,12 @@ export const POST = withAdminRoute(async () => {
   } catch (err) {
     if (err instanceof WifiCtlBusyError) {
       // A provisioning window holds the lock; this is retriable, not a failure.
-      return NextResponse.json(
-        { success: false, error: err.message, busy: true },
-        { status: 200 },
-      );
+      return failure(err.message, 200, { busy: true });
     }
 
     const reason = err instanceof Error ? err.message : String(err);
     logger.error({ err }, "WiFi scan failed");
 
-    return NextResponse.json(
-      { success: false, error: reason },
-      { status: 200 },
-    );
+    return failure(reason, 200);
   }
 });

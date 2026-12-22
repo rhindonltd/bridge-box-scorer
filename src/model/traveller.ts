@@ -4,7 +4,7 @@ import {
 } from "@/model/participants";
 import { BoardOutcome } from "./score";
 
-export interface TravellerLineBase {
+interface TravellerLineBase {
   outcome: BoardOutcome;
   lead?: string;
   auction?: string;
@@ -13,16 +13,16 @@ export interface TravellerLineBase {
 
 /* ---------- generic traveller line ---------- */
 
-export type TravellerLine<M extends TravellerParticipantMode> =
-  TravellerLineBase & ParticipantsByMode[M];
+type TravellerLine<M extends TravellerParticipantMode> = TravellerLineBase &
+  ParticipantsByMode[M];
 
 /* ---------- traveller type helper ---------- */
 
-export type TravellerType<M extends TravellerParticipantMode> = `${M}`;
+type TravellerType<M extends TravellerParticipantMode> = `${M}`;
 
 /* ---------- base traveller container ---------- */
 
-export interface TravellerBase<M extends TravellerParticipantMode> {
+interface TravellerBase<M extends TravellerParticipantMode> {
   type: TravellerType<M>;
   mode: M;
   board: number;
@@ -37,5 +37,3 @@ export type PairTraveller = TravellerBase<"PAIR">;
 /* ---------- unions ---------- */
 
 export type Traveller = PairTraveller;
-
-export type AnyTravellerType = TravellerType<TravellerParticipantMode>;

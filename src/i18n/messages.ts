@@ -2,10 +2,7 @@ import type { Locale } from "./locale";
 import type { ScoringType } from "@/model/game-types";
 
 /** The scoring types offerable for a teams game. */
-export type TeamsScoringType = Extract<
-  ScoringType,
-  "IMP" | "IMP_VP" | "BAM" | "PAB"
->;
+type TeamsScoringType = Extract<ScoringType, "IMP" | "IMP_VP" | "BAM" | "PAB">;
 
 /**
  * A teams scoring option offered in the create-game form, as a label plus the
@@ -14,7 +11,7 @@ export type TeamsScoringType = Extract<
  * called "Point-a-Board" in the UK (`PAB`) and "Board-a-Match" in the US
  * (`BAM`); they are separate scoring types, not the same one relabelled.
  */
-export interface ScoringOption {
+interface ScoringOption {
   label: string;
   value: TeamsScoringType;
 }

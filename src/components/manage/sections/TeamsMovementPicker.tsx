@@ -19,7 +19,7 @@ import {
   setSectionThurnerTeamsMovement,
   setSectionStaggerTeamsMovement,
   setSectionHeadToHeadTeamsMovement,
-} from "@/lib/section-service";
+} from "@/lib/client/sections";
 import { errorMessage } from "@/lib/error-message";
 import { MovementPreviewDialog } from "./MovementPreviewDialog";
 

@@ -1,15 +1,15 @@
 import "server-only";
 
 import path from "path";
+import { bridgewebsKeyPathOverride, dataDir } from "@/lib/config";
 
 /**
  * Resolves the directory that holds the appliance's data files (the SQLite
  * databases and one-off secret files). Mirrors the resolution used by the
- * system DB and the admin-key file (`process.env.DATABASE_URL`, falling back to
- * the built-in appliance path) so the key file sits next to `system.db`.
+ * system DB and the admin-key file (`dataDir()` in `@/lib/config`) so the key file sits next to `system.db`.
  */
 export function bridgewebsKeyDataDir(): string {
-  return process.env.DATABASE_URL ?? "/home/bridgebox/data";
+  return dataDir();
 }
 
 /**
@@ -21,7 +21,7 @@ export function bridgewebsKeyDataDir(): string {
  */
 export function bridgewebsKeyFilePath(): string {
   return (
-    process.env.BRIDGEWEBS_KEY_PATH ??
+    bridgewebsKeyPathOverride() ??
     path.join(bridgewebsKeyDataDir(), "bridgewebs-key.txt")
   );
 }

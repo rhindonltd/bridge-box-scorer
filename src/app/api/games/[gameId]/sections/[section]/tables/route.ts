@@ -1,13 +1,13 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateSectionTables } from "@/db/games/actions/update-section-tables";
 import { findSections } from "@/db/games/queries/find-sections";
 import { broadcastSections } from "@/socket/broadcast/section-broadcast";
 import { syncGameTableCount } from "@/services/game-table-count";
+import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({ tables: z.number().int().min(1) });
 
@@ -19,18 +19,12 @@ const bodySchema = z.object({ tables: z.number().int().min(1) });
 export const PUT = withDirectorEditRoute(
   async ({ gameId, db, section, body }) => {
     if (!section) {
-      return NextResponse.json(
-        { success: false, error: "Invalid request" },
-        { status: 400 },
-      );
+      return failure("Invalid request");
     }
 
     const sections = await findSections(db);
     if (!sections.some((s) => s.section === section)) {
-      return NextResponse.json(
-        { success: false, error: `Section ${section} not found` },
-        { status: 404 },
-      );
+      return failure(`Section ${section} not found`, 404);
     }
 
     try {

@@ -1,8 +1,8 @@
 import { AssignedPair, TravellerParticipantMode } from "@/model/participants";
 import { AssignedTeam } from "./participants";
 
-export type TeamMode = "TEAM";
-export type OverallScoreMode = TravellerParticipantMode | TeamMode;
+type TeamMode = "TEAM";
+type OverallScoreMode = TravellerParticipantMode | TeamMode;
 
 /* ---------- ranked result ---------- */
 
@@ -13,12 +13,12 @@ export type RankedResult<T> = T & {
 
 /* ---------- scoring fields ---------- */
 
-export interface MatchpointOverallScore {
+interface MatchpointOverallScore {
   totalMP: number;
   maxMP: number;
 }
 
-export interface CrossImpOverallScore {
+interface CrossImpOverallScore {
   crossImps: number;
 }
 
@@ -31,7 +31,7 @@ export interface CrossImpOverallScore {
  * the round, present only for rounds the pair has a completed (fully scored)
  * match in — a missing round renders as an empty cell.
  */
-export interface SwissVpOverallScore {
+interface SwissVpOverallScore {
   totalVP: number;
   vpByRound: Record<number, number>;
 }
@@ -46,7 +46,7 @@ export interface SwissVpOverallScore {
  * round, present only for rounds the team has comparable boards in — a missing
  * round renders as an empty cell in the barometer (Swiss Teams) per-round table.
  */
-export interface TeamImpAggregateOverallScore {
+interface TeamImpAggregateOverallScore {
   totalImps: number;
   impsByRound: Record<number, number>;
 }
@@ -66,17 +66,11 @@ export interface TeamImpAggregateOverallScore {
  * table and
  * the percentage view (`totalWon / totalPlayed * 100`, scale-independent).
  */
-export interface BoardComparisonOverallScore {
+interface BoardComparisonOverallScore {
   totalWon: number;
   totalPlayed: number;
   byRound: Record<number, { won: number; played: number }>;
 }
-
-/**
- * @deprecated Alias kept for readability at BAM call sites; identical to
- * {@link BoardComparisonOverallScore}.
- */
-export type BamOverallScore = BoardComparisonOverallScore;
 
 /* ---------- mode -> id mapping ---------- */
 
@@ -103,28 +97,28 @@ interface ScoreByModeAndScoring {
 
 /* ---------- scoring keys per mode ---------- */
 
-export type ScoringByMode<M extends OverallScoreMode> = Extract<
+type ScoringByMode<M extends OverallScoreMode> = Extract<
   keyof ScoreByModeAndScoring[M],
   string
 >;
 
 /* ---------- type builder ---------- */
 
-export type OverallScoreType<
+type OverallScoreType<
   M extends OverallScoreMode,
   S extends ScoringByMode<M>,
 > = `${M}_${S}`;
 
 /* ---------- line ---------- */
 
-export type OverallLine<
+type OverallLine<
   M extends OverallScoreMode,
   S extends ScoringByMode<M>,
 > = IdFieldByMode[M] & ScoreByModeAndScoring[M][S];
 
 /* ---------- container ---------- */
 
-export interface OverallScoreBase<
+interface OverallScoreBase<
   M extends OverallScoreMode,
   S extends ScoringByMode<M>,
 > {

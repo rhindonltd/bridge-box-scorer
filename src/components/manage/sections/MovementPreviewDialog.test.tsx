@@ -18,7 +18,7 @@ vi.mock("@/modules/movement-catalog/pairs/mitchell/mitchell", () => ({
 }));
 
 const mockGeneratedToMovementByTable = vi.fn();
-vi.mock("@/modules/movement-catalog/display/movementData", () => ({
+vi.mock("@/modules/movement-catalog/display/movement-data", () => ({
   generatedToMovementByTable: (...a: unknown[]) =>
     mockGeneratedToMovementByTable(...a),
 }));

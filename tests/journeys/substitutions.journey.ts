@@ -79,16 +79,25 @@ test.describe("Substitutions (split + eligibility)", () => {
       await expect
         .poll(
           async () => {
-            const res = await request.get(`/api/games/${gameId}/substitutions`);
+            const res = await request.get(`/api/games/${gameId}/pairs`, {
+              headers: { "x-director-token": game.directorToken },
+            });
             if (!res.ok()) return null;
-            const rows = (await res.json()).result.substitutions as Array<{
+            const roster = (await res.json()).result.roster as Array<{
               seat: string;
-              split: boolean;
-              occupants: Array<{
-                isArrivalAnchor: boolean;
-                eligible: boolean;
-              }>;
+              substitution?: {
+                split: boolean;
+                occupants: Array<{
+                  isArrivalAnchor: boolean;
+                  eligible: boolean;
+                }>;
+              };
             }>;
+            const rows = roster.flatMap((entry) =>
+              entry.substitution
+                ? [{ seat: entry.seat, ...entry.substitution }]
+                : [],
+            );
             const a1ns = rows.find((r) => r.seat === "A1NS");
             const anchor = a1ns?.occupants.find((o) => o.isArrivalAnchor);
             return a1ns && anchor

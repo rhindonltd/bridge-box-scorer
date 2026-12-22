@@ -131,6 +131,7 @@ function MovementPreviewContent({
           generateMitchell(movement.specRef.spec),
         );
       } catch {
+        // A spec the generator rejects has no preview to show.
         return null;
       }
     }

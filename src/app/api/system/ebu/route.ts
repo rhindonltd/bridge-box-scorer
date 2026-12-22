@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withBasicRoute } from "@/lib/api/basicRoute";
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { getEbuStatus } from "@/db/system/queries/ebu-credentials";
 import {
@@ -9,6 +8,7 @@ import {
   saveEbuNumber,
 } from "@/db/system/actions/save-ebu-credentials";
 import { upsertClub } from "@/db/system/actions/upsert-club";
+import { failure } from "@/lib/api/failure";
 
 // Reading the EBU status is public (the manage page uses it to decide whether
 // to show the upload button). The status never carries the password. Writing
@@ -37,10 +37,7 @@ export const POST = withAdminRoute(async ({ req }) => {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Invalid request" },
-      { status: 400 },
-    );
+    return failure("Invalid request");
   }
 
   const { ebuNumber, password, clubName } = parsed.data;

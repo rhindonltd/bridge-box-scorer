@@ -2,46 +2,21 @@
 
 import { Fragment, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
-
-import TextField from "@/components/common/TextField";
-import SelectField from "@/components/common/SelectField";
 import Button from "@/components/common/Button";
-import { StepperInput } from "@/components/common/StepperInput";
 import { PillToggle } from "@/components/common/PillToggle";
-import { MIN_SECTION_TABLES, canSplitSection } from "@/model/section";
+import { AddSectionFields } from "./AddSectionFields";
+import { SplitSectionFields } from "./SplitSectionFields";
+import {
+  initialSectionForm,
+  sectionModalResult,
+  splittableSections,
+  type SectionForm,
+  type SectionModalMode,
+  type SectionModalResult,
+  type SectionModalSection,
+} from "./section-modal-form";
 
-/** A section the modal can act on. */
-export interface SectionModalSection {
-  letter: string;
-  label: string;
-  tables: number;
-}
-
-/** Result of confirming the modal. A discriminated union over the two modes. */
-export type SectionModalResult =
-  | {
-      /** Add a brand-new (empty) section alongside the existing ones. */
-      mode: "add";
-      /** Label for the section being added. */
-      newLabel: string;
-      /**
-       * Label for the pre-existing section. Only present on the first add
-       * (1 → 2 sections), which also names the previously-unnamed section.
-       */
-      existingLabel?: string;
-    }
-  | {
-      /** Split an existing section into two. */
-      mode: "split";
-      /** The section being split (its letter). */
-      from: string;
-      /** How many of the source's tables move into the new section. */
-      tablesToNewSection: number;
-      /** Label for the new section. */
-      newLabel: string;
-      /** Label (re)applied to the source section. */
-      fromLabel: string;
-    };
+export type { SectionModalResult };
 
 interface Props {
   open: boolean;
@@ -52,11 +27,6 @@ interface Props {
   onConfirm: (result: SectionModalResult) => void;
   onCancel: () => void;
 }
-
-type Mode = "add" | "split";
-
-/* v8 ignore next -- unreachable singular: both sides of a split always keep MIN_SECTION_TABLES (2) or more tables, so the count is never 1 */
-const tablesNoun = (n: number) => (n === 1 ? "table" : "tables");
 
 /**
  * Add/Split-section modal. A director adding a section chooses between:
@@ -72,7 +42,8 @@ const tablesNoun = (n: number) => (n === 1 ? "table" : "tables");
  * resulting sections; a multi-section game defaults to Add.
  *
  * Presentational: it owns only its field state and emits the chosen
- * {@link SectionModalResult}; the caller performs the create/split.
+ * {@link SectionModalResult}; the caller performs the create/split. The form
+ * rules live in `section-modal-form.ts`.
  */
 export function SectionModal({
   open,
@@ -81,25 +52,16 @@ export function SectionModal({
   onConfirm,
   onCancel,
 }: Props) {
-  const splittable = sections.filter((s) => canSplitSection(s.tables));
-  const canSplit = splittable.length > 0;
+  const canSplit = splittableSections(sections).length > 0;
   const firstSplit = sections.length === 1;
 
-  // Default: a single-section game splits (naming both sides); otherwise add.
-  const defaultMode: Mode = firstSplit && canSplit ? "split" : "add";
-
-  const [mode, setMode] = useState<Mode>(defaultMode);
-  const [newLabel, setNewLabel] = useState(newSectionLetter);
-  // Add-mode first-add rename of the existing (single) section.
-  const [existingLabel, setExistingLabel] = useState(
-    firstSplit ? sections[0].label : "",
+  const [form, setForm] = useState<SectionForm>(() =>
+    initialSectionForm(sections, newSectionLetter),
   );
-  // Split-mode state.
-  const [splitFrom, setSplitFrom] = useState(splittable[0]?.letter ?? "");
-  const [fromLabel, setFromLabel] = useState(splittable[0]?.label ?? "");
-  const [tablesToNew, setTablesToNew] = useState(MIN_SECTION_TABLES);
+  const update = (change: Partial<SectionForm>) =>
+    setForm((current) => ({ ...current, ...change }));
 
-  // Re-seed all fields whenever the modal (re)opens for a different add/split,
+  // Re-seed the form whenever the modal (re)opens for a different add/split,
   // using the render-time reset pattern (keyed on the inputs) so the fields
   // never show a stale value for a frame.
   const key = `${open}:${newSectionLetter}:${sections
@@ -108,57 +70,15 @@ export function SectionModal({
   const [seedKey, setSeedKey] = useState<string | null>(null);
   if (open && seedKey !== key) {
     setSeedKey(key);
-    setMode(defaultMode);
-    setNewLabel(newSectionLetter);
-    setExistingLabel(firstSplit ? sections[0].label : "");
-    const firstSplittable = splittable[0];
-    setSplitFrom(firstSplittable?.letter ?? "");
-    setFromLabel(firstSplittable?.label ?? "");
-    setTablesToNew(MIN_SECTION_TABLES);
+    setForm(initialSectionForm(sections, newSectionLetter));
   }
   if (!open && seedKey !== null) {
     setSeedKey(null);
   }
 
-  const source = splittable.find((s) => s.letter === splitFrom);
-  const twoFieldAdd = mode === "add" && firstSplit;
-
-  const canConfirm =
-    newLabel.trim().length > 0 &&
-    (mode === "add"
-      ? !twoFieldAdd || existingLabel.trim().length > 0
-      : source != null &&
-        fromLabel.trim().length > 0 &&
-        tablesToNew >= MIN_SECTION_TABLES &&
-        tablesToNew <= source.tables - MIN_SECTION_TABLES);
-
-  function handleConfirm() {
-    /* v8 ignore next -- defensive: the confirm button is disabled while
-       !canConfirm, so a disabled native button never fires this handler. */
-    if (!canConfirm) return;
-
-    if (mode === "add") {
-      onConfirm({
-        mode: "add",
-        newLabel: newLabel.trim(),
-        ...(twoFieldAdd ? { existingLabel: existingLabel.trim() } : {}),
-      });
-      return;
-    }
-
-    /* v8 ignore next -- source is non-null whenever canConfirm is true in split
-       mode, so this guard is unreachable through the UI. */
-    if (!source) return;
-    onConfirm({
-      mode: "split",
-      from: source.letter,
-      tablesToNewSection: tablesToNew,
-      newLabel: newLabel.trim(),
-      fromLabel: fromLabel.trim(),
-    });
-  }
-
-  const confirmLabel = mode === "add" ? "Add" : "Split";
+  // Null while the form is incomplete, which keeps the confirm button disabled.
+  const result = sectionModalResult(form, sections);
+  const fieldProps = { form, onChange: update, sections, newSectionLetter };
 
   return (
     <Transition show={open} as={Fragment}>
@@ -191,132 +111,34 @@ export function SectionModal({
               </Dialog.Title>
 
               <div className="mt-4 flex flex-col gap-4">
-                {/* Mode selector — shown whenever a split is possible (some
-                    section has 2+ tables), so the director can always choose
-                    between adding a new section and splitting an existing one.
-                    With nothing to split, only the Add fields show. */}
+                {/* The choice between adding and splitting appears whenever a
+                    split is possible (some section has 2+ tables). With
+                    nothing to split, only the Add fields show. */}
                 {canSplit && (
-                  <PillToggle<Mode>
+                  <PillToggle<SectionModalMode>
                     name="section-modal-mode"
                     legend="Add or split a section"
                     options={[
                       { value: "add", label: "Add new" },
                       { value: "split", label: "Split existing" },
                     ]}
-                    value={mode}
-                    onChange={setMode}
+                    value={form.mode}
+                    onChange={(mode) => update({ mode })}
                   />
                 )}
 
-                {mode === "add" ? (
-                  <>
-                    <Dialog.Description className="text-sm text-gray-600">
-                      {twoFieldAdd
-                        ? "Name your existing section and the new one you're adding."
-                        : "Add a new, empty section. Give it a name."}
-                    </Dialog.Description>
-                    {twoFieldAdd && (
-                      <TextField
-                        label={`Existing section (${sections[0].letter})`}
-                        value={existingLabel}
-                        onChange={setExistingLabel}
-                      />
-                    )}
-                    <TextField
-                      label={`New section (${newSectionLetter})`}
-                      value={newLabel}
-                      onChange={setNewLabel}
-                    />
-                  </>
+                <Dialog.Description className="text-sm text-gray-600">
+                  {form.mode === "split"
+                    ? "Divide a section’s tables into two. The pairs already seated at the moved tables come across to the new section."
+                    : firstSplit
+                      ? "Name your existing section and the new one you're adding."
+                      : "Add a new, empty section. Give it a name."}
+                </Dialog.Description>
+
+                {form.mode === "add" ? (
+                  <AddSectionFields {...fieldProps} />
                 ) : (
-                  <>
-                    <Dialog.Description className="text-sm text-gray-600">
-                      Divide a section&rsquo;s tables into two. The pairs
-                      already seated at the moved tables come across to the new
-                      section.
-                    </Dialog.Description>
-
-                    {/* Which section to split — a dropdown only when more than
-                        one section can be split; otherwise it is fixed. */}
-                    {splittable.length > 1 ? (
-                      <SelectField
-                        label="Section to split"
-                        value={splitFrom}
-                        options={splittable.map((s) => ({
-                          label:
-                            s.letter === s.label
-                              ? `Section ${s.letter}`
-                              : `Section ${s.letter} — ${s.label}`,
-                          value: s.letter,
-                        }))}
-                        onSelect={(letter) => {
-                          setSplitFrom(letter);
-                          const picked = splittable.find(
-                            (s) => s.letter === letter,
-                          );
-                          /* v8 ignore next -- unreachable: the picker only offers letters from `splittable`, so `picked` is always found */
-                          setFromLabel(picked?.label ?? "");
-                          setTablesToNew(MIN_SECTION_TABLES);
-                        }}
-                      />
-                    ) : (
-                      source && (
-                        <p className="text-sm text-gray-700">
-                          Splitting{" "}
-                          <span className="font-semibold">
-                            Section {source.letter}
-                          </span>{" "}
-                          ({source.tables} tables).
-                        </p>
-                      )
-                    )}
-
-                    {source && (
-                      <>
-                        <div className="flex items-center justify-between gap-3">
-                          <label
-                            htmlFor="split-tables-to-new"
-                            className="text-sm font-semibold text-gray-700"
-                          >
-                            Tables in {newSectionLetter}
-                          </label>
-                          <div className="w-32">
-                            <StepperInput
-                              id="split-tables-to-new"
-                              label="Tables in new section"
-                              min={MIN_SECTION_TABLES}
-                              max={source.tables - MIN_SECTION_TABLES}
-                              value={tablesToNew}
-                              onChange={setTablesToNew}
-                            />
-                          </div>
-                        </div>
-
-                        <p className="text-sm text-gray-600" aria-live="polite">
-                          Section {source.letter}:{" "}
-                          <span className="font-semibold">
-                            {source.tables - tablesToNew}
-                          </span>{" "}
-                          {tablesNoun(source.tables - tablesToNew)}
-                          {" · "}
-                          Section {newSectionLetter}:{" "}
-                          <span className="font-semibold">{tablesToNew}</span>{" "}
-                          {tablesNoun(tablesToNew)}
-                        </p>
-
-                        <TextField
-                          label={`Section ${source.letter} name`}
-                          value={fromLabel}
-                          onChange={setFromLabel}
-                        />
-                        <TextField
-                          label={`New section (${newSectionLetter}) name`}
-                          value={newLabel}
-                          onChange={setNewLabel}
-                        />
-                      </>
-                    )}
-                  </>
+                  <SplitSectionFields {...fieldProps} />
                 )}
               </div>
 
@@ -329,9 +151,13 @@ export function SectionModal({
                   hoverColour="hover:bg-gray-200"
                 />
                 <Button
-                  value={confirmLabel}
-                  onClick={handleConfirm}
-                  disabled={!canConfirm}
+                  value={form.mode === "add" ? "Add" : "Split"}
+                  onClick={() => {
+                    /* v8 ignore next -- defensive: the button is disabled
+                       while the form is incomplete */
+                    if (result) onConfirm(result);
+                  }}
+                  disabled={!result}
                 />
               </div>
             </Dialog.Panel>

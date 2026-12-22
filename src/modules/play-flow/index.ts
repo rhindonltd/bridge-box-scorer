@@ -12,13 +12,8 @@
 // The pair's schedule.
 export {
   buildScheduleRounds,
-  type HalfMatchSegment,
   type PairBoardRow,
   type ScheduleHalfMatch,
-  type ScheduleInput,
-  type SchedulePairPlayers,
-  type ScheduleRound,
-  type TablePlayers,
 } from "./schedule";
 
 // When a team scores up.
@@ -26,22 +21,16 @@ export {
   boardsSinceScoreBreak,
   scoreBreakRounds,
   teamOfPair,
-  type TeamMatchRounds,
 } from "./score-breaks";
 // Where a seat is in the event.
 export {
   resolvePlayPhase,
-  type PlayReads,
   type ResolvedPlayState,
   type WithinRoundPosition,
 } from "./play-position";
 
 // Dual-side confirmation of a board's result.
-export {
-  reconcileSubmissions,
-  type PendingSubmission,
-  type Reconciliation,
-} from "./reconcile-submissions";
+export { reconcileSubmissions } from "./reconcile-submissions";
 
 // Whether a board has a result entered.
 export { isBoardEntered } from "./round-status";

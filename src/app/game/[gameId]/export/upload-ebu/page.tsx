@@ -2,7 +2,7 @@
 
 import { UploadEbuPage } from "@/app/game/[gameId]/export/upload-ebu/UploadEbuPage";
 import { useParams } from "next/navigation";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { DirectorGuard } from "@/app/game/[gameId]/manage/DirectorGuard";
 import { FinalisedGuard } from "@/app/game/[gameId]/export/FinalisedGuard";
 

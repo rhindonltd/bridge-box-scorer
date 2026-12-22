@@ -1,4 +1,4 @@
-import type { MovementByTable } from "./movementData";
+import type { MovementByTable } from "./movement-data";
 
 /**
  * The physical setup facts for a single table at the start of a movement

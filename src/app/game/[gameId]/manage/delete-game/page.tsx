@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRequiredGame } from "@/context/GameContext";
 import { useGameStarted } from "@/hooks/game-started";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { DeleteGamePage } from "@/app/game/[gameId]/manage/delete-game/DeleteGamePage";
 
 export default function DeleteGameRoute() {

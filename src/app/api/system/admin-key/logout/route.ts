@@ -1,4 +1,4 @@
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 import { deleteLoginSession } from "@/db/system/actions/delete-login-session";
 
@@ -11,10 +11,8 @@ import { deleteLoginSession } from "@/db/system/actions/delete-login-session";
  * `x-admin-token` header is present and valid before this handler runs.
  */
 export const POST = withAdminRoute(async ({ req }) => {
-  const token = req.headers.get("x-admin-token");
-  if (token) {
-    await deleteLoginSession(token);
-  }
+  // withAdminRoute has already checked this header holds a live session.
+  await deleteLoginSession(req.headers.get("x-admin-token")!);
 
   return success({ loggedOut: true });
 });

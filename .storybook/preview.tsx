@@ -9,7 +9,7 @@ import "../src/styles/globals.css";
 // leaves the real implementation intact by default; individual stories override
 // the behaviour per-story with `mocked(...)` in a `beforeEach`. The path is
 // relative to this file and includes the extension, as automocking requires.
-sb.mock(import("../src/lib/swiss-service.ts"), { spy: true });
+sb.mock(import("../src/lib/client/swiss.ts"), { spy: true });
 
 const preview: Preview = {
   // MSW intercepts fetch() at the network layer (via the generated

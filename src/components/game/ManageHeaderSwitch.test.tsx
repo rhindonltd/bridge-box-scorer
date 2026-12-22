@@ -31,6 +31,16 @@ describe("ManageHeaderSwitch", () => {
     expect(mockPush).toHaveBeenCalledWith("/game/g1/manage/share-access");
   });
 
+  it("offers Sign Out of This Game, which opens the sign-out screen", async () => {
+    const user = userEvent.setup();
+    render(<ManageHeaderSwitch gameId="g1" />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Sign Out of This Game" }),
+    );
+    expect(mockPush).toHaveBeenCalledWith("/game/g1/manage/sign-out");
+  });
+
   it("folds the play switch into the hamburger (hidden from sm up)", async () => {
     const user = userEvent.setup();
     render(<ManageHeaderSwitch gameId="g1" />);

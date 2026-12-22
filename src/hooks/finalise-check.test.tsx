@@ -16,7 +16,10 @@ vi.mock("swr", async (importOriginal) => {
 });
 const mockFetcher = vi.fn();
 vi.mock("@/lib/fetcher", () => ({
-  fetcher: (...a: unknown[]) => mockFetcher(...a),
+  directorFetcher:
+    () =>
+    (...a: unknown[]) =>
+      mockFetcher(...a),
 }));
 
 import { useFinaliseCheck } from "./finalise-check";

@@ -9,6 +9,9 @@ import {
 import { seatTwoTableField } from "./fixtures/join";
 import { deleteGame } from "./fixtures/delete-game";
 import { fetchAdminToken } from "./fixtures/settings";
+import Database from "better-sqlite3";
+import path from "node:path";
+import { E2E_DATA_DIR } from "./e2e-env";
 
 /**
  * HTTP API contract tests (browser-free assertions).
@@ -24,6 +27,7 @@ import { fetchAdminToken } from "./fixtures/settings";
  */
 
 let gameId = "";
+let directorToken = "";
 let directorPage: import("@playwright/test").Page;
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
@@ -35,6 +39,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     recordOpeningLead: false,
   });
   gameId = created.gameId;
+  directorToken = created.directorToken;
   await setTableCount(directorPage, 2);
   await pickFirstMovement(directorPage);
   await seatTwoTableField(directorPage, gameId);
@@ -107,24 +112,6 @@ test.describe("API contract — games (existing game)", () => {
     expect(boards.length).toBeGreaterThan(0);
   });
 
-  test("GET /api/games/[id]/boards/[n] returns instances", async ({
-    request,
-  }) => {
-    const res = await request.get(`/api/games/${gameId}/boards/1`);
-    expect(res.ok()).toBe(true);
-    const instances = (await res.json()).result.instances;
-    expect(Array.isArray(instances)).toBe(true);
-  });
-
-  test("GET /api/games/[id]/boards/[non-int] returns 400", async ({
-    request,
-  }) => {
-    const res = await request.get(`/api/games/${gameId}/boards/abc`);
-    expect(res.status()).toBe(400);
-    const body = await res.json();
-    expect(body.success).toBe(false);
-  });
-
   test("GET /api/games/[id]/play-state/[seat] returns resolved play state; unknown seat 404", async ({
     request,
   }) => {
@@ -141,7 +128,9 @@ test.describe("API contract — games (existing game)", () => {
   test("GET /api/games/[id]/results-summary returns the summary shape", async ({
     request,
   }) => {
-    const res = await request.get(`/api/games/${gameId}/results-summary`);
+    const res = await request.get(`/api/games/${gameId}/results-summary`, {
+      headers: { "x-director-token": directorToken },
+    });
     expect(res.ok()).toBe(true);
     const summary = (await res.json()).result;
     expect(typeof summary.totalPlayable).toBe("number");
@@ -153,9 +142,64 @@ test.describe("API contract — games (existing game)", () => {
   });
 
   test("GET /api/games/[id]/start-check responds 200", async ({ request }) => {
-    const res = await request.get(`/api/games/${gameId}/start-check`);
+    const res = await request.get(`/api/games/${gameId}/start-check`, {
+      headers: { "x-director-token": directorToken },
+    });
     expect(res.ok()).toBe(true);
     expect((await res.json()).result).toHaveProperty("canStart");
+  });
+  test("a director session idle for over 60 days is refused, and a use restarts the clock", async ({
+    request,
+  }) => {
+    const url = `/api/games/${gameId}/results-summary`;
+    const headers = { "x-director-token": directorToken };
+    const setLastUsed = (iso: string) => {
+      const db = new Database(path.join(E2E_DATA_DIR, "system.db"));
+      try {
+        db.prepare(
+          "UPDATE loginsessions SET last_used_at = ? WHERE token = ?",
+        ).run(iso, directorToken);
+      } finally {
+        db.close();
+      }
+    };
+    const daysAgo = (n: number) =>
+      new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+
+    try {
+      setLastUsed(daysAgo(61));
+      expect((await request.get(url, { headers })).status()).toBe(401);
+
+      setLastUsed(daysAgo(59));
+      expect((await request.get(url, { headers })).ok()).toBe(true);
+    } finally {
+      setLastUsed(new Date().toISOString());
+    }
+  });
+  test("director-only reads reject a missing or wrong director token with 401", async ({
+    request,
+  }) => {
+    for (const path of [
+      "results-summary",
+      "start-check",
+      "finalise-check",
+      "expected-late-seats",
+      "pairs",
+      "teams",
+    ]) {
+      const url = `/api/games/${gameId}/${path}`;
+      expect((await request.get(url)).status(), `${path} without token`).toBe(
+        401,
+      );
+      expect(
+        (
+          await request.get(url, {
+            headers: { "x-director-token": "not-a-real-token" },
+          })
+        ).status(),
+        `${path} with a wrong token`,
+      ).toBe(401);
+    }
   });
 });
 
@@ -268,9 +312,10 @@ test.describe("API contract — system / device", () => {
     request,
   }) => {
     for (const path of [
-      "/api/system/reset-wifi",
-      "/api/system/reboot",
-      "/api/system/restart",
+      "/api/system/wifi",
+      "/api/system/club",
+      "/api/system/admin-key",
+      "/api/system/cloud-sync",
     ]) {
       const res = await request.post(path);
       expect(res.status(), `${path} without token`).toBe(401);
@@ -302,12 +347,12 @@ test.describe("API contract — system / device", () => {
 
     const short = await request.post("/api/system/admin-key", {
       headers: { "x-admin-token": token },
-      data: { key: "abc" },
+      data: { key: "abcdefg" },
     });
     expect(short.status()).toBe(400);
 
     const noToken = await request.post("/api/system/admin-key", {
-      data: { key: "a-valid-length-key" },
+      data: { key: "valid-k8" },
     });
     expect(noToken.status()).toBe(401);
   });

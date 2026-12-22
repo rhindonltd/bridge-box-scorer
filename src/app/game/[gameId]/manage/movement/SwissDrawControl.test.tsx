@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/swiss-service", () => ({
+vi.mock("@/lib/client/swiss", () => ({
   previewNextSwissRound: vi.fn(),
   commitNextSwissRound: vi.fn(),
 }));
@@ -9,7 +9,7 @@ vi.mock("@/lib/swiss-service", () => ({
 import {
   previewNextSwissRound,
   commitNextSwissRound,
-} from "@/lib/swiss-service";
+} from "@/lib/client/swiss";
 import { SwissDrawControl } from "./SwissDrawControl";
 
 /** A minimal preview ack for a 2-table field, pair 1v3 / 2v4, no bye. */

@@ -14,8 +14,9 @@ Settings has these options:
 
 Settings is protected by the Bridge Box's **admin key** — a secret the Bridge
 Box's owner sets. The first time you open Settings on a device you are asked
-to enter it; you won't be asked again on that device until you **Log Out**. If
-you are asked again partway through ("Session expired. Please re-enter the
+to enter it; you won't be asked again on that device until you **Log Out** or
+it has been **12 hours** since you last used Settings. If you are asked again
+("Session expired. Please re-enter the
 admin key."), enter the key and carry on.
 
 > The admin key protects the Bridge Box's settings. Directors do not need it

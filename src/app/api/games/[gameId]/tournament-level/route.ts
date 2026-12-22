@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateTournamentLevel } from "@/db/game-index/actions/update-tournament-level";

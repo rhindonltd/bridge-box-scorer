@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { directorFetcher } from "@/lib/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSocketEvent } from "@/hooks/socket-event";
 import { SocketEvents } from "@/socket/socket-events";
@@ -11,14 +11,15 @@ import type { StartValidationResult } from "@/modules/seating";
 /**
  * Fetches whether the game can currently be started (movement + seating are
  * valid) and keeps it live by revalidating whenever the game changes or the
- * socket reconnects — matching the app's socket->SWR sync pattern.
+ * socket reconnects — matching the app's socket->SWR sync pattern. Director-only:
+ * the request carries this device's director token.
  */
 export function useStartCheck(gameId: string) {
   const key = swrKeys.startCheck(gameId);
 
   const { data, isLoading, error } = useSWR<StartValidationResult>(
     key,
-    fetcher,
+    directorFetcher(gameId),
   );
 
   const revalidate = useCallback(() => {

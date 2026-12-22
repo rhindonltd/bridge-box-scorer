@@ -235,6 +235,26 @@ describe("PlayHeaderMenu", () => {
       screen.queryByRole("menuitem", { name: "Share Director Access" }),
     ).toBeNull();
   });
+  it("offers a director 'Sign Out of This Game', which opens the sign-out screen", async () => {
+    localStorage.setItem("director:g1", "tok");
+    const user = userEvent.setup();
+    render(<PlayHeaderMenu gameId="g1" seat="A1NS" />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Sign Out of This Game" }),
+    );
+    expect(mockPush).toHaveBeenCalledWith("/game/g1/manage/sign-out");
+  });
+
+  it("does not offer 'Sign Out of This Game' when the device is not a director", async () => {
+    const user = userEvent.setup();
+    render(<PlayHeaderMenu gameId="g1" seat="A1NS" />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    expect(
+      screen.queryByRole("menuitem", { name: "Sign Out of This Game" }),
+    ).toBeNull();
+  });
+
   it("navigates to the manage menu from the director 'Manage' item", async () => {
     localStorage.setItem("director:g1", "tok");
     const user = userEvent.setup();

@@ -94,7 +94,41 @@ describe("game-index actions and queries", () => {
         eventFormat: "SWISS",
         scoringType: "IMP",
       }),
-    ).resolves.toEqual({ structuralChange: false });
+    ).resolves.toEqual({ structuralChange: false, dateChanged: false });
+  });
+
+  it("updateEventDetails moves the date and drops the BridgeWebs event unless one is named", async () => {
+    const { updateEventDetails } =
+      await import("@/db/game-index/actions/update-event-details");
+    const g = await seedGame({ bridgewebsEventId: "evt-1" });
+
+    // Same day, written as a stored timestamp would be: nothing changes.
+    await expect(
+      updateEventDetails(g.gameId, { eventDate: "2025-01-01" }),
+    ).resolves.toMatchObject({ dateChanged: false });
+    expect(await reload(g.gameId)).toMatchObject({
+      eventDate: "2025-01-01",
+      bridgewebsEventId: "evt-1",
+    });
+
+    // A new day drops the old day's event.
+    await expect(
+      updateEventDetails(g.gameId, { eventDate: "2025-01-02" }),
+    ).resolves.toMatchObject({ dateChanged: true });
+    expect(await reload(g.gameId)).toMatchObject({
+      eventDate: "2025-01-02",
+      bridgewebsEventId: null,
+    });
+
+    // A new day with a new event keeps the one named.
+    await updateEventDetails(g.gameId, {
+      eventDate: "2025-01-03",
+      bridgewebsEventId: "evt-9",
+    });
+    expect(await reload(g.gameId)).toMatchObject({
+      eventDate: "2025-01-03",
+      bridgewebsEventId: "evt-9",
+    });
   });
 
   it("finaliseGame / reopenGame set and clear finalisedAt", async () => {

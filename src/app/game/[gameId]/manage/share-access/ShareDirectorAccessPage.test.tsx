@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 
 const mockGenerateShareCode = vi.fn();
 
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   generateShareCode: (...args: unknown[]) => mockGenerateShareCode(...args),
 }));
 

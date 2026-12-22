@@ -1,4 +1,5 @@
 import packageJson from "../../package.json";
+import { deployedCommit } from "@/lib/config";
 
 const packageVersion: string = packageJson.version;
 
@@ -19,12 +20,7 @@ export const APP_VERSION: string = packageVersion;
  * The deployed git commit SHA, if provisioning exposed one. Checked in order:
  * an app-specific var first, then common CI/build conventions.
  */
-export const APP_COMMIT: string | null =
-  process.env.APP_COMMIT ??
-  process.env.GIT_COMMIT ??
-  process.env.SOURCE_COMMIT ??
-  process.env.VERCEL_GIT_COMMIT_SHA ??
-  null;
+export const APP_COMMIT: string | null = deployedCommit();
 
 export interface VersionInfo {
   version: string;

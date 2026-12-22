@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
 import { createBridgeGame } from "@/db/game-index/actions/create-game";
@@ -8,6 +8,7 @@ import { createGameDb } from "@/db/games/actions/create-game";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
 import { NextResponse } from "next/server";
+import { DATE_ONLY_PATTERN } from "@/model/event-date";
 
 const bodySchema = z.object({
   eventName: z.string().min(1),
@@ -16,7 +17,9 @@ const bodySchema = z.object({
   eventFormat: z.enum(GameFormats).optional(),
   scoringType: z.enum(ScoringTypes).optional(),
   sectionName: z.string(),
-  eventDate: z.string().min(1),
+  // Date-only, as every list and export reads it. Not checked against today:
+  // the appliance and the director's device may disagree about the date.
+  eventDate: z.string().regex(DATE_ONLY_PATTERN),
   tables: z.number().int().min(1),
   leadCardRequired: z.boolean().optional(),
   handEntryEnabled: z.boolean().optional(),

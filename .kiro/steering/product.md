@@ -32,8 +32,9 @@ propagate live to every connected device.
 Director access is **not** a PIN. The person who creates a game becomes its
 director automatically on that device (a director token is held on the device,
 per game). To let a co-director manage from another device, a director
-generates a short **share code** which the other person claims. Device-level
-settings are protected separately by an **admin key**.
+generates a short **share code** which the other person claims. A director can
+sign out of a game on a device, which ends that device's director session only.
+Device-level settings are protected separately by an **admin key**.
 
 ## Cloud services (subscription)
 

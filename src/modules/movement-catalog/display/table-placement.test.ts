@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 
 import { buildTablePlacement, withRelay } from "./table-placement";
-import { generatedToMovementByTable } from "./movementData";
+import { generatedToMovementByTable } from "./movement-data";
 import { generateMitchell } from "@/modules/movement-catalog/pairs/mitchell/mitchell";
-import type { MovementByTable } from "./movementData";
+import type { MovementByTable } from "./movement-data";
 
 describe("buildTablePlacement", () => {
   it("returns each table's round-1 board range for a standard Mitchell", () => {

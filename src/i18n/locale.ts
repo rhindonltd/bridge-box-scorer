@@ -3,7 +3,7 @@
  * chiefly bridge terminology (e.g. "Point-a-Board" in the UK vs "Board-a-Match"
  * in the US). `en-GB` is the default.
  */
-export const LOCALES = ["en-GB", "en-US"] as const;
+const LOCALES = ["en-GB", "en-US"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 

@@ -1,4 +1,5 @@
 import pino, { type Logger, type LoggerOptions } from "pino";
+import { isTestRun, logLevelOverride, runsInProduction } from "@/lib/config";
 
 /**
  * Structured application logger (pino).
@@ -22,7 +23,7 @@ import pino, { type Logger, type LoggerOptions } from "pino";
  * writes to stdout. It is intentionally NOT on `globalThis`.
  */
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction = runsInProduction();
 
 /**
  * Under Vitest (which sets `VITEST`) the pretty transport is skipped: each test
@@ -32,7 +33,7 @@ const isProduction = process.env.NODE_ENV === "production";
  * silent by default — set `LOG_LEVEL` (e.g. `LOG_LEVEL=debug npm test`) to see
  * it, as plain JSON lines.
  */
-const isTest = !!process.env.VITEST;
+const isTest = isTestRun();
 
 /**
  * Field paths redacted from all log output. Covers the raw field names and the
@@ -69,7 +70,7 @@ function redactPaths(): string[] {
 }
 
 const baseOptions: LoggerOptions = {
-  level: process.env.LOG_LEVEL ?? (isTest ? "silent" : "info"),
+  level: logLevelOverride() ?? (isTest ? "silent" : "info"),
   // pino's standard error serializer expands `err` into { type, message, stack }.
   serializers: { err: pino.stdSerializers.err },
   redact: {

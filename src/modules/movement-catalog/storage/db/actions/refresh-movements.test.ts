@@ -59,10 +59,10 @@ const teamMovements = [
   },
 ];
 
-vi.mock("@/modules/movement-catalog/storage/pairsMovements", () => ({
+vi.mock("@/modules/movement-catalog/storage/pairs-movements", () => ({
   generatePairsMovements: vi.fn(() => pairMovements),
 }));
-vi.mock("@/modules/movement-catalog/storage/teamsMovements", () => ({
+vi.mock("@/modules/movement-catalog/storage/teams-movements", () => ({
   generateTeamsMovements: vi.fn(() => teamMovements),
 }));
 vi.mock("@/modules/movement-catalog/shared", () => ({

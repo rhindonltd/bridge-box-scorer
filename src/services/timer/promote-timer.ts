@@ -1,9 +1,6 @@
 import "server-only";
 
-import {
-  findAllTimerStates,
-  findTimerState,
-} from "@/db/games/queries/find-timer-state";
+import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { createEngine } from "@/services/timer/game-store";
 import { scheduleGame } from "@/services/timer/scheduler";
@@ -86,7 +83,3 @@ export async function promoteTimerAtGameStart(
     logger.error({ err, gameId }, "Failed to promote timers at game start");
   }
 }
-
-// Re-exported so existing single-section callers/tests that only need one
-// section can still read a section's state directly.
-export { findTimerState };

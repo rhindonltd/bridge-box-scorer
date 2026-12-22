@@ -29,6 +29,7 @@ function setup() {
     onTimerClick: vi.fn(),
     onStartGameClick: vi.fn(),
     onShareAccessClick: vi.fn(),
+    onSignOutClick: vi.fn(),
     onDeleteGameClick: vi.fn(),
   };
   render(<SetupMenuPage {...handlers} />);
@@ -48,6 +49,7 @@ describe("SetupMenuPage", () => {
     ["Timer", "onTimerClick"],
     ["Start Game", "onStartGameClick"],
     ["Share Director Access", "onShareAccessClick"],
+    ["Sign Out of This Game", "onSignOutClick"],
     ["Delete Game", "onDeleteGameClick"],
   ] as const)("%s calls its handler", async (label, handler) => {
     const handlers = setup();

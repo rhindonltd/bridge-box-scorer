@@ -6,7 +6,7 @@ import {
   claimSeatTransfer,
   inspectSeatTransfer,
   type SeatTransferRealPair,
-} from "@/lib/game-service";
+} from "@/lib/client/game";
 import { ClaimSeatTransferView } from "./ClaimSeatTransferView";
 import { ClaimHandoverNamesView } from "./ClaimHandoverNamesView";
 import type { NewPlayer } from "@/db/games/tables/players";

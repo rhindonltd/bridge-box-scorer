@@ -78,8 +78,8 @@ describe("SelectTable", () => {
         startingPositions={[makePair("A", 1, "NS"), makePair("A", 1, "EW")]}
       />,
     );
-    // A full table is marked by disabling both of its seat buttons (previously
-    // a whole-card opacity, which failed WCAG contrast on the header).
+    // A full table is marked by disabling both of its seat buttons, not by
+    // fading the whole card (that fails WCAG contrast on the header).
     expect(screen.getByRole("button", { name: "NS" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "EW" })).toBeDisabled();
   });

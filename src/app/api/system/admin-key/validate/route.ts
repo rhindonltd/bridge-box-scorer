@@ -1,4 +1,4 @@
-import { withAdminRoute } from "@/lib/api/adminRoute";
+import { withAdminRoute } from "@/lib/api/admin-route";
 import { success } from "@/lib/api/success";
 
 /**

@@ -134,10 +134,7 @@ export async function buildTravellerPayload(db: Db, boardNumber: number) {
  * merges it into the round's boards it is showing. (The request ack returns the
  * whole requested set — see the round-results request handler.)
  */
-export async function buildRoundResultsBoardPayload(
-  db: Db,
-  boardNumber: number,
-) {
+async function buildRoundResultsBoardPayload(db: Db, boardNumber: number) {
   return { boardNumber, instances: await getBoardInstances(db, boardNumber) };
 }
 

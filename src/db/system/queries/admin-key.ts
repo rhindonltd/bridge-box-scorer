@@ -5,6 +5,9 @@ import { loginSessions, settings } from "@/db/system/schema";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
 import { findSetting } from "@/db/system/queries/settings";
+import { touchLoginSession } from "@/db/system/actions/touch-login-session";
+import { isSessionExpired, needsTouch } from "@/model/session-policy";
+import { logger } from "@/lib/log";
 
 const ADMIN_KEY_HASH = "admin_key_hash";
 
@@ -38,18 +41,31 @@ export async function verifyAdminKey(key: string): Promise<boolean> {
   return bcrypt.compare(key, hash);
 }
 
-/** Validates that a token corresponds to an active ADMIN login session. */
+/**
+ * Validates that a token corresponds to an active, unexpired ADMIN login
+ * session. A session idle past the admin limit (see `model/session-policy`) is
+ * refused; each valid use restarts the idle clock.
+ */
 export async function validateAdminToken(
   token: string | undefined | null,
 ): Promise<boolean> {
   if (!token) return false;
-
   const db = await getDb();
   const rows = await db
     .select()
     .from(loginSessions)
     .where(eq(loginSessions.token, token))
     .limit(1);
-
-  return rows[0]?.role === "ADMIN";
+  const session = rows[0];
+  if (session?.role !== "ADMIN") return false;
+  if (isSessionExpired(session)) return false;
+  if (needsTouch(session)) {
+    // Best effort: failing to record the use must not sign the admin out.
+    try {
+      touchLoginSession(token);
+    } catch (err) {
+      logger.warn({ err }, "Could not refresh admin session");
+    }
+  }
+  return true;
 }

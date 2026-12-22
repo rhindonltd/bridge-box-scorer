@@ -24,7 +24,7 @@ vi.mock("@/hooks/seat-taken-over", () => ({
 
 const mockUseScorecard = vi.fn();
 vi.mock(
-  "@/app/game/[gameId]/play/[initialSeat]/scorecard/useScorecard",
+  "@/app/game/[gameId]/play/[initialSeat]/scorecard/use-scorecard",
   () => ({
     useScorecard: (...a: unknown[]) => mockUseScorecard(...a),
   }),

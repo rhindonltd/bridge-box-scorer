@@ -1,10 +1,9 @@
-import { NextResponse } from "next/server";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { DEFAULT_TOURNAMENT_LEVEL } from "@/model/tournament-level";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { uploadResultsToEbu } from "@/services/ebu-upload-service";
+import { failure } from "@/lib/api/failure";
 
 /**
  * POST /api/games/[gameId]/ebu/upload — submit this game's results to the EBU.
@@ -23,29 +22,19 @@ export const POST = withDirectorRoute(async ({ db, gameId, log }) => {
   const game = await findGameById(gameId);
 
   if (!game) {
-    return NextResponse.json(
-      { success: false, error: "Game not found." },
-      { status: 404 },
-    );
+    return failure("Game not found.", 404);
   }
 
   const notFinalised = await requireFinalisedGuard(gameId);
   if (notFinalised) return notFinalised;
   let result;
   try {
-    result = await uploadResultsToEbu(
-      db,
-      game,
-      game.tournamentLevel ?? DEFAULT_TOURNAMENT_LEVEL,
-    );
+    result = await uploadResultsToEbu(db, game, game.tournamentLevel);
   } catch (err) {
     log.warn({ err, gameId }, "EBU upload transport failure");
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Could not reach the EBU. Check the connection and retry.",
-      },
-      { status: 502 },
+    return failure(
+      "Could not reach the EBU. Check the connection and retry.",
+      502,
     );
   }
 
@@ -54,7 +43,7 @@ export const POST = withDirectorRoute(async ({ db, gameId, log }) => {
       result.reason === "club"
         ? "Club info not configured. Set the club name and EBU number in Settings → EBU."
         : "EBU is not configured. Add your EBU number and password in Settings.";
-    return NextResponse.json({ success: false, error }, { status: 400 });
+    return failure(error);
   }
 
   const { submission, advisories } = result;

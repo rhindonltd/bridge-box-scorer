@@ -5,7 +5,9 @@ import { ExpectedSeats } from "@/modules/seating/expected-seats";
  * Stable problem codes explaining why a game cannot be started. The UI maps
  * these (or their messages) into director-facing guidance.
  */
-export type StartProblemCode =
+type StartProblemCode =
+  // The game already has boards, so it cannot be started again.
+  | "ALREADY_STARTED"
   | "NO_MOVEMENT_SELECTED"
   | "NO_PAIRS_SEATED"
   | "TOO_MANY_TABLES"

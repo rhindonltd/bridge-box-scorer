@@ -387,7 +387,7 @@ export async function startGame(
       sitOutSeat: null,
       problems: [
         {
-          code: "NO_MOVEMENT_SELECTED",
+          code: "ALREADY_STARTED",
           message: "This game has already been started.",
         },
       ],

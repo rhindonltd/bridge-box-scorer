@@ -60,14 +60,6 @@ export default mergeConfig(
           // src/app/** are intentionally left in the report so genuine
           // (unit-testable) gaps stay visible.
           "src/app/**/{page,layout,loading,error,not-found}.tsx",
-          // API route handlers (`route.ts`). These are thin adapters: they
-          // validate/parse the request and delegate to services/DB actions that
-          // ARE unit-tested, then hand off to the shared route wrappers
-          // (withBasicRoute/withDirectorRoute, themselves tested). Exercising
-          // the HTTP boundary end-to-end (auth, status codes, error mapping) is
-          // the job of the Playwright journey suite, so the handlers are not a
-          // unit target.
-          "src/app/api/**/route.ts",
           "src/app/healthz/route.ts",
           // Privileged system integrations that shell out to the appliance OS
           // (NetworkManager via nmcli, the wifi-ctl/​wifi-config helpers, the
@@ -143,7 +135,6 @@ export default mergeConfig(
             name: "unit-node",
             environment: "node",
             globals: true,
-            setupFiles: ["./vitest.setup.node.ts"],
             include: ["src/app/api/**/route.test.ts"],
             testTimeout: 20000,
             hookTimeout: 20000,

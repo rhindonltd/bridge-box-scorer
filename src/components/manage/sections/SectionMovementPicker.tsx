@@ -15,7 +15,7 @@ import {
   setSectionMovementSpec,
   setSectionSwissMovement,
   setSectionSwissTeamsMovement,
-} from "@/lib/section-service";
+} from "@/lib/client/sections";
 import { errorMessage } from "@/lib/error-message";
 import {
   groupByBoardsPerPair,

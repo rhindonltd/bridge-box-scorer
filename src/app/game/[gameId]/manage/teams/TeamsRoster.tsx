@@ -1,13 +1,13 @@
 "use client";
 
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import useSWR from "swr";
 import { TeamsRosterPage } from "@/app/game/[gameId]/manage/teams/TeamsRosterPage";
-import { unwrapFetcher } from "@/lib/fetcher";
+import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
 import {
   setParticipantStanding,
   type StandingChange,
-} from "@/lib/standing-service";
+} from "@/lib/client/standings";
 import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSections } from "@/hooks/sections";
@@ -36,7 +36,7 @@ export function TeamsRoster({ gameId }: { gameId: string }) {
     mutate,
   } = useSWR<TeamRosterEntry[]>(
     rosterKey,
-    unwrapFetcher<TeamRosterEntry[]>("roster"),
+    unwrapFetcher<TeamRosterEntry[]>("roster", directorFetcher(gameId)),
   );
 
   const { sections } = useSections(gameId);

@@ -8,8 +8,8 @@ import type { TeamMatchRow, TeamMatchStructureRow } from "./team-match";
  * scenarios without a real materialised database.
  *
  * In production these rows are WRITTEN by the materialiser and READ back; this
- * helper reconstructs the same shapes from the board topology (the inference
- * the production readers no longer do). It lives OUTSIDE the production module
+ * helper reconstructs the same shapes from the board topology (an inference
+ * the production readers do not make). It lives OUTSIDE the production module
  * on purpose — it is scaffolding for the unit tests, not a code path the app
  * ships. The int tests (parity, leaderboard, mismatch) exercise the real
  * materialiser-written rows end-to-end.

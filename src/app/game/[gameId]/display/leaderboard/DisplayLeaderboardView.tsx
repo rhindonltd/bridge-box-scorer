@@ -448,6 +448,7 @@ function useAutoScroll({
       cancelAnimationFrame(raf);
       clearTimeout(dwellTimer);
     };
+    // The caller owns the dependency list, so the rule cannot check it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 

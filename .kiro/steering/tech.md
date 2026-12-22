@@ -14,14 +14,17 @@
 - Socket.IO 4 (`socket.io` / `socket.io-client`) for real-time transport
 - Drizzle ORM over SQLite (`better-sqlite3`); multiple databases (see `drizzle.config.*.ts`)
 - SWR for HTTP data fetching, bridged to socket events for live updates
-- Zustand for client state; Zod for validation
-- bcrypt for director PIN hashing; xmlbuilder2 and csv-parse for data import/export
+- Zod for validation
+- bcrypt for admin-key hashing; xmlbuilder2 and csv-parse for data import/export
 
 ## Testing & quality
 
 - Vitest for unit tests (jsdom, `--project unit`), co-located as `*.test.ts(x)`; integration tests as `*.int.test.ts`
+- API route tests (`src/app/api/**/route.test.ts`, `--project unit-node`) run the real route against real SQLite through `src/db/test/route-fixture.ts` (import it first; it has helpers for a created, started or finalised game). Mock only the outside world: the OS (`child_process`, `nmcli`, the WiFi helpers) and network clients (`lib/bridgewebs/client`, `lib/ebu/client`). To reach an error path, use a pass-through mock (`importOriginal`) of one function and make it fail once.
+- Who may call each API route and socket event is listed in `src/app/api/route-access.int.test.ts` and `src/socket/socket-access.int.test.ts`. A new route method or socket event fails those tests until it is added there with its access level.
+- Coverage gate: 100% statements, branches, functions and lines (`npm run coverage`), route handlers included. Mark only genuinely unreachable code `/* v8 ignore … -- <reason> */`.
 - Playwright for E2E / journey tests in `tests/`
-- Storybook 10 for component development and visual tests
+- Storybook 11 for component development and visual tests
 - ESLint (`eslint-config-next`) and Prettier for lint/format
 
 ## Common commands

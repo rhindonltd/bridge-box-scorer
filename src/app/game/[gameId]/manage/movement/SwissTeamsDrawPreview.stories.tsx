@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { SwissTeamsDrawPreview } from "@/app/game/[gameId]/manage/movement/SwissTeamsDrawPreview";
-import type { SwissTeamsPreviewAck } from "@/lib/swiss-service";
+import type { SwissTeamsPreviewAck } from "@/lib/client/swiss";
 
 const basePreview: SwissTeamsPreviewAck = {
   roundNumber: 2,

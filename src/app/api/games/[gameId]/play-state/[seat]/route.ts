@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
 import { resolvePlayState } from "@/services/resolve-play-state";
-import { withGameRoute } from "@/lib/api/gameRoute";
+import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
+import { failure } from "@/lib/api/failure";
 
 /**
  * GET /api/games/[gameId]/play-state/[seat] — the server-resolved play state
@@ -15,10 +15,7 @@ import { success } from "@/lib/api/success";
 export const GET = withGameRoute(async ({ db, gameId, seat }) => {
   const result = await resolvePlayState(db, gameId, seat!);
   if (!result) {
-    return NextResponse.json(
-      { success: false, error: "Play state not found" },
-      { status: 404 },
-    );
+    return failure("Play state not found", 404);
   }
 
   return success(result);

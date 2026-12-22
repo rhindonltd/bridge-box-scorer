@@ -56,7 +56,7 @@ function toMatchRow(
 }
 
 /** One room's line in a team board result. */
-export interface TeamBoardRoomResult {
+interface TeamBoardRoomResult {
   /** The room's seats, as the traveller holds them (for row highlighting). */
   ns: string;
   ew: string;

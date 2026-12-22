@@ -4,6 +4,12 @@ import { io as ioClient, Socket } from "socket.io-client";
 import Database from "better-sqlite3";
 import path from "node:path";
 
+type BoardInstance = {
+  roundNumber: number;
+  tableNumber: number;
+  boardNumber: number;
+};
+
 /**
  * Confirm every playable board instance in a started game by submitting a
  * matching Pass Out from BOTH sides of each (round, table, board), over a
@@ -12,8 +18,8 @@ import path from "node:path";
  *
  * A Howell rotates each pair's table and opponents every round, so driving a
  * single pair to completion through the UI is fragile. The board set is fully
- * described by the boards API: for each board number we read its instances
- * (round/table/status) and confirm the non-sit-out ones. Submitting from both
+ * described by the game's board rows: for each board number we read its
+ * instances (round/table/status) and confirm the non-sit-out ones. Submitting from both
  * the two pairs at a table/round matches server-side and flips the board to
  * CONFIRMED, exactly as two tablets would. The pairs are the ones the board
  * row names, not the table's own seats: in a Howell a pair moves tables and
@@ -33,33 +39,17 @@ export async function confirmEntireGame(
     secretBySeat: seatSecrets,
     seatByPairId,
     pairsAt,
+    playableInstances,
   } = readSeating(gameId);
 
   const boardsRes = await request.get(`/api/games/${gameId}/boards`);
   expect(boardsRes.ok()).toBeTruthy();
   const boardNumbers: number[] = (await boardsRes.json()).result.boards;
 
-  type Instance = {
-    roundNumber: number;
-    tableNumber: number;
-    boardNumber: number;
-  };
-  const instances: Instance[] = [];
+  const instances: BoardInstance[] = [];
   for (const boardNumber of boardNumbers) {
-    const res = await request.get(`/api/games/${gameId}/boards/${boardNumber}`);
-    expect(res.ok()).toBeTruthy();
-    const rows: Array<Instance & { status: string | null }> = (await res.json())
-      .result.instances;
-    for (const row of rows) {
-      if (row.status === "SIT_OUT") continue;
-      instances.push({
-        roundNumber: row.roundNumber,
-        tableNumber: row.tableNumber,
-        boardNumber: row.boardNumber,
-      });
-    }
+    instances.push(...playableInstances(section, boardNumber));
   }
-
   const socket: Socket = ioClient(E2E_BASE_URL);
   try {
     await new Promise<void>((resolve, reject) => {
@@ -73,7 +63,7 @@ export async function confirmEntireGame(
       });
     });
 
-    const submit = (seat: string, inst: Instance) =>
+    const submit = (seat: string, inst: BoardInstance) =>
       new Promise<{ success: boolean; error?: string }>((resolve) => {
         const token = seatSecrets.get(seat);
         if (!token) {
@@ -130,6 +120,8 @@ function readSeating(gameId: string): {
     section: string,
     inst: { roundNumber: number; tableNumber: number; boardNumber: number },
   ) => { ns: string; ew: string } | undefined;
+  /** A board's non-sit-out (round, table) instances in `section`. */
+  playableInstances: (section: string, boardNumber: number) => BoardInstance[];
 } {
   const dataDir = E2E_GAMES_DIR;
   const dbFile = path.join(dataDir, `${gameId}.db`);
@@ -152,9 +144,10 @@ function readSeating(gameId: string): {
     }
     const boardRows = db
       .prepare(
-        "SELECT section, round_number AS roundNumber, table_number AS tableNumber, board_number AS boardNumber, ns, ew FROM boards",
+        "SELECT section, round_number AS roundNumber, table_number AS tableNumber, board_number AS boardNumber, ns, ew, status FROM boards ORDER BY round_number, table_number",
       )
       .all() as Array<{
+      status: string | null;
       section: string;
       roundNumber: number;
       tableNumber: number;
@@ -173,6 +166,19 @@ function readSeating(gameId: string): {
       secretBySeat,
       seatByPairId,
       pairsAt: (section, inst) => pairs.get(key(section, inst)),
+      playableInstances: (section, boardNumber) =>
+        boardRows
+          .filter(
+            (r) =>
+              r.section === section &&
+              r.boardNumber === boardNumber &&
+              r.status !== "SIT_OUT",
+          )
+          .map((r) => ({
+            roundNumber: r.roundNumber,
+            tableNumber: r.tableNumber,
+            boardNumber: r.boardNumber,
+          })),
     };
   } finally {
     db.close();

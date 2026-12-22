@@ -1,24 +1,24 @@
 "use client";
 
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import useSWR, { useSWRConfig } from "swr";
 import {
   PairsRosterPage,
   type StationaryControl,
   type SubstitutionSaveOptions,
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
-import { unwrapFetcher } from "@/lib/fetcher";
+import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
 import { useSections } from "@/hooks/sections";
-import { setSectionSwissMovement } from "@/lib/section-service";
+import { setSectionSwissMovement } from "@/lib/client/sections";
 import {
   setAbsenceTreatment,
   setSubstitutionOptions,
   withdrawPairAsDirector,
-} from "@/lib/game-service";
+} from "@/lib/client/game";
 import {
   setParticipantStanding,
   type StandingChange,
-} from "@/lib/standing-service";
+} from "@/lib/client/standings";
 import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
@@ -46,7 +46,10 @@ export function PairsRoster({ gameId }: { gameId: string }) {
     data: roster,
     isLoading,
     mutate,
-  } = useSWR<RosterEntry[]>(rosterKey, unwrapFetcher<RosterEntry[]>("roster"));
+  } = useSWR<RosterEntry[]>(
+    rosterKey,
+    unwrapFetcher<RosterEntry[]>("roster", directorFetcher(gameId)),
+  );
 
   // The roster is an HTTP resource, but other devices change it: a withdrawal
   // from a player's phone, a late pair seating, or a handover / reinstate

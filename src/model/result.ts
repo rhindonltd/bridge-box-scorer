@@ -4,8 +4,8 @@ import { Direction } from "@/model/common";
 const PLAYED_CONTRACT_REGEX =
   /^[1-7](S|H|D|C|NT)(X|XX)?[NESW](=|\+[1-6]|-[1-7])$/;
 
-export type OverTricks = `+${1 | 2 | 3 | 4 | 5 | 6}`;
-export type UnderTricks = `-${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
+type OverTricks = `+${1 | 2 | 3 | 4 | 5 | 6}`;
+type UnderTricks = `-${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
 export type ContractResult = "=" | OverTricks | UnderTricks;
 export type PlayedContractCode = `${ContractCode}${ContractResult}`;
 

@@ -35,7 +35,7 @@ import type { SectionLetter } from "@/model/participants";
  * Why a Swiss draw could not proceed. Surfaced to the director so the "Draw
  * next round" control can explain the block.
  */
-export type DrawSwissRejection = "NOT_SWISS" | SwissDrawGateRejection;
+type DrawSwissRejection = "NOT_SWISS" | SwissDrawGateRejection;
 
 /**
  * A previewed (but NOT committed) Swiss draw: the proposed seating with stable
@@ -74,11 +74,6 @@ export type PreviewSwissResult =
       hadStationaryConflict: boolean;
     }
   | { ok: false; reason: DrawSwissRejection };
-
-// SerializableAdvisoryInputs and its (de)serializers live in the framework-free
-// swiss-pairing module so the client can import them without pulling in this
-// server-only service; re-export the type for existing importers.
-export type { SerializableAdvisoryInputs };
 
 /** Outcome of committing a (possibly director-edited) Swiss seating. */
 export type CommitSwissResult =

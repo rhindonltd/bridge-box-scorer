@@ -1,5 +1,5 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { http, HttpResponse } from "msw/http";
 import { delay } from "msw/utils/delay";
 import { CorrectResultPage } from "@/app/game/[gameId]/manage/travellers/CorrectResultPage";
@@ -41,28 +41,29 @@ type Story = StoryObj<typeof CorrectResultPage>;
 
 /** Board selector populated with the game's boards. */
 export const SelectBoard: Story = {
-  parameters: {
-    msw: { handlers: [boardsHandler([1, 2, 3, 4, 5, 6, 7, 8])] },
+  beforeEach({ msw }) {
+    msw.use(boardsHandler([1, 2, 3, 4, 5, 6, 7, 8]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("8")).toBeVisible();
   },
 };
 
 /** No boards yet. */
 export const NoBoards: Story = {
-  parameters: {
-    msw: { handlers: [boardsHandler([])] },
+  beforeEach({ msw }) {
+    msw.use(boardsHandler([]));
   },
 };
 
 /** Boards still loading. */
 export const Loading: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get(swrKeys.boards(GAME_ID), async () => {
-          await delay("infinite");
-          return HttpResponse.json({ result: { boards: [] } });
-        }),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      http.get(swrKeys.boards(GAME_ID), async () => {
+        await delay("infinite");
+        return HttpResponse.json({ result: { boards: [] } });
+      }),
+    );
   },
 };

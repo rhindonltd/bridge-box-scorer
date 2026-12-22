@@ -11,7 +11,7 @@ import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
 import { SocketEvents } from "@/socket/socket-events";
 import useSWR from "swr";
 import type { NewPlayer } from "@/db/games/tables/players";
-import { createParticipant } from "@/lib/game-service";
+import { createParticipant } from "@/lib/client/game";
 import SelectTable from "@/app/game/[gameId]/join/SelectTable";
 import { ClaimSeatTransfer } from "@/app/game/[gameId]/join/ClaimSeatTransfer";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";

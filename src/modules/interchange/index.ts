@@ -12,10 +12,5 @@
  */
 
 // PBN.
-export { generatePbn, formatPbnDate, type PbnData } from "./pbn/generate-pbn";
-export {
-  parsePbnFile,
-  type ParsedPbnBoard,
-  type ParsedPbnFile,
-  type PbnFileError,
-} from "./pbn/pbn-file";
+export { generatePbn } from "./pbn/generate-pbn";
+export { parsePbnFile, type ParsedPbnBoard } from "./pbn/pbn-file";

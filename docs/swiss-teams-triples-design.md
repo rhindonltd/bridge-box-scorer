@@ -451,7 +451,7 @@ this step (it is replaced in later steps).
   `team-match.ts`, `teams-vp-overall.ts`, `teams-imp-aggregate-overall.ts`,
   `teams-board-comparison-overall.ts`, `materialize-swiss-teams-round.ts`,
   `draw-swiss-teams-round-service.ts`, `swiss-teams-seating-names.ts`,
-  `board-service.ts`, `participants.ts`, `swiss-service.ts`,
+  `board-service.ts`, `participants.ts`, `lib/client/swiss.ts`,
   `assemble-swiss-teams.ts`, `assemble-imp-aggregate-teams.ts`,
   `assemble-board-comparison-teams.ts`, `draw-next-teams-round.handler.ts`,
   `SwissTeamsDrawControl.tsx`, `SwissTeamsDrawPreview.tsx`, `Traveller.tsx`, +
@@ -541,7 +541,7 @@ The heart of the change; no DB/UI yet. Pure functions + unit tests.
   for the new seating; round-completeness + the long-triple standings-timing
   rule (a long triple's VP only final once R+1 is scored; no draw between a
   LONG group's two rounds); `oddHandling`/plan plumbed through the draw context.
-- `swiss-service.ts` (`TeamsTripleEntry`, preview/commit payloads) +
+- `lib/client/swiss.ts` (`TeamsTripleEntry`, preview/commit payloads) +
   `draw-next-teams-round.handler.ts` (zod schema) updated for the plan + new
   triple shape.
 - Files: those three (+ their `.test.ts` / `.int.test.ts`).

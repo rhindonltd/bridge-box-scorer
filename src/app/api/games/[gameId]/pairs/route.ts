@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { NextResponse } from "next/server";
-import { withGameRoute } from "@/lib/api/gameRoute";
-import { withDirectorEditRoute } from "@/lib/api/directorRoute";
+import {
+  withDirectorEditRoute,
+  withDirectorRoute,
+} from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
@@ -14,6 +15,7 @@ import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { failure } from "@/lib/api/failure";
 
 /** The roster and these actions apply to board-pooled PAIRS events (design §11). */
 async function isPairsGame(gameId: string): Promise<boolean> {
@@ -22,12 +24,12 @@ async function isPairsGame(gameId: string): Promise<boolean> {
 }
 
 /**
- * GET /api/games/[gameId]/pairs — the pairs roster: every seat with its status
+ * GET /api/games/[gameId]/pairs — director-only: the pairs roster: every seat with its status
  * (active / late / withdrawn / substituted / not arrived) and the detail each
  * row's actions need. Covers board-pooled Pairs and Swiss Pairs; empty for a
  * Teams game (which needs its own roster).
  */
-export const GET = withGameRoute(async ({ db, gameId }) => {
+export const GET = withDirectorRoute(async ({ db, gameId }) => {
   // The roster itself (status per seat) also applies to Swiss Pairs; only the
   // board-pooled withdraw / absence actions are limited to non-Swiss events.
   const game = await findGameById(gameId);
@@ -54,10 +56,7 @@ export const PATCH = withDirectorEditRoute(
   async ({ db, gameId, body }) => {
     try {
       if (!(await isPairsGame(gameId))) {
-        return NextResponse.json(
-          { success: false, error: "This doesn't apply to this event." },
-          { status: 400 },
-        );
+        return failure("This doesn't apply to this event.");
       }
       const seat = body.seat as PairSeat;
 
@@ -65,21 +64,12 @@ export const PATCH = withDirectorEditRoute(
       const state = await resolvePlayState(db, gameId, seat);
       const phase = state?.phase;
       if (!state || !phase || !("roundIndex" in phase)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "There are no boards left for this pair to play.",
-          },
-          { status: 400 },
-        );
+        return failure("There are no boards left for this pair to play.");
       }
       const fromRound = state.rounds[phase.roundIndex].roundNumber;
       const result = await recordWithdrawal(gameId, seat, fromRound);
       if (!result.ok) {
-        return NextResponse.json(
-          { success: false, error: result.error },
-          { status: 400 },
-        );
+        return failure(result.error ?? "Could not withdraw this pair.");
       }
 
       const io = getIO();

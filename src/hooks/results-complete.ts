@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { directorFetcher } from "@/lib/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSocketEvent } from "@/hooks/socket-event";
 import { SocketEvents } from "@/socket/socket-events";
@@ -15,12 +15,16 @@ import type { ResultsSummary } from "@/db/games/queries/get-results-summary";
  * (excluding sit-outs) and how many are finalized. `allResultsIn` is the signal
  * used to enable USEBIO export. Kept live by revalidating whenever the game
  * changes or the connection is re-established — matching the app's socket->SWR
- * sync pattern (and mirroring useGameStarted).
+ * sync pattern (and mirroring useGameStarted). Director-only: the request
+ * carries this device's director token.
  */
 export function useResultsComplete(gameId: string) {
   const key = swrKeys.resultsSummary(gameId);
 
-  const { data, isLoading, error } = useSWR<ResultsSummary>(key, fetcher);
+  const { data, isLoading, error } = useSWR<ResultsSummary>(
+    key,
+    directorFetcher(gameId),
+  );
 
   const revalidate = useCallback(() => {
     void globalMutate(key);

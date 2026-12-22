@@ -1,62 +1,55 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
+import { apiRequest } from "@/db/test/route-fixture";
+import { beforeAll, describe, it, expect } from "vitest";
+import { getDb } from "@/db/players";
+import { players } from "@/db/players/schema";
+import { GET } from "./route";
 
-vi.mock("@/db/players/queries/find-player", () => ({ findPlayer: vi.fn() }));
+function search(q?: string) {
+  const query = q === undefined ? "" : `?q=${encodeURIComponent(q)}`;
+  return GET(apiRequest(`/api/players/search${query}`));
+}
 
-import { findPlayer } from "@/db/players/queries/find-player";
-import * as appHandler from "./route";
+beforeAll(async () => {
+  const db = await getDb();
+  await db.insert(players).values([
+    { ebuNumber: 123, firstName: "Alice", lastName: "Adams" },
+    { ebuNumber: 456, firstName: "Bob", lastName: "Brown" },
+  ]);
+});
 
 describe("GET /api/players/search", () => {
-  beforeEach(() => vi.clearAllMocks());
+  it("returns an empty list for a missing or blank query", async () => {
+    for (const q of [undefined, "", "   "]) {
+      const res = await search(q);
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ success: true, result: [] });
+    }
+  });
 
-  it("returns an empty list for an empty query without hitting the db", async () => {
-    await testApiHandler({
-      appHandler,
-      url: "/api/players/search",
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: [],
-        });
-        expect(findPlayer).not.toHaveBeenCalled();
-      },
+  it("returns an empty list for a non-numeric query, even a player's name", async () => {
+    const res = await search("alice");
+    await expect(res.json()).resolves.toEqual({ success: true, result: [] });
+  });
+
+  it("finds the player with that EBU number, in the new-player shape", async () => {
+    const res = await search("123");
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: [{ firstName: "Alice", lastName: "Adams", nationalId: "123" }],
     });
   });
 
-  it("returns an empty list for a non-numeric query", async () => {
-    await testApiHandler({
-      appHandler,
-      url: "/api/players/search?q=alice",
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: [],
-        });
-        expect(findPlayer).not.toHaveBeenCalled();
-      },
+  it("ignores spaces around the number", async () => {
+    const res = await search(" 456 ");
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: [{ firstName: "Bob", lastName: "Brown", nationalId: "456" }],
     });
   });
 
-  it("maps EBU player rows to NewPlayer shape for a numeric query", async () => {
-    vi.mocked(findPlayer).mockResolvedValue([
-      { ebuNumber: 123, firstName: "Alice", lastName: "Adams" },
-    ] as never);
-
-    await testApiHandler({
-      appHandler,
-      url: "/api/players/search?q=123",
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        expect(findPlayer).toHaveBeenCalledWith(123);
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: [
-            { firstName: "Alice", lastName: "Adams", nationalId: "123" },
-          ],
-        });
-      },
-    });
+  it("returns an empty list for an EBU number nobody has", async () => {
+    const res = await search("999999");
+    await expect(res.json()).resolves.toEqual({ success: true, result: [] });
   });
 });

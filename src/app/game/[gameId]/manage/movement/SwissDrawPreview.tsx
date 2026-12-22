@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { SwissPreviewAck } from "@/lib/swiss-service";
+import type { SwissPreviewAck } from "@/lib/client/swiss";
 import type { NamedSeating } from "@/model/swiss-seating";
 import {
   evaluateSwissSeating,

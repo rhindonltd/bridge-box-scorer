@@ -4,7 +4,16 @@ vi.mock("@/db/system/queries/find-login-session", () => ({
   findLoginSession: vi.fn(),
 }));
 
+vi.mock("@/db/system/actions/touch-login-session", () => ({
+  touchLoginSession: vi.fn(),
+}));
+vi.mock("@/lib/log", () => ({
+  logger: { error: vi.fn(), warn: vi.fn() },
+}));
 import { findLoginSession } from "@/db/system/queries/find-login-session";
+import { touchLoginSession } from "@/db/system/actions/touch-login-session";
+import { logger } from "@/lib/log";
+import { DIRECTOR_IDLE_LIMIT_MS } from "@/model/session-policy";
 import { validateDirectorToken } from "./director-token";
 
 describe("validateDirectorToken", () => {
@@ -65,11 +74,59 @@ describe("validateDirectorToken", () => {
     expect(validateDirectorToken("valid-token", "game-1")).toBe(false);
   });
 
-  it("returns false when findLoginSession throws", () => {
+  it("returns false, and logs why, when findLoginSession throws", () => {
+    const failure = new Error("DB failure");
     vi.mocked(findLoginSession).mockImplementation(() => {
-      throw new Error("DB failure");
+      throw failure;
+    });
+    expect(validateDirectorToken("crash-token", "game-1")).toBe(false);
+    expect(logger.error).toHaveBeenCalledWith(
+      { err: failure, gameId: "game-1" },
+      "Director token validation failed",
+    );
+  });
+
+  describe("session expiry", () => {
+    const sessionUsed = (msAgo: number) =>
+      ({
+        token: "tok",
+        role: "DIRECTOR",
+        gameId: "game-1",
+        createdAt: new Date(Date.now() - msAgo).toISOString(),
+        lastUsedAt: new Date(Date.now() - msAgo).toISOString(),
+      }) as never;
+
+    it("refuses a session idle for longer than the director limit", () => {
+      vi.mocked(findLoginSession).mockReturnValue(
+        sessionUsed(DIRECTOR_IDLE_LIMIT_MS + 60_000),
+      );
+      expect(validateDirectorToken("tok", "game-1")).toBe(false);
+      expect(touchLoginSession).not.toHaveBeenCalled();
     });
 
-    expect(validateDirectorToken("crash-token", "game-1")).toBe(false);
+    it("accepts a recently used session without writing to the database", () => {
+      vi.mocked(findLoginSession).mockReturnValue(sessionUsed(60_000));
+      expect(validateDirectorToken("tok", "game-1")).toBe(true);
+      expect(touchLoginSession).not.toHaveBeenCalled();
+    });
+
+    it("restarts the idle clock when the last use is stale", () => {
+      vi.mocked(findLoginSession).mockReturnValue(sessionUsed(60 * 60 * 1000));
+      expect(validateDirectorToken("tok", "game-1")).toBe(true);
+      expect(touchLoginSession).toHaveBeenCalledWith("tok");
+    });
+
+    it("still accepts a valid session when the refresh write fails", () => {
+      const failure = new Error("readonly");
+      vi.mocked(findLoginSession).mockReturnValue(sessionUsed(60 * 60 * 1000));
+      vi.mocked(touchLoginSession).mockImplementation(() => {
+        throw failure;
+      });
+      expect(validateDirectorToken("tok", "game-1")).toBe(true);
+      expect(logger.warn).toHaveBeenCalledWith(
+        { err: failure },
+        "Could not refresh director session",
+      );
+    });
   });
 });

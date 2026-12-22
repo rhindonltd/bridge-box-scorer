@@ -4,6 +4,7 @@ import crypto from "crypto";
 import fs from "fs";
 import { adminKeyExists, setAdminKey } from "@/db/system/queries/admin-key";
 import { adminKeyDataDir, adminKeyFilePath } from "@/db/system/admin-key-file";
+import { ADMIN_KEY_LENGTH } from "@/model/admin-key-policy";
 
 /**
  * Alphabet for generated admin keys. Excludes visually ambiguous characters
@@ -12,8 +13,8 @@ import { adminKeyDataDir, adminKeyFilePath } from "@/db/system/admin-key-file";
  */
 const KEY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** Number of characters in a generated admin key. */
-const KEY_LENGTH = 8;
+/** Number of characters in a generated admin key, and in any key an owner sets. */
+const KEY_LENGTH = ADMIN_KEY_LENGTH;
 
 /**
  * Generates a random, human-friendly admin key using a CSPRNG. Rejection

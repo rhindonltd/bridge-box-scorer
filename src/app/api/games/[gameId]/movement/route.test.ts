@@ -1,55 +1,119 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/movement-service", () => ({
-  getMovementWithProgress: vi.fn(),
-}));
-
+import {
+  apiRequest,
+  createTestGame,
+  routeParams,
+} from "@/db/test/route-fixture";
+import { describe, it, expect } from "vitest";
 import { getDb } from "@/db/games";
-import { getMovementWithProgress } from "@/services/movement-service";
-import * as appHandler from "./route";
+import { matches } from "@/db/games/tables/matches";
+import { createBoard } from "@/db/games/actions/create-board";
+import { GET } from "./route";
+
+function get(gameId: string, query = "") {
+  return GET(
+    apiRequest(`/api/games/${gameId}/movement${query}`),
+    routeParams({ gameId }),
+  );
+}
+
+/** One board in section `section` at table 1, round 1, with an optional result. */
+async function seedBoard(
+  gameId: string,
+  section: string,
+  boardNumber: number,
+  confirmedResult?: "3NTN=",
+) {
+  const db = (await getDb(gameId))!;
+  const [match] = await db
+    .insert(matches)
+    .values({
+      section,
+      roundNumber: 1,
+      kind: "PAIRS",
+      scoredAsUnit: false,
+      home: `${section}1NS`,
+      opponent: `${section}1EW`,
+      boardStart: boardNumber,
+      boardEnd: boardNumber,
+    })
+    .returning({ id: matches.id });
+  await createBoard(gameId, {
+    section,
+    roundNumber: 1,
+    tableNumber: 1,
+    boardNumber,
+    copy: "A",
+    ns: `${section}1NS`,
+    ew: `${section}1EW`,
+    status: confirmedResult ? "CONFIRMED" : undefined,
+    confirmedResult,
+    matchId: match.id,
+  });
+}
 
 describe("GET /api/games/[gameId]/movement", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({ marker: "db" } as never);
-    vi.mocked(getMovementWithProgress).mockResolvedValue({
-      type: "PAIRS",
-      tables: [],
-    } as never);
-  });
-
-  it("forwards the section query param to the service", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      url: "/api/games/g1/movement?section=B",
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        const body = await res.json();
-        expect(body.success).toBe(true);
-        expect(getMovementWithProgress).toHaveBeenCalledWith(
-          expect.anything(),
-          "B",
-        );
+  it("returns the movement of every section with how many boards are played", async () => {
+    const { gameId } = await createTestGame();
+    await seedBoard(gameId, "A", 1, "3NTN=");
+    await seedBoard(gameId, "A", 2);
+    const res = await get(gameId);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: {
+        movement: {
+          type: "PAIRS",
+          tables: [
+            {
+              tableNumber: 1,
+              rounds: [
+                {
+                  roundNumber: 1,
+                  ns: "A1NS",
+                  ew: "A1EW",
+                  boardStart: 1,
+                  boardEnd: 2,
+                  played: 1,
+                  total: 2,
+                  hasPreviousGap: false,
+                },
+              ],
+            },
+          ],
+        },
       },
     });
   });
 
-  it("passes undefined when no section is given", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      url: "/api/games/g1/movement",
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "GET" });
-        expect(res.status).toBe(200);
-        expect(getMovementWithProgress).toHaveBeenCalledWith(
-          expect.anything(),
-          undefined,
-        );
-      },
+  it("narrows the movement to the section in the query string", async () => {
+    const { gameId } = await createTestGame();
+    await seedBoard(gameId, "A", 1);
+    await seedBoard(gameId, "B", 5);
+    const res = await get(gameId, "?section=B");
+    const body = (await res.json()) as {
+      result: {
+        movement: {
+          tables: { rounds: { ns: string; boardStart: number }[] }[];
+        };
+      };
+    };
+    expect(res.status).toBe(200);
+    expect(body.result.movement.tables).toHaveLength(1);
+    expect(body.result.movement.tables[0].rounds).toMatchObject([
+      { ns: "B1NS", boardStart: 5 },
+    ]);
+  });
+
+  it("returns an empty movement before the game has started", async () => {
+    const { gameId } = await createTestGame();
+    const res = await get(gameId);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      result: { movement: { type: "PAIRS", tables: [] } },
     });
+  });
+
+  it("returns 404 when the game does not exist", async () => {
+    expect((await get("no-such-game")).status).toBe(404);
   });
 });

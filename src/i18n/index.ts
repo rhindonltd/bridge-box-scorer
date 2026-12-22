@@ -1,9 +1,7 @@
 import { resolveLocale, type Locale } from "./locale";
 import { MESSAGES, type Messages } from "./messages";
-
-export { LOCALES, DEFAULT_LOCALE, resolveLocale } from "./locale";
 export type { Locale } from "./locale";
-export type { Messages, ScoringOption } from "./messages";
+export type { Messages } from "./messages";
 
 /**
  * The message set for a locale (defaulting to the device's resolved locale).

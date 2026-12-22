@@ -22,7 +22,7 @@
 import type { PairSeat } from "@/model/participants";
 
 export type Play = "all" | "partial" | "round1" | "none";
-export type AbsenceTreatmentFlag = "AVERAGE" | "REMOVED";
+type AbsenceTreatmentFlag = "AVERAGE" | "REMOVED";
 
 export interface ScenarioArgs {
   sections: number;

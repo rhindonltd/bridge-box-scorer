@@ -254,6 +254,7 @@ describe("startGame (multi-section)", () => {
     const result = await startGame("g1");
 
     expect(result.canStart).toBe(false);
+    expect(result.problems.map((p) => p.code)).toEqual(["ALREADY_STARTED"]);
     expect(materializeSections).not.toHaveBeenCalled();
   });
 });

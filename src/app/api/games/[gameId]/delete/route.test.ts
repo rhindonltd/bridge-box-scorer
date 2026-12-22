@@ -1,170 +1,120 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { testApiHandler } from "next-test-api-route-handler";
+import {
+  apiRequest,
+  broadcasts,
+  createTestGame,
+  routeParams,
+} from "@/db/test/route-fixture";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it, expect, vi } from "vitest";
+// The real action, which one test makes fail to reach the "sessions could not
+// be removed" path.
+vi.mock("@/db/system/actions/purge-login-sessions", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/system/actions/purge-login-sessions")
+    >();
+  return {
+    ...real,
+    deleteDirectorSessionsForGame: vi.fn(real.deleteDirectorSessionsForGame),
+  };
+});
+import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { findLoginSession } from "@/db/system/queries/find-login-session";
+import { gamesDir } from "@/lib/config";
+import { DELETE } from "./route";
+import { GET } from "../route";
 
-const del = vi.fn(() => ({ where: vi.fn() }));
+function del(gameId: string, token?: string) {
+  return DELETE(
+    apiRequest(`/api/games/${gameId}/delete`, {
+      method: "DELETE",
+      headers: token ? { "x-director-token": token } : {},
+    }),
+    routeParams({ gameId }),
+  );
+}
 
-// The route deletes the game row from the game-index database (getDb from
-// @/db/game-index, called synchronously), then removes the per-game .db file.
-// `withGameRoute` (under withDirectorRoute) still resolves a per-game db via
-// @/db/games#getDb, so that must be mocked truthy for the route to proceed.
-vi.mock("@/db/games", () => ({ getDb: vi.fn(), closeDb: vi.fn() }));
-vi.mock("@/db/game-index", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/game-index/schema", () => ({ games: { gameId: "game_id" } }));
-vi.mock("fs", () => ({
-  default: { existsSync: vi.fn(() => false), unlinkSync: vi.fn() },
-}));
-const broadcastGameDeleted = vi.fn();
-vi.mock("@/socket/broadcast/game-deleted-broadcast", () => ({
-  broadcastGameDeleted: (gameId: string) => broadcastGameDeleted(gameId),
-}));
-
-import fs from "fs";
-import { getDb as getGamesDb, closeDb } from "@/db/games";
-import { getDb as getIndexDb } from "@/db/game-index";
-import { validateDirectorToken } from "@/services/security/director-token";
-import * as appHandler from "./route";
-
-// The director token travels in the `x-director-token` header (no body).
-const headers = { "x-director-token": "tok" };
+function dbFiles(gameId: string) {
+  const file = path.join(gamesDir(), `${gameId}.db`);
+  return [file, `${file}-wal`, `${file}-shm`].filter((f) => fs.existsSync(f));
+}
 
 describe("DELETE /api/games/[gameId]/delete", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    // withGameRoute resolves a (truthy) per-game db before the handler runs.
-    vi.mocked(getGamesDb).mockResolvedValue({} as never);
-    // getIndexDb() is synchronous in the route, so return the db directly.
-    vi.mocked(getIndexDb).mockReturnValue({ delete: del } as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-  });
+  it("removes the game row, its database files and its director sessions, and tells the game's devices", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    expect(await findGameById(gameId)).toBeTruthy();
+    expect(dbFiles(gameId)).toContain(path.join(gamesDir(), `${gameId}.db`));
 
-  it("deletes the game row for an authorised director", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(200);
-        expect(del).toHaveBeenCalled();
-        await expect(res.json()).resolves.toEqual({
-          success: true,
-          result: {},
-        });
+    const res = await del(gameId, directorToken);
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ success: true, result: {} });
+    expect(await findGameById(gameId)).toBeFalsy();
+    expect(dbFiles(gameId)).toEqual([]);
+    expect(findLoginSession(directorToken)).toBeFalsy();
+    expect(broadcasts()).toEqual([
+      {
+        room: `game:${gameId}`,
+        event: "game:deleted",
+        payload: { gameId },
       },
-    });
-  });
-
-  it("broadcasts the deletion to connected clients", async () => {
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        await fetch({ method: "DELETE", headers });
-        // Connected players / director / room displays are told the game is
-        // gone so their screens show "not found" live.
-        expect(broadcastGameDeleted).toHaveBeenCalledWith("g1");
-      },
-    });
-  });
-
-  it("does not broadcast a deletion to an unauthorised caller", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(401);
-        expect(broadcastGameDeleted).not.toHaveBeenCalled();
-      },
-    });
-  });
-
-  it("closes the game's connection, then removes the db and its -wal and -shm files", async () => {
-    vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.stubEnv("DATABASE_GAMES_URL", "/tmp/games-dir");
-    const order: string[] = [];
-    vi.mocked(closeDb).mockImplementation(() => void order.push("close"));
-    vi.mocked(fs.unlinkSync).mockImplementation(
-      (f) => void order.push(String(f)),
+    ]);
+    // The game is gone for everyone.
+    const after = await GET(
+      apiRequest(`/api/games/${gameId}`),
+      routeParams({ gameId }),
     );
-
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(200);
-        expect(order).toEqual([
-          "close",
-          "/tmp/games-dir/g1.db",
-          "/tmp/games-dir/g1.db-wal",
-          "/tmp/games-dir/g1.db-shm",
-        ]);
-      },
-    });
-
-    vi.unstubAllEnvs();
+    expect(after.status).toBe(404);
   });
 
-  it("deletes the sqlite file when it exists using DATABASE_GAMES_URL", async () => {
-    vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.stubEnv("DATABASE_GAMES_URL", "/tmp/games-dir");
-
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(200);
-        expect(fs.existsSync).toHaveBeenCalledWith("/tmp/games-dir/g1.db");
-        expect(fs.unlinkSync).toHaveBeenCalledWith("/tmp/games-dir/g1.db");
-      },
-    });
-
-    vi.unstubAllEnvs();
+  it("leaves other games alone", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const other = await createTestGame();
+    await del(gameId, directorToken);
+    expect(await findGameById(other.gameId)).toBeTruthy();
+    expect(dbFiles(other.gameId)).not.toEqual([]);
+    expect(findLoginSession(other.directorToken)).toBeTruthy();
   });
 
-  it("does not delete the sqlite file when it does not exist (default dir)", async () => {
-    vi.mocked(fs.existsSync).mockReturnValue(false);
-    vi.stubEnv("DATABASE_GAMES_URL", undefined as unknown as string);
-
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(200);
-        expect(fs.existsSync).toHaveBeenCalledWith(
-          "/home/bridgebox/data/games/g1.db",
-        );
-        expect(fs.existsSync).toHaveBeenCalledWith(
-          "/home/bridgebox/data/games/g1.db-wal",
-        );
-        expect(fs.existsSync).toHaveBeenCalledWith(
-          "/home/bridgebox/data/games/g1.db-shm",
-        );
-        expect(fs.unlinkSync).not.toHaveBeenCalled();
-      },
-    });
-
-    vi.unstubAllEnvs();
+  it("still reports success when the director sessions cannot be removed", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(deleteDirectorSessionsForGame).mockRejectedValueOnce(
+      new Error("db locked"),
+    );
+    const res = await del(gameId, directorToken);
+    expect(res.status).toBe(200);
+    expect(await findGameById(gameId)).toBeFalsy();
+    expect(dbFiles(gameId)).toEqual([]);
   });
 
-  it("returns 401 when the director token is invalid", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
+  it("returns 401 and deletes nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    const other = await createTestGame();
+    for (const token of [undefined, other.directorToken]) {
+      const res = await del(gameId, token);
+      expect(res.status).toBe(401);
+    }
+    expect(await findGameById(gameId)).toBeTruthy();
+    expect(dbFiles(gameId)).not.toEqual([]);
+    expect(broadcasts()).toEqual([]);
+  });
 
-    await testApiHandler({
-      appHandler,
-      params: { gameId: "g1" },
-      test: async ({ fetch }) => {
-        const res = await fetch({ method: "DELETE", headers });
-        expect(res.status).toBe(401);
-        expect(del).not.toHaveBeenCalled();
-      },
-    });
+  it("returns 409 and deletes nothing once the game is finalised", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await finaliseGame(gameId);
+    const res = await del(gameId, directorToken);
+    expect(res.status).toBe(409);
+    expect(await findGameById(gameId)).toBeTruthy();
+    expect(dbFiles(gameId)).not.toEqual([]);
+    expect(broadcasts()).toEqual([]);
+  });
+
+  it("returns 404 for a game that does not exist", async () => {
+    const res = await del("no-such-game", "tok");
+    expect(res.status).toBe(404);
+    expect(broadcasts()).toEqual([]);
   });
 });

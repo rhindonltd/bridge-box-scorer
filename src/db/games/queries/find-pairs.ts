@@ -39,8 +39,8 @@ export async function findPairs(db: Db): Promise<Pair[]> {
     .select({
       // `...rankedPickColumns` guarantees the flag columns rankedOf /
       // primaryOccupancyIds need (id, boards, standing, isArrivalAnchor,
-      // isMainLine) are always present — a hand-written list previously omitted
-      // the flags and silently fell back to the lowest id.
+      // isMainLine) are always present. Without the flags they silently fall
+      // back to the lowest id.
       ...rankedPickColumns,
       initialSeat: seatOccupancy.seat,
       anchorId: seatOccupancy.anchorId,

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { callDirector } from "@/lib/game-service";
+import { callDirector } from "@/lib/client/game";
 import { primeChime } from "@/lib/chime";
 import { useSocketEvent } from "@/hooks/socket-event";
 import { SocketEvents } from "@/socket/socket-events";

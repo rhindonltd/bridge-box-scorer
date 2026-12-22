@@ -10,10 +10,9 @@ import {
  * npm script. Prefer `sync-movements.ts` (the standalone, appliance-oriented
  * entry compiled to dist/sync-movements.js).
  *
- * The former append-only seed has been replaced by the shared, idempotent
- * `refreshCatalog` action: it migrates the movements database first, then
- * wipes and re-seeds the catalogue from PSMovements.txt / TSMovements.txt.
- * Re-running no longer duplicates rows.
+ * It runs the shared, idempotent `refreshCatalog` action: it migrates the
+ * movements database first, then wipes and re-seeds the catalogue from
+ * PSMovements.txt / TSMovements.txt. Re-running does not duplicate rows.
  */
 async function main() {
   try {

@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { withDirectorRoute } from "@/lib/api/directorRoute";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { checkFinalise } from "@/services/finalise-game-service";
@@ -9,6 +8,7 @@ import {
 } from "@/db/game-index/actions/set-finalised";
 import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
 import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import { failure } from "@/lib/api/failure";
 
 /**
  * POST /api/games/[gameId]/finalise — finalise a game (director-only).
@@ -22,14 +22,9 @@ export const POST = withDirectorRoute(async ({ gameId, db }) => {
   try {
     const check = await checkFinalise(gameId, db);
     if (!check.canFinalise) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Game cannot be finalised",
-          problems: check.problems,
-        },
-        { status: 409 },
-      );
+      return failure("Game cannot be finalised", 409, {
+        problems: check.problems,
+      });
     }
     await finaliseGame(gameId);
     await broadcastGameUpdated(gameId);

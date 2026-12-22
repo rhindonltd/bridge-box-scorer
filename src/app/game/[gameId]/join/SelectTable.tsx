@@ -2,7 +2,7 @@ import { PairDirection } from "@/model/common";
 import { PairDirections } from "@/model/common";
 import { Pair, PairSeat, seatFor } from "@/model/participants";
 
-export interface SelectableSection {
+interface SelectableSection {
   section: string;
   label: string;
   tables: number;

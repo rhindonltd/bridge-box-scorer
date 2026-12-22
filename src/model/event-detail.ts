@@ -61,7 +61,7 @@ export interface PairsMatchResult {
 }
 
 /** One board of a teams match, from the home team's side. */
-export interface TeamMatchBoard {
+interface TeamMatchBoard {
   boardNumber: number;
   /**
    * Net IMPs (VP and aggregate-IMP teams) or the board result 1 / 0.5 / 0

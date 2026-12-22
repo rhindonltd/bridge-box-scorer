@@ -6,10 +6,14 @@ import type { OccupancyRecord } from "@/model/standings";
 import { buildOccupantScoredIdResolver } from "./occupants";
 import { applySeatSwaps } from "./seat-swap";
 import { applyAbsences, pairsStandingsForRanking } from "./apply-absences";
-import { participantStandings, resolveStandings } from "./standings";
+import {
+  participantStandings,
+  resolveStandings,
+  withdrawnWithNoScoredBoard,
+} from "./standings";
 
 /** The director's decisions, read by the core adapter. */
-export interface DirectorDecisions {
+interface DirectorDecisions {
   /** Every seat occupancy in the game (`readSeatOccupancies`). */
   occupancies: readonly OccupancyRecord[];
   /**
@@ -68,7 +72,8 @@ export function appliesPairsAbsences(
  *    the teams scorers apply the flag to the room's score instead.
  * 3. PAIRS absences (§11): score a missed board AVE± or remove it.
  * 4. Standings: §2.4.9 exclusions and §2.4.3–§2.4.7 withdrawal credits. For
- *    PAIRS absences the absent pair stays in the ranking.
+ *    PAIRS absences the absent pair stays in the ranking, unless it was left
+ *    with no scored board (withdrew before playing, missed boards removed).
  * 5. An empty expected-late seat (PAIRS) is not a contestant: excluded.
  * 6. Teams / Swiss VP: an empty expected-late seat credits its opponents AVE+
  *    while the pair is still expected, and is excluded from the ranking.
@@ -107,6 +112,15 @@ export function applyRulings<R extends ResultRow, M extends MatchRow>(
     rows,
   );
 
+  // 4b. A withdrawn PAIRS pair left with no scored board (it withdrew before
+  // playing and its missed boards were removed) is not ranked at all. One
+  // whose missed boards score AVE− keeps its standing. (Teams and Swiss VP:
+  // a REMOVE withdrawer is already excluded above.)
+  if (pairsAbsences) {
+    for (const id of withdrawnWithNoScoredBoard(standings, rows)) {
+      excludedFromRanking.add(id);
+    }
+  }
   // 5. An empty expected-late seat's AVE− side must not surface as a ranked line.
   for (const [boardId, absence] of absences) {
     if (absence.kind === "EMPTY") excludedFromRanking.add(boardId);

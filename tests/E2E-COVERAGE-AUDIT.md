@@ -336,7 +336,7 @@ where the coverage lives.
 
 ### 10. `game:selectMovement` socket event — TRIAGED (no gap)
 
-- Still used by the client (`src/lib/game-service.ts` `selectMovement` /
+- Still used by the client (`src/lib/client/game.ts` `selectMovement` /
   `selectMitchellMovement`), so not dead code. Its director-auth is already
   unit-tested (`select-movement.handler.test.ts` — "rejects when directorToken
   is invalid") plus integration tests. No E2E gap; not a removal candidate.

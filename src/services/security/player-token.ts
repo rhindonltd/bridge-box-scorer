@@ -35,6 +35,7 @@ export async function validatePlayerToken(
     if (!secret) return false;
     return secretsMatch(token, secret);
   } catch {
+    // Fail closed: a seat whose secret can't be read is not authorised.
     return false;
   }
 }

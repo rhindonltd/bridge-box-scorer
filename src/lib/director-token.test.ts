@@ -7,6 +7,7 @@ import {
   verifyDirectorTokenWithServer,
   heldDirectorTokens,
   DIRECTOR_TOKENS_CHANGED,
+  signOutDirector,
 } from "./director-token";
 
 describe("director-token", () => {
@@ -160,5 +161,54 @@ describe("director-token", () => {
       vi.unstubAllGlobals();
     }
     expect(getDirectorToken("g1")).toBe("t1");
+  });
+});
+
+describe("signOutDirector", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("ends the session on the server, then forgets the token", async () => {
+    setDirectorToken("g1", "tok-1");
+    setDirectorToken("g2", "tok-2");
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await signOutDirector("g1");
+
+    expect(fetchSpy).toHaveBeenCalledWith("/api/games/g1/director/logout", {
+      method: "POST",
+      headers: { "x-director-token": "tok-1" },
+      cache: "no-store",
+    });
+    expect(getDirectorToken("g1")).toBeNull();
+    // Directing other games on this device is unaffected.
+    expect(getDirectorToken("g2")).toBe("tok-2");
+  });
+
+  it("still signs out when the server cannot be reached", async () => {
+    setDirectorToken("g1", "tok-1");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    await signOutDirector("g1");
+    expect(getDirectorToken("g1")).toBeNull();
+  });
+
+  it("tells listeners this device stopped directing the game", async () => {
+    setDirectorToken("g1", "tok-1");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    const onChange = vi.fn();
+    window.addEventListener(DIRECTOR_TOKENS_CHANGED, onChange);
+    await signOutDirector("g1");
+    window.removeEventListener(DIRECTOR_TOKENS_CHANGED, onChange);
+    expect(onChange).toHaveBeenCalled();
+  });
+
+  it("makes no server call when this device holds no token", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    await signOutDirector("g1");
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

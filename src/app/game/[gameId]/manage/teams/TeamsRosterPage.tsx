@@ -4,11 +4,12 @@ import { ReactNode, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import {
+  ALL_SECTIONS,
   RosterSectionPills,
-  STATUS_BADGE,
-  StandingControl,
-} from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
-import type { StandingChange } from "@/lib/standing-service";
+} from "@/app/game/[gameId]/manage/roster/RosterSectionPills";
+import { STATUS_BADGE } from "@/app/game/[gameId]/manage/roster/status-badge";
+import { StandingControl } from "@/app/game/[gameId]/manage/roster/StandingControl";
+import type { StandingChange } from "@/lib/client/standings";
 import type {
   TeamRosterEntry,
   TeamRosterSeat,
@@ -39,9 +40,6 @@ export interface TeamsRosterPageProps {
    */
   sectionLabels?: Record<string, string>;
 }
-
-/** Sentinel value for the "All sections" pill. */
-const ALL_SECTIONS = "ALL";
 
 /** A one-line summary of a non-active standing, for the collapsed row. */
 function standingDetail(team: TeamRosterEntry): string | null {

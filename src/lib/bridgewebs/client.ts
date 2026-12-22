@@ -1,3 +1,4 @@
+import { bridgewebsApiBase } from "@/lib/config";
 /**
  * Thin client for the BridgeWebs HTTP API.
  *
@@ -22,9 +23,7 @@
  * server without touching the client — mirroring how the data dir and the
  * crypto key path are env-overridable.
  */
-export const BRIDGEWEBS_API_BASE =
-  process.env.BRIDGEWEBS_API_BASE ??
-  "https://www.bridgewebs.com/cgi-bin/bwx/api.cgi";
+export const BRIDGEWEBS_API_BASE = bridgewebsApiBase();
 
 /** Fields sent to the API. All values are strings (form-encoded). */
 export type BridgewebsFields = Record<string, string>;

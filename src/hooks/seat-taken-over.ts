@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSocket } from "@/lib/socket";
-import { watchSeat } from "@/lib/game-service";
+import { watchSeat } from "@/lib/client/game";
 import { useSocketEvent } from "@/hooks/socket-event";
 import { SocketEvents } from "@/socket/socket-events";
 import type { SocketEventMap } from "@/socket/socket-event-map";

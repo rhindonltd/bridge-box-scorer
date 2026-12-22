@@ -10,8 +10,7 @@
  *   round's play. It has no duration and is never scheduled to auto-advance.
  * - `finished`: terminal. `null`: configured but not started.
  */
-export type Phase =
-  "move" | "play" | "break" | "awaitingDraw" | "finished" | null;
+type Phase = "move" | "play" | "break" | "awaitingDraw" | "finished" | null;
 
 /**
  * A break scheduled in the gap after a given round. Breaks replace the `move`

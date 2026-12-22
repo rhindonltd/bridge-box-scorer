@@ -21,10 +21,10 @@ import {
 } from "@/lib/ebu/session-players";
 
 /** Why an upload could not even be attempted (missing prerequisites). */
-export type EbuUploadBlockedReason = "club" | "credentials";
+type EbuUploadBlockedReason = "club" | "credentials";
 
 /** A single-sentence advisory surfaced to the director (non-fatal). */
-export type EbuUploadWarning = string;
+type EbuUploadWarning = string;
 
 export type EbuUploadResult =
   | {

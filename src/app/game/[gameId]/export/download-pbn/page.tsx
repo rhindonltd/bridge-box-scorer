@@ -2,7 +2,7 @@
 
 import { DownloadPbnPage } from "@/app/game/[gameId]/export/download-pbn/DownloadPbnPage";
 import { useParams } from "next/navigation";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { FinalisedGuard } from "@/app/game/[gameId]/export/FinalisedGuard";
 
 export default function DownloadPbnRoute() {

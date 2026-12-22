@@ -6,7 +6,7 @@ import { useSections } from "@/hooks/sections";
 import { useSeatTakenOver } from "@/hooks/seat-taken-over";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
 import { ScorecardPage } from "@/app/game/[gameId]/play/[initialSeat]/scorecard/ScorecardPage";
-import { useScorecard } from "@/app/game/[gameId]/play/[initialSeat]/scorecard/useScorecard";
+import { useScorecard } from "@/app/game/[gameId]/play/[initialSeat]/scorecard/use-scorecard";
 
 /**
  * Scorecard route: the pair's own results so far (pairs events), opened from

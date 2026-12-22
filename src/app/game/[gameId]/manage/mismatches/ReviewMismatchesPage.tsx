@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
 import { useSections } from "@/hooks/sections";
-import { fetchMismatchCandidates } from "@/lib/mismatch-service";
+import { fetchMismatchCandidates } from "@/lib/client/mismatches";
 import type { SectionMismatchCandidate } from "@/modules/swiss";
 import { emitWithAck } from "@/lib/socket";
 import { SocketEvents } from "@/socket/socket-events";

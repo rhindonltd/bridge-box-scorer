@@ -50,11 +50,6 @@ export function isCard(value: string): value is Card {
   return CARD_REGEX.test(value);
 }
 
-export interface Board {
-  boardNumber: number;
-  deal: Deal;
-}
-
 /**
  * A full deal is the four hands, one per compass direction. Each hand is a list
  * of {@link Card} codes (suit-first, e.g. "SA", "HT"). See `@/model/deal` for

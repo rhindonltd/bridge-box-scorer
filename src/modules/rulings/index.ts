@@ -7,55 +7,25 @@
  * docs/design/modules.md §8.
  */
 
-export {
-  applyRulings,
-  appliesPairsAbsences,
-  type DirectorDecisions,
-  type RulingsInput,
-} from "./apply-rulings";
-export type { RuledEvent, RuledInstance } from "@/model/ruled-event";
+export { applyRulings, appliesPairsAbsences } from "./apply-rulings";
 
-export { ruledBoardInstances, type TravellerRow } from "./board-instances";
+export { ruledBoardInstances } from "./board-instances";
 
-export { applySeatSwap, applySeatSwaps, type SeatSwappable } from "./seat-swap";
-export {
-  resolveAbsentRow,
-  isAbsentRow,
-  type AbsenceBoardRow,
-  type AbsentRowResolution,
-} from "./absence";
-export { applyAbsences, pairsStandingsForRanking } from "./apply-absences";
-export {
-  participantStandings,
-  resolveStandings,
-  type StandingBoardRow,
-} from "./standings";
+export { applySeatSwaps } from "./seat-swap";
+export { isAbsentRow } from "./absence";
 export {
   arrivalAnchorOf,
-  buildOccupantScoredIdResolver,
-  inheritStandInOccupancyIds,
   mergedLineOf,
   occupancyCoversBoard,
   oneLineSecondaryByAnchorId,
   primaryOccupancyIds,
   rankedOf,
-  scoredIdByOccupancyId,
-  seatIsOneLine,
   splitSeatSecondaryOccupants,
-  type OccupantCandidate,
-  type RankedCandidate,
 } from "./occupants";
 export {
   chooseHandover,
-  isSamePair,
   MAX_PAIRS_PER_TEAM,
   newPairBoards,
   returningPairBoards,
   teamHandoverRejection,
-  type HandoverChoice,
-  type HandoverOccupant,
-  type HandoverRejection,
-  type PairIdentity,
-  type PlayerIdentity,
-  type SeatBoards,
 } from "./handover";

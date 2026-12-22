@@ -5,6 +5,7 @@ import * as schema from "./schema";
 import { openDatabase } from "@/db/open-database";
 
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { dataDir } from "@/lib/config";
 
 let dbInstance: BetterSQLite3Database<typeof schema> | null = null;
 
@@ -17,11 +18,11 @@ export function getDb() {
   }
   /* v8 ignore stop */
 
-  const dataDir = process.env.DATABASE_URL ?? "./data";
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir))
-    fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });
+  const dir = dataDir();
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
+    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
 
-  const dbFile = path.join(dataDir, "game-index.db");
+  const dbFile = path.join(dir, "game-index.db");
   const sqlite = openDatabase(dbFile);
 
   dbInstance = drizzle(sqlite, { schema });

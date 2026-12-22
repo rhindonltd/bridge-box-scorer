@@ -33,7 +33,7 @@ import { SelectedMovement } from "@/model/selected-movement";
  *                      produced by any resolver rule — no recommendation offers
  *                      it today.
  */
-export const MITCHELL_SUBTYPES = [
+const MITCHELL_SUBTYPES = [
   "STANDARD",
   "SHARE_AND_RELAY",
   "SKIP",
@@ -49,7 +49,7 @@ const prosCons = {
   cons: z.array(z.string()),
 };
 
-export const specDescriptorSchema = z.object({
+const specDescriptorSchema = z.object({
   type: z.literal("SPEC"),
   /**
    * Name of the seeded pairmovementspec. Together with the recommendation's
@@ -78,9 +78,7 @@ export const specDescriptorSchema = z.object({
   ...prosCons,
 });
 
-export type SpecDescriptor = z.infer<typeof specDescriptorSchema>;
-
-export const mitchellDescriptorSchema = z.object({
+const mitchellDescriptorSchema = z.object({
   type: z.literal("MITCHELL"),
   subtype: z.enum(MITCHELL_SUBTYPES),
   tables: z.number().int().positive(),
@@ -99,8 +97,6 @@ export const mitchellDescriptorSchema = z.object({
   copies: z.number().int().positive(),
   ...prosCons,
 });
-
-export type MitchellDescriptor = z.infer<typeof mitchellDescriptorSchema>;
 
 export const movementDescriptorSchema = z.discriminatedUnion("type", [
   specDescriptorSchema,

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,37 @@ describe("CallDirectorDialog", () => {
   it("renders nothing while closed", () => {
     setup({ step: "closed" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("moves on from asking to called while it stays open", () => {
+    const props = { onConfirm: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(
+      <CallDirectorDialog {...props} state={{ step: "confirm" }} />,
+    );
+    rerender(
+      <CallDirectorDialog
+        {...props}
+        state={{ step: "called", table, calls: 1 }}
+      />,
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("Director called");
+    expect(screen.queryByText("Call the director?")).not.toBeInTheDocument();
+  });
+
+  it("goes away completely when closed, keeping its text while it fades", async () => {
+    const props = { onConfirm: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(
+      <CallDirectorDialog
+        {...props}
+        state={{ step: "called", table, calls: 1 }}
+      />,
+    );
+    rerender(<CallDirectorDialog {...props} state={{ step: "closed" }} />);
+    // While it fades out it still shows what it said, not an empty panel.
+    expect(screen.queryByRole("dialog")).toHaveTextContent("Director called");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("asks for confirmation, and can be cancelled", async () => {

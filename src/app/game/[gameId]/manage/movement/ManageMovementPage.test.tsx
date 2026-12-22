@@ -29,7 +29,7 @@ vi.mock("@/hooks/results-complete", () => ({
 
 // The Swiss draw controls (rendered for a Swiss / Swiss Teams section) call the
 // swiss service.
-vi.mock("@/lib/swiss-service", () => ({
+vi.mock("@/lib/client/swiss", () => ({
   previewNextSwissRound: vi.fn(),
   commitNextSwissRound: vi.fn(),
   previewNextSwissTeamsRound: vi.fn(),

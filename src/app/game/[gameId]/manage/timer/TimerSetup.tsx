@@ -6,20 +6,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TimerConfigView } from "./TimerConfigView";
 import { TimerLiveView } from "./TimerLiveView";
 import { TimerStatus } from "./timer-view-types";
-import { useTimerConfigState } from "./useTimerConfigState";
+import { useTimerConfigState } from "./use-timer-config-state";
 import { deriveTimerView } from "@/modules/timer";
 import { useSections } from "@/hooks/sections";
 import { useMovementRoundInfo } from "@/hooks/movement-round-info";
 import { SectionPills } from "@/components/manage/sections/SectionPills";
-import { useSetupSections } from "@/components/manage/sections/useSetupSections";
+import { useSetupSections } from "@/components/manage/sections/use-setup-sections";
 import { emitWithAck } from "@/lib/socket";
 import { getDirectorToken } from "@/lib/director-token";
 import { SocketEvents } from "@/socket/socket-events";
-import { saveTimerConfig } from "@/lib/timer-service";
+import { saveTimerConfig } from "@/lib/client/timer";
 
 // Re-exported for existing consumers/tests; the implementations now live with
 // the shared config-state hook.
-export { resumeAtToMs, msToLabel } from "./useTimerConfigState";
+export { resumeAtToMs, msToLabel } from "./use-timer-config-state";
 
 /**
  * How long to wait after the last config edit before auto-saving. A burst of
@@ -53,9 +53,7 @@ function TimerConfigContainer({
   const { sections } = useSections(game.gameId);
   const selectedMovement =
     sections.find((s) => s.section === section)?.selectedMovement ?? null;
-  const { info: movementInfo } = useMovementRoundInfo(
-    selectedMovement,
-  );
+  const { info: movementInfo } = useMovementRoundInfo(selectedMovement);
   const derived = movementInfo
     ? {
         boardsPerRound: movementInfo.boardsPerRound,
@@ -175,10 +173,9 @@ function TimerLiveContainer({
     useTimerConfigState(timerState);
 
   // Timer controls are acknowledged: the server validates, mutates the live
-  // engine, and acks success/failure. We surface failures (unauthorized, no
-  // live timer, internal error) rather than firing and forgetting, so a control
-  // that silently didn't take effect is visible instead of leaving the director
-  // guessing.
+  // engine, and acks success/failure. A failure (unauthorized, no live timer,
+  // internal error) is only logged: the director sees it because the live
+  // status on this screen does not change.
   function runControl(event: string, extra?: Record<string, unknown>) {
     void emitWithAck(event, {
       gameType: game.gameType,
@@ -222,8 +219,7 @@ function useTicker(setTick: (t: number) => void) {
       clearTimeout(seed);
       clearInterval(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setTick]);
 }
 
 /**

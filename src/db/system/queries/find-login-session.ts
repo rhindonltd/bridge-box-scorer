@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import * as schema from "@/db/system/schema";
 import { openDatabase } from "@/db/open-database";
+import { dataDir } from "@/lib/config";
 
 let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
@@ -16,14 +17,14 @@ let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
  * director-gated socket action) so re-opening per call would leak connections
  * and defeat the shared shutdown registry.
  */
-function getSystemDb() {
+export function getSystemDb() {
   if (dbInstance) return dbInstance;
 
-  const dataDir = process.env.DATABASE_URL ?? "/home/bridgebox/data";
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir))
-    fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });
+  const dir = dataDir();
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
+    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
 
-  const dbFile = path.join(dataDir, "system.db");
+  const dbFile = path.join(dir, "system.db");
   const sqlite = openDatabase(dbFile);
   dbInstance = drizzle(sqlite, { schema });
   return dbInstance;

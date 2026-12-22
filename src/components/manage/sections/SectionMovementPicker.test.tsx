@@ -8,7 +8,7 @@ vi.mock("swr", () => ({
 
 vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
 
-vi.mock("@/lib/section-service", () => ({
+vi.mock("@/lib/client/sections", () => ({
   setSectionMitchellMovement: vi.fn(),
   setSectionMovementSpec: vi.fn(),
   setSectionSwissMovement: vi.fn(),
@@ -56,7 +56,7 @@ import {
   setSectionMovementSpec,
   setSectionSwissMovement,
   setSectionSwissTeamsMovement,
-} from "@/lib/section-service";
+} from "@/lib/client/sections";
 import type { RecommendedMovement } from "@/modules/movement-catalog/recommendations/recommendation-types";
 import { SectionMovementPicker } from "./SectionMovementPicker";
 

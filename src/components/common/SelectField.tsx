@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export type SelectOption<T extends string | number> = {
+type SelectOption<T extends string | number> = {
   label: string;
   value: T;
 };
@@ -16,6 +16,12 @@ type Props<T extends string | number> = {
    * dense forms. Defaults to the stacked layout.
    */
   inline?: boolean;
+  /**
+   * Smaller text and tighter side padding, so a longer option such as "IMP
+   * (Victory Points)" fits a half-width dropdown on a small phone. Defaults to
+   * the standard size.
+   */
+  compact?: boolean;
 };
 
 export default function SelectField<T extends string | number>({
@@ -24,6 +30,7 @@ export default function SelectField<T extends string | number>({
   options,
   onSelect,
   inline = false,
+  compact = false,
 }: Props<T>) {
   const id = useId();
 
@@ -32,7 +39,9 @@ export default function SelectField<T extends string | number>({
       id={id}
       value={value}
       onChange={(e) => onSelect(e.target.value as T)}
-      className={`p-3 text-lg border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+      className={`border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+        compact ? "px-2 py-3 text-base" : "p-3 text-lg"
+      } ${
         // In the inline layout, give every dropdown the same fixed width so
         // stacked rows line up regardless of their option text length.
         inline ? "w-44" : ""

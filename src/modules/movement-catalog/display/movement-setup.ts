@@ -1,4 +1,4 @@
-import type { MovementByTable } from "./movementData";
+import type { MovementByTable } from "./movement-data";
 import {
   buildTablePlacement,
   withRelay,
@@ -40,7 +40,7 @@ function isConstant(labels: (string | undefined)[]): boolean {
  * The stationary directions of each table: a direction is stationary when its
  * pair label is the same in every round for that table.
  */
-export function stationaryFromTables(
+function stationaryFromTables(
   tables: {
     tableNumber: number;
     rounds: { ns?: string; ew?: string }[];

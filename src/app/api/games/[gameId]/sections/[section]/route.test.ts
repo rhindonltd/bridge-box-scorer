@@ -1,172 +1,247 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/services/security/director-token", () => ({
-  validateDirectorToken: vi.fn(),
-}));
-vi.mock("@/db/games/actions/rename-section", () => ({
-  renameSection: vi.fn(),
-}));
-vi.mock("@/db/games/actions/delete-section", () => ({
-  deleteSection: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/section-broadcast", () => ({
-  broadcastSections: vi.fn(),
-}));
-vi.mock("@/services/game-table-count", () => ({
-  syncGameTableCount: vi.fn(),
-}));
-vi.mock("@/lib/log", () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  childLogger: () => ({
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  }),
-}));
-
-import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import {
+  apiRequest,
+  broadcasts,
+  clearBroadcasts,
+  createTestGame,
+  routeParams,
+  seatPair,
+} from "@/db/test/route-fixture";
+import { describe, it, expect, vi } from "vitest";
+// The real actions, which one test each makes fail to reach the 500 path.
+vi.mock("@/db/games/actions/rename-section", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/db/games/actions/rename-section")>();
+  return { renameSection: vi.fn(real.renameSection) };
+});
+vi.mock("@/db/games/actions/delete-section", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/db/games/actions/delete-section")>();
+  return { deleteSection: vi.fn(real.deleteSection) };
+});
 import { renameSection } from "@/db/games/actions/rename-section";
 import { deleteSection } from "@/db/games/actions/delete-section";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
-import { syncGameTableCount } from "@/services/game-table-count";
-import { ClientError } from "@/lib/api/client-error";
-import { logger } from "@/lib/log";
+import { createSection } from "@/db/games/actions/create-section";
+import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { finaliseGame } from "@/db/game-index/actions/set-finalised";
+import { GET as listSections } from "../route";
 import { PATCH, DELETE } from "./route";
 
-function req(
-  method: string,
+function call(
+  method: "PATCH" | "DELETE",
   gameId: string,
   section: string,
   body?: unknown,
-  token: string | null = "tok",
+  token?: string,
 ) {
-  return new Request(
-    `http://localhost/api/games/${gameId}/sections/${section}`,
-    {
+  const handler = method === "PATCH" ? PATCH : DELETE;
+  return handler(
+    apiRequest(`/api/games/${gameId}/sections/${section}`, {
       method,
       headers: token ? { "x-director-token": token } : {},
-      body: body === undefined ? undefined : JSON.stringify(body),
-    },
+      body,
+    }),
+    routeParams({ gameId, section }),
   );
 }
 
-const params = (gameId: string, section = "A") =>
-  ({ params: Promise.resolve({ gameId, section }) }) as never;
+async function sectionsOf(gameId: string) {
+  const res = await listSections(
+    apiRequest(`/api/games/${gameId}/sections`),
+    routeParams({ gameId }),
+  );
+  const body = (await res.json()) as {
+    result: { sections: { section: string; label: string }[] };
+  };
+  return body.result.sections;
+}
 
 describe("PATCH /api/games/[gameId]/sections/[section]", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-  });
-
-  it("renames the section and broadcasts", async () => {
-    const res = await PATCH(
-      req("PATCH", "g1", "A", { label: "Room A" }),
-      params("g1"),
+  it("renames the section and tells the game's devices", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call(
+      "PATCH",
+      gameId,
+      "A",
+      { label: "Room A" },
+      directorToken,
     );
-
     expect(res.status).toBe(200);
-    expect(renameSection).toHaveBeenCalledWith("g1", "A", "Room A");
-    expect(broadcastSections).toHaveBeenCalledWith("g1");
+    expect(await sectionsOf(gameId)).toEqual([
+      expect.objectContaining({ section: "A", label: "Room A" }),
+    ]);
+    expect(broadcasts()).toEqual([
+      {
+        room: `game:${gameId}`,
+        event: "game:updated",
+        payload: { game: expect.objectContaining({ gameId }) },
+      },
+    ]);
   });
 
-  it("returns 401 without a valid token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await PATCH(
-      req("PATCH", "g1", "A", { label: "Room A" }, null),
-      params("g1"),
-    );
+  it("returns 401 and renames nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    const res = await call("PATCH", gameId, "A", { label: "Room A" });
     expect(res.status).toBe(401);
-    expect(renameSection).not.toHaveBeenCalled();
+    expect((await sectionsOf(gameId))[0].label).toBe("A");
   });
 
   it("returns 400 for a missing label", async () => {
-    const res = await PATCH(req("PATCH", "g1", "A", {}), params("g1"));
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call("PATCH", gameId, "A", {}, directorToken);
     expect(res.status).toBe(400);
-    expect(renameSection).not.toHaveBeenCalled();
+    expect((await sectionsOf(gameId))[0].label).toBe("A");
   });
 
-  it("returns 400 with the reason on a precondition failure (ClientError)", async () => {
-    vi.mocked(renameSection).mockRejectedValue(
-      new ClientError("Section A does not exist"),
-    );
-    const res = await PATCH(
-      req("PATCH", "g1", "A", { label: "Room A" }),
-      params("g1"),
+  it("returns 400 with the reason for a section that does not exist", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call(
+      "PATCH",
+      gameId,
+      "Z",
+      { label: "Zed" },
+      directorToken,
     );
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
-      error: "Section A does not exist",
+      success: false,
+      error: "Section Z does not exist",
     });
+    expect(broadcasts()).toEqual([]);
   });
 
-  it("returns 500 (generic, logged) on an internal failure", async () => {
-    const errSpy = vi.mocked(logger.error);
-    vi.mocked(renameSection).mockRejectedValue(new Error("db exploded"));
-    const res = await PATCH(
-      req("PATCH", "g1", "A", { label: "Room A" }),
-      params("g1"),
+  it("returns 409 and renames nothing once the game is finalised", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await finaliseGame(gameId);
+    const res = await call(
+      "PATCH",
+      gameId,
+      "A",
+      { label: "Room A" },
+      directorToken,
+    );
+    expect(res.status).toBe(409);
+    expect((await sectionsOf(gameId))[0].label).toBe("A");
+  });
+
+  it("returns a generic 500 when renaming fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(renameSection).mockRejectedValueOnce(new Error("db exploded"));
+    const res = await call(
+      "PATCH",
+      gameId,
+      "A",
+      { label: "Room A" },
+      directorToken,
     );
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({
+    await expect(res.json()).resolves.toEqual({
+      success: false,
       error: "Internal server error",
     });
-    expect(errSpy).toHaveBeenCalled();
-    errSpy.mockClear();
+    expect(broadcasts()).toEqual([]);
+  });
+
+  it("returns 404 for a game that does not exist", async () => {
+    const res = await call("PATCH", "no-such-game", "A", { label: "x" }, "tok");
+    expect(res.status).toBe(404);
   });
 });
 
 describe("DELETE /api/games/[gameId]/sections/[section]", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(validateDirectorToken).mockReturnValue(true);
-  });
-
-  it("deletes the section and broadcasts", async () => {
-    const res = await DELETE(req("DELETE", "g1", "B"), params("g1", "B"));
-
+  it("deletes the section, updates the game's table count and tells the game's devices", async () => {
+    const { gameId, directorToken } = await createTestGame({ tables: 4 });
+    await createSection(gameId, { section: "B", label: "B", tables: 3 });
+    clearBroadcasts();
+    const res = await call("DELETE", gameId, "B", undefined, directorToken);
     expect(res.status).toBe(200);
-    expect(deleteSection).toHaveBeenCalledWith("g1", "B");
-    // The game lists' table count is brought up to date first.
-    expect(syncGameTableCount).toHaveBeenCalledWith("g1");
-    expect(broadcastSections).toHaveBeenCalledWith("g1");
+    expect((await sectionsOf(gameId)).map((s) => s.section)).toEqual(["A"]);
+    expect((await findGameById(gameId))?.tables).toBe(4);
+    expect(broadcasts()).toEqual([
+      {
+        room: `game:${gameId}`,
+        event: "game:updated",
+        payload: { game: expect.objectContaining({ gameId, tables: 4 }) },
+      },
+    ]);
   });
 
-  it("returns 401 without a valid token", async () => {
-    vi.mocked(validateDirectorToken).mockReturnValue(false);
-    const res = await DELETE(
-      req("DELETE", "g1", "B", undefined, null),
-      params("g1"),
-    );
+  it("returns 401 and deletes nothing without the game's director token", async () => {
+    const { gameId } = await createTestGame();
+    const res = await call("DELETE", gameId, "A");
     expect(res.status).toBe(401);
-    expect(deleteSection).not.toHaveBeenCalled();
+    expect((await sectionsOf(gameId)).map((s) => s.section)).toEqual(["A"]);
   });
 
-  it("returns 400 with the reason on a precondition failure (ClientError)", async () => {
-    vi.mocked(deleteSection).mockRejectedValue(
-      new ClientError("Cannot delete section A: it has seated participants."),
-    );
-    const res = await DELETE(req("DELETE", "g1", "A"), params("g1"));
+  it("returns 400 with the reason for a section that does not exist", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await call("DELETE", gameId, "Z", undefined, directorToken);
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
-      error: "Cannot delete section A: it has seated participants.",
+      error: "Section Z does not exist",
     });
   });
 
-  it("returns 500 (generic, logged) on an internal failure", async () => {
-    const errSpy = vi.mocked(logger.error);
-    vi.mocked(deleteSection).mockRejectedValue(new Error("db exploded"));
-    const res = await DELETE(req("DELETE", "g1", "A"), params("g1"));
-    expect(res.status).toBe(500);
+  it("returns 400 and keeps the section while pairs are seated in it", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await seatPair(gameId, "A1NS");
+    clearBroadcasts();
+    const res = await call("DELETE", gameId, "A", undefined, directorToken);
+    expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({
+      error: expect.stringContaining("seated participants"),
+    });
+    expect((await sectionsOf(gameId)).map((s) => s.section)).toEqual(["A"]);
+    expect(broadcasts()).toEqual([]);
+  });
+
+  it("returns 409 and deletes nothing once the game is finalised", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    await createSection(gameId, { section: "B", label: "B", tables: 3 });
+    await finaliseGame(gameId);
+    const res = await call("DELETE", gameId, "B", undefined, directorToken);
+    expect(res.status).toBe(409);
+    expect((await sectionsOf(gameId)).map((s) => s.section)).toEqual([
+      "A",
+      "B",
+    ]);
+  });
+
+  it("returns a generic 500 when deleting fails unexpectedly", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    vi.mocked(deleteSection).mockRejectedValueOnce(new Error("db exploded"));
+    const res = await call("DELETE", gameId, "A", undefined, directorToken);
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
       error: "Internal server error",
     });
-    expect(errSpy).toHaveBeenCalled();
-    errSpy.mockClear();
+  });
+  it("returns 400 when the section is missing from the route", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const headers = { "x-director-token": directorToken };
+    const renamed = await PATCH(
+      apiRequest(`/api/games/${gameId}/sections/`, {
+        method: "PATCH",
+        headers,
+        body: { label: "Main" },
+      }),
+      routeParams({ gameId }),
+    );
+    expect(renamed.status).toBe(400);
+    await expect(renamed.json()).resolves.toMatchObject({
+      error: "Invalid request",
+    });
+    const deleted = await DELETE(
+      apiRequest(`/api/games/${gameId}/sections/`, {
+        method: "DELETE",
+        headers,
+      }),
+      routeParams({ gameId }),
+    );
+    expect(deleted.status).toBe(400);
+    await expect(deleted.json()).resolves.toMatchObject({
+      error: "Invalid request",
+    });
+    expect(await sectionsOf(gameId)).toHaveLength(1);
   });
 });

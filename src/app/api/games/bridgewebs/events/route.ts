@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
-import { withBasicRoute } from "@/lib/api/basicRoute";
+import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 import { getBridgewebsCredentials } from "@/db/system/queries/bridgewebs-credentials";
 import {
   fetchEventsForDay,
   type BridgewebsEvent,
 } from "@/lib/bridgewebs/client";
+import { failure } from "@/lib/api/failure";
 
 export type BridgewebsEventsResponse = {
   configured: boolean;
@@ -27,10 +27,7 @@ export const GET = withBasicRoute(async ({ req, log }) => {
   const dateParam = req.nextUrl.searchParams.get("date")?.trim() ?? "";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateParam);
   if (!match) {
-    return NextResponse.json(
-      { success: false, error: "A date (YYYY-MM-DD) is required" },
-      { status: 400 },
-    );
+    return failure("A date (YYYY-MM-DD) is required");
   }
 
   const credentials = await getBridgewebsCredentials();

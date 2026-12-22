@@ -120,7 +120,7 @@ export function detectTeamsRoundMismatches(
  * One head-to-head comparison inside a committed triple (its two teams and the
  * board range they met over), as the triple detector needs it.
  */
-export interface TripleComparisonInput {
+interface TripleComparisonInput {
   low: TeamId;
   high: TeamId;
   boardStart: number;

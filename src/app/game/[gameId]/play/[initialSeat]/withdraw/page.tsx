@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { WithdrawPage } from "@/app/game/[gameId]/play/[initialSeat]/withdraw/WithdrawPage";
-import { withdrawPair } from "@/lib/game-service";
+import { withdrawPair } from "@/lib/client/game";
 
 /**
  * Withdraw route (design §11): the pair holding this seat withdraws itself.

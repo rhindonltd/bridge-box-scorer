@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { recordAppNavigation, resetAppNavigation } from "@/lib/nav-history";
 // The global setup stubs this hook; these tests check the real back behaviour.
-vi.unmock("@/hooks/useBackNavigation");
+vi.unmock("@/hooks/use-back-navigation");
 
 const mockMutate = vi.fn();
 let rosterState: { data: unknown; isLoading: boolean };
@@ -27,14 +27,17 @@ vi.mock("@/hooks/sections", () => ({
   useSections: () => ({ sections: sectionsData }),
 }));
 const mockSetStanding = vi.fn();
-vi.mock("@/lib/standing-service", () => ({
+vi.mock("@/lib/client/standings", () => ({
   setParticipantStanding: (...a: unknown[]) => mockSetStanding(...a),
 }));
 const mockSetSwiss = vi.fn();
-vi.mock("@/lib/section-service", () => ({
+vi.mock("@/lib/client/sections", () => ({
   setSectionSwissMovement: (...a: unknown[]) => mockSetSwiss(...a),
 }));
-vi.mock("@/lib/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+vi.mock("@/lib/fetcher", () => ({
+  directorFetcher: () => vi.fn(),
+  unwrapFetcher: () => vi.fn(),
+}));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: {
     roster: (id: string) => `roster:${id}`,
@@ -49,7 +52,7 @@ vi.mock("@/hooks/use-socket-revalidate", () => ({
 const mockSetAbsence = vi.fn();
 const mockSetSub = vi.fn();
 const mockWithdraw = vi.fn();
-vi.mock("@/lib/game-service", () => ({
+vi.mock("@/lib/client/game", () => ({
   setAbsenceTreatment: (...a: unknown[]) => mockSetAbsence(...a),
   setSubstitutionOptions: (...a: unknown[]) => mockSetSub(...a),
   withdrawPairAsDirector: (...a: unknown[]) => mockWithdraw(...a),

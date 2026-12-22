@@ -1,5 +1,5 @@
 import type { TeamsCatalogMovementSummary } from "@/modules/movement-catalog/catalog-summary";
-import type { MovementByTable } from "@/modules/movement-catalog/display/movementData";
+import type { MovementByTable } from "@/modules/movement-catalog/display/movement-data";
 import {
   americanWhistTeamsRounds,
   generateAmericanWhistTeams,
@@ -66,8 +66,8 @@ export interface TeamsMovementOption {
  * per round (American Whist, Thurner) are offered at, kept to sessions where a
  * team plays between `min` and `max` boards.
  */
-export const GENERATED_TEAMS_BOARDS_PER_ROUND = { min: 2, max: 12 } as const;
-export const GENERATED_TEAMS_BOARDS_PER_TEAM = { min: 12, max: 36 } as const;
+const GENERATED_TEAMS_BOARDS_PER_ROUND = { min: 2, max: 12 } as const;
+const GENERATED_TEAMS_BOARDS_PER_TEAM = { min: 12, max: 36 } as const;
 
 /** The boards per round to offer a movement of `rounds` rounds at. */
 function boardsPerRoundOptions(rounds: number): number[] {
@@ -127,7 +127,7 @@ export function circulationOptions(teams: number): TeamsMovementOption[] {
  * The team counts Thurner is offered for. The generator builds one for more
  * counts (see `isThurnerTeamCount`), but it is only recommended for these.
  */
-export const THURNER_RECOMMENDED_TEAMS: readonly number[] = [6, 8, 14];
+const THURNER_RECOMMENDED_TEAMS: readonly number[] = [6, 8, 14];
 
 /**
  * The Thurner options for a team count (none unless it is one Thurner is
