@@ -69,7 +69,6 @@ export const SocketEvents = {
   // marked ABSENT; the director chooses AVE−/AVE+ or removal afterwards.
   // Broadcasts SCHEDULE_CHANGED, GAME_UPDATED, PARTICIPANTS and a leaderboard.
   WITHDRAW_PAIR: "game:withdrawPair",
-  SELECT_MOVEMENT: "game:selectMovement",
   // NOTE: starting a game is an HTTP route (POST /api/games/[gameId]/start),
   // not a socket event; it promotes the timer and broadcasts GAME_UPDATED from
   // that route.

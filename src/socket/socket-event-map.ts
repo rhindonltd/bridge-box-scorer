@@ -7,20 +7,6 @@ export type SocketEventMap = {
     participants: Participant[];
   };
 
-  [SocketEvents.SELECT_MOVEMENT]: {
-    gameId: string;
-    id?: number;
-    type: string;
-    mitchell?: {
-      tables: number;
-      rounds: number;
-      boardsPerRound: number;
-      arrowSwitchRounds?: number;
-      skip?: boolean;
-      shareAndRelay?: boolean;
-    };
-  };
-
   [SocketEvents.JOINABLE_GAMES]: {
     joinableGames: BridgeGame[];
   };

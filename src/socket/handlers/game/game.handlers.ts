@@ -1,6 +1,5 @@
 import { Server, Socket } from "socket.io";
 import { registerJoinGameHandler } from "@/socket/handlers/game/join-game/join-game.handler";
-import { registerSelectMovementHandler } from "@/socket/handlers/game/select-movement/select-movement.handler";
 import { registerLeaveGameHandler } from "@/socket/handlers/game/leave-game/leave-game.handler";
 import { registerCreateParticipantHandler } from "./create-participant/create-participant";
 import { registerLeaveTableHandler } from "./leave-table/leave-table.handler";
@@ -39,7 +38,6 @@ export function registerGameHandlers(socket: Socket, io: Server) {
   registerJoinGameHandler(socket, io);
   registerWatchSeatHandler(socket, io);
   registerLeaveGameHandler(socket, io);
-  registerSelectMovementHandler(socket, io);
   registerSubmitResultHandler(socket, io);
   registerWithdrawSubmissionHandler(socket, io);
   registerCallDirectorHandler(socket, io);

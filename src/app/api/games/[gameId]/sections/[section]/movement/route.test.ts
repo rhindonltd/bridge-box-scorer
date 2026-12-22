@@ -142,6 +142,87 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     expect(await movementOf(gameId)).toBeNull();
   });
 
+  it.each([
+    [
+      "a Standard Mitchell on an even number of tables",
+      { tables: 4, rounds: 4, boardsPerRound: 2 },
+      "Standard Mitchell requires an odd number of tables",
+    ],
+    [
+      "a Share and Relay with fewer rounds than tables",
+      { tables: 4, rounds: 3, boardsPerRound: 2, shareAndRelay: true },
+      "Share and Relay Mitchell requires the number of rounds to equal the number of tables",
+    ],
+    [
+      "a Skip Mitchell with as many rounds as tables",
+      { tables: 4, rounds: 4, boardsPerRound: 2, skip: true },
+      "Skip Mitchell must have fewer rounds than tables",
+    ],
+    [
+      "a Mitchell with more rounds than tables",
+      { tables: 3, rounds: 4, boardsPerRound: 2 },
+      "A Mitchell cannot have more rounds than tables",
+    ],
+  ])(
+    "refuses %s, saying why, and keeps the movement it had",
+    async (_, mitchell, reason) => {
+      const { gameId, directorToken } = await createTestGame();
+      const valid = { tables: 3, rounds: 3, boardsPerRound: 2 };
+      await setSectionMovement(gameId, "A", {
+        source: "MITCHELL",
+        mitchell: valid,
+      });
+      clearBroadcasts();
+
+      const res = await put(gameId, { mitchell }, directorToken);
+
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toEqual({
+        success: false,
+        error: `This movement can't be played: ${reason}`,
+      });
+      expect(await movementOf(gameId)).toEqual({
+        source: "MITCHELL",
+        mitchell: valid,
+      });
+      expect(broadcasts()).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      "Share and Relay",
+      { tables: 4, rounds: 4, boardsPerRound: 2, shareAndRelay: true },
+    ],
+    ["Skip", { tables: 4, rounds: 3, boardsPerRound: 2, skip: true }],
+  ])(
+    "accepts a %s Mitchell on an even number of tables",
+    async (_, mitchell) => {
+      const { gameId, directorToken } = await createTestGame();
+      const res = await put(gameId, { mitchell }, directorToken);
+      expect(res.status).toBe(200);
+      expect(await movementOf(gameId)).toEqual({
+        source: "MITCHELL",
+        mitchell,
+      });
+    },
+  );
+
+  it("refuses a stored pairs movement the catalogue does not hold", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await put(
+      gameId,
+      { id: 999_999, boardsPerRound: 2 },
+      directorToken,
+    );
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({
+      success: false,
+      error: "Unknown movement",
+    });
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
   it("sets a stored pairs movement from its id and boards per round", async () => {
     const { gameId, directorToken } = await createTestGame();
     const res = await put(gameId, { id: 12, boardsPerRound: 2 }, directorToken);
@@ -229,7 +310,14 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     clearBroadcasts();
     const res = await put(
       gameId,
-      { mitchell: { tables: 4, rounds: 4, boardsPerRound: 2 } },
+      {
+        mitchell: {
+          tables: 4,
+          rounds: 4,
+          boardsPerRound: 2,
+          shareAndRelay: true,
+        },
+      },
       directorToken,
     );
     expect(res.status).toBe(200);

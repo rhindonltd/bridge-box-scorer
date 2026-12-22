@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createGame,
-  selectMovement,
-  selectMitchellMovement,
   createParticipant,
   leaveTable,
   generateSeatTransferCode,
@@ -27,7 +25,6 @@ import { SocketEvents } from "@/socket/socket-events";
 
 vi.mock("@/lib/socket", () => ({
   emitWithAck: vi.fn(),
-  emitEvent: vi.fn(),
 }));
 
 vi.mock("@/lib/director-token", () => ({
@@ -50,7 +47,7 @@ vi.mock("@/lib/director-alerts-seen", () => ({
   newOwnSignInId: vi.fn(() => "origin-1"),
 }));
 
-import { emitWithAck, emitEvent } from "@/lib/socket";
+import { emitWithAck } from "@/lib/socket";
 import { setDirectorToken, getDirectorToken } from "@/lib/director-token";
 import {
   setPlayerToken,
@@ -59,7 +56,6 @@ import {
 } from "../player-token";
 
 const mockEmitWithAck = vi.mocked(emitWithAck);
-const mockEmitEvent = vi.mocked(emitEvent);
 
 describe("game client", () => {
   beforeEach(() => {
@@ -107,35 +103,6 @@ describe("game client", () => {
       expect(setDirectorToken).not.toHaveBeenCalled();
 
       vi.unstubAllGlobals();
-    });
-  });
-
-  describe("selectMovement", () => {
-    it("emits SELECT_MOVEMENT with gameId, type, id, and directorToken", async () => {
-      await selectMovement("g1", 42, "mitchell");
-
-      expect(mockEmitEvent).toHaveBeenCalledWith(SocketEvents.SELECT_MOVEMENT, {
-        gameId: "g1",
-        type: "mitchell",
-        id: 42,
-        directorToken: "stored-token",
-      });
-    });
-  });
-
-  describe("selectMitchellMovement", () => {
-    it("emits SELECT_MOVEMENT with gameId, type PAIRS, mitchell spec, and directorToken", async () => {
-      const { selectMitchellMovement } = await import("./game");
-      const mitchell = { tables: 5, rounds: 5, boardsPerRound: 3 };
-
-      await selectMitchellMovement("g2", mitchell as any);
-
-      expect(mockEmitEvent).toHaveBeenCalledWith(SocketEvents.SELECT_MOVEMENT, {
-        gameId: "g2",
-        type: "PAIRS",
-        mitchell,
-        directorToken: "stored-token",
-      });
     });
   });
 
@@ -218,20 +185,6 @@ describe("game client", () => {
       expect(setDirectorToken).not.toHaveBeenCalled();
 
       vi.unstubAllGlobals();
-    });
-  });
-
-  describe("selectMitchellMovement", () => {
-    it("emits SELECT_MOVEMENT with the mitchell spec and director token", async () => {
-      const spec = { tables: 5, rounds: 9, boardsPerRound: 2 } as never;
-      await selectMitchellMovement("g1", spec);
-
-      expect(mockEmitEvent).toHaveBeenCalledWith(SocketEvents.SELECT_MOVEMENT, {
-        gameId: "g1",
-        type: "PAIRS",
-        mitchell: spec,
-        directorToken: "stored-token",
-      });
     });
   });
 
@@ -794,11 +747,6 @@ describe("game client socket / token helpers", () => {
       SocketEvents.WITHDRAW_PAIR,
       expect.objectContaining({ token: "" }),
     );
-  });
-
-  it("selectMovement / selectMitchellMovement still emit", async () => {
-    await selectMovement("g1", 3, "PAIRS");
-    expect(mockEmitEvent).toHaveBeenCalled();
   });
 
   describe("verifySeatHeld", () => {

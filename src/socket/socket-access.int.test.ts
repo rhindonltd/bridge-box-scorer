@@ -43,7 +43,6 @@ const ACCESS: Record<string, Access> = {
   "game:leave": "public",
   // Always answers; only a valid token joins the seat room (tested below).
   "game:watchSeat": "public",
-  "game:selectMovement": "director",
   "game:submitResult": "player",
   "game:withdrawSubmission": "player",
   "game:callDirector": "player",

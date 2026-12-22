@@ -29,7 +29,7 @@ export type MovementFamily =
 export type RecommendedMovementSpecRef =
   | {
       source: "generated";
-      /** Spec passed to generateMitchell / selectMitchellMovement. */
+      /** Spec passed to generateMitchell. */
       spec: MitchellMovementSpec;
     }
   | {

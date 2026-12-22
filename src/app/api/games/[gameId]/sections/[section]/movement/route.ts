@@ -21,7 +21,7 @@ import {
   staggerTeamsSpecSchema,
   headToHeadTeamsSpecSchema,
 } from "@/model/selected-movement";
-import { getTeamMovementDetail } from "@/modules/movement-catalog/server";
+import { movementProblem } from "@/modules/movement-catalog/server";
 import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
@@ -88,10 +88,6 @@ export const PUT = withDirectorEditRoute(
       if (boardsPerRound == null) {
         return failure("No boards per round specified");
       }
-      // Only a teams movement the app can run may be selected.
-      if ((await getTeamMovementDetail(teamsSpecId)) == null) {
-        return failure("Unknown teams movement");
-      }
       selected = { source: "TEAMS_SPEC", specId: teamsSpecId, boardsPerRound };
     } else if (id != null) {
       if (boardsPerRound == null) {
@@ -101,6 +97,12 @@ export const PUT = withDirectorEditRoute(
     } else {
       // No movement specified clears the section's selection.
       selected = null;
+    }
+    // Refuse a movement that cannot be played (an unknown stored movement, or a
+    // spec its generator rejects) now, rather than at the start.
+    const problem = selected && (await movementProblem(selected));
+    if (problem) {
+      return failure(problem);
     }
 
     try {
