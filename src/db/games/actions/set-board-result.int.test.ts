@@ -65,11 +65,48 @@ describe("set-board-result", () => {
       seedBoard();
     });
     it("confirmBoardResult sets the confirmed result", async () => {
-      await actions.confirmBoardResult(db, key, "3NTN=" as BoardOutcome);
+      expect(
+        await actions.confirmBoardResult(db, key, "3NTN=" as BoardOutcome),
+      ).toBe(true);
       expect(board()).toMatchObject({
         confirmedResult: "3NTN=",
         status: "CONFIRMED",
       });
+    });
+    it("confirmBoardResult never overwrites a ruling or an earlier result", async () => {
+      await actions.overrideBoardResult(db, key, "4SN=" as BoardOutcome);
+      expect(
+        await actions.confirmBoardResult(db, key, "3NTN=" as BoardOutcome),
+      ).toBe(false);
+      expect(board()).toMatchObject({
+        confirmedResult: null,
+        directorOverrideResult: "4SN=",
+        status: "OVERRIDDEN",
+      });
+
+      seedBoard({
+        boardNumber: 2,
+        status: "CONFIRMED",
+        confirmedResult: "1NTS=" as BoardOutcome,
+      });
+      expect(
+        await actions.confirmBoardResult(
+          db,
+          { ...key, boardNumber: 2 },
+          "3NTN=" as BoardOutcome,
+        ),
+      ).toBe(false);
+      expect(board(1, 2).confirmedResult).toBe("1NTS=");
+    });
+    it("confirmBoardResult writes a board with no status yet", async () => {
+      seedBoard({ boardNumber: 2, status: null });
+      expect(
+        await actions.confirmBoardResult(
+          db,
+          { ...key, boardNumber: 2 },
+          "3NTN=" as BoardOutcome,
+        ),
+      ).toBe(true);
     });
     it("overrideBoardResult sets the override", async () => {
       await actions.overrideBoardResult(db, key, "4SN=" as BoardOutcome);

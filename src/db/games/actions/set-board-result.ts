@@ -1,12 +1,13 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { boards } from "@/db/games/tables/boards";
 import { matches } from "@/db/games/tables/matches";
 import { BoardOutcome } from "@/model/score";
 import type { Card } from "@/model/common";
 import { parseSeat } from "@/model/participants";
+import { AWAITING_PLAYERS_STATUSES } from "@/model/game-types";
 import {
   invertMismatchSide,
   parseMismatch,
@@ -55,19 +56,33 @@ function expectOneBoard({ changes }: { changes: number }, key: BoardKey) {
 
 /**
  * Record a confirmed player result on a board (both sides agreed). Sets the
- * `confirmedResult` (and `confirmedLead`, when both sides agreed one) and flips the row to CONFIRMED. Shared by the submit-result
- * confirmation path.
+ * `confirmedResult` (and `confirmedLead`, when both sides agreed one) and
+ * flips the row to CONFIRMED. Shared by the submit-result confirmation path.
+ *
+ * Writes only while the board is still waiting for the players (see
+ * `isAwaitingPlayers`), so a director ruling made while the players were
+ * entering is never overwritten. Returns whether the result was written.
  */
 export async function confirmBoardResult(
   db: BoardsWriter,
   key: BoardKey,
   result: BoardOutcome,
   lead: Card | null = null,
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const { changes } = await db
     .update(boards)
     .set({ confirmedResult: result, confirmedLead: lead, status: "CONFIRMED" })
-    .where(boardWhere(key));
+    .where(
+      and(
+        boardWhere(key),
+        isNull(boards.directorOverrideResult),
+        or(
+          isNull(boards.status),
+          inArray(boards.status, [...AWAITING_PLAYERS_STATUSES]),
+        ),
+      ),
+    );
+  return changes === 1;
 }
 
 /**

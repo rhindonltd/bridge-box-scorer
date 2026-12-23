@@ -7,6 +7,7 @@ import { Deal } from "@/model/common";
 import { getPlayerToken } from "@/lib/player-token";
 import {
   playReducer,
+  playStateFromResolved,
   type PlayAction,
   type PlayState,
   type Schedule,
@@ -71,6 +72,15 @@ export function usePlayFlow(
   usePlayStateSync(gameId, seat, resolved, setPlayState, refreshResolved);
   useBoardResultEvents(seatSection(seat), dispatch, refreshResolved);
 
+  // Re-read the seat's position from the server and show it. Used when the
+  // server refuses a result: the board already has one (the director ruled on
+  // it meanwhile) or is not this pair's, so no confirmation will follow and
+  // the waiting screen would otherwise wait for ever.
+  const resync = useCallback(async () => {
+    const fresh = await refreshResolved();
+    if (fresh) setPlayState(playStateFromResolved(fresh));
+  }, [refreshResolved]);
+
   /*
    * Submit a result. The board the player entered in the wizard is
    * authoritative. We run the pure reducer to decide the transition, then —
@@ -99,20 +109,25 @@ export function usePlayFlow(
       // Attach the seat's player token so the server can verify the submission
       // came from this seat's owner. `seat` is the initial seat, which is also
       // the key the token was stored under at join time.
-      getSocket().emit(SocketEvents.SUBMIT_RESULT, {
-        gameId,
-        seat,
-        token: getPlayerToken(gameId)?.token ?? "",
-        roundNumber: round.roundNumber,
-        tableNumber: round.tableNumber,
-        boardNumber,
-        result,
-        lead: lead ?? null,
-      });
-
+      getSocket().emit(
+        SocketEvents.SUBMIT_RESULT,
+        {
+          gameId,
+          seat,
+          token: getPlayerToken(gameId)?.token ?? "",
+          roundNumber: round.roundNumber,
+          tableNumber: round.tableNumber,
+          boardNumber,
+          result,
+          lead: lead ?? null,
+        },
+        (response?: { success: boolean }) => {
+          if (!response?.success) void resync();
+        },
+      );
       setPlayState(next);
     },
-    [gameId, seat, playState],
+    [gameId, seat, playState, resync],
   );
 
   /*

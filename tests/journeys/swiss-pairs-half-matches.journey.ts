@@ -87,18 +87,14 @@ function materializedRounds(gameId: string, section = "A"): number {
 }
 
 /**
- * One playable (table, board) instance to score, plus the PHYSICAL table seats
- * to submit from. Excludes SIT_OUT (bye) and HALF_AVERAGE (half-match
- * compensation) — neither is played.
+ * One playable (table, board) instance to score, plus the seats of the two
+ * pairs the board row names. Excludes SIT_OUT (bye) and HALF_AVERAGE
+ * (half-match compensation): neither is played.
  *
- * Results are submitted from the table's own `A{table}NS` / `A{table}EW` seats
- * (not the pair ids stored in the board's ns/ew columns): the submit handler
- * derives the recorded SIDE from the seat-string suffix and keys the board by
- * (section, round, table, board). A half-match anchor's two halves share one
- * table but sit on different board subsets against different opponents, yet the
- * table's two chairs are the same throughout, so these fixed table seats record
- * both sides of every played board. In an odd field the empty seat (A3EW here)
- * never backs a playable row, so its missing token is never needed.
+ * A result is only taken from a pair that plays the board, so the seats come
+ * from the row's ns/ew pair ids (each a seat's anchor id, or the seat itself),
+ * not from the table's chairs: the draw seats pairs away from their starting
+ * tables, and a half-match anchor meets a different opponent on each half.
  */
 interface PlayableRow {
   tableNumber: number;
@@ -114,21 +110,25 @@ function playableRows(
 ): PlayableRow[] {
   const db = openDb(gameId);
   try {
+    const seatByPairId = new Map(
+      (
+        db
+          .prepare("SELECT seat, anchor_id AS anchorId FROM seat_occupancy")
+          .all() as Array<{ seat: string; anchorId: string | null }>
+      ).map((r) => [r.anchorId ?? r.seat, r.seat]),
+    );
     const instances = db
       .prepare(
-        "SELECT DISTINCT table_number AS tableNumber, board_number AS boardNumber " +
+        "SELECT table_number AS tableNumber, board_number AS boardNumber, ns, ew " +
           "FROM boards " +
           "WHERE section = ? AND round_number = ? " +
           "AND status NOT IN ('SIT_OUT', 'HALF_AVERAGE')",
       )
-      .all(section, round) as Array<{
-      tableNumber: number;
-      boardNumber: number;
-    }>;
+      .all(section, round) as PlayableRow[];
     return instances.map((i) => ({
       ...i,
-      ns: `${section}${i.tableNumber}NS`,
-      ew: `${section}${i.tableNumber}EW`,
+      ns: seatByPairId.get(i.ns) ?? i.ns,
+      ew: seatByPairId.get(i.ew) ?? i.ew,
     }));
   } finally {
     db.close();

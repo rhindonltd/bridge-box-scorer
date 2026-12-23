@@ -70,6 +70,36 @@ export const BoardStatuses = [
 export type BoardStatus = (typeof BoardStatuses)[number];
 
 /**
+ * Board statuses still waiting for the players' result. A null status counts
+ * too (a row written before statuses were stamped).
+ */
+const AWAITING_PLAYERS: ReadonlySet<string | null> = new Set([
+  null,
+  "NOT_PLAYED",
+  "PENDING_CONFIRMATION",
+]);
+
+/**
+ * Whether the players may still enter a result on this board: it is not
+ * confirmed, it carries no director ruling, and it is not a board the pair
+ * never plays (a sit-out, a half average or an absence).
+ */
+export function isAwaitingPlayers(board: {
+  status: string | null;
+  directorOverrideResult: unknown;
+}): boolean {
+  return (
+    AWAITING_PLAYERS.has(board.status) && board.directorOverrideResult == null
+  );
+}
+
+/** The statuses `isAwaitingPlayers` accepts, for a database filter. */
+export const AWAITING_PLAYERS_STATUSES = [
+  "NOT_PLAYED",
+  "PENDING_CONFIRMATION",
+] as const;
+
+/**
  * What kind of encounter a match row represents (the `matches` table's
  * `kind`):
  *   - PAIRS       an ordinary pairs head-to-head at one table

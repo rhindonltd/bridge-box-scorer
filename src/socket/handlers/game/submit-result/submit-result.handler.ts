@@ -1,4 +1,5 @@
 import { Server, Socket } from "socket.io";
+import type { Logger } from "pino";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
 import { Rooms } from "@/socket/rooms";
@@ -9,7 +10,8 @@ import { parseSeat, PairSeat } from "@/model/participants";
 import { createBoardSubmission } from "@/db/games/actions/create-submission";
 import { findBoardSubmissions } from "@/db/games/queries/find-submissions";
 import { seatSideAtBoard } from "@/db/games/queries/seat-side";
-import { getBoardStatus } from "@/db/games/queries/get-board-status";
+import { getBoardState } from "@/db/games/queries/get-board-state";
+import { isAwaitingPlayers } from "@/model/game-types";
 import { deleteBoardSubmissions } from "@/db/games/actions/delete-submissions";
 import { confirmBoardResult } from "@/db/games/actions/set-board-result";
 import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
@@ -67,36 +69,31 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
         // The seat is section-qualified (e.g. "A1NS"); its section scopes every
         // board / submission lookup so sections sharing a table number don't
         // collide.
-        const { section, direction } = parseSeat(seat as PairSeat);
+        const { section } = parseSeat(seat as PairSeat);
         const db = await getDb(gameId);
-
-        // Defensively reject submissions against a sit-out board: nobody plays
-        // that board at that table this round.
-        if (db) {
-          const status = await getBoardStatus(db, {
-            section,
-            roundNumber,
-            tableNumber,
-            boardNumber,
-          });
-          if (status === "SIT_OUT") {
-            throw new HandlerError("This board is a sit-out");
-          }
+        if (!db) {
+          throw new HandlerError("Game not found");
         }
-
+        const board = { section, roundNumber, tableNumber, boardNumber };
+        const state = await getBoardState(db, board);
+        // Nobody plays a sit-out board at that table this round.
+        if (state?.status === "SIT_OUT") {
+          throw new HandlerError("This board is a sit-out");
+        }
         // The side the pair plays this board from: where its id sits on the
         // board row, which need not be its seat's direction (a Howell, or the
-        // second stanza of a head-to-head teams match). Falls back to the
-        // seat's direction when the row doesn't name the pair.
-        const side =
-          (db &&
-            (await seatSideAtBoard(db, seat, {
-              section,
-              roundNumber,
-              tableNumber,
-              boardNumber,
-            }))) ||
-          direction;
+        // second stanza of a head-to-head teams match). A pair may only enter
+        // a result for a board it plays: the same rows its schedule is built
+        // from.
+        const side = state && (await seatSideAtBoard(db, seat, board));
+        if (!state || !side) {
+          throw new HandlerError("This board is not on your schedule");
+        }
+        // A board already confirmed, ruled on by the director, or missed by
+        // an absent pair takes no more entries.
+        if (!isAwaitingPlayers(state)) {
+          throw new HandlerError("This board already has a result");
+        }
 
         // Store the board submission. A failure here is in the submitter's own
         // path (before we ack success), so surface it as a submit failure.
@@ -150,7 +147,7 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
 
         // Confirmed: both sides agree. Persist the result, clear the pending
         // submissions, notify the room, and push recomputed snapshots.
-        await confirmAndBroadcast(io, db, {
+        await confirmAndBroadcast(io, db, log, {
           gameId,
           section,
           roundNumber,
@@ -173,7 +170,8 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
  */
 async function confirmAndBroadcast(
   io: Server,
-  db: Db | null,
+  db: Db,
+  log: Logger,
   args: {
     gameId: string;
     section: string;
@@ -184,10 +182,6 @@ async function confirmAndBroadcast(
     lead: Card | null;
   },
 ) {
-  if (!db) {
-    throw new Error("Game db does not exist");
-  }
-
   const {
     gameId,
     section,
@@ -198,12 +192,23 @@ async function confirmAndBroadcast(
     lead,
   } = args;
 
-  await confirmBoardResult(
+  const written = await confirmBoardResult(
     db,
     { section, roundNumber, tableNumber, boardNumber },
     result,
     lead,
   );
+  if (!written) {
+    // The director ruled on the board while the players were entering it.
+    // The ruling stands: drop the entries and move both sides on.
+    log.warn(
+      { gameId, section, roundNumber, tableNumber, boardNumber },
+      "Agreed result not recorded: the board was ruled on meanwhile",
+    );
+    await deleteBoardSubmissions(gameId, section, tableNumber, roundNumber);
+    io.to(Rooms.game(gameId)).emit(SocketEvents.SCHEDULE_CHANGED, { gameId });
+    return;
+  }
 
   io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_CONFIRMED, {
     gameId,

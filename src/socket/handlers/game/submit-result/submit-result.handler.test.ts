@@ -1,29 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
 
-const mockUpdate = vi.fn(() => ({
-  set: vi.fn(() => ({
-    where: vi.fn(),
-  })),
-}));
-
-const mockDb = { update: mockUpdate };
+const mockDb = {};
 
 vi.mock("@/db/games", () => ({
   getDb: vi.fn(async () => mockDb),
 }));
 
-// The SIT_OUT guard reads the target board's status via getBoardStatus; default
-// to a playable (non-SIT_OUT) board so normal submissions proceed. Individual
-// tests override the return to exercise the sit-out branch.
-vi.mock("@/db/games/queries/get-board-status", () => ({
-  getBoardStatus: vi.fn(async () => "NOT_PLAYED"),
+// The handler reads the target board's status and ruling; default to a board
+// still waiting for the players. Individual tests override it.
+vi.mock("@/db/games/queries/get-board-state", () => ({
+  getBoardState: vi.fn(async () => ({
+    status: "NOT_PLAYED",
+    directorOverrideResult: null,
+  })),
 }));
 
-// The side comes from where the pair sits on the board row; default to "not
-// found" so the seat's own direction is used, as for most movements.
+// The side comes from where the pair sits on the board row; default to the
+// seat's own direction, as for most movements.
 vi.mock("@/db/games/queries/seat-side", () => ({
-  seatSideAtBoard: vi.fn(async () => null),
+  seatSideAtBoard: vi.fn(async (_db: unknown, seat: string) => seat.slice(-2)),
+}));
+vi.mock("@/db/games/actions/set-board-result", () => ({
+  confirmBoardResult: vi.fn(async () => true),
 }));
 vi.mock("@/socket/handlers/results/broadcast-results", () => ({
   broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
@@ -39,11 +38,6 @@ vi.mock("@/db/games/queries/find-submissions", () => ({
 
 vi.mock("@/db/games/actions/delete-submissions", () => ({
   deleteBoardSubmissions: vi.fn(),
-}));
-
-vi.mock("drizzle-orm", () => ({
-  eq: vi.fn((...args: any[]) => args),
-  and: vi.fn((...args: any[]) => args),
 }));
 
 vi.mock("@/socket/middleware/participant-auth", () => ({
@@ -66,7 +60,9 @@ vi.mock("@/lib/log", () => ({
 
 import { createBoardSubmission } from "@/db/games/actions/create-submission";
 import { findBoardSubmissions } from "@/db/games/queries/find-submissions";
-import { getBoardStatus } from "@/db/games/queries/get-board-status";
+import { getBoardState } from "@/db/games/queries/get-board-state";
+import { confirmBoardResult } from "@/db/games/actions/set-board-result";
+import { getDb } from "@/db/games";
 import { deleteBoardSubmissions } from "@/db/games/actions/delete-submissions";
 import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
@@ -113,7 +109,10 @@ describe("registerSubmitResultHandler", () => {
   });
 
   it("rejects a submission against a SIT_OUT board", async () => {
-    vi.mocked(getBoardStatus).mockResolvedValueOnce("SIT_OUT");
+    vi.mocked(getBoardState).mockResolvedValueOnce({
+      status: "SIT_OUT",
+      directorOverrideResult: null,
+    });
 
     const socket = makeSocket();
     const io = makeIo();
@@ -140,6 +139,97 @@ describe("registerSubmitResultHandler", () => {
       error: "This board is a sit-out",
     });
     expect(createBoardSubmission).not.toHaveBeenCalled();
+  });
+
+  const payload = {
+    gameId: "g1",
+    seat: "A1NS",
+    token: "tok",
+    roundNumber: 1,
+    tableNumber: 1,
+    boardNumber: 1,
+    result: "3NTN=",
+  };
+
+  async function submit(over: Record<string, unknown> = {}) {
+    const socket = makeSocket();
+    const io = makeIo();
+    registerSubmitResultHandler(socket, io);
+    const cb = vi.fn();
+    await socket.on.mock.calls[0][1]({ ...payload, ...over }, cb);
+    return { cb, io };
+  }
+
+  it("refuses when the game no longer exists", async () => {
+    vi.mocked(getDb).mockResolvedValueOnce(null as never);
+    const { cb } = await submit();
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "Game not found",
+    });
+    expect(createBoardSubmission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a board that is not in play at that table", async () => {
+    vi.mocked(getBoardState).mockResolvedValueOnce(null);
+    const { cb } = await submit({ boardNumber: 99 });
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "This board is not on your schedule",
+    });
+    expect(seatSideAtBoard).not.toHaveBeenCalled();
+    expect(createBoardSubmission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a board the pair does not play", async () => {
+    vi.mocked(seatSideAtBoard).mockResolvedValueOnce(null);
+    const { cb } = await submit({ tableNumber: 4 });
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "This board is not on your schedule",
+    });
+    expect(createBoardSubmission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["confirmed", { status: "CONFIRMED", directorOverrideResult: null }],
+    ["overridden", { status: "OVERRIDDEN", directorOverrideResult: "4SN=" }],
+    [
+      "missed by an absent pair",
+      { status: "ABSENT", directorOverrideResult: null },
+    ],
+    [
+      "ruled without a status change",
+      { status: "NOT_PLAYED", directorOverrideResult: "A60/40" },
+    ],
+  ])("refuses a board already %s", async (_why, state) => {
+    vi.mocked(getBoardState).mockResolvedValueOnce(state);
+    const { cb } = await submit();
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "This board already has a result",
+    });
+    expect(createBoardSubmission).not.toHaveBeenCalled();
+  });
+
+  it("keeps a ruling made while the players were entering, and moves them on", async () => {
+    vi.mocked(findBoardSubmissions).mockResolvedValue([
+      submission("NS", 1, "3NTN="),
+      submission("EW", 1, "3NTN="),
+    ] as any);
+    vi.mocked(confirmBoardResult).mockResolvedValueOnce(false);
+    const { cb, io } = await submit();
+    expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
+    expect(deleteBoardSubmissions).toHaveBeenCalledWith("g1", "A", 1, 1);
+    expect(io._emit).toHaveBeenCalledWith(SocketEvents.SCHEDULE_CHANGED, {
+      gameId: "g1",
+    });
+    expect(io._emit).not.toHaveBeenCalledWith(
+      SocketEvents.BOARD_CONFIRMED,
+      expect.anything(),
+    );
+    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(mockLog.warn).toHaveBeenCalled();
   });
 
   it("stores a pending submission and returns success", async () => {
