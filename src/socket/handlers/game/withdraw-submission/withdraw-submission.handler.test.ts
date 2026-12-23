@@ -5,19 +5,19 @@ vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
 vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/games/queries/get-board-status", () => ({
-  getBoardStatus: vi.fn(),
+vi.mock("@/db/games/queries/get-board-state", () => ({
+  getBoardState: vi.fn(),
 }));
 vi.mock("@/db/games/actions/delete-submissions", () => ({
   deleteSideSubmission: vi.fn(),
 }));
 vi.mock("@/db/games/queries/seat-side", () => ({
-  seatSideAtBoard: vi.fn(async () => null),
+  seatSideAtBoard: vi.fn(),
 }));
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { getDb } from "@/db/games";
-import { getBoardStatus } from "@/db/games/queries/get-board-status";
+import { getBoardState } from "@/db/games/queries/get-board-state";
 import { deleteSideSubmission } from "@/db/games/actions/delete-submissions";
 import { seatSideAtBoard } from "@/db/games/queries/seat-side";
 import { registerWithdrawSubmissionHandler } from "./withdraw-submission.handler";
@@ -52,7 +52,11 @@ describe("registerWithdrawSubmissionHandler", () => {
     vi.clearAllMocks();
     vi.mocked(assertPlayer).mockResolvedValue(true);
     vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(getBoardStatus).mockResolvedValue("PENDING_CONFIRMATION");
+    vi.mocked(getBoardState).mockResolvedValue({
+      status: "PENDING_CONFIRMATION",
+      directorOverrideResult: null,
+    });
+    vi.mocked(seatSideAtBoard).mockResolvedValue("EW");
     vi.mocked(deleteSideSubmission).mockResolvedValue(undefined as never);
   });
 
@@ -102,8 +106,29 @@ describe("registerWithdrawSubmissionHandler", () => {
       error: "Game not found",
     });
   });
+  it.each([
+    ["no such board", null, "EW"],
+    ["the pair is not on the board", { status: "NOT_PLAYED" }, null],
+  ] as const)("refuses when %s", async (_why, state, side) => {
+    vi.mocked(getBoardState).mockResolvedValue(
+      state && { ...state, directorOverrideResult: null },
+    );
+    vi.mocked(seatSideAtBoard).mockResolvedValue(side);
+    const socket = makeSocket();
+    registerWithdrawSubmissionHandler(socket, makeIo());
+    const cb = vi.fn();
+    await getHandler(socket)(payload, cb);
+    expect(deleteSideSubmission).not.toHaveBeenCalled();
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "This board is not on your schedule",
+    });
+  });
   it("refuses once the board is confirmed", async () => {
-    vi.mocked(getBoardStatus).mockResolvedValue("CONFIRMED");
+    vi.mocked(getBoardState).mockResolvedValue({
+      status: "CONFIRMED",
+      directorOverrideResult: null,
+    });
     const socket = makeSocket();
     registerWithdrawSubmissionHandler(socket, makeIo());
     const cb = vi.fn();

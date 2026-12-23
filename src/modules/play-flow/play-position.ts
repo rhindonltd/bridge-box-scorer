@@ -242,10 +242,11 @@ async function resolveWithinRound(
   round: ScheduleRound,
   reads: PlayReads,
 ): Promise<WithinRoundPosition> {
-  // The first board of this round that isn't confirmed yet.
-  // ABSENT boards (design §11) are not played, so they are skipped too.
+  // The first board of this round still waiting for a result. A board the
+  // director has ruled on, or an ABSENT one (design §11), is skipped like a
+  // confirmed one: the server takes no entry for it.
   const firstUnconfirmed = round.boardStatuses.find(
-    (b) => b.status !== "CONFIRMED" && b.status !== "ABSENT",
+    (b) => b.status == null || !FINALISED_STATUSES.has(b.status),
   );
 
   // No unconfirmed board → the round is complete (defensive: the caller only

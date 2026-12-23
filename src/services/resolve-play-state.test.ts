@@ -423,6 +423,22 @@ describe("resolvePlayState", () => {
       });
     });
 
+    it("skips a board the director ruled on mid-round", async () => {
+      withSchedule([
+        round(1, [
+          { boardNumber: 1, status: "CONFIRMED" },
+          { boardNumber: 2, status: "OVERRIDDEN" },
+          { boardNumber: 3, status: "NOT_PLAYED" },
+        ]),
+      ]);
+      const state = await resolvePlayState(db, "g1", "A1NS");
+      expect(state!.phase).toEqual({
+        kind: "round",
+        roundIndex: 0,
+        position: { at: "entering", boardNumber: 3 },
+      });
+    });
+
     it("is complete when every remaining board is ABSENT (this pair withdrew)", async () => {
       withSchedule([
         round(1, [{ boardNumber: 1, status: "CONFIRMED" }]),

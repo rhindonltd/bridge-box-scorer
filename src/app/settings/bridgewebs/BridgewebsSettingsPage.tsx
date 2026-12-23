@@ -5,15 +5,16 @@ import { Spinner } from "@/components/common/Spinner";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
-import { getAdminToken, clearAdminToken } from "@/lib/admin-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { BridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";
 import { BridgewebsSettingsForm } from "@/app/settings/bridgewebs/BridgewebsSettingsForm";
 
 /**
  * Data container for the BridgeWebs settings screen: loads the configured
- * status over SWR, owns the edit/save state machine (including the admin-token
- * 401 handling and the first-configuration password rule), and delegates
+ * status over SWR, owns the edit/save state machine (including the
+ * first-configuration password rule; an ended admin session is handled by
+ * `apiRequest`), and delegates
  * rendering to {@link BridgewebsSettingsForm}.
  */
 export function BridgewebsSettingsPage() {
@@ -53,28 +54,18 @@ export function BridgewebsSettingsPage() {
     setMessage(null);
 
     try {
-      const res = await fetch(swrKeys.bridgewebs(), {
+      await apiRequest(swrKeys.bridgewebs(), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": getAdminToken() ?? "",
-        },
-        body: JSON.stringify({ club: club.trim(), password }),
+        asAdmin: true,
+        body: { club: club.trim(), password },
+        errorMessage: "Failed to save",
       });
-
-      if (res.ok) {
-        setPassword("");
-        await mutate();
-        setMessage("✅ BridgeWebs settings saved");
-      } else if (res.status === 401) {
-        clearAdminToken();
-        setMessage("Session expired. Please re-enter the admin key.");
-      } else {
-        const body = await res.json().catch(() => null);
-        setMessage(body?.error ?? "Failed to save");
-      }
-    } catch {
-      setMessage("Network error");
+      setPassword("");
+      await mutate();
+      setMessage("✅ BridgeWebs settings saved");
+    } catch (err) {
+      // An ended admin session is cleared by apiRequest, which says so.
+      setMessage(userMessage(err));
     } finally {
       setSaving(false);
     }

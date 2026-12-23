@@ -5,7 +5,8 @@ import { SocketEvents } from "@/socket/socket-events";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { getDb } from "@/db/games";
 import { seatSideAtBoard } from "@/db/games/queries/seat-side";
-import { getBoardStatus } from "@/db/games/queries/get-board-status";
+import { getBoardState } from "@/db/games/queries/get-board-state";
+import { isAwaitingPlayers } from "@/model/game-types";
 import { deleteSideSubmission } from "@/db/games/actions/delete-submissions";
 import { parseSeat, PairSeat } from "@/model/participants";
 import {
@@ -44,33 +45,25 @@ export function registerWithdrawSubmissionHandler(socket: Socket, io: Server) {
         return;
       }
 
-      const { section, direction } = parseSeat(seat as PairSeat);
+      const { section } = parseSeat(seat as PairSeat);
       const db = await getDb(gameId);
       if (!db) {
         throw new HandlerError("Game not found");
       }
 
-      const status = await getBoardStatus(db, {
-        section,
-        roundNumber,
-        tableNumber,
-        boardNumber,
-      });
-      if (status === "CONFIRMED" || status === "OVERRIDDEN") {
+      const board = { section, roundNumber, tableNumber, boardNumber };
+      const state = await getBoardState(db, board);
+      // Withdraw from the side the pair plays this board from (see the submit
+      // handler); a board the pair doesn't play has nothing of theirs to drop.
+      const side = state && (await seatSideAtBoard(db, seat, board));
+      if (!state || !side) {
+        throw new HandlerError("This board is not on your schedule");
+      }
+      if (!isAwaitingPlayers(state)) {
         throw new HandlerError(
           "This board has already been confirmed; its result can't be changed here.",
         );
       }
-
-      // Withdraw from the side the pair plays this board from (see the submit
-      // handler), falling back to the seat's direction.
-      const side =
-        (await seatSideAtBoard(db, seat, {
-          section,
-          roundNumber,
-          tableNumber,
-          boardNumber,
-        })) ?? direction;
       await deleteSideSubmission(
         gameId,
         section,

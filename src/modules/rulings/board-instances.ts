@@ -19,6 +19,7 @@ const NON_TRAVELLER_STATUSES = new Set(["SIT_OUT", "HALF_AVERAGE"]);
 /** The board-row columns the traveller view reads. */
 export type TravellerRow = Pick<
   ResultRow,
+  | "section"
   | "roundNumber"
   | "tableNumber"
   | "boardNumber"
@@ -77,6 +78,7 @@ export function ruledBoardInstances(
         ? (resolution.outcome as BoardOutcome)
         : null;
     shown.push({
+      section: b.section,
       roundNumber: b.roundNumber,
       tableNumber: b.tableNumber,
       boardNumber: b.boardNumber,

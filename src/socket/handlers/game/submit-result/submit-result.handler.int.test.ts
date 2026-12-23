@@ -8,7 +8,7 @@ import { registerJoinGameHandler } from "@/socket/handlers/game/join-game/join-g
 import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
 import { getDb } from "@/db/games";
 import { findBoardSubmissions } from "@/db/games/queries/find-submissions";
-import { getBoardStatus } from "@/db/games/queries/get-board-status";
+import { getBoardState } from "@/db/games/queries/get-board-state";
 
 // Mock the results broadcaster so this test does not pull in the real
 // leaderboard/board compute + drizzle chain; assert it's invoked on confirm.
@@ -17,7 +17,7 @@ vi.mock("@/socket/handlers/results/broadcast-results", () => ({
 }));
 
 // Mock DB layer
-const mockWhere = vi.fn().mockResolvedValue(undefined);
+const mockWhere = vi.fn().mockResolvedValue({ changes: 1 });
 const mockSet = vi.fn(() => ({
   where: mockWhere,
 }));
@@ -29,14 +29,17 @@ vi.mock("@/db/games", () => ({
   getDb: vi.fn(async () => ({ update: mockUpdate })),
 }));
 
-// The SIT_OUT guard reads the board status via getBoardStatus; default to a
-// playable board. The sit-out test overrides this to "SIT_OUT".
 // Every pair here plays from its seat's direction.
 vi.mock("@/db/games/queries/seat-side", () => ({
-  seatSideAtBoard: vi.fn(async () => null),
+  seatSideAtBoard: vi.fn(async (_db: unknown, seat: string) => seat.slice(-2)),
 }));
-vi.mock("@/db/games/queries/get-board-status", () => ({
-  getBoardStatus: vi.fn(async () => "NOT_PLAYED"),
+// The handler reads the board's status and ruling; default to a board still
+// waiting for the players. The sit-out test overrides this.
+vi.mock("@/db/games/queries/get-board-state", () => ({
+  getBoardState: vi.fn(async () => ({
+    status: "NOT_PLAYED",
+    directorOverrideResult: null,
+  })),
 }));
 
 // Stateful in-memory fake for the board-submission persistence layer. The
@@ -103,6 +106,9 @@ vi.mock("@/db/games/actions/delete-submissions", () => ({
 vi.mock("drizzle-orm", () => ({
   eq: vi.fn((...args: any[]) => args),
   and: vi.fn((...args: any[]) => args),
+  or: vi.fn((...args: any[]) => args),
+  isNull: vi.fn((...args: any[]) => args),
+  inArray: vi.fn((...args: any[]) => args),
 }));
 
 // Participant auth is exercised in its own unit + int tests. Here we mock it so
@@ -126,7 +132,10 @@ describe("registerSubmitResultHandler (integration)", () => {
     // across cases since clearAllMocks does not reset implementations).
     vi.mocked(getDb).mockResolvedValue({ update: mockUpdate } as any);
     // Restore the default playable-board status (some tests override it).
-    vi.mocked(getBoardStatus).mockResolvedValue("NOT_PLAYED");
+    vi.mocked(getBoardState).mockResolvedValue({
+      status: "NOT_PLAYED",
+      directorOverrideResult: null,
+    });
     // Restore the stateful default for findBoardSubmissions. The handler only
     // reads `side`/`boardNumber`/`result` off each row, so the minimal
     // FakeSubmission shape is sufficient; cast to the real signature for TS.
@@ -235,6 +244,7 @@ describe("registerSubmitResultHandler (integration)", () => {
 
     expect(event1).toMatchObject({
       gameId: "game-1",
+      section: "A",
       roundNumber: 1,
       tableNumber: 1,
       boardNumber: 7,
@@ -289,6 +299,7 @@ describe("registerSubmitResultHandler (integration)", () => {
 
     expect(event).toMatchObject({
       gameId: "game-2",
+      section: "A",
       roundNumber: 1,
       tableNumber: 2,
       nsBoardNumber: 3,
@@ -521,7 +532,10 @@ describe("registerSubmitResultHandler (integration)", () => {
 
   it("rejects a submission against a SIT_OUT board", async () => {
     // Override the board status lookup to report a sit-out board.
-    vi.mocked(getBoardStatus).mockResolvedValue("SIT_OUT");
+    vi.mocked(getBoardState).mockResolvedValue({
+      status: "SIT_OUT",
+      directorOverrideResult: null,
+    });
 
     const { client, close } = await createSocketTestServer((io) => {
       io.on("connection", (socket: Socket) => {
@@ -590,27 +604,17 @@ describe("registerSubmitResultHandler (integration)", () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it("throws (and reports failure) when db is missing at confirm time", async () => {
-    // getDb resolves null: the SIT_OUT lookup is skipped, the submission is
-    // stored, and at confirm time the `if (!db) throw` guard fires and is
-    // caught, reporting a generic failure.
+  it("refuses a submission when the game db is missing", async () => {
     vi.mocked(getDb).mockResolvedValue(null as any);
-
-    const { client, close, addClient } = await createSocketTestServer((io) => {
+    const { client, close } = await createSocketTestServer((io) => {
       io.on("connection", (socket: Socket) => {
         registerJoinGameHandler(socket, io);
         registerSubmitResultHandler(socket, io);
       });
     });
     closeServer = close;
-
-    const client2 = await addClient();
-
     await emitWithAck(client, SocketEvents.JOIN_GAME, { gameId: "game-nodb" });
-    await emitWithAck(client2, SocketEvents.JOIN_GAME, { gameId: "game-nodb" });
-
-    // First (NS) submission acks success (db null path stores it).
-    await emitWithAck(client, SocketEvents.SUBMIT_RESULT, {
+    const result = await emitWithAck(client, SocketEvents.SUBMIT_RESULT, {
       gameId: "game-nodb",
       seat: "A1NS",
       token: "tok",
@@ -619,36 +623,8 @@ describe("registerSubmitResultHandler (integration)", () => {
       boardNumber: 4,
       result: "3NTN=",
     });
-
-    let confirmed = false;
-    client.on(SocketEvents.BOARD_CONFIRMED, () => {
-      confirmed = true;
-    });
-
-    // Matching EW submission reaches the confirm path where `!db` throws.
-    // The success ack already fired before confirmation, so the ack is still
-    // success; the observable effect is that confirmation never completes and
-    // the error is logged.
-    const result = await emitWithAck(client2, SocketEvents.SUBMIT_RESULT, {
-      gameId: "game-nodb",
-      seat: "A1EW",
-      token: "tok",
-      roundNumber: 1,
-      tableNumber: 1,
-      boardNumber: 4,
-      result: "3NTN=",
-    });
-
-    // The submitter is acked success; the confirm-time db-missing failure is a
-    // downstream fan-out error that is logged (via the wrapper) and NOT
-    // re-acked, so the observable effect is that confirmation never completes.
-    expect(result).toEqual({ success: true, data: undefined });
-    await new Promise((r) => setTimeout(r, 100));
-    expect(confirmed).toBe(false);
-
-    client2.disconnect();
+    expect(result).toEqual({ success: false, error: "Game not found" });
   });
-
   it("reports failure when persisting the submission throws (catch block)", async () => {
     const { createBoardSubmission } =
       await import("@/db/games/actions/create-submission");

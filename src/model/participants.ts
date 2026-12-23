@@ -283,6 +283,11 @@ interface PairsParticipants {
 }
 
 export interface BoardInstance {
+  /**
+   * The section this instance was played in. Sections share table and board
+   * numbers, so a director ruling must name it to reach this row only.
+   */
+  section: string;
   roundNumber: number;
   tableNumber: number;
   boardNumber: number;
@@ -307,6 +312,8 @@ export interface BoardInstance {
  * (each table stays independently selectable for a per-table override).
  */
 export interface TeamTravellerMatch {
+  /** The section the match was played in (sections share table numbers). */
+  section: string;
   /** The two table numbers this head-to-head comparison spans. */
   tables: number[];
   /**

@@ -99,7 +99,11 @@ describe("BridgewebsSettingsPage", () => {
   });
 
   it("allows a blank password when already configured (keeps the stored one)", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<BridgewebsSettingsPage />);
@@ -123,7 +127,11 @@ describe("BridgewebsSettingsPage", () => {
   });
 
   it("clears the admin token and prompts to re-enter it on a 401", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ success: false, error: "Unauthorized" }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<BridgewebsSettingsPage />);
@@ -162,13 +170,19 @@ describe("BridgewebsSettingsPage", () => {
     typePassword("secret");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Network error. Please try again."),
+    ).toBeInTheDocument();
   });
 
   it("sends an empty token header when no admin token is stored", async () => {
     // No stored token exercises the `getAdminToken() ?? ""` fallback arm.
     mockGetAdminToken.mockReturnValue(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<BridgewebsSettingsPage />);

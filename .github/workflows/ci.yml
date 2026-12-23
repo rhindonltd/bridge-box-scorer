@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint, format, typecheck, unit tests
+    name: Lint, format, unused code, typecheck, unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,6 +27,8 @@ jobs:
 
       - run: npm run lint
       - run: npm run format:check
+      # Unused files, exports and dependencies (config in knip.json).
+      - run: npm run knip
 
       - run: npm run typecheck
 

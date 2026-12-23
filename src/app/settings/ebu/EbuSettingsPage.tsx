@@ -5,7 +5,7 @@ import { Spinner } from "@/components/common/Spinner";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
-import { getAdminToken, clearAdminToken } from "@/lib/admin-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { EbuStatus } from "@/db/system/queries/ebu-credentials";
 import type { Club } from "@/db/system/schema";
@@ -16,7 +16,7 @@ import { EbuSettingsForm } from "@/app/settings/ebu/EbuSettingsForm";
  * number (which identify the club on every results file) plus the optional EBU
  * login password (only needed to submit results to the EBU). Loads the club
  * record and the EBU status over SWR, owns the edit/save state machine
- * (including the admin-token 401 handling), and delegates rendering to
+ * (an ended admin session is handled by `apiRequest`), and delegates rendering to
  * {@link EbuSettingsForm}. One save updates both the club record and the EBU
  * login, so the number is only ever entered once.
  */
@@ -66,34 +66,24 @@ export function EbuSettingsPage() {
     setMessage(null);
 
     try {
-      const res = await fetch(swrKeys.ebu(), {
+      await apiRequest(swrKeys.ebu(), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": getAdminToken() ?? "",
-        },
-        body: JSON.stringify({
+        asAdmin: true,
+        body: {
           clubName: clubName.trim(),
           ebuNumber: ebuNumber.trim(),
           password,
-        }),
+        },
+        errorMessage: "Failed to save",
       });
-
-      if (res.ok) {
-        setPassword("");
-        // Revalidate both shared caches so other views (e.g. the export
-        // screens, which read the club record) reflect the save.
-        await Promise.all([mutateStatus(), mutateClub()]);
-        setMessage("✅ EBU settings saved");
-      } else if (res.status === 401) {
-        clearAdminToken();
-        setMessage("Session expired. Please re-enter the admin key.");
-      } else {
-        const body = await res.json().catch(() => null);
-        setMessage(body?.error ?? "Failed to save");
-      }
-    } catch {
-      setMessage("Network error");
+      setPassword("");
+      // Revalidate both shared caches so other views (e.g. the export
+      // screens, which read the club record) reflect the save.
+      await Promise.all([mutateStatus(), mutateClub()]);
+      setMessage("✅ EBU settings saved");
+    } catch (err) {
+      // An ended admin session is cleared by apiRequest, which says so.
+      setMessage(userMessage(err));
     } finally {
       setSaving(false);
     }

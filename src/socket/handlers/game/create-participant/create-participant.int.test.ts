@@ -94,7 +94,7 @@ describe("registerCreateParticipantHandler (integration)", () => {
   });
 
   it("creates a PAIR participant and emits PARTICIPANTS", async () => {
-    vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+    vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
     vi.mocked(findPairs).mockResolvedValue([
       {
         type: "PAIR",

@@ -5,4 +5,5 @@ export const metadata = sqliteTable("metadata", {
   value: text("value").notNull(),
 });
 
+/** @public A row type for this table, kept beside it like the others. */
 export type Metadata = typeof metadata.$inferSelect;

@@ -93,13 +93,18 @@ export function registerCreateParticipantHandler(socket: Socket, io: Server) {
 
         // Create both player rows and the pair in one transaction so a failure
         // can't leave orphaned player rows behind.
-        await createPairWithPlayers(gameId, {
+        const seated = await createPairWithPlayers(gameId, {
           initialSeat: newParticipant.initialSeat,
           player1: newParticipant.player1,
           player2: newParticipant.player2,
           secretKey: key,
           teamName,
         });
+        if (!seated.ok) {
+          throw new HandlerError(
+            "Another pair has just taken that seat. Please pick another seat.",
+          );
+        }
 
         // Design §11: a pairs pair seated AFTER the start in an expected-late
         // seat is a late arrival — it joins at the round the room is on, and

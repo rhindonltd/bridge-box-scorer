@@ -75,7 +75,11 @@ describe("CloudSyncSettingsPage", () => {
 
   it("starts a backup, refreshes the status and debounces the button", async () => {
     vi.useFakeTimers();
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
     render(<CloudSyncSettingsPage />);
     pressBackUp();
@@ -103,7 +107,11 @@ describe("CloudSyncSettingsPage", () => {
 
   it("sends an empty token header when no admin token is stored", async () => {
     mockGetAdminToken.mockReturnValue(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
     render(<CloudSyncSettingsPage />);
     pressBackUp();
@@ -117,7 +125,11 @@ describe("CloudSyncSettingsPage", () => {
   it("clears the admin token and prompts to re-enter it on a 401", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 401 }),
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ success: false, error: "Unauthorized" }),
+      }),
     );
     render(<CloudSyncSettingsPage />);
     pressBackUp();
@@ -166,6 +178,8 @@ describe("CloudSyncSettingsPage", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<CloudSyncSettingsPage />);
     pressBackUp();
-    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Network error. Please try again."),
+    ).toBeInTheDocument();
   });
 });

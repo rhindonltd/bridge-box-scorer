@@ -134,7 +134,11 @@ describe("EbuSettingsPage", () => {
       isLoading: false,
     };
     clubState = { data: { club: null }, isLoading: false };
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<EbuSettingsPage />);
@@ -163,7 +167,11 @@ describe("EbuSettingsPage", () => {
   });
 
   it("sends a typed password and clears it after saving", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<EbuSettingsPage />);
@@ -187,7 +195,11 @@ describe("EbuSettingsPage", () => {
   });
 
   it("clears the admin token and prompts to re-enter it on a 401", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ success: false, error: "Unauthorized" }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<EbuSettingsPage />);
@@ -225,13 +237,19 @@ describe("EbuSettingsPage", () => {
     render(<EbuSettingsPage />);
     save();
 
-    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Network error. Please try again."),
+    ).toBeInTheDocument();
   });
 
   it("sends an empty token header when no admin token is stored", async () => {
     // No stored token exercises the `getAdminToken() ?? ""` fallback arm.
     mockGetAdminToken.mockReturnValue(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<EbuSettingsPage />);

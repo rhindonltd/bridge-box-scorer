@@ -15,7 +15,7 @@ import fs from "node:fs";
 import { vi } from "vitest";
 
 export const GAME = "game-access";
-export const OTHER_GAME = "game-other";
+const OTHER_GAME = "game-other";
 
 /** Login sessions seeded into the system database. */
 export const TOKENS = {

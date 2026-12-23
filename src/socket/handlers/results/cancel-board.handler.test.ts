@@ -6,6 +6,7 @@ vi.mock("@/db/games", () => ({
 
 vi.mock("@/db/games/tables/boards", () => ({
   boards: {
+    section: "section",
     roundNumber: "roundNumber",
     tableNumber: "tableNumber",
     boardNumber: "boardNumber",
@@ -21,6 +22,9 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
+vi.mock("@/db/games/actions/delete-submissions", () => ({
+  deleteSubmissionsForBoard: vi.fn(),
+}));
 vi.mock("./broadcast-results", () => ({
   broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
 }));
@@ -28,6 +32,7 @@ vi.mock("./broadcast-results", () => ({
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
 import { broadcastResultsChanged } from "./broadcast-results";
+import { deleteSubmissionsForBoard } from "@/db/games/actions/delete-submissions";
 import { registerCancelBoardHandler } from "./cancel-board.handler";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -36,7 +41,7 @@ function createMockSocket() {
 }
 
 function makeDb() {
-  const where = vi.fn().mockResolvedValue(undefined);
+  const where = vi.fn().mockResolvedValue({ changes: 1 });
   const set = vi.fn(() => ({ where }));
   const update = vi.fn(() => ({ set }));
   return { update, _set: set, _where: where };
@@ -45,6 +50,7 @@ function makeDb() {
 const validPayload = {
   gameId: "g1",
   directorToken: "tok",
+  section: "A",
   boardNumber: 3,
   roundNumber: 1,
   tableNumber: 2,
@@ -71,7 +77,8 @@ describe("registerCancelBoardHandler", () => {
     vi.mocked(getDb).mockResolvedValue(db as any);
 
     const socket = createMockSocket();
-    const io = {} as any;
+    const emit = vi.fn();
+    const io = { to: vi.fn(() => ({ emit })) } as any;
     registerCancelBoardHandler(socket, io);
 
     const handler = socket.on.mock.calls[0][1];
@@ -85,6 +92,25 @@ describe("registerCancelBoardHandler", () => {
     });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
     expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 3);
+    // The board is settled: its pending entries go and the table moves on.
+    const board = {
+      section: "A",
+      roundNumber: 1,
+      tableNumber: 2,
+      boardNumber: 3,
+    };
+    expect(deleteSubmissionsForBoard).toHaveBeenCalledWith("g1", board);
+    expect(io.to).toHaveBeenCalledWith("game:g1");
+    expect(emit).toHaveBeenCalledWith(SocketEvents.BOARD_RULED, {
+      gameId: "g1",
+      ...board,
+    });
+    expect(emit).toHaveBeenCalledWith(SocketEvents.BOARD_RESULT_UPDATED, {
+      gameId: "g1",
+      roundNumber: 1,
+      tableNumber: 2,
+      boardNumber: 3,
+    });
   });
 
   it("writes an arbitrary fault split (e.g. A60/40) with CANCELLED status", async () => {

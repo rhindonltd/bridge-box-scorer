@@ -6,7 +6,7 @@ import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
 import { fetcher } from "@/lib/fetcher";
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { BridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";
 
@@ -38,33 +38,23 @@ export function UploadBridgewebsPage({ onCancel }: UploadBridgewebsPageProps) {
     setResult({ kind: "idle" });
 
     try {
-      const res = await fetch(`/api/games/${game.gameId}/bridgewebs/upload`, {
-        method: "POST",
-        headers: {
-          "x-director-token": getDirectorToken(game.gameId) ?? "",
+      // The route returns the parsed BridgeWebs reply. `ok` reflects its
+      // status message; show it either way.
+      const reply = await apiRequest<{ ok?: boolean; message?: string }>(
+        `/api/games/${game.gameId}/bridgewebs/upload`,
+        {
+          method: "POST",
+          asDirectorOf: game.gameId,
+          errorMessage: "Upload failed. Please try again.",
         },
-      });
-      const body = await res.json().catch(() => null);
-
-      if (res.ok) {
-        // The route returns the parsed BridgeWebs reply. `ok` reflects its
-        // status message; show it either way.
-        const message =
-          body?.result?.message ??
-          (body?.result?.ok ? "Upload successful" : "Upload failed");
-        setResult(
-          body?.result?.ok
-            ? { kind: "success", message }
-            : { kind: "error", message },
-        );
-      } else {
-        setResult({
-          kind: "error",
-          message: body?.error ?? "Upload failed. Please try again.",
-        });
-      }
-    } catch {
-      setResult({ kind: "error", message: "Network error. Please try again." });
+      );
+      const message =
+        reply?.message ?? (reply?.ok ? "Upload successful" : "Upload failed");
+      setResult(
+        reply?.ok ? { kind: "success", message } : { kind: "error", message },
+      );
+    } catch (err) {
+      setResult({ kind: "error", message: userMessage(err) });
     } finally {
       setUploading(false);
     }

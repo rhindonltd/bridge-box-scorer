@@ -88,8 +88,8 @@ export default mergeConfig(
             globals: true,
             setupFiles: ["./vitest.setup.ts"],
             include: ["src/**/*.test.{ts,tsx}"],
-            // API route-handler tests (next-test-api-route-handler) construct a
-            // real Next `NextRequest`, whose constructor calls
+            // API route-handler tests construct a real Next `NextRequest`
+            // (see src/db/test/route-fixture.ts), whose constructor calls
             // `signal.addEventListener` on an `AbortSignal`. Since jsdom 30.1,
             // jsdom's `EventTarget` rejects a signal that isn't one of its own
             // instances ("'addEventListener' called on an object that is not a
@@ -130,7 +130,7 @@ export default mergeConfig(
           test: {
             // API route-handler tests run against real Node web globals
             // (`Request`/`Response`/`AbortSignal`) rather than jsdom's, which
-            // is what `next-test-api-route-handler` + `NextRequest` require.
+            // is what `NextRequest` requires.
             // See the note on the `unit` project's `exclude` above.
             name: "unit-node",
             environment: "node",

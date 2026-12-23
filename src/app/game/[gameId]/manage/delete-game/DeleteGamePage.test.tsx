@@ -75,7 +75,11 @@ describe("DeleteGamePage", () => {
   });
 
   it("deletes the game on success and clears the token", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
     const onGameDeleted = vi.fn();
 
@@ -97,13 +101,17 @@ describe("DeleteGamePage", () => {
       }),
     );
     // The DELETE carries no request body — the token travels in the header.
-    expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("body");
+    expect(fetchMock.mock.calls[0][1].body).toBeUndefined();
     expect(mockClearDirectorToken).toHaveBeenCalledWith("g1");
   });
 
   it("sends an empty token header when no director token is stored", async () => {
     mockGetDirectorToken.mockReturnValue(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<DeleteGamePage onGameDeleted={vi.fn()} onCancel={vi.fn()} />);

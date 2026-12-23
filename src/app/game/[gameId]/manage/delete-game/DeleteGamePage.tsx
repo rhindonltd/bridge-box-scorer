@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRequiredGame } from "@/context/GameContext";
-import { clearDirectorToken, getDirectorToken } from "@/lib/director-token";
+import { clearDirectorToken } from "@/lib/director-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 
 interface DeleteGamePageProps {
@@ -30,21 +31,15 @@ export function DeleteGamePage({
     setError(null);
 
     try {
-      const res = await fetch(`/api/games/${game.gameId}/delete`, {
+      await apiRequest(`/api/games/${game.gameId}/delete`, {
         method: "DELETE",
-        headers: { "x-director-token": getDirectorToken(game.gameId) ?? "" },
+        asDirectorOf: game.gameId,
+        errorMessage: "Failed to delete game",
       });
-
-      if (res.ok) {
-        clearDirectorToken(game.gameId);
-        onGameDeleted();
-      } else {
-        const data = await res.json();
-        setError(data.error ?? "Failed to delete game");
-        setDeleting(false);
-      }
-    } catch {
-      setError("Network error. Please try again.");
+      clearDirectorToken(game.gameId);
+      onGameDeleted();
+    } catch (err) {
+      setError(userMessage(err));
       setDeleting(false);
     }
   }

@@ -22,5 +22,7 @@ export const teams = sqliteTable("teams", {
   teamName: text("team_name"),
 });
 
+/** @public A row type for this table, kept beside it like the others. */
 export type Team = typeof teams.$inferSelect;
+/** @public A row type for this table, kept beside it like the others. */
 export type NewTeam = typeof teams.$inferInsert;

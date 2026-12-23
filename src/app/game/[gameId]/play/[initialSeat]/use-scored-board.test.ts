@@ -15,6 +15,7 @@ function instance(
   currentResult: string | null,
 ): BoardInstance {
   return {
+    section: "A",
     roundNumber: 1,
     tableNumber: 1,
     boardNumber: 1,

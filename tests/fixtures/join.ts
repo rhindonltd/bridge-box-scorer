@@ -36,7 +36,7 @@ export const SEEDED_EBU = {
  * player may only be seated once per game, so multi-seat fields draw a UNIQUE
  * pair per seat from this pool (24 players = 12 pairs).
  */
-export const SEEDED_EBU_POOL: readonly string[] = E2E_PLAYERS.map((p) =>
+const SEEDED_EBU_POOL: readonly string[] = E2E_PLAYERS.map((p) =>
   String(p.ebuNumber),
 );
 
@@ -50,7 +50,7 @@ export const SEEDED_EBU_POOL: readonly string[] = E2E_PLAYERS.map((p) =>
  * into the SAME game (e.g. one call per section) can keep every player distinct
  * across the whole game by advancing the offset by `seats.length` per group.
  */
-export function assignDistinctPairs(
+function assignDistinctPairs(
   seats: string[],
   pairOffset = 0,
 ): Record<string, [string, string]> {
@@ -227,52 +227,6 @@ export async function seatPairBySeat(
 }
 
 /**
- * Seat a full two-table field in a specific section using explicit seats, one
- * distinct pair per seat (a player may only be seated once per game).
- */
-export async function seatTwoTableSection(
-  page: Page,
-  gameId: string,
-  section: string,
-): Promise<void> {
-  const seats = [
-    `${section}1NS`,
-    `${section}1EW`,
-    `${section}2NS`,
-    `${section}2EW`,
-  ];
-  const pairs = assignDistinctPairs(seats);
-
-  for (const seat of seats) {
-    const [ebu1, ebu2] = pairs[seat];
-    await seatPairBySeat(page, gameId, seat, ebu1, ebu2);
-  }
-}
-
-/**
- * Seat every seat of an N-table single-section (section "A") field, one
- * distinct pair per seat (a player may only be seated once per game). Uses
- * explicit section-qualified seats so it works for any table count, not just
- * two.
- */
-export async function seatSingleSectionField(
-  page: Page,
-  gameId: string,
-  tables: number,
-): Promise<void> {
-  const seats: string[] = [];
-  for (let table = 1; table <= tables; table++) {
-    seats.push(`A${table}NS`, `A${table}EW`);
-  }
-  const pairs = assignDistinctPairs(seats);
-
-  for (const seat of seats) {
-    const [ebu1, ebu2] = pairs[seat];
-    await seatPairBySeat(page, gameId, seat, ebu1, ebu2);
-  }
-}
-
-/**
  * Seat one pair at an explicit section-qualified seat, optionally naming the
  * team. Like {@link seatPairBySeat}, but for a Teams event: when `teamName` is
  * given and the seat is a home (NS) seat, it fills the optional "Team name"
@@ -282,7 +236,7 @@ export async function seatSingleSectionField(
  *
  * @returns the play route the app navigated to, e.g. `/game/{id}/play/A1NS`.
  */
-export async function seatTeamPairBySeat(
+async function seatTeamPairBySeat(
   page: Page,
   gameId: string,
   seat: string,
@@ -325,27 +279,6 @@ export async function seatTeamPairBySeat(
  * uses their own phone in the room.
  */
 export type MakePage = () => Promise<Page>;
-
-/** The four section-A seats of a two-table field, in seating order. */
-const TWO_TABLE_SEATS = ["A1NS", "A1EW", "A2NS", "A2EW"] as const;
-
-/**
- * Seat a full two-table (section "A") field, giving EACH pair its OWN device.
- *
- * This mirrors reality: a pair joins on their own phone, so the seat's player
- * token is stored on that device and stays with them for the whole session
- * (including result submission, which is player-authorised). Seating everyone
- * from one shared page would leave a single overwritten token and no token on
- * the pages that actually play.
- *
- * @returns a map from section-qualified seat (e.g. "A1NS") to that pair's page.
- */
-export async function seatTwoTableFieldOnDevices(
-  makePage: MakePage,
-  gameId: string,
-): Promise<Record<string, Page>> {
-  return seatSeatsOnDevices(makePage, gameId, [...TWO_TABLE_SEATS]);
-}
 
 /**
  * Seat a full two-table field for a specific section, one device per pair.

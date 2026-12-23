@@ -94,7 +94,7 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
       await import("@/db/games/actions/set-board-result");
     await setBoardSeatsSwapped(
       db,
-      { roundNumber: 1, tableNumber, boardNumber: 1 },
+      { section: "A", roundNumber: 1, tableNumber, boardNumber: 1 },
       swapped,
     );
   }

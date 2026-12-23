@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Spinner } from "@/components/common/Spinner";
 import { fetcher } from "@/lib/fetcher";
-import { getAdminToken, clearAdminToken } from "@/lib/admin-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { CloudSyncStatus } from "@/lib/system/cloud-sync";
 import { CloudSyncSettingsView } from "@/app/settings/cloud-sync/CloudSyncSettingsView";
@@ -42,25 +42,18 @@ export function CloudSyncSettingsPage() {
     setMessage(null);
 
     try {
-      const res = await fetch(swrKeys.cloudSync(), {
+      await apiRequest(swrKeys.cloudSync(), {
         method: "POST",
-        headers: { "x-admin-token": getAdminToken() ?? "" },
+        asAdmin: true,
+        errorMessage: "Failed to start backup",
       });
-
-      if (res.ok) {
-        setMessage("✅ Backup started");
-        // The sync runs asynchronously on the box; re-read the status so the
-        // "last backed up" line updates once the run lands.
-        await mutate();
-      } else if (res.status === 401) {
-        clearAdminToken();
-        setMessage("Session expired. Please re-enter the admin key.");
-      } else {
-        const body = await res.json().catch(() => null);
-        setMessage(body?.error ?? "Failed to start backup");
-      }
-    } catch {
-      setMessage("Network error");
+      setMessage("✅ Backup started");
+      // The sync runs asynchronously on the box; re-read the status so the
+      // "last backed up" line updates once the run lands.
+      await mutate();
+    } catch (err) {
+      // An ended admin session is cleared by apiRequest, which says so.
+      setMessage(userMessage(err));
     } finally {
       // Keep the button disabled briefly so repeated presses don't spam the
       // trigger (the box coalesces runs anyway, but this is friendlier).

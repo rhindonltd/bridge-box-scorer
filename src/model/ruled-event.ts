@@ -22,6 +22,8 @@ export interface RuledEvent<
 
 /** One table's result for one board, as the traveller shows it. */
 export interface RuledInstance {
+  /** Sections share table and board numbers, so a row is named by its section too. */
+  section: string;
   roundNumber: number;
   tableNumber: number;
   boardNumber: number;

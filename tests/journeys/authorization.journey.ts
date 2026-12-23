@@ -75,6 +75,7 @@ test.describe("Authorization: director socket events", () => {
     // the request passes schema validation and reaches the director auth check.
     const overridePayload = {
       gameId,
+      section: "A",
       boardNumber: 1,
       roundNumber: 1,
       tableNumber: 1,
@@ -116,6 +117,7 @@ test.describe("Authorization: director socket events", () => {
       // director token gets past auth.
       const swapPayload = {
         gameId,
+        section: "A",
         boardNumber: 1,
         roundNumber: 1,
         tableNumber: 1,

@@ -6,7 +6,7 @@ import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
 import { fetcher } from "@/lib/fetcher";
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { EbuStatus } from "@/db/system/queries/ebu-credentials";
 
@@ -35,39 +35,28 @@ export function UploadEbuPage({ onCancel }: UploadEbuPageProps) {
     setResult({ kind: "idle" });
 
     try {
-      const res = await fetch(`/api/games/${game.gameId}/ebu/upload`, {
+      // The route returns the EBU's own outcome. `ok` reflects whether the
+      // submission was accepted; the message is shown either way.
+      const outcome = await apiRequest<{
+        ok?: boolean;
+        message?: string;
+        advisories?: string[];
+      }>(`/api/games/${game.gameId}/ebu/upload`, {
         method: "POST",
-        headers: {
-          "x-director-token": getDirectorToken(game.gameId) ?? "",
-        },
+        asDirectorOf: game.gameId,
+        errorMessage: "Submission failed. Please try again.",
       });
-      const body = await res.json().catch(() => null);
-
-      if (res.ok) {
-        // The route returns the EBU's own outcome. `ok` reflects whether the
-        // submission was accepted; the message is shown either way.
-        const message =
-          body?.result?.message ??
-          (body?.result?.ok ? "Submission successful" : "Submission failed");
-        const advisories: string[] = body?.result?.advisories ?? [];
-        setResult(
-          body?.result?.ok
-            ? { kind: "success", message, advisories }
-            : { kind: "error", message, advisories },
-        );
-      } else {
-        setResult({
-          kind: "error",
-          message: body?.error ?? "Submission failed. Please try again.",
-          advisories: [],
-        });
-      }
-    } catch {
-      setResult({
-        kind: "error",
-        message: "Network error. Please try again.",
-        advisories: [],
-      });
+      const message =
+        outcome?.message ??
+        (outcome?.ok ? "Submission successful" : "Submission failed");
+      const advisories = outcome?.advisories ?? [];
+      setResult(
+        outcome?.ok
+          ? { kind: "success", message, advisories }
+          : { kind: "error", message, advisories },
+      );
+    } catch (err) {
+      setResult({ kind: "error", message: userMessage(err), advisories: [] });
     } finally {
       setUploading(false);
     }

@@ -299,7 +299,7 @@ export async function enterContractRaw(
  * step, which short-circuits the wizard straight to submission. NP is submitted as
  * the result code "NP" (handled like "PO" server-side).
  */
-export async function enterNotPlayed(
+async function enterNotPlayed(
   page: Page,
   gameId: string,
   seat: string,

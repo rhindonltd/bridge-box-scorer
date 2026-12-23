@@ -163,7 +163,9 @@ describe("DownloadUsebioPage", () => {
     await waitFor(() => expect(onUsebioDownloaded).toHaveBeenCalled());
     // Only the USEBIO GET is made, with no token or query string.
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio");
+    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio", {
+      method: "GET",
+    });
     expect(clickSpy).toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   });
@@ -187,7 +189,9 @@ describe("DownloadUsebioPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download USEBIO" }));
 
     await waitFor(() => expect(onUsebioDownloaded).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio");
+    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio", {
+      method: "GET",
+    });
     expect(clickSpy).toHaveBeenCalled();
   });
 

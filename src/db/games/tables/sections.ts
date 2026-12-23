@@ -21,4 +21,5 @@ export const sections = sqliteTable("sections", {
 });
 
 export type Section = typeof sections.$inferSelect;
+/** @public A row type for this table, kept beside it like the others. */
 export type NewSection = typeof sections.$inferInsert;

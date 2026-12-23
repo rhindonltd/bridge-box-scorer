@@ -53,6 +53,7 @@ export async function getBoardInstances(
   };
 
   return instances.map((b) => ({
+    section: b.section,
     roundNumber: b.roundNumber,
     tableNumber: b.tableNumber,
     boardNumber: b.boardNumber,
@@ -151,6 +152,7 @@ export async function buildTeamTravellerMatches(
     );
 
     result.push({
+      section: m.section,
       tables: [homeTable, oppTable],
       teams: [
         { table: homeTable, id: m.home, name: nameFor(m.home) },
@@ -160,9 +162,12 @@ export async function buildTeamTravellerMatches(
     });
   }
 
-  // Stable order: by home table, then opponent table (matches the old reducer's
-  // lo→hi ordering, since home is always the lower-id team of the comparison).
+  // Stable order: by section, then home table, then opponent table (home is
+  // always the lower-id team of the comparison).
   return result.sort(
-    (a, b) => a.tables[0] - b.tables[0] || a.tables[1] - b.tables[1],
+    (a, b) =>
+      a.section.localeCompare(b.section) ||
+      a.tables[0] - b.tables[0] ||
+      a.tables[1] - b.tables[1],
   );
 }

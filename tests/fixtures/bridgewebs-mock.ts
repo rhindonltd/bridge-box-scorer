@@ -18,15 +18,15 @@ import { AddressInfo } from "node:net";
  *    the app sent the right payload (type=upload, club, filename, dealname, …).
  */
 
-export type MockReplyMode = "success" | "failure";
+type MockReplyMode = "success" | "failure";
 
 /** A calendar event the mock reports for an events download. */
-export interface MockEvent {
+interface MockEvent {
   id: string;
   title: string;
 }
 
-export interface RecordedRequest {
+interface RecordedRequest {
   /** The request URL path + query (e.g. `/cgi-bin/bwx/api.cgi?club=e2eclub`). */
   url: string;
   /** The parsed form fields from the request body. */
@@ -71,7 +71,7 @@ function eventsBody(events: MockEvent[]): string {
  * playwright.config.ts). Falls back to 3999 if the env var is unset or has no
  * explicit port.
  */
-export function bridgewebsMockPort(): number {
+function bridgewebsMockPort(): number {
   const base = process.env.BRIDGEWEBS_API_BASE;
   if (base) {
     try {

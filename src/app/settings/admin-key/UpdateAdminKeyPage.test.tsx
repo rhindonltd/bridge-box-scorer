@@ -76,7 +76,11 @@ describe("UpdateAdminKeyPage", () => {
   });
 
   it("saves a valid key with the admin token and clears the fields", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);
@@ -124,13 +128,19 @@ describe("UpdateAdminKeyPage", () => {
     typeConfirm("newkey12");
     fireEvent.click(screen.getByRole("button", { name: "Update Key" }));
 
-    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Network error. Please try again."),
+    ).toBeInTheDocument();
   });
 
   it("sends an empty token header when no admin token is stored", async () => {
     // No stored token exercises the `getAdminToken() ?? ""` fallback arm.
     mockGetAdminToken.mockReturnValue(null);
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: {} }),
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<UpdateAdminKeyPage />);

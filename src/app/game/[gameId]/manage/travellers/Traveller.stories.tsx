@@ -27,6 +27,7 @@ export const PairsWithNames: Story = {
     isLoading: false,
     instances: [
       {
+        section: "A",
         roundNumber: 1,
         tableNumber: 1,
         boardNumber: 7,
@@ -41,6 +42,7 @@ export const PairsWithNames: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 2,
         boardNumber: 7,
@@ -55,6 +57,7 @@ export const PairsWithNames: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 3,
         tableNumber: 3,
         boardNumber: 7,
@@ -69,6 +72,7 @@ export const PairsWithNames: Story = {
         status: null,
       },
       {
+        section: "A",
         roundNumber: 4,
         tableNumber: 4,
         boardNumber: 7,
@@ -92,6 +96,7 @@ export const PairsWithoutNames: Story = {
     isLoading: false,
     instances: [
       {
+        section: "A",
         roundNumber: 1,
         tableNumber: 1,
         boardNumber: 3,
@@ -106,6 +111,7 @@ export const PairsWithoutNames: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 2,
         boardNumber: 3,
@@ -120,6 +126,7 @@ export const PairsWithoutNames: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 3,
         tableNumber: 3,
         boardNumber: 3,
@@ -160,6 +167,7 @@ export const Teams: Story = {
     instances: [
       // Match 1 — Sharks (table 1) v Owls (table 2): both rooms scored.
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 1,
         boardNumber: 5,
@@ -168,6 +176,7 @@ export const Teams: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 2,
         boardNumber: 5,
@@ -177,6 +186,7 @@ export const Teams: Story = {
       },
       // Match 2 — Eagles (table 3) v Robins (table 4): only the open room is in.
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 3,
         boardNumber: 5,
@@ -185,6 +195,7 @@ export const Teams: Story = {
         status: "CONFIRMED",
       },
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: 4,
         boardNumber: 5,
@@ -195,6 +206,7 @@ export const Teams: Story = {
     ],
     teamMatches: [
       {
+        section: "A",
         tables: [1, 2],
         teams: [
           { table: 1, id: "A1NS", name: "Sharks" },
@@ -204,6 +216,7 @@ export const Teams: Story = {
       },
       {
         // Only one room scored, so the board isn't comparable yet.
+        section: "A",
         tables: [3, 4],
         teams: [
           { table: 3, id: "A3NS", name: "Eagles" },

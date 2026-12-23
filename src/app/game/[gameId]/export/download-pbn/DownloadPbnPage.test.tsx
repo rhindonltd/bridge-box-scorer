@@ -149,7 +149,9 @@ describe("DownloadPbnPage", () => {
 
     await waitFor(() => expect(onPbnDownloaded).toHaveBeenCalled());
     // Downloads are open: a plain GET with no director token.
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn");
+    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn", {
+      method: "GET",
+    });
     expect(clickSpy).toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   });
@@ -171,7 +173,9 @@ describe("DownloadPbnPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download PBN" }));
 
     await waitFor(() => expect(onPbnDownloaded).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn");
+    expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn", {
+      method: "GET",
+    });
     expect(clickSpy).toHaveBeenCalled();
   });
 

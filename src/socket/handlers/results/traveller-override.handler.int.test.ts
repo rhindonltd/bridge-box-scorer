@@ -9,7 +9,7 @@ vi.mock("@/db/system/queries/find-login-session", () => ({
 }));
 
 // DB layer: db.update(...).set(...).where(...) resolves.
-const mockWhere = vi.fn().mockResolvedValue(undefined);
+const mockWhere = vi.fn().mockResolvedValue({ changes: 1 });
 const mockSet = vi.fn(() => ({ where: mockWhere }));
 const mockUpdate = vi.fn(() => ({ set: mockSet }));
 
@@ -19,6 +19,7 @@ vi.mock("@/db/games", () => ({
 
 vi.mock("@/db/games/tables/boards", () => ({
   boards: {
+    section: "section",
     roundNumber: "roundNumber",
     tableNumber: "tableNumber",
     boardNumber: "boardNumber",
@@ -30,6 +31,9 @@ vi.mock("drizzle-orm", () => ({
   and: vi.fn((...args: any[]) => args),
 }));
 
+vi.mock("@/db/games/actions/delete-submissions", () => ({
+  deleteSubmissionsForBoard: vi.fn(),
+}));
 vi.mock("./broadcast-results", () => ({
   broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
 }));
@@ -42,6 +46,7 @@ import { registerTravellerOverrideHandler } from "./traveller-override.handler";
 const validPayload = {
   gameId: "g1",
   directorToken: "tok",
+  section: "A",
   boardNumber: 7,
   roundNumber: 1,
   tableNumber: 2,
@@ -53,7 +58,7 @@ describe("registerTravellerOverrideHandler (integration)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockWhere.mockResolvedValue(undefined);
+    mockWhere.mockResolvedValue({ changes: 1 });
     vi.mocked(getDb).mockResolvedValue({ update: mockUpdate } as any);
     vi.mocked(findLoginSession).mockReturnValue({
       token: "tok",

@@ -90,10 +90,7 @@ const DESCRIPTORS: Record<DbName, DbDescriptor> = {
  * Build a migrated SQLite database file on disk at `dbFile`, applying the
  * migrations from `migrationsFolder`.
  */
-export async function buildMigratedDb(
-  dbFile: string,
-  migrationsFolder: string,
-) {
+async function buildMigratedDb(dbFile: string, migrationsFolder: string) {
   const Database = (await import("better-sqlite3")).default;
   const { drizzle } = await import("drizzle-orm/better-sqlite3");
   const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");

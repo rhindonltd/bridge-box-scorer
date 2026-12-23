@@ -27,6 +27,10 @@ function stubDb() {
   let nextId = 1;
 
   const tx = {
+    // The seat is always empty here; the real-database test covers a taken one.
+    select: () => ({
+      from: () => ({ where: () => ({ get: () => undefined }) }),
+    }),
     insert: () => ({
       values: (values: any) => {
         inserts.push(values);

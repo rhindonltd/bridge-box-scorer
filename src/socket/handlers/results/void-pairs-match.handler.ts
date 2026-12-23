@@ -27,8 +27,12 @@ export function registerVoidPairsMatchHandler(socket: Socket, io: Server) {
   registerDirectorBoardRuling(socket, io, {
     event: SocketEvents.VOID_PAIRS_MATCH_TRAVELLER,
     schema: payloadSchema,
-    apply: (db, { roundNumber, tableNumber, cause }) =>
-      voidPairsMatch(db, { roundNumber, tableNumber }, buildPairVoid(cause)),
+    apply: (db, { section, roundNumber, tableNumber, cause }) =>
+      voidPairsMatch(
+        db,
+        { section, roundNumber, tableNumber },
+        buildPairVoid(cause),
+      ),
     errorMessage: "Failed to void pairs match",
   });
 }
