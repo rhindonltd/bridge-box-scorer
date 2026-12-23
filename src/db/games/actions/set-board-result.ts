@@ -21,26 +21,36 @@ import { invertVoidMatch } from "@/model/teams-match-void";
  */
 type BoardsWriter = Pick<BetterSQLite3Database, "update">;
 
-/** Locates a single board row. `section` is optional: player submissions are
- *  section-scoped (sections can share a table number), whereas the director
- *  override addresses a board by round/table/board alone. */
+/**
+ * Locates a single board row: its primary key. The section is required because
+ * sections share table and board numbers (every section's table 1 can play
+ * board 1 in round 1).
+ */
 export interface BoardKey {
-  section?: string;
+  section: string;
   roundNumber: number;
   tableNumber: number;
   boardNumber: number;
 }
-
 function boardWhere(key: BoardKey) {
-  const clauses = [
+  return and(
+    eq(boards.section, key.section),
     eq(boards.roundNumber, key.roundNumber),
     eq(boards.tableNumber, key.tableNumber),
     eq(boards.boardNumber, key.boardNumber),
-  ];
-  if (key.section !== undefined) {
-    clauses.unshift(eq(boards.section, key.section));
+  );
+}
+
+/**
+ * A director ruling acts on one board; a key that names no board (a stale
+ * traveller, a hand-made request) is an error rather than a silent no-op.
+ */
+function expectOneBoard({ changes }: { changes: number }, key: BoardKey) {
+  if (changes !== 1) {
+    throw new Error(
+      `No board ${key.boardNumber} at section ${key.section} table ${key.tableNumber} round ${key.roundNumber}`,
+    );
   }
-  return and(...clauses);
 }
 
 /**
@@ -69,10 +79,13 @@ export async function overrideBoardResult(
   key: BoardKey,
   result: BoardOutcome,
 ): Promise<void> {
-  await db
-    .update(boards)
-    .set({ directorOverrideResult: result, status: "OVERRIDDEN" })
-    .where(boardWhere(key));
+  expectOneBoard(
+    await db
+      .update(boards)
+      .set({ directorOverrideResult: result, status: "OVERRIDDEN" })
+      .where(boardWhere(key)),
+    key,
+  );
 }
 
 /**
@@ -90,10 +103,13 @@ export async function cancelBoardResult(
   key: BoardKey,
   result: BoardOutcome,
 ): Promise<void> {
-  await db
-    .update(boards)
-    .set({ directorOverrideResult: result, status: "CANCELLED" })
-    .where(boardWhere(key));
+  expectOneBoard(
+    await db
+      .update(boards)
+      .set({ directorOverrideResult: result, status: "CANCELLED" })
+      .where(boardWhere(key)),
+    key,
+  );
 }
 
 /**
@@ -107,7 +123,13 @@ export async function setBoardSeatsSwapped(
   key: BoardKey,
   swapped: boolean,
 ): Promise<void> {
-  await db.update(boards).set({ seatsSwapped: swapped }).where(boardWhere(key));
+  expectOneBoard(
+    await db
+      .update(boards)
+      .set({ seatsSwapped: swapped })
+      .where(boardWhere(key)),
+    key,
+  );
 }
 
 /**
@@ -124,13 +146,16 @@ export async function removeTeamsBoardResult(
   key: BoardKey,
   faultToken: string,
 ): Promise<void> {
-  await db
-    .update(boards)
-    .set({
-      directorOverrideResult: faultToken as BoardOutcome,
-      status: "REMOVED_TEAMS",
-    })
-    .where(boardWhere(key));
+  expectOneBoard(
+    await db
+      .update(boards)
+      .set({
+        directorOverrideResult: faultToken as BoardOutcome,
+        status: "REMOVED_TEAMS",
+      })
+      .where(boardWhere(key)),
+    key,
+  );
 }
 
 /**
@@ -144,20 +169,17 @@ export async function removeTeamsBoardResult(
  * (round, table) and are unaffected whether or not a board is supplied.
  */
 export interface MatchRoomKey {
-  section?: string;
+  section: string;
   roundNumber: number;
   tableNumber: number;
   boardNumber?: number;
 }
-
 function matchRoomWhere(key: MatchRoomKey) {
   const clauses = [
+    eq(boards.section, key.section),
     eq(boards.roundNumber, key.roundNumber),
     eq(boards.tableNumber, key.tableNumber),
   ];
-  if (key.section !== undefined) {
-    clauses.unshift(eq(boards.section, key.section));
-  }
   if (key.boardNumber !== undefined) {
     clauses.push(eq(boards.boardNumber, key.boardNumber));
   }
@@ -178,11 +200,14 @@ type MatchRulingWriter = Pick<BetterSQLite3Database, "select" | "update">;
  * The ruling token the director supplies is expressed relative to the ACTED
  * room's seats; the match row stores it home-relative, so the caller inverts
  * the offender side / mismatched side when the acted table is the opponent's.
+ *
+ * Throws when the key names no board (or its match is missing): a ruling must
+ * land on the match the director acted from, not silently nowhere.
  */
 async function resolveActedMatch(
   db: MatchRulingWriter,
   key: MatchRoomKey,
-): Promise<{ matchId: number; actedIsHome: boolean } | null> {
+): Promise<{ matchId: number; actedIsHome: boolean }> {
   const boardRow = (
     await db
       .select({ matchId: boards.matchId })
@@ -190,7 +215,11 @@ async function resolveActedMatch(
       .where(matchRoomWhere(key))
       .limit(1)
   )[0];
-  if (!boardRow) return null;
+  if (!boardRow) {
+    throw new Error(
+      `No board at section ${key.section} table ${key.tableNumber} round ${key.roundNumber}`,
+    );
+  }
 
   const matchRow = (
     await db
@@ -199,7 +228,10 @@ async function resolveActedMatch(
       .where(eq(matches.id, boardRow.matchId))
       .limit(1)
   )[0];
-  if (!matchRow) return null;
+  // The boards.matchId foreign key always names a match on a real database.
+  if (!matchRow) {
+    throw new Error(`No match ${boardRow.matchId}`);
+  }
 
   let homeTable: number;
   try {
@@ -236,7 +268,6 @@ export async function voidTeamsMatch(
   causeToken: string,
 ): Promise<void> {
   const resolved = await resolveActedMatch(db, key);
-  if (!resolved) return;
   const ruling = resolved.actedIsHome
     ? causeToken
     : invertVoidMatch(causeToken);
@@ -256,7 +287,6 @@ export async function voidPairsMatch(
   causeToken: string,
 ): Promise<void> {
   const resolved = await resolveActedMatch(db, key);
-  if (!resolved) return;
   // A pairs match is a single table: the acted room is always the home side
   // (home = this table's NS), so no inversion is needed.
   await writeMatchRuling(db, resolved.matchId, causeToken);
@@ -277,7 +307,6 @@ export async function markMismatch(
   rulingToken: string,
 ): Promise<void> {
   const resolved = await resolveActedMatch(db, key);
-  if (!resolved) return;
   const homeRelative = parseMismatch(
     resolved.actedIsHome ? rulingToken : invertMismatchSide(rulingToken),
   );

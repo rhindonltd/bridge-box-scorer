@@ -32,12 +32,12 @@ export function registerVoidTeamsMatchHandler(socket: Socket, io: Server) {
   registerDirectorBoardRuling(socket, io, {
     event: SocketEvents.VOID_TEAMS_MATCH_TRAVELLER,
     schema: payloadSchema,
-    apply: (db, { roundNumber, tableNumber, boardNumber, cause }) =>
+    apply: (db, { section, roundNumber, tableNumber, boardNumber, cause }) =>
       voidTeamsMatch(
         db,
         // boardNumber disambiguates a triple: a triple home table hosts two
         // separate 10-VP comparisons, so the acted board picks the right one.
-        { roundNumber, tableNumber, boardNumber },
+        { section, roundNumber, tableNumber, boardNumber },
         buildVoidMatch(cause),
       ),
     errorMessage: "Failed to void match",

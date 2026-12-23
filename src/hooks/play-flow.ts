@@ -11,7 +11,7 @@ import {
   type PlayState,
   type Schedule,
 } from "@/modules/play-flow";
-import { useBoardResultEvents } from "./use-board-result-events";
+import { seatSection, useBoardResultEvents } from "./use-board-result-events";
 import { usePlayStateSync } from "./use-play-state-sync";
 import { useResolvedSchedule } from "./use-resolved-schedule";
 
@@ -69,7 +69,7 @@ export function usePlayFlow(
   }, []);
 
   usePlayStateSync(gameId, seat, resolved, setPlayState, refreshResolved);
-  useBoardResultEvents(dispatch, refreshResolved);
+  useBoardResultEvents(seatSection(seat), dispatch, refreshResolved);
 
   /*
    * Submit a result. The board the player entered in the wizard is

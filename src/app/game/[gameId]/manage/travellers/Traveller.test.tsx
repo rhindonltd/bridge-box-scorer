@@ -35,6 +35,7 @@ import type { BoardInstance } from "@/model/participants";
 
 function pairInstance(overrides: Partial<BoardInstance> = {}): BoardInstance {
   return {
+    section: "A",
     roundNumber: 1,
     tableNumber: 2,
     boardNumber: 5,
@@ -231,6 +232,7 @@ describe("Traveller", () => {
     });
     const teamMatches = [
       {
+        section: "A",
         tables: [1, 2],
         teams: [
           { table: 1, id: "A1NS", name: "Sharks" },
@@ -273,6 +275,7 @@ describe("Traveller", () => {
     // no special "three-way" rendering any more.)
     const teamMatches = [
       {
+        section: "A",
         tables: [1, 2],
         teams: [
           { table: 1, id: "A1NS", name: "Sharks" },
@@ -281,6 +284,7 @@ describe("Traveller", () => {
         margin: 0,
       },
       {
+        section: "A",
         tables: [3, 4],
         teams: [
           { table: 3, id: "A3NS", name: "Robins" },
@@ -338,6 +342,7 @@ describe("Traveller", () => {
     // match names no team for table 1.
     const teamMatches = [
       {
+        section: "A",
         tables: [1, 2],
         teams: [{ table: 2, id: "A2NS", name: "Owls" }],
         margin: null,

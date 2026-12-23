@@ -127,7 +127,7 @@ function PairTravellerTable({
         <tbody>
           {instances.map((instance) => (
             <tr
-              key={`${instance.roundNumber}-${instance.tableNumber}`}
+              key={`${instance.section}-${instance.roundNumber}-${instance.tableNumber}`}
               onClick={() => onLineSelected(instance)}
               data-testid={`traveller-row-${instance.roundNumber}-${instance.tableNumber}`}
               className="cursor-pointer hover:bg-blue-50 active:bg-blue-100 transition"
@@ -183,8 +183,12 @@ function TeamMatchList({
   onLineSelected: (instance: BoardInstance) => void;
 }) {
   // Index the flat per-table instances so each match card can find its rooms.
-  const byTable = new Map<number, BoardInstance>();
-  for (const inst of instances) byTable.set(inst.tableNumber, inst);
+  // Sections share table numbers, so a room is found by section and table.
+  const roomKey = (section: string, table: number) => `${section}:${table}`;
+  const byRoom = new Map<string, BoardInstance>();
+  for (const inst of instances) {
+    byRoom.set(roomKey(inst.section, inst.tableNumber), inst);
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -192,7 +196,7 @@ function TeamMatchList({
         const nameByTable = new Map(match.teams.map((t) => [t.table, t.name]));
         return (
           <div
-            key={match.tables.join("-")}
+            key={`${match.section}-${match.tables.join("-")}`}
             data-testid={`teams-match-${match.tables.join("-")}`}
             className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden"
           >
@@ -212,13 +216,13 @@ function TeamMatchList({
             <table className="w-full table-auto border-collapse text-center text-sm">
               <tbody>
                 {match.tables.map((table) => {
-                  const inst = byTable.get(table);
+                  const inst = byRoom.get(roomKey(match.section, table));
                   if (!inst) return null;
                   // The team hosting this room (its home pair sits NS here).
                   const hostName = nameByTable.get(table) ?? `Table ${table}`;
                   return (
                     <tr
-                      key={`${inst.roundNumber}-${inst.tableNumber}`}
+                      key={`${inst.section}-${inst.roundNumber}-${inst.tableNumber}`}
                       onClick={() => onLineSelected(inst)}
                       data-testid={`traveller-row-${inst.roundNumber}-${inst.tableNumber}`}
                       className="cursor-pointer border-b border-gray-200 transition last:border-b-0 hover:bg-blue-50 active:bg-blue-100"

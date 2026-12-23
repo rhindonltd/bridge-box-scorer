@@ -23,10 +23,10 @@ export function registerTravellerOverrideHandler(socket: Socket, io: Server) {
   registerDirectorBoardRuling(socket, io, {
     event: SocketEvents.OVERRIDE_RESULT_TRAVELLER,
     schema: payloadSchema,
-    apply: (db, { roundNumber, tableNumber, boardNumber, result }) =>
+    apply: (db, { section, roundNumber, tableNumber, boardNumber, result }) =>
       overrideBoardResult(
         db,
-        { roundNumber, tableNumber, boardNumber },
+        { section, roundNumber, tableNumber, boardNumber },
         result as BoardOutcome,
       ),
     errorMessage: "Failed to override result",

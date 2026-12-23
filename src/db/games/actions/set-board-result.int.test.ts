@@ -128,13 +128,39 @@ describe("set-board-result", () => {
         status: "REMOVED_TEAMS",
       });
     });
-    it("addresses a board without a section when none is given", async () => {
-      await actions.confirmBoardResult(
+    it("refuses a board that is not there, writing nothing", async () => {
+      const missing = { ...key, boardNumber: 9 };
+      const refused = "No board 9 at section A table 1 round 1";
+      await expect(
+        actions.overrideBoardResult(db, missing, "4SN=" as BoardOutcome),
+      ).rejects.toThrow(refused);
+      await expect(
+        actions.cancelBoardResult(db, missing, "A60/40" as BoardOutcome),
+      ).rejects.toThrow(refused);
+      await expect(
+        actions.setBoardSeatsSwapped(db, missing, true),
+      ).rejects.toThrow(refused);
+      await expect(
+        actions.removeTeamsBoardResult(db, missing, "TRM:NS"),
+      ).rejects.toThrow(refused);
+      expect(board().status).toBe("NOT_PLAYED");
+    });
+    it("only touches the board in the addressed section", async () => {
+      seedBoard({ section: "B" });
+      await actions.overrideBoardResult(
         db,
-        { roundNumber: 1, tableNumber: 1, boardNumber: 1 },
-        "3NTN=" as BoardOutcome,
+        { ...key, section: "B" },
+        "4SN=" as BoardOutcome,
       );
-      expect(board().status).toBe("CONFIRMED");
+      const rows = db.select().from(boards).all();
+      expect(rows.find((b) => b.section === "B")).toMatchObject({
+        directorOverrideResult: "4SN=",
+        status: "OVERRIDDEN",
+      });
+      expect(rows.find((b) => b.section === "A")).toMatchObject({
+        directorOverrideResult: null,
+        status: "NOT_PLAYED",
+      });
     });
   });
   describe("match-level rulings", () => {
@@ -168,11 +194,24 @@ describe("set-board-result", () => {
       await actions.voidTeamsMatch(db, { ...room1, boardNumber: 1 }, "VOID:X");
       expect(ruling(1)).toBe("VOID:X");
     });
-    it("voidTeamsMatch / voidPairsMatch / markMismatch ignore an unknown room", async () => {
+    it("voidTeamsMatch / voidPairsMatch / markMismatch refuse an unknown room", async () => {
       const nowhere = { section: "Z", roundNumber: 9, tableNumber: 9 };
-      await actions.voidTeamsMatch(db, nowhere, "VOID:X");
-      await actions.voidPairsMatch(db, nowhere, "VOIDP:X");
-      await actions.markMismatch(db, nowhere, "MM:NS:HIGHER:NOT");
+      const refused = "No board at section Z table 9 round 9";
+      await expect(
+        actions.voidTeamsMatch(db, nowhere, "VOID:X"),
+      ).rejects.toThrow(refused);
+      await expect(
+        actions.voidPairsMatch(db, nowhere, "VOIDP:X"),
+      ).rejects.toThrow(refused);
+      await expect(
+        actions.markMismatch(db, nowhere, "MM:NS:HIGHER:NOT"),
+      ).rejects.toThrow(refused);
+      expect(ruling(1)).toBeNull();
+    });
+    it("refuses a room that exists only in another section", async () => {
+      await expect(
+        actions.voidTeamsMatch(db, { ...room1, section: "B" }, "VOID:X"),
+      ).rejects.toThrow("No board at section B");
       expect(ruling(1)).toBeNull();
     });
     it("voidPairsMatch writes the token unchanged", async () => {
@@ -210,7 +249,7 @@ describe("set-board-result", () => {
       await actions.voidTeamsMatch(db, room2, "VOID:SHORT_OFFENDER_NS");
       expect(ruling(1)).toBe("VOID:SHORT_OFFENDER_NS");
     });
-    it("ignores a board whose match row cannot be found", async () => {
+    it("refuses a board whose match row cannot be found", async () => {
       // A structural db whose boards lookup finds a row but matches finds none
       // (impossible under the foreign key on a real database).
       let call = 0;
@@ -226,7 +265,9 @@ describe("set-board-result", () => {
           throw new Error("should not write");
         },
       };
-      await actions.voidTeamsMatch(fake as never, room1, "VOID:X");
+      await expect(
+        actions.voidTeamsMatch(fake as never, room1, "VOID:X"),
+      ).rejects.toThrow("No match 99");
       expect(call).toBe(2);
     });
   });

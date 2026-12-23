@@ -11,9 +11,6 @@ const payloadSchema = directorRulingSchema({
   // Explicit target state (not a toggle) so a repeated or racing request is
   // idempotent.
   swapped: z.boolean(),
-  // Sections can share table numbers; when the client knows the section it
-  // scopes the write to that section's board row.
-  section: z.string().min(1).optional(),
 });
 
 /**

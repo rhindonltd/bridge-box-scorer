@@ -31,10 +31,10 @@ export function registerCancelBoardHandler(socket: Socket, io: Server) {
   registerDirectorBoardRuling(socket, io, {
     event: SocketEvents.CANCEL_BOARD_TRAVELLER,
     schema: payloadSchema,
-    apply: (db, { roundNumber, tableNumber, boardNumber, result }) =>
+    apply: (db, { section, roundNumber, tableNumber, boardNumber, result }) =>
       cancelBoardResult(
         db,
-        { roundNumber, tableNumber, boardNumber },
+        { section, roundNumber, tableNumber, boardNumber },
         result as BoardOutcome,
       ),
     errorMessage: "Failed to cancel board",

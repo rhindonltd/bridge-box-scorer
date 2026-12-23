@@ -10,18 +10,19 @@ import { broadcastResultsChanged } from "./broadcast-results";
 
 /**
  * The payload fields every director board-ruling shares: the game, the director
- * token, and the (round, table, board) the director acted from. A specific
+ * token, and the (section, round, table, board) the director acted from. The
+ * section is required: sections share table and board numbers. A specific
  * ruling extends this with its own field (an outcome string, a `cause`, a
  * `fault`, …) via {@link directorRulingSchema}.
  */
 const boardRulingBaseSchema = z.object({
   gameId: z.string().min(1),
   directorToken: z.string().min(1),
+  section: z.string().min(1),
   boardNumber: z.number().int().positive(),
   roundNumber: z.number().int().min(1),
   tableNumber: z.number().int().min(1),
 });
-
 export type BoardRulingBase = z.infer<typeof boardRulingBaseSchema>;
 
 /** Merge the shared base fields with a ruling's own extra fields. */

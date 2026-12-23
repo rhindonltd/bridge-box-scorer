@@ -89,6 +89,7 @@ vi.mock("./Traveller", () => ({
         onClick={() =>
           onLineSelected({
             boardNumber,
+            section: "B",
             roundNumber: 4,
             tableNumber: 5,
             ...selectedInstanceExtras,
@@ -191,6 +192,7 @@ describe("CorrectResultPage", () => {
       "traveller:overrideResult",
       expect.objectContaining({
         gameId: "g1",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,
@@ -212,6 +214,7 @@ describe("CorrectResultPage", () => {
       expect.objectContaining({
         gameId: "g1",
         directorToken: "tok",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,
@@ -255,6 +258,7 @@ describe("CorrectResultPage", () => {
       "traveller:cancelBoard",
       expect.objectContaining({
         gameId: "g1",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,
@@ -275,6 +279,7 @@ describe("CorrectResultPage", () => {
       "traveller:removeTeamsBoard",
       expect.objectContaining({
         gameId: "g1",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,
@@ -295,6 +300,7 @@ describe("CorrectResultPage", () => {
       "traveller:voidTeamsMatch",
       expect.objectContaining({
         gameId: "g1",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,
@@ -315,6 +321,7 @@ describe("CorrectResultPage", () => {
       "traveller:voidPairsMatch",
       expect.objectContaining({
         gameId: "g1",
+        section: "B",
         boardNumber: 2,
         roundNumber: 4,
         tableNumber: 5,

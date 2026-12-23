@@ -15,6 +15,8 @@ CREATE TABLE `boards` (
 	`table_number` integer NOT NULL,
 	`board_number` integer NOT NULL,
 	`copy` text DEFAULT 'A' NOT NULL,
+	`play_order` integer,
+	`shares_with_table` integer,
 	`ns` text NOT NULL,
 	`ew` text NOT NULL,
 	`confirmed_result` text,
@@ -23,6 +25,7 @@ CREATE TABLE `boards` (
 	`director_override_lead` text,
 	`match_id` integer NOT NULL,
 	`status` text,
+	`seats_swapped` integer DEFAULT false NOT NULL,
 	PRIMARY KEY(`section`, `round_number`, `table_number`, `board_number`),
 	FOREIGN KEY (`match_id`) REFERENCES `matches`(`id`) ON UPDATE no action ON DELETE no action
 );
@@ -36,7 +39,8 @@ CREATE TABLE `deals` (
 );
 --> statement-breakpoint
 CREATE TABLE `expected_late_seats` (
-	`seat` text PRIMARY KEY NOT NULL
+	`seat` text PRIMARY KEY NOT NULL,
+	`treatment` text
 );
 --> statement-breakpoint
 CREATE TABLE `matches` (
@@ -80,12 +84,16 @@ CREATE TABLE `seat_occupancy` (
 	`withdrawn_in_round` integer,
 	`withdrawal_treatment` text,
 	`withdrawal_fine_percent` integer,
+	`is_arrival_anchor` integer DEFAULT 0 NOT NULL,
+	`is_main_line` integer DEFAULT 0 NOT NULL,
+	`split` integer DEFAULT 0 NOT NULL,
 	FOREIGN KEY (`player1`) REFERENCES `players`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`player2`) REFERENCES `players`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE INDEX `seat_occupancy_seat_idx` ON `seat_occupancy` (`seat`);--> statement-breakpoint
 CREATE INDEX `seat_occupancy_anchor_idx` ON `seat_occupancy` (`anchor_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `seat_occupancy_player1_player2_unique` ON `seat_occupancy` (`player1`,`player2`);--> statement-breakpoint
 CREATE TABLE `sections` (
 	`section` text PRIMARY KEY NOT NULL,
 	`label` text NOT NULL,

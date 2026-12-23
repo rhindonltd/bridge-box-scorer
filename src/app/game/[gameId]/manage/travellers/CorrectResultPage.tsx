@@ -29,6 +29,8 @@ type WizardStep =
   | { step: "viewTraveller"; boardNumber: number }
   | {
       step: "enterContract";
+      /** Sections share table and board numbers, so the line names its section. */
+      section: string;
       boardNumber: number;
       roundNumber: number;
       tableNumber: number;
@@ -67,6 +69,7 @@ export function CorrectResultPage({
   function handleLineSelected(instance: BoardInstance) {
     setWizardStep({
       step: "enterContract",
+      section: instance.section,
       boardNumber: instance.boardNumber,
       roundNumber: instance.roundNumber,
       tableNumber: instance.tableNumber,
@@ -84,7 +87,7 @@ export function CorrectResultPage({
     // The wizard only renders in the "enterContract" step; this narrows it.
     /* v8 ignore next */
     if (wizardStep.step !== "enterContract") return;
-    const { boardNumber, roundNumber, tableNumber } = wizardStep;
+    const { section, boardNumber, roundNumber, tableNumber } = wizardStep;
     const ruling = directorRulingRequest(data);
 
     setWizardStep({ step: "saving" });
@@ -93,6 +96,7 @@ export function CorrectResultPage({
       await emitWithAck(ruling.event, {
         gameId: game.gameId,
         directorToken: getDirectorToken(game.gameId),
+        section,
         boardNumber,
         roundNumber,
         tableNumber,

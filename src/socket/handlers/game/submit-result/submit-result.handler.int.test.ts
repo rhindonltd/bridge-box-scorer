@@ -235,6 +235,7 @@ describe("registerSubmitResultHandler (integration)", () => {
 
     expect(event1).toMatchObject({
       gameId: "game-1",
+      section: "A",
       roundNumber: 1,
       tableNumber: 1,
       boardNumber: 7,
@@ -289,6 +290,7 @@ describe("registerSubmitResultHandler (integration)", () => {
 
     expect(event).toMatchObject({
       gameId: "game-2",
+      section: "A",
       roundNumber: 1,
       tableNumber: 2,
       nsBoardNumber: 3,

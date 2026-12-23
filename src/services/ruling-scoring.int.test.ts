@@ -112,7 +112,7 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     // Act from table 1 (team 1's home = the match's home side).
     await voidTeamsMatch(
       db,
-      { roundNumber: 1, tableNumber: 1 },
+      { section: "A", roundNumber: 1, tableNumber: 1 },
       "VOID:SEATING_STANDARD",
     );
 
@@ -139,7 +139,7 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     // opponent of the match whose home is team 1), so ONLY team 2 moves.
     await markMismatch(
       db,
-      { roundNumber: 1, tableNumber: 2 },
+      { section: "A", roundNumber: 1, tableNumber: 2 },
       "MM:NS:LOWER:OWN",
     );
 
@@ -164,12 +164,12 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     // team 2 (acted from its own table) a weaker one, its own fault.
     await markMismatch(
       db,
-      { roundNumber: 1, tableNumber: 1 },
+      { section: "A", roundNumber: 1, tableNumber: 1 },
       "MM:NS:HIGHER:NOT",
     );
     await markMismatch(
       db,
-      { roundNumber: 1, tableNumber: 2 },
+      { section: "A", roundNumber: 1, tableNumber: 2 },
       "MM:NS:LOWER:OWN",
     );
 
@@ -192,7 +192,7 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     // replaces only team 2's ruling; team 1's stands.
     await markMismatch(
       db,
-      { roundNumber: 1, tableNumber: 2 },
+      { section: "A", roundNumber: 1, tableNumber: 2 },
       "MM:NS:LOWER:NOT",
     );
     const again = await teamVp();

@@ -6,6 +6,7 @@ vi.mock("@/db/games", () => ({
 
 vi.mock("@/db/games/tables/boards", () => ({
   boards: {
+    section: "section",
     roundNumber: "roundNumber",
     tableNumber: "tableNumber",
     boardNumber: "boardNumber",
@@ -36,7 +37,7 @@ function createMockSocket() {
 }
 
 function makeDb() {
-  const where = vi.fn().mockResolvedValue(undefined);
+  const where = vi.fn().mockResolvedValue({ changes: 1 });
   const set = vi.fn(() => ({ where }));
   const update = vi.fn(() => ({ set }));
   return { update, _set: set, _where: where };
@@ -45,6 +46,7 @@ function makeDb() {
 const validPayload = {
   gameId: "g1",
   directorToken: "tok",
+  section: "A",
   boardNumber: 3,
   roundNumber: 1,
   tableNumber: 2,

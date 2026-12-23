@@ -230,6 +230,25 @@ describe("usePlayFlow", () => {
     });
   });
 
+  it("ignores another section's mismatch at the same table and round", () => {
+    withEnteringRound([round(1, [1, 2])]);
+    const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+    act(() => result.current.handleEnterRound());
+    act(() => result.current.submitResult(1, "3NTN="));
+    act(() =>
+      onMismatchHandler()({
+        section: "B",
+        roundNumber: 1,
+        tableNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "3NTN=",
+        ewBoardNumber: 1,
+        ewResult: "3NTN+1",
+      }),
+    );
+    expect(result.current.playState.state).toBe("waiting");
+  });
+
   it("enters a round then submits a result, emitting SUBMIT_RESULT", () => {
     withEnteringRound([round(1, [1, 2])]);
 
@@ -357,7 +376,12 @@ describe("usePlayFlow", () => {
 
       const onConfirmed = onConfirmedHandler();
       act(() =>
-        onConfirmed({ roundNumber: 1, tableNumber: 1, boardNumber: 1 }),
+        onConfirmed({
+          section: "A",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
       );
 
       expect(result.current.playState).toEqual({
@@ -376,6 +400,7 @@ describe("usePlayFlow", () => {
       act(() => result.current.submitResult(1, "3NTN="));
       act(() =>
         onConfirmedHandler()({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           boardNumber: 1,
@@ -387,6 +412,26 @@ describe("usePlayFlow", () => {
       expect(result.current.playState.state).toBe("boardResults");
     });
 
+    it("ignores another section's confirmation at the same table, round and board", () => {
+      // Sections share table and board numbers: section B's table 1 confirming
+      // board 1 says nothing about this section A seat.
+      withEnteringRound([round(1, [1, 2])]);
+      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      mockRefreshResolved.mockClear();
+      act(() => result.current.handleEnterRound());
+      act(() => result.current.submitResult(1, "3NTN="));
+      act(() =>
+        onConfirmedHandler()({
+          section: "B",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
+      );
+      expect(result.current.playState.state).toBe("waiting");
+      expect(mockRefreshResolved).not.toHaveBeenCalled();
+    });
+
     it("ignores a confirmation while not waiting/mismatch", () => {
       withEnteringRound([round(1, [1, 2])]);
       const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
@@ -395,7 +440,12 @@ describe("usePlayFlow", () => {
       expect(result.current.playState.state).toBe("roundInfo");
       const onConfirmed = onConfirmedHandler();
       act(() =>
-        onConfirmed({ roundNumber: 1, tableNumber: 1, boardNumber: 1 }),
+        onConfirmed({
+          section: "A",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
       );
       expect(result.current.playState.state).toBe("roundInfo");
     });
@@ -410,7 +460,12 @@ describe("usePlayFlow", () => {
       const onConfirmed = onConfirmedHandler();
       // Wrong round number.
       act(() =>
-        onConfirmed({ roundNumber: 99, tableNumber: 1, boardNumber: 1 }),
+        onConfirmed({
+          section: "A",
+          roundNumber: 99,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
       );
       expect(result.current.playState.state).toBe("waiting");
     });
@@ -425,7 +480,12 @@ describe("usePlayFlow", () => {
       const onConfirmed = onConfirmedHandler();
       // Right round/table, wrong board.
       act(() =>
-        onConfirmed({ roundNumber: 1, tableNumber: 1, boardNumber: 2 }),
+        onConfirmed({
+          section: "A",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 2,
+        }),
       );
       expect(result.current.playState.state).toBe("waiting");
     });
@@ -442,7 +502,12 @@ describe("usePlayFlow", () => {
       expect(result.current.schedule).toBeNull();
       const onConfirmed = onConfirmedHandler();
       act(() =>
-        onConfirmed({ roundNumber: 1, tableNumber: 1, boardNumber: 1 }),
+        onConfirmed({
+          section: "A",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
       );
       // schedule ref null; nothing to transition.
       expect(result.current.playState.state).toBe("gameComplete");
@@ -460,6 +525,7 @@ describe("usePlayFlow", () => {
       const onMismatch = onMismatchHandler();
       act(() =>
         onMismatch({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           nsBoardNumber: 1,
@@ -487,6 +553,7 @@ describe("usePlayFlow", () => {
       const onMismatch = onMismatchHandler();
       act(() =>
         onMismatch({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           nsBoardNumber: 1,
@@ -508,6 +575,7 @@ describe("usePlayFlow", () => {
       const onMismatch = onMismatchHandler();
       act(() =>
         onMismatch({
+          section: "A",
           roundNumber: 99,
           tableNumber: 1,
           nsBoardNumber: 1,
@@ -530,6 +598,7 @@ describe("usePlayFlow", () => {
       const onMismatch = onMismatchHandler();
       act(() =>
         onMismatch({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           nsBoardNumber: 1,
@@ -551,6 +620,7 @@ describe("usePlayFlow", () => {
       act(() => result.current.submitResult(1, "3NTN="));
       act(() =>
         onMismatchHandler()({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           nsBoardNumber: 1,
@@ -699,6 +769,7 @@ describe("usePlayFlow", () => {
     act(() => result.current.submitResult(boardNumber, "3NTN="));
     act(() =>
       onConfirmedHandler()({
+        section: "A",
         roundNumber: 1,
         tableNumber: 1,
         boardNumber,
@@ -1120,6 +1191,7 @@ describe("usePlayFlow", () => {
 
       act(() =>
         onConfirmedHandler()({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           boardNumber: 1,
@@ -1140,6 +1212,7 @@ describe("usePlayFlow", () => {
 
       act(() =>
         onMismatchHandler()({
+          section: "A",
           roundNumber: 1,
           tableNumber: 1,
           nsBoardNumber: 1,

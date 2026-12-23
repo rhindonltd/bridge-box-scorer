@@ -135,6 +135,7 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
           // Keep the submissions pending and notify both sides of the clash.
           io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_MISMATCH, {
             gameId,
+            section,
             roundNumber,
             tableNumber,
             nsBoardNumber: outcome.ns.boardNumber,
@@ -206,6 +207,7 @@ async function confirmAndBroadcast(
 
   io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_CONFIRMED, {
     gameId,
+    section,
     roundNumber,
     tableNumber,
     boardNumber,

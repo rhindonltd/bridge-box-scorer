@@ -14,6 +14,8 @@ import { broadcastResultsChanged } from "./broadcast-results";
 const payloadSchema = z.object({
   gameId: z.string().min(1),
   directorToken: z.string().min(1),
+  // Sections share table and board numbers, so the section names the board.
+  section: z.string().min(1),
   // The board the director acted from (for the live traveller push); the
   // mismatch applies to the whole table/room (round + table).
   boardNumber: z.number().int().positive(),
@@ -48,6 +50,7 @@ export function registerMarkMismatchHandler(socket: Socket, io: Server) {
         const {
           gameId,
           directorToken,
+          section,
           boardNumber,
           roundNumber,
           tableNumber,
@@ -69,7 +72,7 @@ export function registerMarkMismatchHandler(socket: Socket, io: Server) {
             db,
             // boardNumber disambiguates a triple: a triple home table hosts two
             // separate 10-VP comparisons, so the acted board picks the right one.
-            { roundNumber, tableNumber, boardNumber },
+            { section, roundNumber, tableNumber, boardNumber },
             buildMismatch({ side, direction, fault }),
           );
         } catch (err) {

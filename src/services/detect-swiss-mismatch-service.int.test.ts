@@ -198,6 +198,7 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
     await markMismatch(
       db,
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: p1.tableNumber,
         boardNumber: p1.boardNumber,
@@ -213,6 +214,7 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
     await markMismatch(
       db,
       {
+        section: "A",
         roundNumber: 2,
         tableNumber: p3.tableNumber,
         boardNumber: p3.boardNumber,

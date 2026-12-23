@@ -81,6 +81,7 @@ export function ReviewMismatchesPage({ gameId }: { gameId: string }) {
       await emitWithAck(SocketEvents.MISMATCH_TRAVELLER, {
         gameId,
         directorToken: getDirectorToken(gameId),
+        section: c.section,
         boardNumber: c.boardNumber,
         roundNumber: c.roundNumber,
         tableNumber: c.tableNumber,

@@ -82,7 +82,7 @@ describe("board-service — played-reversed boards", () => {
 
       await setBoardSeatsSwapped(
         db,
-        { roundNumber: 1, tableNumber: 1, boardNumber: 1 },
+        { section: "A", roundNumber: 1, tableNumber: 1, boardNumber: 1 },
         false,
       );
       const [row] = await getBoardInstances(db, 1);
@@ -132,7 +132,7 @@ describe("board-service — played-reversed boards", () => {
         await import("@/db/games/actions/set-board-result");
       await setBoardSeatsSwapped(
         db,
-        { roundNumber: 1, tableNumber, boardNumber: 1 },
+        { section: "A", roundNumber: 1, tableNumber, boardNumber: 1 },
         true,
       );
     }
@@ -169,7 +169,7 @@ describe("board-service — played-reversed boards", () => {
         await import("@/db/games/actions/set-board-result");
       await setBoardSeatsSwapped(
         db,
-        { roundNumber: 1, tableNumber: 1, boardNumber: 1 },
+        { section: "A", roundNumber: 1, tableNumber: 1, boardNumber: 1 },
         false,
       );
       expect(await margin(db)).toBe(computeImps(OPEN() - CLOSED()));

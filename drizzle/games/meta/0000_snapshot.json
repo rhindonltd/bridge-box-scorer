@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ccc2297d-2f7b-4fc8-ba4d-90a2b22336d2",
+  "id": "307aea4e-336f-4ba3-b6fa-9bb660f1fba0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "board_submissions": {
@@ -61,7 +61,12 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "board_submissions_section_round_number_table_number_side_pk": {
-          "columns": ["section", "round_number", "table_number", "side"],
+          "columns": [
+            "section",
+            "round_number",
+            "table_number",
+            "side"
+          ],
           "name": "board_submissions_section_round_number_table_number_side_pk"
         }
       },
@@ -106,6 +111,20 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'A'"
+        },
+        "play_order": {
+          "name": "play_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shares_with_table": {
+          "name": "shares_with_table",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "ns": {
           "name": "ns",
@@ -162,6 +181,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "seats_swapped": {
+          "name": "seats_swapped",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {},
@@ -170,8 +197,12 @@
           "name": "boards_match_id_matches_id_fk",
           "tableFrom": "boards",
           "tableTo": "matches",
-          "columnsFrom": ["match_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "match_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -245,6 +276,13 @@
           "type": "text",
           "primaryKey": true,
           "notNull": true,
+          "autoincrement": false
+        },
+        "treatment": {
+          "name": "treatment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         }
       },
@@ -352,7 +390,10 @@
       "indexes": {
         "matches_section_round_idx": {
           "name": "matches_section_round_idx",
-          "columns": ["section", "round_number"],
+          "columns": [
+            "section",
+            "round_number"
+          ],
           "isUnique": false
         }
       },
@@ -503,18 +544,54 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "is_arrival_anchor": {
+          "name": "is_arrival_anchor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "is_main_line": {
+          "name": "is_main_line",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "split": {
+          "name": "split",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         }
       },
       "indexes": {
         "seat_occupancy_seat_idx": {
           "name": "seat_occupancy_seat_idx",
-          "columns": ["seat"],
+          "columns": [
+            "seat"
+          ],
           "isUnique": false
         },
         "seat_occupancy_anchor_idx": {
           "name": "seat_occupancy_anchor_idx",
-          "columns": ["anchor_id"],
+          "columns": [
+            "anchor_id"
+          ],
           "isUnique": false
+        },
+        "seat_occupancy_player1_player2_unique": {
+          "name": "seat_occupancy_player1_player2_unique",
+          "columns": [
+            "player1",
+            "player2"
+          ],
+          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -522,8 +599,12 @@
           "name": "seat_occupancy_player1_players_id_fk",
           "tableFrom": "seat_occupancy",
           "tableTo": "players",
-          "columnsFrom": ["player1"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "player1"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -531,8 +612,12 @@
           "name": "seat_occupancy_player2_players_id_fk",
           "tableFrom": "seat_occupancy",
           "tableTo": "players",
-          "columnsFrom": ["player2"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "player2"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

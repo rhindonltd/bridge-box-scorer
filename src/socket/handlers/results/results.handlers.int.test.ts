@@ -71,6 +71,7 @@ describe("registerResultsHandlers (integration)", () => {
       {
         gameId: "g1",
         directorToken: "tok",
+        section: "A",
         boardNumber: 1,
         roundNumber: 1,
         tableNumber: 1,

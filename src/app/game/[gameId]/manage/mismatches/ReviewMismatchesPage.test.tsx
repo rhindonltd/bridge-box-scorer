@@ -131,6 +131,7 @@ describe("ReviewMismatchesPage", () => {
       expect.objectContaining({
         gameId: "g1",
         directorToken: "dir-tok",
+        section: "A",
         boardNumber: 9,
         roundNumber: 3,
         tableNumber: 2,

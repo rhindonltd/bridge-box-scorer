@@ -27,10 +27,10 @@ export function registerRemoveTeamsBoardHandler(socket: Socket, io: Server) {
   registerDirectorBoardRuling(socket, io, {
     event: SocketEvents.REMOVE_TEAMS_BOARD_TRAVELLER,
     schema: payloadSchema,
-    apply: (db, { roundNumber, tableNumber, boardNumber, fault }) =>
+    apply: (db, { section, roundNumber, tableNumber, boardNumber, fault }) =>
       removeTeamsBoardResult(
         db,
-        { roundNumber, tableNumber, boardNumber },
+        { section, roundNumber, tableNumber, boardNumber },
         buildRemovedTeamsBoard(fault),
       ),
     errorMessage: "Failed to remove teams board",

@@ -5,57 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1791794002027,
-      "tag": "0000_shallow_tarantula",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1793726030349,
-      "tag": "0001_concerned_millenium_guard",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1793738351847,
-      "tag": "0002_fantastic_talisman",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1793743702008,
-      "tag": "0003_minor_venus",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1793791731851,
-      "tag": "0004_curly_madripoor",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1794390703684,
-      "tag": "0005_peaceful_dark_phoenix",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1795770855306,
-      "tag": "0006_brainy_pet_avengers",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1795777716790,
-      "tag": "0007_messy_felicia_hardy",
+      "when": 1798015917257,
+      "tag": "0000_slimy_eddie_brock",
       "breakpoints": true
     }
   ]
