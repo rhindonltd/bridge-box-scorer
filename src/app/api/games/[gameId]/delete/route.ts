@@ -1,14 +1,9 @@
-import { eq } from "drizzle-orm";
-import fs from "fs";
-import path from "path";
-import { games } from "@/db/game-index/schema";
-import { getDb as getIndexDb } from "@/db/game-index";
-import { closeDb } from "@/db/games";
+import { deleteBridgeGame } from "@/db/game-index/actions/delete-game";
+import { removeGameDb } from "@/db/games/actions/remove-game-db";
 import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { broadcastGameDeleted } from "@/socket/broadcast/game-deleted-broadcast";
-import { gamesDir } from "@/lib/config";
 
 export const DELETE = withDirectorEditRoute(async ({ gameId, log }) => {
   // Tell everyone currently viewing this game (players, director, room
@@ -20,19 +15,8 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, log }) => {
   // The game row lives in the game-index database, NOT the per-game database
   // that `withDirectorEditRoute`/`withGameRoute` resolves. Delete it from the
   // index, then remove the per-game SQLite file from disk.
-  const indexDb = getIndexDb();
-  await indexDb.delete(games).where(eq(games.gameId, gameId));
-
-  // Close our connection first so SQLite doesn't recreate the side files,
-  // then remove the database and its WAL (-wal) and shared-memory (-shm)
-  // files. Removing only the .db would leave those two behind for good.
-  closeDb(gameId);
-  const dbFile = path.join(gamesDir(), `${gameId}.db`);
-  for (const file of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`]) {
-    if (fs.existsSync(file)) {
-      fs.unlinkSync(file);
-    }
-  }
+  await deleteBridgeGame(gameId);
+  removeGameDb(gameId);
 
   // The game is gone, so its director tokens are dead weight. Failing to remove
   // them must not report the deletion as failed.

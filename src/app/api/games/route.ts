@@ -3,9 +3,7 @@ import { z } from "zod";
 import { withBasicRoute } from "@/lib/api/basic-route";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
-import { createBridgeGame } from "@/db/game-index/actions/create-game";
-import { createGameDb } from "@/db/games/actions/create-game";
-import { createLoginSession } from "@/db/system/actions/create-login-session";
+import { createGame } from "@/services/create-game-service";
 import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
 import { NextResponse } from "next/server";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";
@@ -30,10 +28,11 @@ const bodySchema = z.object({
  * POST /api/games — create a new game. No auth: anyone can create a game and
  * automatically becomes its director. Provisions the per-game database, creates
  * a director login session, and returns the game plus the director token (which
- * the client stores). Broadcasts the updated joinable-games list to all
- * clients. Returns 201 Created.
+ * the client stores). All or nothing: a failure part-way leaves no game behind.
+ * Broadcasts the updated joinable-games list to all clients. Returns 201
+ * Created.
  */
-export const POST = withBasicRoute(async ({ req }) => {
+export const POST = withBasicRoute(async ({ req, log }) => {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
 
   try {
@@ -41,21 +40,17 @@ export const POST = withBasicRoute(async ({ req }) => {
       throw new ClientError("Invalid game details");
     }
 
-    const bridgeGame = await createBridgeGame(parsed.data);
-    await createGameDb(bridgeGame.gameId, bridgeGame.tables);
-
-    // The creator automatically becomes the director for this game.
-    const directorToken = crypto.randomUUID();
-    await createLoginSession({
-      token: directorToken,
-      gameId: bridgeGame.gameId,
-      role: "DIRECTOR",
-    });
-
-    await broadcastJoinableGames();
-
+    const { game, directorToken } = await createGame(parsed.data, log);
+    // The game exists now. Failing to tell the other devices must not report
+    // the create as failed: the director would make it again, and their lists
+    // refresh on their next load anyway.
+    try {
+      await broadcastJoinableGames();
+    } catch (err) {
+      log.warn({ err, gameId: game.gameId }, "Could not announce the new game");
+    }
     return NextResponse.json(
-      { success: true, result: { game: bridgeGame, directorToken } },
+      { success: true, result: { game, directorToken } },
       { status: 201 },
     );
   } catch (err) {
