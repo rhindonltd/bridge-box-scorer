@@ -138,6 +138,40 @@ describe("BridgeTimerEngine", () => {
     });
   });
 
+  describe("pauseAfterRestart", () => {
+    // Play started 8 minutes ago: a 7-minute play phase has run out.
+    const ranOut = () =>
+      new BridgeTimerEngine(
+        makeState({ isRunning: true, phaseStartedAt: Date.now() - 480_000 }),
+      );
+
+    it("pauses at 0:00 and flags the restart", () => {
+      const engine = ranOut();
+      engine.pauseAfterRestart();
+      expect(engine.getState()).toMatchObject({
+        phase: "play",
+        isRunning: false,
+        remainingMs: 0,
+        pausedByRestart: true,
+      });
+    });
+
+    it("clears the flag when the director resumes, moving on at once", () => {
+      const engine = ranOut();
+      engine.pauseAfterRestart();
+      engine.start();
+      expect(engine.getState().pausedByRestart).toBeUndefined();
+      expect(engine.getRemainingMs()).toBe(0);
+    });
+
+    it("clears the flag when the director moves to another phase", () => {
+      const engine = ranOut();
+      engine.pauseAfterRestart();
+      engine.nextPhase();
+      expect(engine.getState().pausedByRestart).toBeUndefined();
+    });
+  });
+
   describe("reset", () => {
     it("resets to initial play state", () => {
       const engine = new BridgeTimerEngine(

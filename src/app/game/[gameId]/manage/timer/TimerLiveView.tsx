@@ -159,6 +159,18 @@ export function TimerLiveView({
 
   const status = (
     <div className="flex-1 w-full max-w-md bg-gray-50 border border-gray-200 rounded-xl p-5 text-base">
+      {/* The server paused this timer at start-up: its phase ran out while
+          the Bridge Box was off, so it waits for the director rather than
+          jumping on unseen. */}
+      {timer.pausedByRestart && !timer.isRunning && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900"
+        >
+          The Bridge Box restarted after this phase ran out, so the timer is
+          paused. Press Start to move on, or add time first.
+        </p>
+      )}
       <div className="flex justify-between">
         <span className="text-gray-500">Status</span>
         <span className="capitalize font-medium">

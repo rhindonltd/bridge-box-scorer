@@ -100,6 +100,40 @@ describe("TimerLiveView", () => {
     expect(props.onStart).toHaveBeenCalled();
   });
 
+  it("explains a timer paused by a restart, until it runs again", () => {
+    const paused = {
+      isRunning: false,
+      phase: "play",
+      remaining: 0,
+      round: 2,
+      projectedEndDate: null,
+      pausedByRestart: true,
+    };
+    const props = makeProps({ timer: paused });
+    const { rerender } = render(<TimerLiveView {...props} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The Bridge Box restarted after this phase ran out",
+    );
+    rerender(
+      <TimerLiveView {...props} timer={{ ...paused, isRunning: true }} />,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("shows no restart notice for an ordinary pause", () => {
+    const props = makeProps({
+      timer: {
+        isRunning: false,
+        phase: "play",
+        remaining: 180,
+        round: 5,
+        projectedEndDate: null,
+      },
+    });
+    render(<TimerLiveView {...props} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("shows a completion message and no controls when finished", () => {
     render(
       <TimerLiveView

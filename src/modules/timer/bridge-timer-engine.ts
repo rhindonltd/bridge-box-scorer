@@ -28,6 +28,7 @@ export class BridgeTimerEngine {
    * whenever we leave, or step away from, a break phase).
    */
   private clearRuntimeFields(clearBreakDuration = true) {
+    delete this.state.pausedByRestart;
     this.state.isRunning = false;
     this.state.phaseStartedAt = null;
     this.state.remainingMs = null;
@@ -43,6 +44,7 @@ export class BridgeTimerEngine {
    * lives in one place.
    */
   private reanchorTo(remainingMs: number) {
+    delete this.state.pausedByRestart;
     this.state.remainingMs = null;
     this.state.phaseStartedAt =
       Date.now() - (this.getPhaseDurationMs() - remainingMs);
@@ -130,6 +132,17 @@ export class BridgeTimerEngine {
 
     this.state.isRunning = false;
     this.state.phaseStartedAt = null;
+  }
+
+  /**
+   * Pause a running timer whose phase ran out while the Bridge Box was
+   * restarting, and flag why, so the director sees it and resumes when the
+   * room is ready. Resuming from 0:00 then moves straight on to the next
+   * phase.
+   */
+  pauseAfterRestart() {
+    this.pause();
+    this.state.pausedByRestart = true;
   }
 
   reset() {

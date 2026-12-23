@@ -6,6 +6,8 @@ import { logger } from "@/lib/log";
 import { stampClientAddress } from "@/lib/net/client-address";
 import { runsInProduction, serverHost, serverPort } from "@/lib/config";
 import { startSessionPurge } from "@/services/security/session-purge";
+import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
+import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 
 // Port is configurable via env (matches what PM2 passes) and defaults to 3000.
 const port = serverPort();
@@ -31,7 +33,7 @@ async function main() {
     });
   });
 
-  startSocketServer(server);
+  const io = startSocketServer(server);
 
   server.on("error", (err) => {
     logger.fatal({ err }, "HTTP server error");
@@ -42,6 +44,8 @@ async function main() {
     logger.info({ host, port }, "Next.js + Socket.IO server listening");
   });
   startSessionPurge();
+  // Carry on any session timer that was running when the server stopped.
+  void resumeTimersAtStartup(makeTimerBroadcaster(io));
 
   /**
    * Graceful shutdown for `pm2 reload`, reboot and power-down. Stop accepting

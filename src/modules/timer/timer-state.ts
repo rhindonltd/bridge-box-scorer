@@ -86,9 +86,15 @@ export type TimerState = {
   requiresDrawBetweenRounds?: boolean;
 
   isRunning: boolean;
-
   phaseStartedAt: number | null;
   remainingMs: number | null;
+  /**
+   * True when the Bridge Box restarted while this timer was running and its
+   * phase ran out before the box came back, so the timer was paused rather
+   * than jumping on unseen. Cleared by the director's next action on the
+   * timer (resume, adjust, next or previous). Optional; absent means false.
+   */
+  pausedByRestart?: boolean;
 
   /**
    * Full duration (ms) of the current break phase, frozen when the break is
