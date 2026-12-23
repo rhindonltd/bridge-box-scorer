@@ -82,12 +82,11 @@ describe("registerLeaderboardRequestHandler (integration)", () => {
     ).toBe(true);
 
     client.emit(SocketEvents.LEAVE_LEADERBOARD, { gameId: "g1" });
-    // Give the server a tick to process the leave.
-    await new Promise((r) => setTimeout(r, 100));
-
-    expect(
-      io.sockets.adapter.rooms.get(Rooms.leaderboard("g1")),
-    ).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(
+        io.sockets.adapter.rooms.get(Rooms.leaderboard("g1")),
+      ).toBeUndefined(),
+    );
   });
 
   it("ignores a leaderboard:leave with an invalid payload", async () => {

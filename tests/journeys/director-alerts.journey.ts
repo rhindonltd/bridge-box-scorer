@@ -29,7 +29,8 @@ const KEEP = { keepDirectorAlerts: true };
  * Settings alerts that are replayed to any new director device for 30 minutes.
  */
 async function clearAlerts(page: Page): Promise<void> {
-  // Give the device a moment to prove its tokens and receive any replay.
+  // Deliberate fixed wait: there may be no replay at all, so there is nothing
+  // to wait for. Give the device a moment to prove its tokens and receive one.
   await page.waitForTimeout(1000);
   const dismiss = page
     .getByRole("alertdialog")
@@ -100,6 +101,8 @@ test.describe("Director security alerts", () => {
       // The device that signed in doesn't get its own alert, live or replayed
       // (it may be shown older Settings alerts now that it's a director).
       await other.reload();
+      // Deliberate fixed wait: this checks that an alert does NOT arrive, so
+      // give a replay time to show up before asserting it didn't.
       await other.waitForTimeout(1500);
       await expect(
         other.getByText(`became a director of ${eventName}`),
@@ -109,6 +112,7 @@ test.describe("Director security alerts", () => {
       await alert.getByRole("button", { name: "Dismiss" }).click();
       await expect(alert).toHaveCount(0);
       await director.reload();
+      // Deliberate fixed wait: checking the dismissed alert is NOT replayed.
       await director.waitForTimeout(1500);
       await expect(director.getByRole("alertdialog")).toHaveCount(0);
     } finally {
@@ -180,6 +184,7 @@ test.describe("Director security alerts", () => {
         "A device that isn't seated at a game unlocked this Bridge Box's Settings using the admin key.",
       );
 
+      // Deliberate fixed wait: checking the unlocker gets NO alert of its own.
       await unlocker.waitForTimeout(1000);
       await expect(unlocker.getByRole("alertdialog")).toHaveCount(0);
     } finally {

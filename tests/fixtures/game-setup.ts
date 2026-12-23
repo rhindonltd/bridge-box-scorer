@@ -93,8 +93,10 @@ export async function setTableCount(page: Page, target: number): Promise<void> {
     if (current === target) return;
     const name = current > target ? DECREASE_TABLES : INCREASE_TABLES;
     await page.getByRole("button", { name, exact: true }).click();
-    // The stepper re-renders the seating grid; give it a beat to settle.
-    await page.waitForTimeout(150);
+    // Wait for the stepper to show the new count before reading it again.
+    await expect(
+      page.getByRole("spinbutton", { name: "Tables" }),
+    ).not.toHaveValue(String(current));
   }
 
   throw new Error(`Failed to reach table count ${target}`);
@@ -231,7 +233,9 @@ export async function pickSwissHalfMatchMovement(
     );
     if (value <= rounds) break;
     await decreaseRounds.click();
-    await page.waitForTimeout(50);
+    await expect(page.getByRole("spinbutton", { name: "Rounds" })).toHaveValue(
+      String(value - 1),
+    );
   }
 
   // Set every round to "Half matches" so each round resolves an odd pair with
@@ -289,7 +293,9 @@ export async function pickSwissTeamsTripleMovement(
     );
     if (value <= plan.length) break;
     await decreaseRounds.click();
-    await page.waitForTimeout(50);
+    await expect(page.getByRole("spinbutton", { name: "Rounds" })).toHaveValue(
+      String(value - 1),
+    );
   }
 
   // Set each round to its planned kind. The per-round plan is a table of radios

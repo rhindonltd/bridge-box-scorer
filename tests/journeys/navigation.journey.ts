@@ -185,6 +185,8 @@ test.describe("Navigation & selection", () => {
       // Drop + restore the viewer's socket; the list refetches on reconnect and
       // still shows the game.
       await viewerPage.context().setOffline(true);
+      // Deliberate fixed wait: going offline gives no signal to wait on, so hold the
+      // connection down long enough for socket.io to notice it dropped.
       await viewerPage.waitForTimeout(1000);
       await viewerPage.context().setOffline(false);
       await expect(

@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+// The game is open: the finalised guard (tested on its own) lets events through.
+vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
+  isGameFinalised: vi.fn().mockResolvedValue(false),
+}));
 import { Socket } from "socket.io";
 import { createSocketTestServer } from "@/socket/test/socket-test-harness";
 import { waitForEvent, emitWithAck } from "@/socket/test/socket-helpers";

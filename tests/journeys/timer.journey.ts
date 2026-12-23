@@ -36,10 +36,17 @@ import {
  */
 
 /**
- * The config autosaves ~400ms after the last edit; wait comfortably past that
- * so it has persisted before we rely on it (e.g. before starting the game).
+ * Resolves once a section's timer config has autosaved (it saves ~400ms after
+ * the last edit), so the test can rely on it having persisted.
  */
-const AUTOSAVE_SETTLE_MS = 800;
+function autosaved(page: Page, section: string) {
+  return page.waitForResponse(
+    (res) =>
+      res.request().method() === "PUT" &&
+      res.url().endsWith(`/sections/${section}/timer/config`) &&
+      res.ok(),
+  );
+}
 
 /**
  * Open a section's live timer display and wait until it has resolved to a real
@@ -77,7 +84,8 @@ async function gotoManageTimer(page: Page, gameId: string): Promise<void> {
       return;
     } catch (err) {
       if (attempt === 1) throw err;
-      await page.waitForTimeout(500);
+      // A late redirect interrupted it: let that land, then try again.
+      await page.waitForLoadState("domcontentloaded").catch(() => {});
     }
   }
 }
@@ -512,8 +520,12 @@ test.describe("Timer config (multi-section): per-section picker & autosave", () 
       // Add a second section via the "+ Add section" pill + naming modal.
       await openSetupStep(page, "Movement");
       await addSection(page);
-      // Let the sections list settle.
-      await page.waitForTimeout(500);
+      // Section B's pill appears once the sections list has the new section.
+      await expect(
+        page.getByRole("tab", { name: "B", exact: true }),
+      ).toBeVisible({
+        timeout: 15000,
+      });
 
       // The timer config takes its round structure from each section's
       // movement, so both sections need one selected or the config shows
@@ -537,16 +549,14 @@ test.describe("Timer config (multi-section): per-section picker & autosave", () 
       });
       const playSeconds = () =>
         page.getByRole("spinbutton", { name: "Play seconds", exact: true });
-      await playSeconds().fill("15");
-      await page.waitForTimeout(AUTOSAVE_SETTLE_MS);
+      await Promise.all([autosaved(page, "A"), playSeconds().fill("15")]);
 
       // Section B: a different value, independently autosaved.
       await tabB.click();
       await expect(page.getByText("Session Length")).toBeVisible({
         timeout: 15000,
       });
-      await playSeconds().fill("30");
-      await page.waitForTimeout(AUTOSAVE_SETTLE_MS);
+      await Promise.all([autosaved(page, "B"), playSeconds().fill("30")]);
 
       // Back to Section A: its own value persisted (sections are independent —
       // B's edit did not overwrite A). The provider re-requests A's saved

@@ -116,7 +116,9 @@ describe("registerCreateParticipantHandler (integration)", () => {
 
     // Subscribe to the room so the broadcast reaches this client
     client.emit("join", Rooms.game("game-1"));
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.waitFor(() =>
+      expect(io.sockets.adapter.rooms.get(Rooms.game("game-1"))?.size).toBe(1),
+    );
 
     const participantsEvent = new Promise<any>((resolve) =>
       client.on(SocketEvents.PARTICIPANTS, resolve),

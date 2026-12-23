@@ -98,11 +98,11 @@ describe("registerTravellerRequestHandler (integration)", () => {
     ).toBe(true);
 
     client.emit(SocketEvents.LEAVE_TRAVELLER, { gameId: "g1", boardNumber: 7 });
-    await new Promise((r) => setTimeout(r, 100));
-
-    expect(
-      io.sockets.adapter.rooms.get(Rooms.traveller("g1", 7)),
-    ).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(
+        io.sockets.adapter.rooms.get(Rooms.traveller("g1", 7)),
+      ).toBeUndefined(),
+    );
   });
 
   it("ignores a traveller:leave with an invalid payload", async () => {
