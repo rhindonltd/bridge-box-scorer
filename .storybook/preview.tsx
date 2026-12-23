@@ -10,6 +10,9 @@ import "../src/styles/globals.css";
 // the behaviour per-story with `mocked(...)` in a `beforeEach`. The path is
 // relative to this file and includes the extension, as automocking requires.
 sb.mock(import("../src/lib/client/swiss.ts"), { spy: true });
+// The same for the socket client itself, so a story can answer an
+// acknowledged event (`emitWithAck`) such as a director ruling.
+sb.mock(import("../src/lib/socket.ts"), { spy: true });
 
 const preview: Preview = {
   // MSW intercepts fetch() at the network layer (via the generated

@@ -47,6 +47,8 @@ test.describe("Reconnect recovery", () => {
 
       // Drop the display's connection: the websocket disconnects.
       await displayPage.context().setOffline(true);
+      // Deliberate fixed wait: going offline gives no signal to wait on, so hold the
+      // connection down long enough for socket.io to notice it dropped.
       await displayPage.waitForTimeout(1500);
 
       // Restore connectivity: socket.io reconnects and the LeaderboardProvider

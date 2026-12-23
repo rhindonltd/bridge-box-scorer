@@ -1,5 +1,5 @@
 import { apiRequest, createTestGame } from "@/db/test/route-fixture";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET } from "./route";
 
@@ -8,10 +8,17 @@ describe("GET /api/games/finalised", () => {
     const open = await createTestGame();
     const earlier = await createTestGame();
     const later = await createTestGame();
-    await finaliseGame(earlier.gameId);
-    // finalisedAt has millisecond resolution; make the order unambiguous.
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    await finaliseGame(later.gameId);
+    // finalisedAt has millisecond resolution; set the clock so the order is
+    // unambiguous.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2030-01-01T10:00:00Z"));
+      await finaliseGame(earlier.gameId);
+      vi.setSystemTime(new Date("2030-01-01T11:00:00Z"));
+      await finaliseGame(later.gameId);
+    } finally {
+      vi.useRealTimers();
+    }
 
     const res = await GET(apiRequest("/api/games/finalised"));
     expect(res.status).toBe(200);

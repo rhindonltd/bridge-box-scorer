@@ -20,7 +20,9 @@ export async function gotoStable(page: Page, url: string): Promise<void> {
       ) {
         throw err;
       }
-      await page.waitForTimeout(400);
+      // Another navigation (e.g. a redirect) won the race: let it land, then
+      // try again.
+      await page.waitForLoadState("domcontentloaded").catch(() => {});
     }
   }
 }

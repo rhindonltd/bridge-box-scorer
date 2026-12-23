@@ -1,0 +1,54 @@
+name: Nightly
+# The slow suites: every Playwright journey and every Storybook story test.
+# Too slow for each pull request (the journeys alone take about 13 minutes),
+# so they run once a night on main, and on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+jobs:
+  journeys:
+    name: Playwright journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      # `prebuild` migrates the databases: keep them in the runner's temp
+      # space. The suite itself runs against its own throwaway `.e2e-data`.
+      - run: npm run build
+        env:
+          DATABASE_URL: ${{ runner.temp }}/data
+          DATABASE_GAMES_URL: ${{ runner.temp }}/data/games
+      # CI=1 gives the suite one worker and two retries (playwright.config.ts).
+      - run: npx playwright test --project=webkit --project=journeys-phone --project=journeys-tablet
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  stories:
+    name: Storybook story tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Every story's play function and accessibility checks, in Chromium.
+      - run: npm run test:storybook
