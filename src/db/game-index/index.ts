@@ -4,13 +4,13 @@ import fs from "fs";
 import * as schema from "./schema";
 import { openDatabase } from "@/db/open-database";
 
-import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { dataDir } from "@/lib/config";
 
-let dbInstance: BetterSQLite3Database<typeof schema> | null = null;
+let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
 export function getDb() {
-  if (dbInstance) return dbInstance;
+  // Reuse this bundle's wrapper only while the shared connection is open.
+  if (dbInstance?.$client.open) return dbInstance;
 
   /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
   if (typeof window !== "undefined") {

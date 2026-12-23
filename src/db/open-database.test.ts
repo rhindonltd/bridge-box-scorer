@@ -1,18 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import path from "path";
 
 const { created, DatabaseCtor } = vi.hoisted(() => {
   const created: Array<{
     pragma: ReturnType<typeof vi.fn>;
     close: (() => void) | ReturnType<typeof vi.fn>;
+    open: boolean;
   }> = [];
   // A real (non-arrow) constructor so `new Database(...)` works under the mock.
   // `nextClose`, when set, overrides the underlying close for the NEXT opened
   // connection (consumed once) so a test can make the real close throw before
   // `openDatabase` captures and wraps it.
   function DatabaseCtor(this: unknown) {
-    const close = DatabaseCtor.nextClose ?? vi.fn();
+    const custom = DatabaseCtor.nextClose;
     DatabaseCtor.nextClose = undefined;
-    const conn = { pragma: vi.fn(), close };
+    const conn = {
+      pragma: vi.fn(),
+      open: true,
+      close:
+        custom ??
+        vi.fn(() => {
+          conn.open = false;
+        }),
+    };
     created.push(conn);
     return conn as unknown as void;
   }
@@ -26,8 +36,10 @@ vi.mock("@/lib/log", () => ({ logger: { error: vi.fn() } }));
 import {
   openDatabase,
   closeAllDatabases,
+  closeDatabase,
   openConnectionCount,
 } from "./open-database";
+import { logger } from "@/lib/log";
 
 describe("open-database", () => {
   beforeEach(() => {
@@ -100,6 +112,70 @@ describe("open-database", () => {
     closeAllDatabases();
 
     // Despite the first connection's close throwing, the registry is drained.
+    expect(openConnectionCount()).toBe(0);
+  });
+
+  it("gives every caller the same connection to a file", () => {
+    const a = openDatabase("/tmp/x.db");
+    // A relative path to the same file resolves to the same connection.
+    const b = openDatabase(path.relative(process.cwd(), "/tmp/x.db"));
+    expect(b).toBe(a);
+    expect(created).toHaveLength(1);
+    expect(openConnectionCount()).toBe(1);
+  });
+
+  it("opens a fresh connection once the old one is closed", () => {
+    const a = openDatabase("/tmp/x.db");
+    a.close();
+    const b = openDatabase("/tmp/x.db");
+    expect(b).not.toBe(a);
+    expect(openConnectionCount()).toBe(1);
+    // Closing the old connection again leaves its replacement registered.
+    a.close();
+    expect(openDatabase("/tmp/x.db")).toBe(b);
+    expect(openConnectionCount()).toBe(1);
+  });
+
+  it("shares connections across separate copies of this module", async () => {
+    // The custom server and the Next.js routes each load their own copy.
+    const a = openDatabase("/tmp/x.db");
+    vi.resetModules();
+    const other = await import("./open-database");
+    expect(other.openDatabase("/tmp/x.db")).toBe(a);
+    other.closeDatabase("/tmp/x.db");
+    expect(a.open).toBe(false);
+    expect(openConnectionCount()).toBe(0);
+  });
+
+  it("closeDatabase checkpoints and closes one file's connection", () => {
+    const a = openDatabase("/tmp/a.db") as unknown as {
+      pragma: ReturnType<typeof vi.fn>;
+      open: boolean;
+    };
+    openDatabase("/tmp/b.db");
+    closeDatabase("/tmp/a.db");
+    expect(a.pragma).toHaveBeenCalledWith("wal_checkpoint(TRUNCATE)");
+    expect(a.open).toBe(false);
+    expect(openConnectionCount()).toBe(1);
+  });
+
+  it("closeDatabase does nothing for a file that isn't open", () => {
+    closeDatabase("/tmp/never.db");
+    expect(openConnectionCount()).toBe(0);
+  });
+
+  it("closeDatabase logs a failed checkpoint or close and still drops it", () => {
+    DatabaseCtor.nextClose = () => {
+      throw new Error("close fail");
+    };
+    const a = openDatabase("/tmp/a.db") as unknown as {
+      pragma: ReturnType<typeof vi.fn>;
+    };
+    a.pragma.mockImplementation((p: string) => {
+      if (p === "wal_checkpoint(TRUNCATE)") throw new Error("checkpoint fail");
+    });
+    closeDatabase("/tmp/a.db");
+    expect(logger.error).toHaveBeenCalledTimes(2);
     expect(openConnectionCount()).toBe(0);
   });
 });

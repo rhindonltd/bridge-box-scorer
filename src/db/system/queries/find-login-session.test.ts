@@ -5,7 +5,10 @@ const { mockGet, mockSelect, mockDrizzle } = vi.hoisted(() => {
   const mockWhere = vi.fn(() => ({ get: mockGet }));
   const mockFrom = vi.fn(() => ({ where: mockWhere }));
   const mockSelect = vi.fn(() => ({ from: mockFrom }));
-  const mockDrizzle = vi.fn(() => ({ select: mockSelect }));
+  const mockDrizzle = vi.fn(() => ({
+    select: mockSelect,
+    $client: { open: true },
+  }));
   return { mockGet, mockSelect, mockDrizzle };
 });
 
@@ -40,6 +43,7 @@ vi.mock("fs", () => ({
 vi.mock("path", () => ({
   default: {
     join: vi.fn((...args: string[]) => args.join("/")),
+    resolve: vi.fn((p: string) => p),
   },
 }));
 

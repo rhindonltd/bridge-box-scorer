@@ -65,6 +65,12 @@ describe.each([
     // Second call returns the cached instance (cache-hit branch).
     const second = await mod.getDb();
     expect(second).toBe(first);
+    // Once the shared connection is closed (e.g. by graceful shutdown in the
+    // other bundle), the next call opens a fresh one instead.
+    first.$client.close();
+    const third = await mod.getDb();
+    expect(third).not.toBe(first);
+    expect(third.$client.open).toBe(true);
   });
 });
 
@@ -173,6 +179,31 @@ describe("games index module", () => {
     // A connection closed elsewhere: the checkpoint throws and is swallowed.
     reopened!.$client.close();
     expect(() => games.closeDb(gameId)).not.toThrow();
+  });
+
+  it("shares one connection between two copies of the module, so Delete Game reaches both", async () => {
+    // The custom server and the Next.js routes each load their own copy of
+    // `@/db/games`; `vi.resetModules` gives this test a second copy.
+    const dir = freshDir("bbs-idx-games-shared-");
+    process.env.DATABASE_GAMES_URL = dir;
+    vi.resetModules();
+    const gameId = `game-${Math.random().toString(16).slice(2)}`;
+    await buildMigratedGameDb(dir, gameId);
+    const server = await import("@/db/games");
+    vi.resetModules();
+    const routes = await import("@/db/games");
+    expect(routes).not.toBe(server);
+
+    const fromServer = (await server.getDb(gameId))!;
+    const fromRoutes = (await routes.getDb(gameId))!;
+    expect(fromRoutes.$client).toBe(fromServer.$client);
+
+    // A route deletes the game: it closes the connection and removes the file.
+    routes.closeDb(gameId);
+    fs.unlinkSync(path.join(dir, `${gameId}.db`));
+    expect(fromServer.$client.open).toBe(false);
+    // The server's copy no longer hands out its cached wrapper.
+    expect(await server.getDb(gameId)).toBeNull();
   });
 
   it("createDb creates the games data dir when it does not exist yet", async () => {
