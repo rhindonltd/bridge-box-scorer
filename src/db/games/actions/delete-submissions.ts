@@ -51,3 +51,30 @@ export async function deleteBoardSubmissions(
       ),
     );
 }
+
+/**
+ * Deletes both sides' pending submissions for one board at a table/round.
+ * Used when the director settles the board while the players are entering
+ * it, so a leftover entry is never reconciled against the next board's.
+ */
+export async function deleteSubmissionsForBoard(
+  gameId: string,
+  board: {
+    section: string;
+    roundNumber: number;
+    tableNumber: number;
+    boardNumber: number;
+  },
+) {
+  const db = await requireGameDb(gameId);
+  await db
+    .delete(boardSubmissions)
+    .where(
+      and(
+        eq(boardSubmissions.section, board.section),
+        eq(boardSubmissions.tableNumber, board.tableNumber),
+        eq(boardSubmissions.roundNumber, board.roundNumber),
+        eq(boardSubmissions.boardNumber, board.boardNumber),
+      ),
+    );
+}

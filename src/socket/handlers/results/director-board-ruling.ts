@@ -7,6 +7,9 @@ import {
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
 import { broadcastResultsChanged } from "./broadcast-results";
+import { deleteSubmissionsForBoard } from "@/db/games/actions/delete-submissions";
+import { Rooms } from "@/socket/rooms";
+import { SocketEvents } from "@/socket/socket-events";
 
 /**
  * The payload fields every director board-ruling shares: the game, the director
@@ -46,6 +49,13 @@ interface DirectorBoardRulingDefinition<TPayload extends BoardRulingBase> {
   apply: (db: Db, payload: TPayload) => Promise<void>;
   /** The user-facing message when {@link apply} throws. */
   errorMessage: string;
+  /**
+   * The ruling gives the board its result (override, cancel, teams board
+   * removal), so the players take no entry for it any more. Their pending
+   * entries for the board are dropped and the table is told to move on.
+   * Match-level rulings leave the boards to be played and omit this.
+   */
+  settlesBoard?: boolean;
 }
 
 /**
@@ -69,6 +79,7 @@ export function registerDirectorBoardRuling<TPayload extends BoardRulingBase>(
     schema,
     apply,
     errorMessage,
+    settlesBoard = false,
   }: DirectorBoardRulingDefinition<TPayload>,
 ) {
   registerHandler<TPayload, null>(socket, io, event, {
@@ -101,7 +112,23 @@ export function registerDirectorBoardRuling<TPayload extends BoardRulingBase>(
       }
 
       ack({ success: true, data: null });
-
+      if (settlesBoard) {
+        const { section, roundNumber, tableNumber } = payload;
+        const board = { section, roundNumber, tableNumber, boardNumber };
+        await deleteSubmissionsForBoard(gameId, board);
+        io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RULED, {
+          gameId,
+          ...board,
+        });
+        // The same "a board's result changed" signal a confirmation sends, so
+        // the director's movement and finalise screens refresh.
+        io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RESULT_UPDATED, {
+          gameId,
+          roundNumber,
+          tableNumber,
+          boardNumber,
+        });
+      }
       await broadcastResultsChanged(io, gameId, boardNumber);
     },
   });

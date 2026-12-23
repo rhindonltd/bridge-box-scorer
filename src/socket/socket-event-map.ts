@@ -53,6 +53,14 @@ export type SocketEventMap = {
     boardNumber: number;
   };
 
+  [SocketEvents.BOARD_RULED]: {
+    gameId: string;
+    /** Sections share table numbers; a seat acts only on its own section's. */
+    section: string;
+    roundNumber: number;
+    tableNumber: number;
+    boardNumber: number;
+  };
   [SocketEvents.BOARD_CONFIRMED]: {
     gameId: string;
     /** Sections share table numbers; a seat acts only on its own section's. */

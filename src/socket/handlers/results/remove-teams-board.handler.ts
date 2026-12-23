@@ -34,5 +34,6 @@ export function registerRemoveTeamsBoardHandler(socket: Socket, io: Server) {
         buildRemovedTeamsBoard(fault),
       ),
     errorMessage: "Failed to remove teams board",
+    settlesBoard: true,
   });
 }

@@ -38,5 +38,6 @@ export function registerCancelBoardHandler(socket: Socket, io: Server) {
         result as BoardOutcome,
       ),
     errorMessage: "Failed to cancel board",
+    settlesBoard: true,
   });
 }

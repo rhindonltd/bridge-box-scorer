@@ -33,8 +33,9 @@ export function seatSection(seat: string): string | null {
 
 /**
  * Feeds the server's verdict on a submitted result into the play flow: a
- * board both sides agreed on (`BOARD_CONFIRMED`) or one they disagreed on
- * (`BOARD_MISMATCH`). `dispatch` must be stable; the listeners are registered
+ * board both sides agreed on (`BOARD_CONFIRMED`), one they disagreed on
+ * (`BOARD_MISMATCH`), or one the director settled while they were entering it
+ * (`BOARD_RULED`), which moves them on just as a confirmation does. `dispatch` must be stable; the listeners are registered
  * once and the reducer reads the latest schedule itself.
  */
 export function useBoardResultEvents(
@@ -46,7 +47,7 @@ export function useBoardResultEvents(
     const socket = getSocket();
     // Results are announced to the whole game, and sections share table and
     // board numbers, so a seat ignores every other section's results.
-    const onConfirmed = ({
+    const onSettled = ({
       section: resultSection,
       roundNumber,
       tableNumber,
@@ -64,7 +65,7 @@ export function useBoardResultEvents(
         tableNumber,
         boardNumber,
       });
-      // The board is now CONFIRMED in the DB. Refresh the resolved schedule so
+      // The board now has its result in the DB. Refresh the resolved schedule so
       // its `boardStatuses` (which the board picker uses to hide played boards)
       // is current; otherwise the just-played board stays selectable until a
       // page refresh. A plain revalidation never resets the play state.
@@ -79,11 +80,12 @@ export function useBoardResultEvents(
       dispatch({ type: "boardMismatch", ...mismatch });
     };
 
-    socket.on(SocketEvents.BOARD_CONFIRMED, onConfirmed);
+    socket.on(SocketEvents.BOARD_CONFIRMED, onSettled);
+    socket.on(SocketEvents.BOARD_RULED, onSettled);
     socket.on(SocketEvents.BOARD_MISMATCH, onMismatch);
-
     return () => {
-      socket.off(SocketEvents.BOARD_CONFIRMED, onConfirmed);
+      socket.off(SocketEvents.BOARD_CONFIRMED, onSettled);
+      socket.off(SocketEvents.BOARD_RULED, onSettled);
       socket.off(SocketEvents.BOARD_MISMATCH, onMismatch);
     };
   }, [section, dispatch, refreshResolved]);

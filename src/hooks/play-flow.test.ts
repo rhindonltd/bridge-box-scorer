@@ -396,9 +396,17 @@ describe("usePlayFlow", () => {
       expect.any(Function),
     );
 
+    expect(socketOn).toHaveBeenCalledWith(
+      SocketEvents.BOARD_RULED,
+      expect.any(Function),
+    );
     unmount();
     expect(socketOff).toHaveBeenCalledWith(
       SocketEvents.BOARD_CONFIRMED,
+      expect.any(Function),
+    );
+    expect(socketOff).toHaveBeenCalledWith(
+      SocketEvents.BOARD_RULED,
       expect.any(Function),
     );
   });
@@ -416,6 +424,29 @@ describe("usePlayFlow", () => {
   const onConfirmedHandler = () => getHandler(SocketEvents.BOARD_CONFIRMED);
   const onMismatchHandler = () => getHandler(SocketEvents.BOARD_MISMATCH);
 
+  describe("BOARD_RULED socket handler", () => {
+    it("moves a seat waiting on the ruled board on, as a confirmation does", () => {
+      withEnteringRound([round(1, [1, 2])]);
+      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      act(() => result.current.handleEnterRound());
+      act(() => result.current.submitResult(1, "3NTN="));
+      mockRefreshResolved.mockClear();
+      act(() =>
+        getHandler(SocketEvents.BOARD_RULED)({
+          section: "A",
+          roundNumber: 1,
+          tableNumber: 1,
+          boardNumber: 1,
+        }),
+      );
+      expect(result.current.playState).toEqual({
+        state: "boardResults",
+        roundIndex: 0,
+        boardIndex: 0,
+      });
+      expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
+    });
+  });
   describe("BOARD_CONFIRMED socket handler", () => {
     it("transitions a matching waiting board to boardResults", () => {
       withEnteringRound([round(1, [1, 2])]);

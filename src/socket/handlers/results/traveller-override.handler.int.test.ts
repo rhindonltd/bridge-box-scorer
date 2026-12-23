@@ -31,6 +31,9 @@ vi.mock("drizzle-orm", () => ({
   and: vi.fn((...args: any[]) => args),
 }));
 
+vi.mock("@/db/games/actions/delete-submissions", () => ({
+  deleteSubmissionsForBoard: vi.fn(),
+}));
 vi.mock("./broadcast-results", () => ({
   broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
 }));

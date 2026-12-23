@@ -30,5 +30,6 @@ export function registerTravellerOverrideHandler(socket: Socket, io: Server) {
         result as BoardOutcome,
       ),
     errorMessage: "Failed to override result",
+    settlesBoard: true,
   });
 }

@@ -128,6 +128,9 @@ export const SocketEvents = {
   // Server initiated - Board result confirmation
   BOARD_CONFIRMED: "game:boardConfirmed",
   BOARD_MISMATCH: "game:boardMismatch",
+  // The director settled a board (override, cancel, teams board removal):
+  // players still entering it move on.
+  BOARD_RULED: "game:boardRuled",
 
   // Server initiated - Timer specific
   TIMER_SYNC: "timer:sync",

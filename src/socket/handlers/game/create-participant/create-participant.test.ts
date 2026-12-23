@@ -106,7 +106,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
       vi.mocked(recordLateArrival).mockResolvedValue(
         late ? { late: true, arrivalRound: 3 } : { late: false },
       );
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
       const socket = makeDirectorSocket();
       const emitFn = vi.fn();
@@ -147,7 +147,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
     });
 
     it("does nothing before the start", async () => {
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
       const socket = makeDirectorSocket();
       registerCreateParticipantHandler(socket as any, makeIo() as any);
@@ -166,7 +166,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const handler = socket.on.mock.calls[0][1];
       const cb = vi.fn();
 
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
@@ -243,7 +243,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const handler = socket.on.mock.calls[0][1];
       const cb = vi.fn();
 
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
@@ -266,13 +266,42 @@ describe("registerCreateParticipantHandler (unit)", () => {
       );
     });
 
+    it("refuses a seat another pair has just taken, announcing nothing", async () => {
+      const socket = makeDirectorSocket();
+      const emitFn = vi.fn();
+      registerCreateParticipantHandler(socket as any, makeIo(emitFn) as any);
+      const handler = socket.on.mock.calls[0][1];
+      const cb = vi.fn();
+      vi.mocked(createPairWithPlayers).mockResolvedValue({
+        ok: false,
+        error: "SEAT_TAKEN",
+      });
+      await handler(
+        {
+          gameId: "game-1",
+          newParticipant: {
+            type: "PAIR",
+            initialSeat: "A1NS",
+            player1: { firstName: "P1", lastName: "L1" },
+            player2: { firstName: "P2", lastName: "L2" },
+          },
+        },
+        cb,
+      );
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error:
+          "Another pair has just taken that seat. Please pick another seat.",
+      });
+      expect(emitFn).not.toHaveBeenCalled();
+    });
     it("passes teamName undefined when none is supplied", async () => {
       const socket = makeDirectorSocket();
       registerCreateParticipantHandler(socket as any, makeIo() as any);
       const handler = socket.on.mock.calls[0][1];
       const cb = vi.fn();
 
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
@@ -396,7 +425,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const handler = socket.on.mock.calls[0][1];
       const cb = vi.fn();
 
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       await seatPair(handler, cb, { nationalId: null }, { nationalId: null });
@@ -414,7 +443,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const handler = socket.on.mock.calls[0][1];
       const cb = vi.fn();
 
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       await seatPair(

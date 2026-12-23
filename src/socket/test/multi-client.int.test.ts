@@ -151,7 +151,7 @@ describe("Multi-client Socket.IO scenarios", () => {
         role: "DIRECTOR",
         gameId: "g1",
       } as any);
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([
         { type: "PAIR", initialSeat: "A1NS" },
       ] as any);
@@ -303,7 +303,7 @@ describe("Multi-client Socket.IO scenarios", () => {
         gameType: "PAIRS",
       } as any);
       // CREATE_PARTICIPANT is used as the broadcast trigger for this test.
-      vi.mocked(createPairWithPlayers).mockResolvedValue(undefined);
+      vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
       vi.mocked(findPairs).mockResolvedValue([]);
 
       const { client, close, addClient } = await createFullServer();
