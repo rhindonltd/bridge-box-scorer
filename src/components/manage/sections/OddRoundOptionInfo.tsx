@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { useState, type ReactNode } from "react";
+import { Modal, ModalDescription, ModalTitle } from "@/components/common/Modal";
 import { Info } from "lucide-react";
 import Button from "@/components/common/Button";
 
@@ -37,48 +37,20 @@ export function OddRoundOptionInfo({
         </button>
       </span>
 
-      <Transition show={open} as={Fragment}>
-        <Dialog onClose={close} className="relative z-50">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-          </Transition.Child>
-
-          <div className="fixed inset-0 flex items-center justify-center p-4">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-150"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-100"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-                <Dialog.Title className="text-lg font-semibold text-gray-900">
-                  {option}
-                </Dialog.Title>
-                <Dialog.Description
-                  as="div"
-                  className="mt-3 space-y-2 text-sm font-normal text-gray-700"
-                >
-                  {children}
-                </Dialog.Description>
-                <div className="mt-6 flex">
-                  <Button value="OK" onClick={close} />
-                </div>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
-        </Dialog>
-      </Transition>
+      <Modal open={open} onClose={close}>
+        <ModalTitle className="text-lg font-semibold text-gray-900">
+          {option}
+        </ModalTitle>
+        <ModalDescription
+          as="div"
+          className="mt-3 space-y-2 text-sm font-normal text-gray-700"
+        >
+          {children}
+        </ModalDescription>
+        <div className="mt-6 flex">
+          <Button value="OK" onClick={close} />
+        </div>
+      </Modal>
     </>
   );
 }

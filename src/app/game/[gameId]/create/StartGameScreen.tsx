@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
+import { GameCheckStatus } from "@/components/game/GameCheckStatus";
 import { useRequiredGame } from "@/context/GameContext";
 import { useStartCheck } from "@/hooks/start-check";
 import { useSections } from "@/hooks/sections";
@@ -47,7 +48,8 @@ function groupBySection(
 export function StartGameScreen({ onBack }: Props) {
   const router = useRouter();
   const { game, mutateGame } = useRequiredGame();
-  const { canStart, problems, sitOutSeat } = useStartCheck(game.gameId);
+  const { canStart, problems, sitOutSeat, isLoading, failed, recheck } =
+    useStartCheck(game.gameId);
   // Headings use each section's name (which defaults to its letter).
   const { sections } = useSections(game.gameId);
   const sectionName = (letter: string) =>
@@ -84,7 +86,15 @@ export function StartGameScreen({ onBack }: Props) {
       // shows just the list of issues to resolve — no (disabled) button.
     >
       <div className="flex h-full min-h-0 flex-col">
-        {canStart ? (
+        {isLoading ? (
+          <GameCheckStatus
+            state="checking"
+            action="started"
+            onRetry={recheck}
+          />
+        ) : failed ? (
+          <GameCheckStatus state="failed" action="started" onRetry={recheck} />
+        ) : canStart ? (
           // Ready state: the whole green card IS the Start Game control — one
           // large tap target in the card's own colour, rather than a clashing
           // blue button inside it. Centred in the available space.

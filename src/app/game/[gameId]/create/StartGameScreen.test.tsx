@@ -25,6 +25,9 @@ let mockStartCheck: {
     section?: string;
   }[];
   sitOutSeat: string | null;
+  isLoading?: boolean;
+  failed?: boolean;
+  recheck?: () => void;
 } = { canStart: false, problems: [], sitOutSeat: null };
 vi.mock("@/hooks/start-check", () => ({
   useStartCheck: () => mockStartCheck,
@@ -75,6 +78,25 @@ describe("StartGameScreen", () => {
     rerender(<StartGameScreen onBack={onBack} />);
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it is checking, not that there are problems, while the check runs", () => {
+    mockStartCheck = { ...mockStartCheck, isLoading: true };
+    render(<StartGameScreen />);
+    expect(screen.getByText("Checking the game…")).toBeInTheDocument();
+    expect(screen.queryByText(/Resolve the following/)).not.toBeInTheDocument();
+  });
+
+  it("says when the check failed, and tries again on request", () => {
+    const recheck = vi.fn();
+    mockStartCheck = { ...mockStartCheck, failed: true, recheck };
+    render(<StartGameScreen />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "whether the game can be started",
+    );
+    expect(screen.queryByText(/Resolve the following/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(recheck).toHaveBeenCalled();
   });
 
   it("lists issues and shows NO Start Game button when the game cannot start", () => {

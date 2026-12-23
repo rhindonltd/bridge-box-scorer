@@ -53,6 +53,16 @@ describe("useFinaliseCheck", () => {
     expect(result.current.problems).toEqual([]);
   });
 
+  it("reports a failed check, and rechecks on request", async () => {
+    mockFetcher.mockRejectedValue(new Error("offline"));
+    const { result } = renderHook(() => useFinaliseCheck("g1"), { wrapper });
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    act(() => result.current.recheck());
+    expect(globalMutateSpy).toHaveBeenCalledWith(
+      "/api/games/g1/finalise-check",
+    );
+  });
+
   it("listens for game, board and reconnect events", async () => {
     mockFetcher.mockResolvedValue({ canFinalise: true, problems: [] });
     const { result } = renderHook(() => useFinaliseCheck("g1"), { wrapper });

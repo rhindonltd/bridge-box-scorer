@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { useState } from "react";
+import { Modal, ModalDescription, ModalTitle } from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import { PillToggle } from "@/components/common/PillToggle";
 import { AddSectionFields } from "./AddSectionFields";
@@ -81,89 +81,61 @@ export function SectionModal({
   const fieldProps = { form, onChange: update, sections, newSectionLetter };
 
   return (
-    <Transition show={open} as={Fragment}>
-      <Dialog onClose={onCancel} className="relative z-50">
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-150"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        </Transition.Child>
+    <Modal open={open} onClose={onCancel}>
+      <ModalTitle className="text-lg font-semibold text-gray-900">
+        {firstSplit ? "Split into sections" : "Add a section"}
+      </ModalTitle>
 
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
-          >
-            <Dialog.Panel className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-              <Dialog.Title className="text-lg font-semibold text-gray-900">
-                {firstSplit ? "Split into sections" : "Add a section"}
-              </Dialog.Title>
-
-              <div className="mt-4 flex flex-col gap-4">
-                {/* The choice between adding and splitting appears whenever a
+      <div className="mt-4 flex flex-col gap-4">
+        {/* The choice between adding and splitting appears whenever a
                     split is possible (some section has 2+ tables). With
                     nothing to split, only the Add fields show. */}
-                {canSplit && (
-                  <PillToggle<SectionModalMode>
-                    name="section-modal-mode"
-                    legend="Add or split a section"
-                    options={[
-                      { value: "add", label: "Add new" },
-                      { value: "split", label: "Split existing" },
-                    ]}
-                    value={form.mode}
-                    onChange={(mode) => update({ mode })}
-                  />
-                )}
+        {canSplit && (
+          <PillToggle<SectionModalMode>
+            name="section-modal-mode"
+            legend="Add or split a section"
+            options={[
+              { value: "add", label: "Add new" },
+              { value: "split", label: "Split existing" },
+            ]}
+            value={form.mode}
+            onChange={(mode) => update({ mode })}
+          />
+        )}
 
-                <Dialog.Description className="text-sm text-gray-600">
-                  {form.mode === "split"
-                    ? "Divide a section’s tables into two. The pairs already seated at the moved tables come across to the new section."
-                    : firstSplit
-                      ? "Name your existing section and the new one you're adding."
-                      : "Add a new, empty section. Give it a name."}
-                </Dialog.Description>
+        <ModalDescription className="text-sm text-gray-600">
+          {form.mode === "split"
+            ? "Divide a section’s tables into two. The pairs already seated at the moved tables come across to the new section."
+            : firstSplit
+              ? "Name your existing section and the new one you're adding."
+              : "Add a new, empty section. Give it a name."}
+        </ModalDescription>
 
-                {form.mode === "add" ? (
-                  <AddSectionFields {...fieldProps} />
-                ) : (
-                  <SplitSectionFields {...fieldProps} />
-                )}
-              </div>
+        {form.mode === "add" ? (
+          <AddSectionFields {...fieldProps} />
+        ) : (
+          <SplitSectionFields {...fieldProps} />
+        )}
+      </div>
 
-              <div className="mt-6 flex gap-3">
-                <Button
-                  value="Cancel"
-                  onClick={onCancel}
-                  bgColour="bg-gray-100"
-                  textColour="text-gray-900"
-                  hoverColour="hover:bg-gray-200"
-                />
-                <Button
-                  value={form.mode === "add" ? "Add" : "Split"}
-                  onClick={() => {
-                    /* v8 ignore next -- defensive: the button is disabled
+      <div className="mt-6 flex gap-3">
+        <Button
+          value="Cancel"
+          onClick={onCancel}
+          bgColour="bg-gray-100"
+          textColour="text-gray-900"
+          hoverColour="hover:bg-gray-200"
+        />
+        <Button
+          value={form.mode === "add" ? "Add" : "Split"}
+          onClick={() => {
+            /* v8 ignore next -- defensive: the button is disabled
                        while the form is incomplete */
-                    if (result) onConfirm(result);
-                  }}
-                  disabled={!result}
-                />
-              </div>
-            </Dialog.Panel>
-          </Transition.Child>
-        </div>
-      </Dialog>
-    </Transition>
+            if (result) onConfirm(result);
+          }}
+          disabled={!result}
+        />
+      </div>
+    </Modal>
   );
 }

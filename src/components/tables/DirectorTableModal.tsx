@@ -1,7 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { Modal, ModalDescription, ModalTitle } from "@/components/common/Modal";
 
 import Button from "@/components/common/Button";
 import { Toggle } from "@/components/common/Toggle";
@@ -60,46 +59,22 @@ export function DirectorTableModal({
   const open = table != null;
 
   return (
-    <Transition show={open} as={Fragment}>
-      <Dialog onClose={onClose} className="relative z-50">
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-150"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
-          >
-            <Dialog.Panel className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-              {table && (
-                <TableModalBody
-                  table={table}
-                  isSwiss={isSwiss}
-                  onEvict={onEvict}
-                  onToggleStationary={onToggleStationary}
-                  onToggleExpectedLate={onToggleExpectedLate}
-                  onClose={onClose}
-                />
-              )}
-            </Dialog.Panel>
-          </Transition.Child>
-        </div>
-      </Dialog>
-    </Transition>
+    <Modal
+      open={open}
+      onClose={onClose}
+      panelClassName="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+    >
+      {table && (
+        <TableModalBody
+          table={table}
+          isSwiss={isSwiss}
+          onEvict={onEvict}
+          onToggleStationary={onToggleStationary}
+          onToggleExpectedLate={onToggleExpectedLate}
+          onClose={onClose}
+        />
+      )}
+    </Modal>
   );
 }
 
@@ -122,17 +97,17 @@ function TableModalBody({
     <>
       {/* Grey heading bar matching the movement preview dialog. */}
       <div className="shrink-0 border-b border-gray-200">
-        <Dialog.Title className="bg-gray-300 p-4 text-lg font-semibold text-gray-900">
+        <ModalTitle className="bg-gray-300 p-4 text-lg font-semibold text-gray-900">
           Table {table.tableNumber}
-        </Dialog.Title>
+        </ModalTitle>
       </div>
 
       {/* Scrollable body, so a tall table (expanded controls) never pushes the
           panel past the viewport and clips the rounded corners / margins. */}
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        <Dialog.Description className="text-sm text-gray-600">
+        <ModalDescription className="text-sm text-gray-600">
           Manage the pairs seated at this table.
-        </Dialog.Description>
+        </ModalDescription>
 
         <div className="mt-4 flex flex-col gap-3">
           {/* Keyed by each pair's own seat so React keeps a stable identity for

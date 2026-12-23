@@ -1,23 +1,20 @@
-import { getDirectorToken } from "@/lib/director-token";
+import { apiRequest } from "@/lib/client/api-request";
 
-/** An API failure carrying the HTTP status, so callers can branch on it (e.g. 404). */
-type FetchError = Error & { status: number };
+/**
+ * The message for a failed read whose response says nothing of its own (the
+ * server's message is used when it gives one).
+ */
+const LOAD_FAILED = "Couldn't load this from the Bridge Box. Please try again.";
 
-/** Unwrap the `{ success, result }` envelope, or throw an error with the status. */
-async function readResult<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const error = new Error(
-      `Fetch failed: ${res.status} ${res.statusText}`,
-    ) as FetchError;
-    error.status = res.status;
-    throw error;
-  }
-  const data = await res.json();
-  return data.result;
-}
-
-export async function fetcher<T = unknown>(url: string): Promise<T> {
-  return readResult<T>(await fetch(url));
+/**
+ * SWR fetcher for the app's own JSON endpoints: reads the `{ success, result }`
+ * envelope through {@link apiRequest}, so a read fails the same way every
+ * other call does. A refusal throws an `ApiError` carrying the server's
+ * message and HTTP `status` (callers branch on it, e.g. 404); a request that
+ * never reaches the server throws one with status 0.
+ */
+export function fetcher<T = unknown>(url: string): Promise<T> {
+  return apiRequest<T>(url, { errorMessage: LOAD_FAILED });
 }
 
 /**
@@ -28,12 +25,8 @@ export async function fetcher<T = unknown>(url: string): Promise<T> {
 export function directorFetcher<T = unknown>(
   gameId: string,
 ): (url: string) => Promise<T> {
-  return async (url) =>
-    readResult<T>(
-      await fetch(url, {
-        headers: { "x-director-token": getDirectorToken(gameId) ?? "" },
-      }),
-    );
+  return (url) =>
+    apiRequest<T>(url, { asDirectorOf: gameId, errorMessage: LOAD_FAILED });
 }
 
 /**
@@ -51,13 +44,4 @@ export function unwrapFetcher<T>(
     const result = (await baseFetcher(url)) as Record<string, T>;
     return result[key];
   };
-}
-
-/**
- * Variant of {@link fetcher} for endpoints that expose their read via POST
- * (e.g. actions with side effects like a WiFi scan). Unwraps the same
- * `{ result }` success envelope.
- */
-export async function postFetcher<T = unknown>(url: string): Promise<T> {
-  return readResult<T>(await fetch(url, { method: "POST" }));
 }

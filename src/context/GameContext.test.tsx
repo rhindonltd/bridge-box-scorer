@@ -155,13 +155,9 @@ describe("GameContext", () => {
     });
 
     act(() => handlerFor(SocketEvents.GAME_DELETED)({ gameId: "g1" } as never));
-    // The game was deleted: the cache is set to undefined without revalidating
-    // (a refetch would 404), so `game` becomes null and GameGate renders the
-    // not-found screen live.
-    expect(globalMutate).toHaveBeenCalledWith(
-      swrKeys.game("g1"),
-      undefined,
-      false,
-    );
+    // The game was deleted: the cache is set to null without revalidating (a
+    // refetch would 404). GameContext.int.test.tsx checks, with real SWR, that
+    // `game` then becomes null.
+    expect(globalMutate).toHaveBeenCalledWith(swrKeys.game("g1"), null, false);
   });
 });

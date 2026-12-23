@@ -1,6 +1,7 @@
 import type { SWRConfiguration } from "swr";
 
 /** A fetch failure carrying the HTTP status (see `lib/fetcher.ts`). */
+/** A failed read: an `ApiError` from the fetcher carries the HTTP status. */
 type FetchError = Error & { status?: number };
 
 /**

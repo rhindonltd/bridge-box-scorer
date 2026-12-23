@@ -1,140 +1,67 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  fetcher,
-  postFetcher,
-  unwrapFetcher,
-  directorFetcher,
-} from "./fetcher";
+import { fetcher, unwrapFetcher, directorFetcher } from "./fetcher";
 import { setDirectorToken } from "./director-token";
+import { ApiError, NETWORK_ERROR_MESSAGE } from "./client/api-request";
+
+/** A JSON response with the given HTTP status. */
+function respond(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
 
 describe("fetcher", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
   });
-
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("calls fetch with the URL and returns parsed JSON", async () => {
-    const mockData = { id: 1, name: "Test" };
-    const mockResponse = {
-      ok: true,
-      // fetcher unwraps the `{ success, result }` API envelope and returns `result`.
-      json: vi.fn().mockResolvedValue({ success: true, result: mockData }),
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    const result = await fetcher("/api/test");
-
-    expect(fetch).toHaveBeenCalledWith("/api/test");
-    expect(result).toEqual(mockData);
-  });
-
-  it("throws an error when response is not ok", async () => {
-    const mockResponse = {
-      ok: false,
-      status: 404,
-      statusText: "Not Found",
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    await expect(fetcher("/api/missing")).rejects.toThrow(
-      "Fetch failed: 404 Not Found",
+  it("returns the result from the envelope", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      respond({ success: true, result: { id: 1 } }),
+    );
+    await expect(fetcher("/api/test")).resolves.toEqual({ id: 1 });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/test",
+      expect.objectContaining({ method: "GET" }),
     );
   });
 
-  it("attaches status code to the error", async () => {
-    const mockResponse = {
-      ok: false,
+  it("throws the server's message with the HTTP status", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      respond({ success: false, error: "Game not found" }, 404),
+    );
+    const err = await fetcher("/api/games/x").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ message: "Game not found", status: 404 });
+  });
+
+  it("falls back to a general message when the server gives none", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response("oops", { status: 500 }));
+    await expect(fetcher("/api/broken")).rejects.toMatchObject({
+      message: "Couldn't load this from the Bridge Box. Please try again.",
       status: 500,
-      statusText: "Internal Server Error",
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    try {
-      await fetcher("/api/broken");
-    } catch (err: unknown) {
-      expect((err as { status: number }).status).toBe(500);
-    }
+    });
   });
 
-  it("propagates network errors", async () => {
-    vi.mocked(fetch).mockRejectedValue(new Error("Network error"));
-
-    await expect(fetcher("/api/fail")).rejects.toThrow("Network error");
-  });
-});
-
-describe("postFetcher", () => {
-  beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("issues a POST request and returns the unwrapped result", async () => {
-    const mockData = { networks: ["home", "office"] };
-    const mockResponse = {
-      ok: true,
-      json: vi.fn().mockResolvedValue({ success: true, result: mockData }),
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    const result = await postFetcher("/api/wifi/scan");
-
-    expect(fetch).toHaveBeenCalledWith("/api/wifi/scan", { method: "POST" });
-    expect(result).toEqual(mockData);
-  });
-
-  it("throws an error when response is not ok", async () => {
-    const mockResponse = {
-      ok: false,
-      status: 404,
-      statusText: "Not Found",
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    await expect(postFetcher("/api/missing")).rejects.toThrow(
-      "Fetch failed: 404 Not Found",
+  it("treats a refusal sent with HTTP 200 as a failure", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      respond({ success: false, error: "WiFi is not available" }),
     );
+    await expect(fetcher("/api/system/wifi")).rejects.toMatchObject({
+      message: "WiFi is not available",
+    });
   });
 
-  it("attaches status code to the error", async () => {
-    const mockResponse = {
-      ok: false,
-      status: 503,
-      statusText: "Service Unavailable",
-    };
-    vi.mocked(fetch).mockResolvedValue(mockResponse as any);
-
-    try {
-      await postFetcher("/api/broken");
-      throw new Error("should have thrown");
-    } catch (err: unknown) {
-      expect((err as { status: number }).status).toBe(503);
-    }
-  });
-});
-
-describe("unwrapFetcher", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("returns the named field from the result envelope", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ success: true, result: { game: { id: "g1" } } }),
-      }),
-    );
-    await expect(
-      unwrapFetcher<{ id: string }>("game")("/api/g"),
-    ).resolves.toEqual({ id: "g1" });
+  it("says so when the server can't be reached", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(fetcher("/api/test")).rejects.toMatchObject({
+      message: NETWORK_ERROR_MESSAGE,
+      status: 0,
+    });
   });
 });
 
@@ -147,49 +74,41 @@ describe("directorFetcher", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends the game's director token and unwraps the result", async () => {
-    setDirectorToken("g1", "tok-1");
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue({ success: true, result: { n: 1 } }),
-    } as any);
-    await expect(directorFetcher("g1")("/api/x")).resolves.toEqual({ n: 1 });
-    expect(fetch).toHaveBeenCalledWith("/api/x", {
-      headers: { "x-director-token": "tok-1" },
-    });
+  it("sends this device's director token for the game", async () => {
+    setDirectorToken("g1", "dir-tok");
+    vi.mocked(fetch).mockResolvedValue(respond({ success: true, result: 7 }));
+    await expect(directorFetcher<number>("g1")("/api/x")).resolves.toBe(7);
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect(init.headers).toMatchObject({ "x-director-token": "dir-tok" });
   });
 
-  it("sends an empty token when this device holds none", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue({ success: true, result: null }),
-    } as any);
-    await directorFetcher("g1")("/api/x");
-    expect(fetch).toHaveBeenCalledWith("/api/x", {
-      headers: { "x-director-token": "" },
-    });
+  it("sends an empty token when this device isn't the game's director", async () => {
+    vi.mocked(fetch).mockResolvedValue(respond({ success: true, result: 7 }));
+    await directorFetcher("g2")("/api/x");
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect(init.headers).toMatchObject({ "x-director-token": "" });
+  });
+});
+
+describe("unwrapFetcher", () => {
+  it("reads one named field of the result", async () => {
+    const base = vi.fn().mockResolvedValue({ game: { gameId: "g1" } });
+    await expect(unwrapFetcher("game", base)("/api/games/g1")).resolves.toEqual(
+      { gameId: "g1" },
+    );
+    expect(base).toHaveBeenCalledWith("/api/games/g1");
   });
 
-  it("throws with the status when the server refuses", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: false,
-      status: 401,
-      statusText: "Unauthorized",
-    } as any);
-    await expect(directorFetcher("g1")("/api/x")).rejects.toMatchObject({
-      status: 401,
-    });
-  });
-
-  it("composes with unwrapFetcher to read one field", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: vi
+  it("uses the plain fetcher by default", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
         .fn()
-        .mockResolvedValue({ success: true, result: { roster: [1, 2] } }),
-    } as any);
-    await expect(
-      unwrapFetcher<number[]>("roster", directorFetcher("g1"))("/api/x"),
-    ).resolves.toEqual([1, 2]);
+        .mockResolvedValue(
+          respond({ success: true, result: { games: [1, 2] } }),
+        ),
+    );
+    await expect(unwrapFetcher("games")("/api/games")).resolves.toEqual([1, 2]);
+    vi.unstubAllGlobals();
   });
 });
