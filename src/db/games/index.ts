@@ -4,12 +4,21 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
-import { openDatabase } from "@/db/open-database";
+import { closeDatabase, openDatabase } from "@/db/open-database";
 import { gamesDir } from "@/lib/config";
 
 export type Db = ReturnType<typeof drizzle<typeof schema>>;
 
+/**
+ * This bundle's Drizzle wrapper per game. The connection under each is the
+ * process-wide one from `openDatabase`, shared with the other bundle; a
+ * wrapper is reused only while that connection is open.
+ */
 const dbInstances: Map<string, Db> = new Map();
+
+function gameDbFile(gameId: string): string {
+  return path.join(gamesDir(), `${gameId}.db`);
+}
 
 export async function createDb(gameId: string): Promise<Db> {
   /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
@@ -27,11 +36,8 @@ export async function createDb(gameId: string): Promise<Db> {
   if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
     fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
 
-  const dbFile = path.join(dir, `${gameId}.db`);
-
-  const dbInstance = drizzle(openDatabase(dbFile), { schema });
+  const dbInstance = drizzle(openDatabase(gameDbFile(gameId)), { schema });
   dbInstances.set(gameId, dbInstance);
-
   return dbInstance;
 }
 
@@ -49,27 +55,19 @@ export async function requireGameDb(gameId: string): Promise<Db> {
 }
 
 /**
- * Close this bundle's cached connection to a game's database, if it has one, so
- * the files can be removed (Delete Game). The WAL is folded back first so
- * SQLite has nothing left to write. Best-effort: a failure here must not stop
- * the deletion.
+ * Close the process's connection to a game's database, so the files can be
+ * removed (Delete Game). The WAL is folded back first so SQLite has nothing
+ * left to write. Both bundles share the connection, so neither keeps the
+ * deleted file open. Best-effort: a failure here must not stop the deletion.
  */
 export function closeDb(gameId: string): void {
-  const db = dbInstances.get(gameId);
-  if (!db) return;
   dbInstances.delete(gameId);
-  try {
-    db.$client.pragma("wal_checkpoint(TRUNCATE)");
-    db.$client.close();
-  } catch {
-    // Already closed, or the file is unreadable: nothing more to do.
-  }
+  closeDatabase(gameDbFile(gameId));
 }
 
 export async function getDb(gameId: string): Promise<Db | null> {
-  if (dbInstances.has(gameId)) {
-    return dbInstances.get(gameId)!;
-  }
+  const cached = dbInstances.get(gameId);
+  if (cached?.$client.open) return cached;
 
   /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
   if (typeof window !== "undefined") {
@@ -77,14 +75,11 @@ export async function getDb(gameId: string): Promise<Db | null> {
   }
   /* v8 ignore stop */
 
-  const dir = gamesDir();
-
-  const dbFile = path.join(dir, `${gameId}.db`);
-
+  const dbFile = gameDbFile(gameId);
   if (!fs.existsSync(/*turbopackIgnore: true*/ dbFile)) {
+    dbInstances.delete(gameId);
     return null;
   }
-
   const dbInstance = drizzle(openDatabase(dbFile), { schema });
   dbInstances.set(gameId, dbInstance);
 

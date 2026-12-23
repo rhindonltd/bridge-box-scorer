@@ -13,12 +13,13 @@ let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
  * Socket.IO middleware must call next() synchronously, so we use better-sqlite3
  * directly rather than the async getDb() helper.
  *
- * The connection is opened once and cached: this is a hot path (invoked on every
- * director-gated socket action) so re-opening per call would leak connections
- * and defeat the shared shutdown registry.
+ * The wrapper is cached: this is a hot path (invoked on every director-gated
+ * socket action). It shares the process's one connection to `system.db` (see
+ * `openDatabase`) with the system `getDb()`.
  */
 export function getSystemDb() {
-  if (dbInstance) return dbInstance;
+  // Reuse this bundle's wrapper only while the shared connection is open.
+  if (dbInstance?.$client.open) return dbInstance;
 
   const dir = dataDir();
   if (!fs.existsSync(/*turbopackIgnore: true*/ dir))

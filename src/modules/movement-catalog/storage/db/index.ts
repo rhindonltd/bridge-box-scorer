@@ -9,7 +9,8 @@ import { openDatabase } from "@/db/open-database";
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 
 export async function getDb() {
-  if (dbInstance) return dbInstance;
+  // Reuse this bundle's wrapper only while the shared connection is open.
+  if (dbInstance?.$client.open) return dbInstance;
 
   /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
   if (typeof window !== "undefined") {
