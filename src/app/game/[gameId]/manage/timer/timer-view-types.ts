@@ -7,6 +7,8 @@ export interface TimerStatus {
   remaining: number;
   round: number | null;
   projectedEndDate: Date | null;
+  /** Paused because the Bridge Box restarted after this phase ran out. */
+  pausedByRestart?: boolean;
 }
 
 /** A break row as edited in the director UI. */

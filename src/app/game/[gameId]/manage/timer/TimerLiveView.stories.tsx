@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { TimerLiveView } from "@/app/game/[gameId]/manage/timer/TimerLiveView";
 import { withGame } from "@storybook/decorators/GameDecorator";
 import { mockGame } from "@/mocks/fixtures/game";
@@ -47,6 +47,30 @@ export const Paused: Story = {
       // computed from the remaining session, so "Live End" is shown.
       projectedEndDate: new Date(Date.now() + 2400000),
     },
+  },
+};
+
+/**
+ * The Bridge Box restarted after the round's play ran out, so the server
+ * paused the timer at 0:00 and says why. Start moves on to the next phase.
+ */
+export const PausedByRestart: Story = {
+  args: {
+    timer: {
+      isRunning: false,
+      phase: "play",
+      remaining: 0,
+      round: 3,
+      projectedEndDate: new Date(Date.now() + 3000000),
+      pausedByRestart: true,
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "The Bridge Box restarted after this phase ran out, so the timer is paused.",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Start" }));
+    await expect(args.onStart).toHaveBeenCalled();
   },
 };
 

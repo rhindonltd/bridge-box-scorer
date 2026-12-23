@@ -15,6 +15,7 @@ export function deriveTimerView(state: TimerState | null, now: number) {
       isRunning: false,
       projectedEndDate: new Date(),
       warningSeconds: 60,
+      pausedByRestart: false,
     };
   }
 
@@ -175,5 +176,6 @@ export function deriveTimerView(state: TimerState | null, now: number) {
     isRunning: state.isRunning,
     projectedEndDate,
     warningSeconds: getWarningSeconds(state),
+    pausedByRestart: state.pausedByRestart === true,
   };
 }

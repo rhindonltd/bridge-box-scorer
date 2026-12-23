@@ -28,6 +28,16 @@ describe("deriveTimerView", () => {
     expect(result.boardLabel).toBeNull();
     expect(result.title).toBe("Connecting…");
     expect(result.isRunning).toBe(false);
+    expect(result.pausedByRestart).toBe(false);
+  });
+
+  it("reports whether a restart paused the timer", () => {
+    const now = Date.now();
+    expect(deriveTimerView(makeState(), now).pausedByRestart).toBe(false);
+    expect(
+      deriveTimerView(makeState({ remainingMs: 0, pausedByRestart: true }), now)
+        .pausedByRestart,
+    ).toBe(true);
   });
 
   it("returns full play duration when not running and no remainingMs", () => {
