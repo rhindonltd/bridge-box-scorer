@@ -5,13 +5,34 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
-// The real action, which one test makes fail to reach the 500 path.
+// The real actions, which some tests make fail part-way through a create.
 vi.mock("@/db/games/actions/create-game", async (importOriginal) => {
   const real =
     await importOriginal<typeof import("@/db/games/actions/create-game")>();
   return { createGameDb: vi.fn(real.createGameDb) };
 });
+vi.mock("@/db/system/actions/create-login-session", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/system/actions/create-login-session")
+    >();
+  return { createLoginSession: vi.fn(real.createLoginSession) };
+});
+vi.mock("@/socket/broadcast/joinable-broadcast", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/socket/broadcast/joinable-broadcast")
+    >();
+  return { broadcastJoinableGames: vi.fn(real.broadcastJoinableGames) };
+});
 import { createGameDb } from "@/db/games/actions/create-game";
+import { createLoginSession } from "@/db/system/actions/create-login-session";
+import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import fs from "fs";
+import path from "path";
+import { eq } from "drizzle-orm";
+import { games } from "@/db/game-index/schema";
+import { getDb as getIndexDb } from "@/db/game-index";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { getDb } from "@/db/games";
 import { localDateOnly } from "@/model/event-date";
@@ -34,6 +55,20 @@ const validBody = {
   tables: 4,
   leadCardRequired: true,
 };
+
+/** The game-index rows for an event name (each test uses its own name). */
+function gamesNamed(eventName: string) {
+  return getIndexDb()
+    .select()
+    .from(games)
+    .where(eq(games.eventName, eventName))
+    .all();
+}
+
+/** The game database files on disk. */
+function gameDbFiles(): string[] {
+  return fs.readdirSync(process.env.DATABASE_GAMES_URL!);
+}
 
 function post(body: unknown) {
   return POST(apiRequest("/api/games", { method: "POST", body }));
@@ -124,15 +159,41 @@ describe("POST /api/games", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns a generic 500 and does not broadcast when creation fails unexpectedly", async () => {
+  it("returns a generic 500, broadcasts nothing and leaves no game when the database can't be made", async () => {
     clearBroadcasts();
     vi.mocked(createGameDb).mockRejectedValueOnce(new Error("db exploded"));
-    const res = await post(validBody);
+    const res = await post({ ...validBody, eventName: "No database" });
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toMatchObject({
       success: false,
       error: "Internal server error",
     });
     expect(broadcasts()).toEqual([]);
+    expect(gamesNamed("No database")).toEqual([]);
+  });
+
+  it("leaves no game or database behind when the director session can't be made", async () => {
+    const filesBefore = gameDbFiles();
+    vi.mocked(createLoginSession).mockRejectedValueOnce(new Error("disk full"));
+    const res = await post({ ...validBody, eventName: "No director" });
+    expect(res.status).toBe(500);
+    expect(gamesNamed("No director")).toEqual([]);
+    expect(gameDbFiles()).toEqual(filesBefore);
+  });
+
+  it("still reports success when the new game can't be announced", async () => {
+    vi.mocked(broadcastJoinableGames).mockRejectedValueOnce(
+      new Error("socket down"),
+    );
+    const res = await post({ ...validBody, eventName: "Quiet game" });
+    expect(res.status).toBe(201);
+    const { result } = (await res.json()) as Created;
+    expect(gamesNamed("Quiet game")).toHaveLength(1);
+    expect(await getDb(result.game.gameId)).toBeTruthy();
+    expect(
+      fs.existsSync(
+        path.join(process.env.DATABASE_GAMES_URL!, `${result.game.gameId}.db`),
+      ),
+    ).toBe(true);
   });
 });
