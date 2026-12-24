@@ -109,6 +109,20 @@ describe("planMovement", () => {
     );
   });
 
+  it("sits the empty seat's pair out of an arrow-switch Standard Mitchell", () => {
+    // Arrow switching numbers the pairs 1..n and n+1..2n instead of by seat.
+    const description = describeGeneratedMovement({
+      source: "MITCHELL",
+      mitchell: { ...mitchellSpec, arrowSwitchRounds: 1 },
+    });
+    const plan = planMovement(description, { sitOutSeat: "A2EW" });
+    const flagged = plan.flatMap((t) => t.rounds).filter((r) => r.sitOut);
+    expect(flagged).toHaveLength(3);
+    // The pair at 2EW in round 1 sits out each time, NS or EW.
+    const phantom = plan.find((t) => t.tableNumber === 2)!.rounds[0].ew;
+    for (const r of flagged) expect([r.ns, r.ew]).toContain(phantom);
+  });
+
   it.each(["skip", "shareAndRelay", "hesitation", "web", "americanWhist"])(
     "rejects a sit-out for a %s Mitchell",
     (flag) => {

@@ -9,8 +9,10 @@ import { MovementPlan, PlannedRound } from "@/model/movement-plan";
  * flagging the dormant (table, round) positions as sit-outs.
  *
  * A sit-out is modelled as a phantom pair occupying `sitOutSeat` in round 1.
- * The phantom's round-1 pair id is derived from the seat (e.g. `3EW`); any
- * round where a table's NS or EW is that phantom is flagged `sitOut`, so its
+ * The phantom is whichever pair id the movement puts at that seat in round 1:
+ * `3EW` in a two-winner Mitchell, or a plain pair number such as `6` when the
+ * movement has arrow-switch rounds (see `getPairIds`). Any round where a
+ * table's NS or EW is that phantom is flagged `sitOut`, so its
  * boards are materialized with status SIT_OUT (not played there that round)
  * while keeping the real board numbers and table for the sitting-out pair.
  */
@@ -18,7 +20,8 @@ export function applyMitchellSitOut(
   movement: Tables,
   sitOutSeat: PairSeat | null,
 ): MovementPlan {
-  const phantomId = sitOutSeat === null ? null : seatToPhantomId(sitOutSeat);
+  const phantomId =
+    sitOutSeat === null ? null : phantomIdAtSeat(movement, sitOutSeat);
 
   return movement.tables.map((table) => ({
     tableNumber: table.table,
@@ -40,9 +43,22 @@ export function applyMitchellSitOut(
   }));
 }
 
-function seatToPhantomId(sitOutSeat: PairSeat): string {
+/**
+ * The pair id the movement seats at `sitOutSeat` in round 1, or null when the
+ * movement has no such table (nothing is then flagged).
+ */
+function phantomIdAtSeat(
+  movement: Tables,
+  sitOutSeat: PairSeat,
+): string | null {
   const { tableNumber, direction } = parseSeat(sitOutSeat);
-  return `${tableNumber}${direction}`;
+  const round1 = movement.tables
+    .find((t) => t.table === tableNumber)
+    ?.rounds.find((r) => r.round === 1);
+  if (!round1) return null;
+  return direction === "NS"
+    ? round1.participants.nsId
+    : round1.participants.ewId;
 }
 
 /**
