@@ -27,5 +27,6 @@ export const GET = withBasicRoute(async ({ req }) => {
     );
   }
 
-  return success(results);
+  // The number is the one the player typed: the join screen sends it back.
+  return success(results, { keepNationalIds: true });
 });

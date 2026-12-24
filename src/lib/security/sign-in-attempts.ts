@@ -1,13 +1,15 @@
 /**
- * Tracks failed sign-in attempts (Become Director and the Settings admin-key
- * unlock) per device, to spot someone trying to guess their way in.
+ * Tracks failed sign-in attempts (Become Director, the Settings admin-key
+ * unlock, and claiming a seat by its transfer code) per device, to spot
+ * someone trying to guess their way in.
  *
  * - Three failures from one device within {@link FAILURE_WINDOW_MS} is a
  *   "burst": it is reported once, and the device is then refused for
  *   {@link BLOCK_MS}.
  * - A success from a device clears its count.
  *
- * Both sign-ins accept the admin key, so their failures count together.
+ * The failures count together: the first two both accept the admin key, and
+ * a guesser should not get a fresh allowance by switching to seat codes.
  *
  * State lives on `globalThis` (see the cross-bundle rule in the tech notes):
  * dev-mode hot reload would otherwise wipe it, and every route bundle must
@@ -18,9 +20,12 @@ const FAILURE_LIMIT = 3;
 export const FAILURE_WINDOW_MS = 2 * 60 * 1000;
 export const BLOCK_MS = 5 * 60 * 1000;
 
-/** What a sign-in attempt was for. */
+/**
+ * What a sign-in attempt was for: directing a game, the Settings screens, or a
+ * seat by its transfer code (whose game is unknown until the code is right).
+ */
 export type SignInTarget =
-  { kind: "game"; gameId: string } | { kind: "settings" };
+  { kind: "game"; gameId: string } | { kind: "settings" } | { kind: "seat" };
 
 interface DeviceRecord {
   failures: { at: number; target: SignInTarget }[];
@@ -73,9 +78,8 @@ export type FailureOutcome =
     };
 
 function sameTarget(a: SignInTarget, b: SignInTarget): boolean {
-  return a.kind === "settings"
-    ? b.kind === "settings"
-    : b.kind === "game" && a.gameId === b.gameId;
+  if (a.kind === "game") return b.kind === "game" && a.gameId === b.gameId;
+  return a.kind === b.kind;
 }
 
 /**
@@ -110,4 +114,10 @@ export function recordSuccess(address: string): void {
 /** Forget everything (tests). */
 export function resetSignInAttempts(): void {
   store().devices.clear();
+}
+
+/** What a blocked device is told, for `ms` milliseconds still to wait. */
+export function tooManyAttemptsMessage(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }

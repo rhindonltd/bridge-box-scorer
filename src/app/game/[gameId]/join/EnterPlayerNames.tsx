@@ -11,13 +11,6 @@ interface Props {
    * third argument to `onSubmitPair`.
    */
   showTeamName?: boolean;
-  /**
-   * EBU numbers already seated elsewhere in the event. A player chosen from the
-   * search whose number is in this set is flagged immediately (rather than only
-   * on submit). Defaults to empty. The server still enforces this on submit as
-   * the authority (and covers seats filled concurrently on other devices).
-   */
-  seatedNationalIds?: Set<string>;
   onSubmitPair: (
     player1: NewPlayer,
     player2: NewPlayer,
@@ -28,7 +21,6 @@ interface Props {
 export default function EnterPlayerNames({
   seat,
   showTeamName = false,
-  seatedNationalIds,
   onSubmitPair,
 }: Props) {
   const [player1, setPlayer1] = useState<NewPlayer | null>(null);
@@ -42,30 +34,13 @@ export default function EnterPlayerNames({
 
   // The same EBU number can't be both players of a pair (guests, with no
   // national id, are exempt). Caught here for instant feedback; the server also
-  // enforces it — and additionally rejects a number already seated elsewhere.
+  // enforces it, and refuses a number already seated elsewhere when the pair
+  // joins (devices are never sent other players' numbers, so only the server
+  // can tell).
   const sameNationalId =
     player1?.nationalId != null && player1.nationalId === player2?.nationalId;
 
-  // An EBU number already seated elsewhere in the event, flagged the moment the
-  // player is chosen from the search rather than only on submit. Tracked per
-  // player so the clashing one's chip is shown in error colours; the first
-  // clash drives the message. Guests (no national id) can never clash.
-  const alreadySeated = seatedNationalIds ?? new Set<string>();
-  const player1AlreadySeated =
-    player1?.nationalId != null && alreadySeated.has(player1.nationalId);
-  const player2AlreadySeated =
-    player2?.nationalId != null && alreadySeated.has(player2.nationalId);
-  const clashingNationalId = player1AlreadySeated
-    ? player1!.nationalId
-    : player2AlreadySeated
-      ? player2!.nationalId
-      : null;
-
-  const canSubmit =
-    player1 !== null &&
-    player2 !== null &&
-    !sameNationalId &&
-    clashingNationalId === null;
+  const canSubmit = player1 !== null && player2 !== null && !sameNationalId;
 
   return (
     <div className="w-full">
@@ -83,14 +58,13 @@ export default function EnterPlayerNames({
             label={player1Label}
             value={player1}
             onChange={setPlayer1}
-            invalid={player1AlreadySeated}
           />
 
           <PlayerSearch
             label={player2Label}
             value={player2}
             onChange={setPlayer2}
-            invalid={player2AlreadySeated}
+            invalid={sameNationalId}
           />
 
           {showTeamName && (
@@ -124,13 +98,6 @@ export default function EnterPlayerNames({
           <p role="alert" className="text-sm font-medium text-red-700">
             Both players have the same EBU number ({player1!.nationalId}). Each
             player can only take one seat.
-          </p>
-        )}
-
-        {!sameNationalId && clashingNationalId && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            A player with EBU number {clashingNationalId} is already seated in
-            this event. Pick a different player.
           </p>
         )}
 

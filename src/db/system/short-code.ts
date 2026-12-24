@@ -1,13 +1,22 @@
+import { randomInt } from "crypto";
+
+/** Readable characters: no 0/O or 1/I/L, so a code is easy to read aloud. */
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 6;
+
 /**
  * Generate a short, human-readable code for device handoff (director share
  * codes, seat transfers). 6 uppercase alphanumeric characters, excluding
  * ambiguous glyphs (0/O, 1/I/L) so codes are easy to read aloud and type.
+ *
+ * Each character comes from `crypto.randomInt`, a cryptographically secure
+ * source: a code grants director rights or a seat, so it must not be
+ * predictable from earlier ones (as `Math.random` codes can be).
  */
 export function generateShortCode(): string {
-  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    code += CODE_CHARS[randomInt(CODE_CHARS.length)];
   }
   return code;
 }

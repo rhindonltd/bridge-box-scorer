@@ -206,6 +206,26 @@ describe("games index module", () => {
     expect(await server.getDb(gameId)).toBeNull();
   });
 
+  it("never reaches outside the games folder for a crafted id", async () => {
+    const parent = freshDir("bbs-idx-games-traversal-");
+    const dir = path.join(parent, "games");
+    fs.mkdirSync(dir);
+    process.env.DATABASE_GAMES_URL = dir;
+    // A real database one level up, as `data/system.db` is above `data/games`.
+    await buildMigratedGameDb(parent, "outside");
+    vi.resetModules();
+    const games = await import("@/db/games");
+    const { removeGameDb } = await import("@/db/games/actions/remove-game-db");
+
+    expect(await games.getDb("../outside")).toBeNull();
+    await expect(games.createDb("../outside")).rejects.toThrow(
+      "Not a valid game id",
+    );
+    expect(() => games.closeDb("../outside")).not.toThrow();
+    removeGameDb("../outside");
+    expect(fs.existsSync(path.join(parent, "outside.db"))).toBe(true);
+  });
+
   it("createDb creates the games data dir when it does not exist yet", async () => {
     // On a fresh appliance the nested games dir (e.g. /home/bridgebox/data/games)
     // may not exist. createDb must create it before opening, otherwise

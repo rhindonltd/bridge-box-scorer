@@ -4,6 +4,7 @@ import { parse } from "csv-parse/sync";
 
 import { syncPlayers } from "@/db/players/actions/sync-ebu-players";
 import { Player } from "@/db/players/schema";
+import { PLAYER_LIST_TIMEOUT_MS } from "@/lib/net/timeouts";
 
 /**
  * EBU player-list sync: fetch the EBU CSV, parse/validate it, and write it into
@@ -28,7 +29,9 @@ const MIN_EXPECTED_ROWS = 1000;
 
 /** Fetch the raw EBU CSV. Throws on a non-OK response. */
 export async function fetchPlayersCsv(): Promise<string> {
-  const res = await fetch(EBU_PLAYERS_URL);
+  const res = await fetch(EBU_PLAYERS_URL, {
+    signal: AbortSignal.timeout(PLAYER_LIST_TIMEOUT_MS),
+  });
 
   if (!res.ok) {
     throw new Error(`Failed to fetch CSV: ${res.status}`);

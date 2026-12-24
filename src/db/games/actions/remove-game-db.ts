@@ -1,8 +1,6 @@
 import "server-only";
 import fs from "fs";
-import path from "path";
-import { closeDb } from "@/db/games";
-import { gamesDir } from "@/lib/config";
+import { closeDb, gameDbFile } from "@/db/games";
 
 /**
  * Close a game's database and remove its files: the database and its WAL
@@ -12,7 +10,9 @@ import { gamesDir } from "@/lib/config";
  */
 export function removeGameDb(gameId: string): void {
   closeDb(gameId);
-  const dbFile = path.join(gamesDir(), `${gameId}.db`);
+  // An id that isn't a safe file name has no files to remove.
+  const dbFile = gameDbFile(gameId);
+  if (!dbFile) return;
   for (const file of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`]) {
     if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
       fs.unlinkSync(/*turbopackIgnore: true*/ file);

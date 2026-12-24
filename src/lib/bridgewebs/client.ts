@@ -1,4 +1,5 @@
 import { bridgewebsApiBase } from "@/lib/config";
+import { SERVICE_TIMEOUT_MS } from "@/lib/net/timeouts";
 /**
  * Thin client for the BridgeWebs HTTP API.
  *
@@ -152,6 +153,7 @@ export async function postToBridgewebs(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: buildBody(fields),
+    signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS),
   });
 
   const raw = await res.text();

@@ -77,7 +77,9 @@ describe("fetchPlayersCsv", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchPlayersCsv()).resolves.toBe("csv-body");
-    expect(fetchMock).toHaveBeenCalledWith(EBU_PLAYERS_URL);
+    expect(fetchMock).toHaveBeenCalledWith(EBU_PLAYERS_URL, {
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("throws on a non-OK response", async () => {

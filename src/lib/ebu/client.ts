@@ -1,5 +1,6 @@
 import "server-only";
 import { ebuApiBase, ebuParseUsebioUrl } from "@/lib/config";
+import { SERVICE_TIMEOUT_MS } from "@/lib/net/timeouts";
 
 /**
  * EBU API transport client.
@@ -164,6 +165,7 @@ async function requestJson(
       Authorization: basicAuthHeader(auth),
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS),
   };
 
   if (method === "GET") {
@@ -236,6 +238,7 @@ export async function parseUsebio(
       Accept: "application/json",
     },
     body: form,
+    signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS),
   });
 
   const raw = await res.text();

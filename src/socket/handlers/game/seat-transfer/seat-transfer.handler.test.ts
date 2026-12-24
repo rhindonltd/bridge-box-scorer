@@ -35,9 +35,16 @@ import {
   inspectSeatTransferCode,
 } from "@/db/system/queries/validate-seat-transfer-code";
 import { registerSeatTransferHandlers } from "./seat-transfer.handler";
+import { resetSignInAttempts } from "@/lib/security/sign-in-attempts";
 
 function makeSocket() {
-  return { data: {}, id: "test", on: vi.fn(), join: vi.fn() } as any;
+  return {
+    data: {},
+    id: "test",
+    on: vi.fn(),
+    join: vi.fn(),
+    handshake: { address: "10.0.0.7", headers: {} },
+  } as any;
 }
 function makeIo() {
   // Capture the per-room emit so a test can assert what was broadcast.
@@ -56,6 +63,8 @@ describe("registerSeatTransferHandlers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(assertPlayer).mockResolvedValue(true);
+    // The attempt counts are process-wide: start each test from none.
+    resetSignInAttempts();
   });
 
   it("registers the transfer events", () => {
@@ -488,6 +497,82 @@ describe("registerSeatTransferHandlers", () => {
       );
 
       expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "Invalid code",
+      });
+    });
+  });
+
+  describe("guessing codes", () => {
+    const wrong = { valid: false as const, error: "Invalid code" };
+    const inspect = (socket: any) =>
+      new Promise<unknown>((resolve) =>
+        handlerFor(socket, SocketEvents.INSPECT_SEAT_TRANSFER)(
+          { code: "ZZZ999" },
+          resolve,
+        ),
+      );
+    const claim = (socket: any) =>
+      new Promise<unknown>((resolve) =>
+        handlerFor(socket, SocketEvents.CLAIM_SEAT_TRANSFER)(
+          { code: "ZZZ999" },
+          resolve,
+        ),
+      );
+
+    it("blocks a device after three wrong codes, inspected or claimed", async () => {
+      vi.mocked(inspectSeatTransferCode).mockResolvedValue(wrong);
+      vi.mocked(validateAndClaimSeatTransferCode).mockResolvedValue(wrong);
+      const socket = makeSocket();
+      registerSeatTransferHandlers(socket, makeIo());
+      await inspect(socket);
+      await claim(socket);
+      expect(await inspect(socket)).toEqual({
+        success: false,
+        error: "Invalid code",
+      });
+      // The fourth try is refused without looking at the code.
+      vi.mocked(inspectSeatTransferCode).mockClear();
+      expect(await inspect(socket)).toEqual({
+        success: false,
+        error: "Too many attempts. Try again in 5 minutes.",
+      });
+      expect(await claim(socket)).toMatchObject({
+        error: "Too many attempts. Try again in 5 minutes.",
+      });
+      expect(inspectSeatTransferCode).not.toHaveBeenCalled();
+    });
+
+    it("counts per device: another address is not blocked", async () => {
+      vi.mocked(inspectSeatTransferCode).mockResolvedValue(wrong);
+      const guesser = makeSocket();
+      registerSeatTransferHandlers(guesser, makeIo());
+      for (let i = 0; i < 3; i++) await inspect(guesser);
+      const other = makeSocket();
+      other.handshake.address = "10.0.0.8";
+      registerSeatTransferHandlers(other, makeIo());
+      expect(await inspect(other)).toEqual({
+        success: false,
+        error: "Invalid code",
+      });
+    });
+
+    it("clears a device's count when it gets a code right", async () => {
+      const socket = makeSocket();
+      registerSeatTransferHandlers(socket, makeIo());
+      vi.mocked(inspectSeatTransferCode).mockResolvedValue(wrong);
+      await inspect(socket);
+      await inspect(socket);
+      vi.mocked(inspectSeatTransferCode).mockResolvedValueOnce({
+        valid: true,
+        gameId: "g1",
+        seat: "A1NS",
+        isHandover: false,
+      });
+      await inspect(socket);
+      // Two more wrong codes are not yet three.
+      await inspect(socket);
+      expect(await inspect(socket)).toEqual({
         success: false,
         error: "Invalid code",
       });

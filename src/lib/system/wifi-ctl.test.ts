@@ -22,6 +22,7 @@ function resolveWith(stdout: string) {
   vi.mocked(mockExecFile).mockImplementation(((
     _cmd: string,
     _args: string[],
+    _opts: unknown,
     cb: unknown,
   ) => {
     (cb as ExecCallback)(null, { stdout, stderr: "" });
@@ -32,6 +33,7 @@ function rejectWith(err: object) {
   vi.mocked(mockExecFile).mockImplementation(((
     _cmd: string,
     _args: string[],
+    _opts: unknown,
     cb: unknown,
   ) => {
     (cb as (e: unknown) => void)(err);
@@ -50,7 +52,10 @@ describe("runWifiCtl", () => {
     const call = vi.mocked(mockExecFile).mock.calls[0] as unknown as [
       string,
       string[],
+      { timeout: number },
     ];
+    // A hung helper is killed rather than holding the request open.
+    expect(call[2]).toEqual({ timeout: 60_000 });
     expect(call[0]).toBe("sudo");
     expect(call[1]).toEqual([
       "-n",

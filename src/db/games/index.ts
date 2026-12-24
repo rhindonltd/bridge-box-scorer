@@ -6,6 +6,7 @@ import fs from "fs";
 import * as schema from "./schema";
 import { closeDatabase, openDatabase } from "@/db/open-database";
 import { gamesDir } from "@/lib/config";
+import { isSafeGameId } from "@/model/game-id";
 
 export type Db = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -16,11 +17,20 @@ export type Db = ReturnType<typeof drizzle<typeof schema>>;
  */
 const dbInstances: Map<string, Db> = new Map();
 
-function gameDbFile(gameId: string): string {
+/**
+ * The path of a game's database file, or null when the id is not a safe file
+ * name (see `isSafeGameId`): ids arrive from requests, so one must never
+ * point outside the games folder.
+ */
+export function gameDbFile(gameId: string): string | null {
+  if (!isSafeGameId(gameId)) return null;
   return path.join(gamesDir(), `${gameId}.db`);
 }
 
 export async function createDb(gameId: string): Promise<Db> {
+  const dbFile = gameDbFile(gameId);
+  if (!dbFile)
+    throw new Error(`Not a valid game id: ${JSON.stringify(gameId)}`);
   /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
   if (typeof window !== "undefined") {
     throw new Error("SQLite can only be used on the server");
@@ -36,7 +46,7 @@ export async function createDb(gameId: string): Promise<Db> {
   if (!fs.existsSync(/*turbopackIgnore: true*/ dir))
     fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
 
-  const dbInstance = drizzle(openDatabase(gameDbFile(gameId)), { schema });
+  const dbInstance = drizzle(openDatabase(dbFile), { schema });
   dbInstances.set(gameId, dbInstance);
   return dbInstance;
 }
@@ -62,7 +72,8 @@ export async function requireGameDb(gameId: string): Promise<Db> {
  */
 export function closeDb(gameId: string): void {
   dbInstances.delete(gameId);
-  closeDatabase(gameDbFile(gameId));
+  const dbFile = gameDbFile(gameId);
+  if (dbFile) closeDatabase(dbFile);
 }
 
 export async function getDb(gameId: string): Promise<Db | null> {
@@ -75,8 +86,9 @@ export async function getDb(gameId: string): Promise<Db | null> {
   }
   /* v8 ignore stop */
 
+  // An id that isn't a safe file name names no game.
   const dbFile = gameDbFile(gameId);
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dbFile)) {
+  if (!dbFile || !fs.existsSync(/*turbopackIgnore: true*/ dbFile)) {
     dbInstances.delete(gameId);
     return null;
   }

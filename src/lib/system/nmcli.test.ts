@@ -21,18 +21,24 @@ describe("runNmcli", () => {
     vi.mocked(mockExecFile).mockImplementation(((
       _cmd: string,
       _args: string[],
+      _opts: unknown,
       cb: unknown,
     ) => {
       (cb as ExecCallback)(null, { stdout: "ok\n", stderr: "" });
     }) as never);
 
     await expect(runNmcli(["radio", "wifi"])).resolves.toBe("ok\n");
+    // A hung nmcli is killed rather than holding the request open.
+    expect(vi.mocked(mockExecFile).mock.calls[0][2]).toEqual({
+      timeout: 60_000,
+    });
   });
 
   it("throws an NmcliError carrying the stderr and exit code", async () => {
     vi.mocked(mockExecFile).mockImplementation(((
       _cmd: string,
       _args: string[],
+      _opts: unknown,
       cb: unknown,
     ) => {
       const err = Object.assign(new Error("Command failed"), {
@@ -55,6 +61,7 @@ describe("runNmcli", () => {
     vi.mocked(mockExecFile).mockImplementation(((
       _cmd: string,
       _args: string[],
+      _opts: unknown,
       cb: unknown,
     ) => {
       (cb as (e: unknown) => void)(new Error("spawn nmcli ENOENT"));

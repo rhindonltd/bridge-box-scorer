@@ -17,6 +17,13 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
+import { resolveClientAddress } from "@/lib/net/client-address";
+import {
+  blockedFor,
+  recordFailure,
+  recordSuccess,
+  tooManyAttemptsMessage,
+} from "@/lib/security/sign-in-attempts";
 
 const createSchema = z.object({
   gameId: z.string().min(1),
@@ -109,6 +116,22 @@ export function registerSeatTransferHandlers(socket: Socket, io: Server) {
     },
   );
 
+  // Seat codes can be guessed, so both events below count a wrong code against
+  // this device, like a failed Become Director (they share one allowance): a
+  // third failure within two minutes blocks the device for five. The device
+  // is known by the address it connected from.
+  const device = () =>
+    resolveClientAddress(socket.handshake.address, socket.handshake.headers);
+  const refuseIfBlocked = () => {
+    const ms = blockedFor(device());
+    if (ms !== null) throw new HandlerError(tooManyAttemptsMessage(ms));
+  };
+  const counted = <T extends { valid: boolean }>(result: T): T => {
+    if (result.valid) recordSuccess(device());
+    else recordFailure(device(), { kind: "seat" });
+    return result;
+  };
+
   // INSPECT_SEAT_TRANSFER: validate a code WITHOUT consuming it and report
   // whether it is a HANDOVER code (its `kind`), so the claim UI knows whether to
   // collect the arriving pair's names first. No auth — the code is the
@@ -119,7 +142,8 @@ export function registerSeatTransferHandlers(socket: Socket, io: Server) {
   >(socket, io, SocketEvents.INSPECT_SEAT_TRANSFER, {
     schema: inspectSchema,
     handler: async ({ payload, ack }) => {
-      const result = await inspectSeatTransferCode(payload.code);
+      refuseIfBlocked();
+      const result = counted(await inspectSeatTransferCode(payload.code));
       if (!result.valid) {
         throw new HandlerError(result.error);
       }
@@ -140,9 +164,9 @@ export function registerSeatTransferHandlers(socket: Socket, io: Server) {
   >(socket, io, SocketEvents.CLAIM_SEAT_TRANSFER, {
     schema: claimSchema,
     handler: async ({ payload, ack }) => {
-      const result = await validateAndClaimSeatTransferCode(
-        payload.code,
-        payload.realPair,
+      refuseIfBlocked();
+      const result = counted(
+        await validateAndClaimSeatTransferCode(payload.code, payload.realPair),
       );
 
       if (!result.valid) {
