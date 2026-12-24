@@ -213,7 +213,9 @@ contestant playing fewer boards is compared fairly.
 after Neuberg equalisation and the better-than-average uplift, all of which run
 at full precision. Only NS is rounded; EW is kept as `max − roundedNs` so the two
 seats sum to the top, and the published total equals the sum of the shown board
-scores.
+scores. A director's artificial adjusted score is not rounded: the pairs get
+exactly the percentage awarded (or the §4.1.1.1 better-than-average figure), as
+the club requires.
 
 ### B16 — Cross-IMP total rounded to whole IMP — OK
 

@@ -122,14 +122,15 @@ travellerViews(scored: ScoredBoard): TableView<ScoredBoard>[]
 | ---------- | ---------------------------------------- | --------------------------------------------------------- |
 | `MP`       | `percentage` ("%"), `matchpoints` ("MP") | NS, EW, Contract, NS Score, then NS %/EW % or NS MP/EW MP |
 | `IMP`      | `imps` ("IMP")                           | NS, EW, Contract, NS Score, NS IMP, EW IMP                |
-| `XIMP`     | `cross-imps` ("X-IMP")                   | NS, EW, Contract, NS Score, NS IMP, EW IMP                |
+| `XIMP`     | `cross-imps` ("X-IMP")                   | NS, EW, Contract, NS Score, NS X-IMP, EW X-IMP            |
 
 Behaviour common to all three ([`traveller/mp.ts`](./traveller/mp.ts), [`imp.ts`](./traveller/imp.ts), [`x-imp.ts`](./traveller/x-imp.ts)):
 
-- Lines whose `score` is `null` are dropped (a board not yet played, or an adjusted score with no raw score). The remaining rows are sorted by NS score, highest first.
+- Rows come from `travellerRows` ([`traveller/traveller-rows.ts`](./traveller/traveller-rows.ts)), ordered by the NS figure the board gives each line, highest first: NS matchpoints on the MP and % views, NS IMPs or cross-IMPs on the IMP views. Played lines therefore run in NS-score order, and a director-assigned line (adjusted `A60/40` or weighted `W…`, recognised by `isAssignedOutcome`) sits where its award falls. Equal figures fall back to the raw NS score, highest first, with an assigned line after a played one. An assigned line has no raw score but counts in the field and sets the top, so it is shown. A line still to be played (no score, not assigned) is left out; the IMP and Cross-IMP scorers return those with 0 IMPs, the matchpoint scorer drops them.
 - NS and EW cells are pair ids through `pairLabel(id, hideSection)`.
 - `highlightIds` is `[nsId, ewId]`.
-- The Contract cell is `contractCell(row.outcome)`, and NS Score is `numberCell(row.score)` with no decimals.
+- The Contract cell is `contractCell(row.outcome)`, and NS Score is `nsScoreCell(row.score)`: the score with no decimals, or blank text for an assigned line.
+- The matchpoint figures are the ones the MP plugin returns: played lines rounded to whole matchpoints per board (EBU White Book §4.2.6.1), and an adjusted score exactly as awarded. An adjusted 60% on a top of 8 is 4.8 MP, shown as `4.8` on the MP view (at most two decimals, `roundToTwoDecimals`) and `60.00` on the % view.
 
 Per scoring:
 
@@ -155,14 +156,14 @@ leaderboardViews(standings: OverallScoreAndParticipant): TableView<OverallScoreA
 
 Every leaderboard has a Rank column first. Rank text is `rankCell`: `"3"`, or `"3="` when `tied` is true. Lines are shown in the order scoring gives them. This module does not sort them. Each row's `highlightIds` is the pair id or team id.
 
-| `type`                 | Views (default first)                    | Columns                                    | Total shown as                                                                                             |
-| ---------------------- | ---------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `PAIR_MP`              | `percentage` ("%"), `matchpoints` ("MP") | Rank, Pair, % or MP                        | % view: `numberCell(totalMP / maxMP * 100, 2)`, or `50` when `maxMP` is 0. MP view: text `"totalMP/maxMP"` |
-| `PAIR_XIMP`            | `cross-imps` ("X-IMP")                   | Rank, Pair, X-IMP                          | `numberCell(crossImps, 2)`                                                                                 |
-| `PAIR_SWISS_VP`        | `vp` ("VP")                              | Rank, Pair, Total, 1..N                    | `numberCell(totalVP, 2)`                                                                                   |
-| `TEAM_SWISS_VP`        | `vp` ("VP")                              | Rank, Team, Total, 1..N                    | `numberCell(totalVP, 2)`                                                                                   |
-| `TEAM_IMP_AGG`         | `imps` ("IMP")                           | Rank, Team, Total, 1..N                    | `numberCell(totalImps, 0)`                                                                                 |
-| `TEAM_BAM`, `TEAM_PAB` | `percentage` ("%"), `points` ("Points")  | Rank, Team, Total, and 1..N when barometer | see below                                                                                                  |
+| `type`                 | Views (default first)                    | Columns                                    | Total shown as                                                                                                                                |
+| ---------------------- | ---------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PAIR_MP`              | `percentage` ("%"), `matchpoints` ("MP") | Rank, Pair, % or MP                        | % view: `numberCell(totalMP / maxMP * 100, 2)`, or `50` when `maxMP` is 0. MP view: text `"totalMP/maxMP"`, each part to at most two decimals |
+| `PAIR_XIMP`            | `cross-imps` ("X-IMP")                   | Rank, Pair, X-IMP                          | `numberCell(crossImps, 2)`                                                                                                                    |
+| `PAIR_SWISS_VP`        | `vp` ("VP")                              | Rank, Pair, Total, 1..N                    | `numberCell(totalVP, 2)`                                                                                                                      |
+| `TEAM_SWISS_VP`        | `vp` ("VP")                              | Rank, Team, Total, 1..N                    | `numberCell(totalVP, 2)`                                                                                                                      |
+| `TEAM_IMP_AGG`         | `imps` ("IMP")                           | Rank, Team, Total, 1..N                    | `numberCell(totalImps, 0)`                                                                                                                    |
+| `TEAM_BAM`, `TEAM_PAB` | `percentage` ("%"), `points` ("Points")  | Rank, Team, Total, and 1..N when barometer | see below                                                                                                                                     |
 
 Pair names: the Pair column is a `multiline` cell from `pairNameLines` ([`leaderboard/pair-names.ts`](./leaderboard/pair-names.ts)). It shows `"First Last"` for each of the two players, trimmed. When the participant carries non-empty `displayNameLines` (a merged line after a handover), those lines are used instead. An unknown pair id falls back to a one-line cell holding the raw id.
 
@@ -237,7 +238,7 @@ The dash is an em dash (`—`) as a `text` cell. Per-room IMPs are deliberately 
 Numbers and formats, as the code does them:
 
 - Raw board scores: integer, no decimals, signed as given (`numberCell(score)`).
-- Matchpoints on travellers: as given, no decimals. Leaderboard MP total: text `"totalMP/maxMP"` with the numbers printed as given. Scorecard and board-comparison fractions format their own numbers (see below).
+- Matchpoints on travellers: at most two decimals (played lines are whole; an adjusted line can have decimals). Leaderboard MP total: text `"totalMP/maxMP"`, each part to at most two decimals (`formatUpToTwoDecimals`). Scorecard and board-comparison fractions format their own numbers (see below).
 - Percentages: always 2 decimals. A percentage with no top yet is `50` on pairs and scorecard views, and `0` on the traveller percentage view and board-comparison views.
 - IMP on travellers and aggregate-IMP leaderboards: 0 decimals. Cross-IMP: 2 decimals everywhere (traveller, leaderboard, scorecard). Victory Points: 2 decimals.
 - Scorecard fraction text: integers as-is, otherwise at most two decimals with trailing zeros removed (`"2.5/8"`). Board-comparison fraction text: integers as-is, otherwise one decimal (`"5.5"`).
@@ -255,7 +256,7 @@ Numbers and formats, as the code does them:
 - [`views.ts`](./views.ts): `travellerViews`, `leaderboardViews`, and the `type` normalisation. Dispatches by `pluginId` or standings `type`.
 - [`view-types.ts`](./view-types.ts): `TableView`, `PerBoardView`, `OverallView`, `ViewOptions`.
 - [`table/score-table.ts`](./table/score-table.ts): the `ScoreTable` model, cell constructors and `formatNumberCell`.
-- `traveller/`: [`mp.ts`](./traveller/mp.ts), [`imp.ts`](./traveller/imp.ts), [`x-imp.ts`](./traveller/x-imp.ts): per-board views for each per-board scoring.
+- `traveller/`: [`mp.ts`](./traveller/mp.ts), [`imp.ts`](./traveller/imp.ts), [`x-imp.ts`](./traveller/x-imp.ts): per-board views for each per-board scoring; [`traveller-rows.ts`](./traveller/traveller-rows.ts): `travellerRows` and `nsScoreCell`, the rows and NS Score cell all three share.
 - `leaderboard/`: standings views.
   - [`overall-view.ts`](./leaderboard/overall-view.ts): `rankCell`, `roundColumnNumbers`, `buildImpView` (the shared Rank/Pair/score table, used by Cross-IMP).
   - [`pair-names.ts`](./leaderboard/pair-names.ts), [`team-names.ts`](./leaderboard/team-names.ts): name cells.

@@ -6,6 +6,7 @@ import {
   textCell,
 } from "@/modules/results-views/table/score-table";
 import type { PerBoardView } from "@/modules/results-views/view-types";
+import { nsScoreCell, travellerRows } from "./traveller-rows";
 import { pairLabel } from "@/model/pair-label";
 
 type XimpScoredLines = XimpLine[];
@@ -15,9 +16,7 @@ const crossImpsView: PerBoardView<XimpScoredLines> = {
   label: "X-IMP",
   toTable(lines, options): ScoreTable {
     const hide = options?.hideSection ?? false;
-    const rows = lines
-      .filter((x) => x.score !== null)
-      .sort((a, b) => b.score! - a.score!);
+    const rows = travellerRows(lines, (l) => l.nsCrossImps);
 
     return {
       columns: [
@@ -25,8 +24,8 @@ const crossImpsView: PerBoardView<XimpScoredLines> = {
         { label: "EW" },
         { label: "Contract" },
         { label: "NS Score" },
-        { label: "NS IMP" },
-        { label: "EW IMP" },
+        { label: "NS X-IMP" },
+        { label: "EW X-IMP" },
       ],
       rows: rows.map((row) => ({
         highlightIds: [row.nsId, row.ewId],
@@ -34,7 +33,7 @@ const crossImpsView: PerBoardView<XimpScoredLines> = {
           textCell(pairLabel(row.nsId, hide)),
           textCell(pairLabel(row.ewId, hide)),
           contractCell(row.outcome),
-          numberCell(row.score!),
+          nsScoreCell(row.score),
           numberCell(row.nsCrossImps, 2),
           numberCell(row.ewCrossImps, 2),
         ],

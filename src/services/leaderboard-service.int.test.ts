@@ -459,9 +459,10 @@ describe("section-aware leaderboard (real scoring)", () => {
     expect(a1ns.maxMP).toBe(a2ns.maxMP);
     expect(a1ew.maxMP).toBe(a2ns.maxMP);
     // Board 1: A1NS 8, A1EW 0. Board 2 (top 8): AVE− = min(40%, A1NS's 100%)
-    // = 3.2 → 3; AVE+ = max(60%, A1EW's 0%) = 4.8 → 5.
-    expect(a1ns.totalMP).toBe(8 + 3);
-    expect(a1ew.totalMP).toBe(0 + 5);
+    // = 3.2; AVE+ = max(60%, A1EW's 0%) = 4.8. Adjusted scores are given
+    // exactly, not rounded to whole matchpoints.
+    expect(a1ns.totalMP).toBeCloseTo(8 + 3.2);
+    expect(a1ew.totalMP).toBeCloseTo(0 + 4.8);
   });
 
   it("an unchosen treatment defaults to AVERAGE", async () => {
@@ -470,8 +471,8 @@ describe("section-aware leaderboard (real scoring)", () => {
     await markAbsent(db, "WITHDRAWN", 2, null);
 
     const lines = await sectionA(db);
-    expect(lines.find((l) => l.pairId === "A1NS")!.totalMP).toBe(11);
-    expect(lines.find((l) => l.pairId === "A1EW")!.totalMP).toBe(5);
+    expect(lines.find((l) => l.pairId === "A1NS")!.totalMP).toBeCloseTo(11.2);
+    expect(lines.find((l) => l.pairId === "A1EW")!.totalMP).toBeCloseTo(4.8);
   });
 
   it("REMOVED withdrawal: the missed board is out of the movement for both pairs, the withdrawn pair stays ranked", async () => {
@@ -577,8 +578,8 @@ describe("section-aware leaderboard (real scoring)", () => {
     await markAbsent(db, "LATE", 3, "AVERAGE");
 
     const lines = await sectionA(db);
-    expect(lines.find((l) => l.pairId === "A1NS")!.totalMP).toBe(11);
-    expect(lines.find((l) => l.pairId === "A1EW")!.totalMP).toBe(5);
+    expect(lines.find((l) => l.pairId === "A1NS")!.totalMP).toBeCloseTo(11.2);
+    expect(lines.find((l) => l.pairId === "A1EW")!.totalMP).toBeCloseTo(4.8);
   });
 
   it("REMOVED late arrival: the boards before the arrival round are dropped", async () => {
@@ -674,9 +675,9 @@ describe("section-aware leaderboard (real scoring)", () => {
 
     const lines = await sectionA(db);
     const a5ns = lines.find((l) => l.pairId === "A5NS")!;
-    // Top 8; AVE+ with no real boards of its own = a flat 60% = 4.8 → 5.
+    // Top 8; AVE+ with no real boards of its own = a flat 60% = 4.8.
     expect(a5ns.maxMP).toBe(8);
-    expect(a5ns.totalMP).toBe(5);
+    expect(a5ns.totalMP).toBeCloseTo(4.8);
     expect(lines.some((l) => l.pairId === "A5EW")).toBe(false);
   });
 

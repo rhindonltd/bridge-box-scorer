@@ -84,6 +84,24 @@ describe("roundMpBoards", () => {
     expect(line.ewMatchPoints).toBe(0);
   });
 
+  it("gives an adjusted score exactly as awarded, and still rounds the played lines", () => {
+    // Top 6: 60% / 40% is 3.6 / 2.4 matchpoints, which stay as they are.
+    const lines: PairLine[] = [
+      { nsId: "1", ewId: "5", outcome: "3NTN=" as BoardOutcome },
+      { nsId: "2", ewId: "6", outcome: "3NTN+1" as BoardOutcome },
+      { nsId: "3", ewId: "7", outcome: "A60/40" as BoardOutcome },
+      { nsId: "4", ewId: "8", outcome: "W50*3NTN=;50*3NTN+1" as BoardOutcome },
+    ];
+    const [board] = roundMpBoards([{ board: 1, lines: scoreMP(1, lines) }]);
+    const adjusted = board.lines.find((l) => l.nsId === "3")!;
+    expect(adjusted.nsMatchPoints).toBe(3.6);
+    expect(adjusted.ewMatchPoints).toBe(2.4);
+    // Every other line (played or weighted) is a whole number of matchpoints.
+    for (const line of board.lines.filter((l) => l.nsId !== "3")) {
+      expect(Number.isInteger(line.nsMatchPoints)).toBe(true);
+    }
+  });
+
   it("does not mutate the input boards", () => {
     const boards = [board(1, [mpLine("1", "2", 8, 4.5)])];
     roundMpBoards(boards);

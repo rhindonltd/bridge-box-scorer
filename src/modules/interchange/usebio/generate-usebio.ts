@@ -1,3 +1,4 @@
+import { formatUpToTwoDecimals } from "@/model/decimals";
 import { create } from "xmlbuilder2";
 import {
   formatOutcomeForUsebio,
@@ -971,6 +972,10 @@ function appendLineScore(
   line: { ns: number; ew: number },
 ): void {
   const suffix = LINE_SCORE_SUFFIX[scoringType] ?? "MATCH_POINTS";
-  resultEl.ele(`NS_${suffix}`).txt(String(line.ns));
-  resultEl.ele(`EW_${suffix}`).txt(String(line.ew));
+  // Matchpoints: an adjusted line keeps its exact share of the top, so print
+  // at most two decimals rather than any floating-point noise.
+  const format = (value: number) =>
+    suffix === "MATCH_POINTS" ? formatUpToTwoDecimals(value) : String(value);
+  resultEl.ele(`NS_${suffix}`).txt(format(line.ns));
+  resultEl.ele(`EW_${suffix}`).txt(format(line.ew));
 }

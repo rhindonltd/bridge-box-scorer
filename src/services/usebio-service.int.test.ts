@@ -1337,11 +1337,10 @@ describe("generateUsebio", () => {
       expect(absent).toContain("<CONTRACT/>");
       // AVE− (40%) to the withdrawn NS pair and AVE+ (60%) to its opponent of
       // a board top of 4 (three lines) is 1.6 / 2.4. The file shows the figures
-      // the standings add up (E2), after rounding each board to a whole
-      // matchpoint (White Book §4.2.6.1): 2 / 2, as the leaderboard and the
-      // scorecard do.
-      expect(absent).toContain("<NS_MATCH_POINTS>2</NS_MATCH_POINTS>");
-      expect(absent).toContain("<EW_MATCH_POINTS>2</EW_MATCH_POINTS>");
+      // the standings add up (E2). Played lines are rounded to whole
+      // matchpoints (White Book §4.2.6.1); an adjusted score is given exactly.
+      expect(absent).toContain("<NS_MATCH_POINTS>1.6</NS_MATCH_POINTS>");
+      expect(absent).toContain("<EW_MATCH_POINTS>2.4</EW_MATCH_POINTS>");
       const pair1 = xml.slice(xml.indexOf("<PAIR_NUMBER>1NS</PAIR_NUMBER>"));
       expect(pair1.slice(0, pair1.indexOf("</PAIR>"))).toContain("<PLACE>");
     });

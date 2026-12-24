@@ -107,4 +107,45 @@ describe("movements db", () => {
     expect(movement[0].rounds).toHaveLength(2);
     expect(movement[0].rounds.map((r) => r.boardSet)).toEqual([1, 2]);
   });
+
+  it("returns tables and rounds in number order whatever order they were stored in", async () => {
+    const { createPairMovementSpec } =
+      await import("./actions/create-movement-spec");
+    const { createPairMovementTableSpec } =
+      await import("./actions/create-movement-table-spec");
+    const { createPairMovementRoundSpec } =
+      await import("./actions/create-movement-round-spec");
+    const { getPairMovement } = await import("./queries/get-movement");
+    const movementId = await createPairMovementSpec({
+      name: "Howell 3",
+      type: "HOWELL",
+      tables: 2,
+      boards: 6,
+      boardsPerRound: 2,
+      rounds: 3,
+    });
+    // Tables and rounds stored backwards.
+    for (const tableNumber of [2, 1]) {
+      const tableId = await createPairMovementTableSpec({
+        movementId,
+        tableNumber,
+      });
+      for (const roundNumber of [3, 1, 2]) {
+        await createPairMovementRoundSpec({
+          tableId,
+          roundNumber,
+          ns: `${tableNumber}`,
+          ew: `${roundNumber}`,
+          boardSet: roundNumber,
+        });
+      }
+    }
+
+    const movement = await getPairMovement(movementId);
+
+    expect(movement.map((t) => t.tableNumber)).toEqual([1, 2]);
+    for (const table of movement) {
+      expect(table.rounds.map((r) => r.roundNumber)).toEqual([1, 2, 3]);
+    }
+  });
 });

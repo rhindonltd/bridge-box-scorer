@@ -339,7 +339,7 @@ Schema ([`storage/db/schema.ts`](storage/db/schema.ts)). Pairs and teams have pa
 
 For a teams movement, `tables` is the team count, and `ns` and `ew` hold the home team number and the visiting team number.
 
-Queries ([`storage/db/queries/`](storage/db/queries)): `getPairMovementSpecsForTables`, `getTeamMovementSpecsForTables`, `getTeamMovementRooms(movementIds)` (one join query for many movements), `getPairMovementSpecById`, `getTeamMovementSpecById`, `getPairMovement(id)`. Actions ([`storage/db/actions/`](storage/db/actions)): `createPairMovementSpec`, `createTeamMovementSpec`, the matching `…TableSpec` and `…RoundSpec` creators, and `refreshCatalog`.
+Queries ([`storage/db/queries/`](storage/db/queries)): `getPairMovementSpecsForTables`, `getTeamMovementSpecsForTables`, `getTeamMovementRooms(movementIds)` (one join query for many movements), `getPairMovementSpecById`, `getTeamMovementSpecById`, `getPairMovement(id)`. `getPairMovement` orders tables by table number and rounds by round number in SQL, and the teams path sorts its rooms the same way in `storedTeamsTablesById`: callers rely on that order (for example `alignSpecMissingPair` lines rounds up by position). Actions ([`storage/db/actions/`](storage/db/actions)): `createPairMovementSpec`, `createTeamMovementSpec`, the matching `…TableSpec` and `…RoundSpec` creators, and `refreshCatalog`.
 
 ### Movement library files
 

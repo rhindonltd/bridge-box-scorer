@@ -9,6 +9,12 @@ import {
   PairMovementTableSpec,
 } from "@/modules/movement-catalog/storage/db/schema";
 
+/**
+ * A stored pair movement's tables, each with its rounds, ordered by table
+ * number and then round number. Callers rely on the order (a missing pair is
+ * lined up by round position, and the preview lists tables and rounds as
+ * returned), so it is set here rather than left to SQLite.
+ */
 export async function getPairMovement(
   movementSpecId: number,
 ): Promise<PairMovement[]> {
@@ -40,7 +46,8 @@ async function getPairMovementTableSpecsForMovementSpecId(
   return db
     .select()
     .from(pairmovementtablespec)
-    .where(eq(pairmovementtablespec.movementId, movementSpecId));
+    .where(eq(pairmovementtablespec.movementId, movementSpecId))
+    .orderBy(pairmovementtablespec.tableNumber);
 }
 
 async function getPairMovementRoundSpecsForMovementSpecTableId(
@@ -50,5 +57,6 @@ async function getPairMovementRoundSpecsForMovementSpecTableId(
   return db
     .select()
     .from(pairmovementroundspec)
-    .where(eq(pairmovementroundspec.tableId, movementTableSpecId));
+    .where(eq(pairmovementroundspec.tableId, movementTableSpecId))
+    .orderBy(pairmovementroundspec.roundNumber);
 }

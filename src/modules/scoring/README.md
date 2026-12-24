@@ -187,7 +187,7 @@ The flat values come from `@/model/artificial-score`: `AVE_PERCENT` 50, `AVE_PLU
 
 ### Per-board rounding (§4.2.6.1)
 
-`roundMpBoards` ([traveller/pair/round-mp-boards.ts](traveller/pair/round-mp-boards.ts)) rounds each NS figure to the nearest whole matchpoint. An exact half rounds away from the board average (`max / 2`): up when at or above the average, down when below. EW is `max − NS`. The pass runs last, so the published total equals the sum of the shown board scores. A board with top 0 is not changed.
+`roundMpBoards` ([traveller/pair/round-mp-boards.ts](traveller/pair/round-mp-boards.ts)) rounds each NS figure to the nearest whole matchpoint. A director's artificial adjusted score (`A60/40` and the like) is not rounded: the pairs get exactly the percentage awarded, or the §4.1.1.1 better-than-average figure that replaced it. Weighted scores, being made of played results, are rounded like played lines. Where an adjusted figure is shown or exported it is printed to at most two decimals (`formatUpToTwoDecimals` in `@/model/decimals`). An exact half rounds away from the board average (`max / 2`): up when at or above the average, down when below. EW is `max − NS`. The pass runs last, so the published total equals the sum of the shown board scores. A board with top 0 is not changed.
 
 ### Order of the standings passes ([event/board-pooled.ts](event/board-pooled.ts))
 

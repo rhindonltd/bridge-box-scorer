@@ -141,14 +141,14 @@ test.describe("Pairs Cross-IMPs", () => {
       await expect(ns.getByText("Board Results")).toBeVisible({
         timeout: 15000,
       });
-      const traveller = tableWithHeader(await readScoreTables(ns), "NS IMP");
+      const traveller = tableWithHeader(await readScoreTables(ns), "NS X-IMP");
       expect(traveller.headers).toEqual([
         "NS",
         "EW",
         "CONTRACT",
         "NS SCORE",
-        "NS IMP",
-        "EW IMP",
+        "NS X-IMP",
+        "EW X-IMP",
       ]);
       expect(traveller.rows).toHaveLength(3);
 

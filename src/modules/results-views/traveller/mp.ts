@@ -1,3 +1,4 @@
+import { roundToTwoDecimals } from "@/model/decimals";
 import type { MatchpointLine } from "@/modules/scoring";
 import {
   ScoreTable,
@@ -6,16 +7,10 @@ import {
   textCell,
 } from "@/modules/results-views/table/score-table";
 import type { PerBoardView } from "@/modules/results-views/view-types";
+import { nsScoreCell, travellerRows } from "./traveller-rows";
 import { pairLabel } from "@/model/pair-label";
 
 type MpScoredLines = MatchpointLine[];
-
-/** Rows with a real score, ordered by NS score descending. */
-function displayRows(lines: MpScoredLines): MatchpointLine[] {
-  return lines
-    .filter((x) => x.score !== null)
-    .sort((a, b) => b.score! - a.score!);
-}
 
 const matchpointsView: PerBoardView<MpScoredLines> = {
   id: "matchpoints",
@@ -31,15 +26,17 @@ const matchpointsView: PerBoardView<MpScoredLines> = {
         { label: "NS MP" },
         { label: "EW MP" },
       ],
-      rows: displayRows(lines).map((row) => ({
+      rows: travellerRows(lines, (l) => l.nsMatchPoints).map((row) => ({
         highlightIds: [row.nsId, row.ewId],
         cells: [
           textCell(pairLabel(row.nsId, hide)),
           textCell(pairLabel(row.ewId, hide)),
           contractCell(row.outcome),
-          numberCell(row.score!),
-          numberCell(row.nsMatchPoints),
-          numberCell(row.ewMatchPoints),
+          nsScoreCell(row.score),
+          // An adjusted line keeps its exact share of the top, which can
+          // have decimals; played lines are whole matchpoints.
+          numberCell(roundToTwoDecimals(row.nsMatchPoints)),
+          numberCell(roundToTwoDecimals(row.ewMatchPoints)),
         ],
       })),
     };
@@ -63,13 +60,13 @@ const percentageView: PerBoardView<MpScoredLines> = {
         { label: "NS %" },
         { label: "EW %" },
       ],
-      rows: displayRows(lines).map((row) => ({
+      rows: travellerRows(lines, (l) => l.nsMatchPoints).map((row) => ({
         highlightIds: [row.nsId, row.ewId],
         cells: [
           textCell(pairLabel(row.nsId, hide)),
           textCell(pairLabel(row.ewId, hide)),
           contractCell(row.outcome),
-          numberCell(row.score!),
+          nsScoreCell(row.score),
           numberCell(toPercent(row.nsMatchPoints), 2),
           numberCell(toPercent(row.ewMatchPoints), 2),
         ],

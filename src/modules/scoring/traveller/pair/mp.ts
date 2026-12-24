@@ -111,8 +111,10 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
         ...entry.line,
         score: null,
         maxMatchPoints: max,
-        nsMatchPoints: (ns / 100) * max,
-        ewMatchPoints: (ew / 100) * max,
+        // Multiply before dividing so a whole percentage of the top is exact
+        // (60 * 6 / 100 = 3.6, where 0.6 * 6 = 3.5999999999999996).
+        nsMatchPoints: (ns * max) / 100,
+        ewMatchPoints: (ew * max) / 100,
       });
       continue;
     }
