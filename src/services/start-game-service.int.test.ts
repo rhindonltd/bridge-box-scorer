@@ -426,6 +426,47 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
     expect(anySitOut).toBe(false);
   });
 
+  it.each([
+    ["an American Whist teams game", 5, americanWhist(5)],
+    [
+      "a Swiss Teams game",
+      4,
+      {
+        source: "SWISS_TEAMS" as const,
+        swissTeams: { teams: 4, rounds: 5, boardsPerRound: 6 },
+      },
+    ],
+  ])(
+    "starts %s with a seat marked expected-late, keeping that seat playable",
+    async (_label, tables, movement) => {
+      vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+      vi.mocked(findSections).mockResolvedValue([section("A", tables)] as any);
+      vi.mocked(getSectionMovement).mockResolvedValue(movement);
+      // One pair short: A3EW is empty and marked late.
+      vi.mocked(findPairs).mockResolvedValue(
+        seatedPairs(tables, "A", ["A3EW"]) as any,
+      );
+      vi.mocked(readExpectedLateSeats).mockResolvedValue(new Set(["A3EW"]));
+
+      const result = await startGame("g1");
+
+      expect(result.canStart).toBe(true);
+      expect(materializeSections).toHaveBeenCalledTimes(1);
+      const [, sections] = vi.mocked(materializeSections).mock.calls[0];
+      const movementPlan = sections[0].movement;
+      // Teams never sit out: the late seat is a real seat waiting for its
+      // pair, and it appears in the schedule.
+      expect(movementPlan.some((t) => t.rounds.some((r) => r.sitOut))).toBe(
+        false,
+      );
+      expect(
+        movementPlan.some((t) =>
+          t.rounds.some((r) => r.ns === "3EW" || r.ew === "3EW"),
+        ),
+      ).toBe(true);
+    },
+  );
+
   it("sits the empty seat's pair out of an arrow-switch Mitchell", async () => {
     // Arrow switching numbers the pairs 1..5 (NS) and 6..10 (EW), so the
     // sit-out must be found by who sits at the empty seat, not by its name.

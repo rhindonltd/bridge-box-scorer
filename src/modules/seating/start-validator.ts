@@ -46,15 +46,6 @@ export interface StartValidationResult {
    * filled or the only empty seats are expected-late (which are NOT sit-outs).
    */
   sitOutSeat: PairSeat | null;
-  /**
-   * The expected seats the director has marked "expected late" (§2.4.7) that
-   * are genuinely empty — i.e. in `expected`, not seated. These start UNFILLED
-   * but PLAYABLE (a real seat id awaiting a latecomer), distinct from the single
-   * `sitOutSeat`. Absent/empty when none are marked — only the generic pairs
-   * path produces them (teams reject sit-outs; Swiss resolves its own round-1
-   * bye), so the other result constructors omit it.
-   */
-  lateSeats?: PairSeat[];
 }
 
 function tableOf(seat: PairSeat): number {
@@ -76,6 +67,10 @@ function tableOf(seat: PairSeat): number {
  * @param expected  Expected seats derived from the selected movement, or null
  *   when no movement has been selected.
  * @param seatedSeats  The seats currently occupied by real pairs.
+ * @param expectedLateSeats  Seats the director marked "expected late"
+ *   (§2.4.7). An empty one is accounted for: it starts unfilled but playable,
+ *   waiting for the latecomer, and is neither a sit-out nor a missing pair.
+ *   The start service reads the same marks to plan round 1.
  */
 export function validateStart(
   expected: ExpectedSeats | null,
@@ -88,7 +83,6 @@ export function validateStart(
     return {
       canStart: false,
       sitOutSeat: null,
-      lateSeats: [],
       problems: [
         {
           code: "NO_MOVEMENT_SELECTED",
@@ -102,7 +96,6 @@ export function validateStart(
     return {
       canStart: false,
       sitOutSeat: null,
-      lateSeats: [],
       problems: [
         {
           code: "NO_PAIRS_SEATED",
@@ -165,7 +158,6 @@ export function validateStart(
   // ignored. So the effective late set is the marked seats intersected with the
   // genuinely-missing expected seats.
   const lateMarks = new Set<PairSeat>(expectedLateSeats);
-  const lateSeats = missing.filter((seat) => lateMarks.has(seat));
   const unaccounted = missing.filter((seat) => !lateMarks.has(seat));
 
   if (unaccounted.length >= 2) {
@@ -192,12 +184,7 @@ export function validateStart(
   const sitOutSeat =
     canStart && unaccounted.length === 1 ? unaccounted[0] : null;
 
-  return {
-    canStart,
-    problems,
-    sitOutSeat,
-    lateSeats: canStart ? lateSeats.sort(seatSort) : [],
-  };
+  return { canStart, problems, sitOutSeat };
 }
 
 function maxExpectedTable(expected: ExpectedSeats): number | null {

@@ -86,7 +86,7 @@ Checks the seated seats against the expected seats. It is the base check every f
 Order of evaluation and the results:
 
 1. `expected === null` returns `canStart: false` with one `NO_MOVEMENT_SELECTED` problem ("Select a movement before starting the game.").
-2. No seated seats returns `canStart: false` with one `NO_PAIRS_SEATED` problem ("No pairs are seated yet."). `lateSeats` is `[]` in both of these early results.
+2. No seated seats returns `canStart: false` with one `NO_PAIRS_SEATED` problem ("No pairs are seated yet.").
 3. Otherwise it collects problems:
    - `TOO_MANY_TABLES`: a seated seat is not expected and its table number is above the highest expected table. The highest table includes the phantom seat's table. The message names the table count and pluralises it. `seats` lists the offending seats.
    - `UNKNOWN_SEAT`: a seated seat is not expected and is within the table range (for example a seat in a table the movement skips). `seats` lists them.
@@ -100,9 +100,10 @@ Every `seats` array is sorted by table number, then by seat string.
 Result fields when `canStart` is true:
 
 - `sitOutSeat`: the single unaccounted empty seat, or `null` when there are none. A pair movement may start one pair short. That seat becomes the sit-out.
-- `lateSeats`: the marked-late seats that are empty, sorted. These start unfilled but playable and are not sit-outs.
 
-When `canStart` is false, `sitOutSeat` is `null` and `lateSeats` is `[]`.
+A seat marked late that is empty is accounted for: it is neither the sit-out nor a missing pair, and it starts unfilled but playable. The result does not list these seats; the start service reads the same marks from the database (`readExpectedLateSeats`) when it plans round 1.
+
+When `canStart` is false, `sitOutSeat` is `null`.
 
 Edge cases:
 
@@ -115,7 +116,7 @@ Edge cases:
 const expected = expectedSeatsFromLayout("A", layout, description.missingPair);
 const result = validateStart(expected, ["A1NS", "A1EW", "A2NS"], ["A3NS"]);
 // A2EW is empty and unmarked: result.sitOutSeat === "A2EW"
-// A3NS is empty and marked late: result.lateSeats === ["A3NS"]
+// A3NS is empty and marked late: accounted for, so it is not the sit-out
 ```
 
 ### `expectedSeatsFromLayout(section, layout, missingParticipant)`
@@ -157,7 +158,7 @@ Takes the base seat check and adds the teams rules. It copies the base problems 
   - `oddHandling` is `"TRIPLE"` and `teams < 3`. Message: `<label> with a three-way triple needs at least three teams — you have N. Add a table before starting.`
   - `oddHandling` is neither `"BYE"` nor `"TRIPLE"` (absent). Message: `<label> needs an even number of teams — you have N. Add or remove a table before starting.`
 
-The result is `{ canStart: problems.length === 0, sitOutSeat: null, problems }`. A base failure therefore stays a failure. `lateSeats` is not carried over: the result has no `lateSeats` field.
+The result is `{ canStart: problems.length === 0, sitOutSeat: null, problems }`. A base failure therefore stays a failure.
 
 `label` is only used in messages ("Swiss Teams", "Teams").
 
@@ -177,7 +178,7 @@ function checkHalfMatchField(
 ): StartValidationResult;
 ```
 
-Returns `base` unchanged (same object) unless `halfMatch` is true and `tables < 2`. In that case it appends `HALF_MATCH_FIELD_TOO_SMALL` ("A 2-half-matches round needs at least three pairs (two tables). Add a table, or use a bye for this round.") and returns `{ canStart: false, problems, sitOutSeat: null }`. The problem has no `seats`. `lateSeats` is not carried over.
+Returns `base` unchanged (same object) unless `halfMatch` is true and `tables < 2`. In that case it appends `HALF_MATCH_FIELD_TOO_SMALL` ("A 2-half-matches round needs at least three pairs (two tables). Add a table, or use a bye for this round.") and returns `{ canStart: false, problems, sitOutSeat: null }`. The problem has no `seats`.
 
 The module does not decide `halfMatch`. The caller computes it with `swissRoundOneIsHalfMatch` from `@/modules/swiss`.
 
@@ -200,7 +201,7 @@ function flattenSections(
 ```
 
 - No sections: returns `canStart: false` with one `NO_MOVEMENT_SELECTED` problem ("Add at least one section before starting the game."). This problem has no `section`.
-- Otherwise: `canStart` is `aggregate.canStart`, `problems` is every section's problems in section order with `section` set to that section's letter (each problem is copied), and `sitOutSeat` is `null`. `lateSeats` is not carried over.
+- Otherwise: `canStart` is `aggregate.canStart`, `problems` is every section's problems in section order with `section` set to that section's letter (each problem is copied), and `sitOutSeat` is `null`.
 
 `sitOutSeat` is `null` because each section's sit-out is applied when that section is materialised, not read from the flattened result. Note that `useStartCheck` and `StartGameScreen` still read a `sitOutSeat` field from the response, which is always `null` for a game check.
 
@@ -216,7 +217,7 @@ const verdict = flattenSections(aggregate);
 ### Types
 
 - `StartProblem`: `{ code, message, seats?: PairSeat[], section?: string }`. `code` is a string union that is not exported separately (use `StartProblem["code"]`). `seats` names the seats involved. `section` is added by `flattenSections`.
-- `StartValidationResult`: `{ canStart, problems, sitOutSeat: PairSeat | null, lateSeats?: PairSeat[] }`.
+- `StartValidationResult`: `{ canStart, problems, sitOutSeat: PairSeat | null }`.
 - `AllSectionsValidationResult`: `{ canStart, sections: SectionValidationResult[] }`.
 
 ### Problem codes
@@ -253,7 +254,7 @@ The base seat check applies first. Then `validateTeamsStructure` is called with 
 
 - No sit-out. A team is two pairs at one home table, so one empty unmarked seat gives `TEAMS_SIT_OUT_NOT_ALLOWED`.
 - Any team count is accepted, because these movements fill every table every round.
-- A seat marked late is accepted by the base check, so a teams section with a marked-late empty seat can pass. The teams result then carries no `lateSeats` field (see Changing this module).
+- A seat marked late is accepted by the base check, so a teams section with a marked-late empty seat starts, and the seat stays playable for the latecomer (tested in `start-game-service.int.test.ts` for American Whist and Swiss Teams).
 
 ### Swiss Teams
 
@@ -313,11 +314,11 @@ Invariants:
 - `validateStart` is the only place that decides which seats are missing, unknown or sit-outs. Format rules wrap its result and must not recompute seating.
 - `canStart` is true only when `problems` is empty. Keep that true in every constructor of `StartValidationResult`.
 - Problem `code` values are stable identifiers. The UI and tests rely on them, so rename one only with every consumer.
-- A valid `sitOutSeat` and `lateSeats` feed round-1 planning in the service. Changing what counts as a sit-out changes which movements get planned.
+- A valid `sitOutSeat` feeds round-1 planning in the service, with the expected-late marks it reads itself. Changing what counts as a sit-out changes which movements get planned.
 
 Gotchas:
 
-- `validateTeamsStructure` and `checkHalfMatchField` return fresh objects without `lateSeats`, and `flattenSections` also drops it. Only the generic pairs path reports late seats to the service. A teams section with a late-marked seat therefore passes without the late seats being recorded in its result.
+- Expected-late seats are not part of the result. The start service reads them from the database for both the check and round-1 planning, so a new format only needs the base check to accept them.
 - `flattenSections` always returns `sitOutSeat: null`.
 - `ALREADY_STARTED` is in the code union but only the service produces it.
 - `deriveExpectedSeats`, `ExpectedSeats` and `SectionValidationResult` are exported from their files but not from the entry. Callers use `expectedSeatsFromLayout` and the aggregate type.
