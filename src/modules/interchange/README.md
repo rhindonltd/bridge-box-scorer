@@ -78,7 +78,7 @@ generatePbn(data: PbnData): string
 - Only boards present in `deals` are written. If `deals` is empty the result is `""`. The module does not decide whether an empty file should be served.
 - Embedded double quotes in a tag value are escaped as `\"`. Backslashes are not escaped.
 - It does not validate the deals. It writes whatever `toPbn` returns for the `Deal` it is given.
-- It never throws for a bad date: `formatPbnDate` returns the raw input if `Date` cannot parse it. `formatPbnDate` is exported from the file for its test but is not part of the entry.
+- It never throws for a bad date: `formatPbnDate` returns the raw input if it is not a date. `formatPbnDate` is exported from the file for its test but is not part of the entry.
 
 ```ts
 import { generatePbn } from "@/modules/interchange";
@@ -91,7 +91,7 @@ const pbn = generatePbn({
 });
 ```
 
-The date is formatted with local-time getters (`getFullYear`, `getMonth`, `getDate`), so an ISO timestamp near midnight UTC can give a neighbouring day on a server whose time zone is not UTC. The same applies to the USEBIO `DATE`.
+The date is read from the stored `YYYY-MM-DD` text (`eventDateParts` in [`event-date.ts`](event-date.ts)), so it is the day the director entered whatever the box's time zone. Other text that `Date` can parse falls back to its local date. The same applies to the USEBIO `DATE`.
 
 ### PBN parsing
 
@@ -205,11 +205,13 @@ One block per board:
 [North ""]
 [East ""]
 [South ""]
+[Dealer "N"]
+[Vulnerable "None"]
 [Deal "N:AKJ.Q982.T743.65 432.AK.AKQJ.T982 T98.JT74.65.AKQJ Q765.653.982.743"]
 ```
 
-- Tags written, in this order: `Event`, `Site`, `Date`, `Board`, `West`, `North`, `East`, `South` (all four empty), `Deal`.
-- `Dealer` and `Vulnerable` tags are not written. The dealer is only visible as the prefix of `Deal`. Readers that need the vulnerability must derive it from the board number.
+- Tags written, in this order: `Event`, `Site`, `Date`, `Board`, `West`, `North`, `East`, `South` (all four empty), `Dealer`, `Vulnerable`, `Deal`.
+- `Dealer` is the board's dealer (`dealerFor`), the same seat as the `Deal` prefix. `Vulnerable` comes from `vulnerabilityFor(boardNumber)` in the kernel, written with the PBN standard's words: `None`, `NS`, `EW` or `All` (the kernel's `Love` becomes `None`). Both follow the standard 16-board cycle.
 - Deal notation: `<dealer>:<hand> <hand> <hand> <hand>`, hands listed clockwise from the dealer. Each hand is `spades.hearts.diamonds.clubs`, ranks high to low, with `T` for ten and an empty segment for a void.
 - The dealer comes from `dealerFor(boardNumber)` in the kernel: boards 1, 2, 3, 4 are N, E, S, W, repeating every four boards. Board 5 is North again.
 - The date is `YYYY.MM.DD`.
@@ -237,6 +239,8 @@ Games with neither `Board` nor `Deal` are ignored silently. `Dealer` and `Vulner
 ### USEBIO written
 
 Every file starts with `<?xml version="1.0" encoding="iso-8859-1"?>`, the DOCTYPE `<!DOCTYPE USEBIO SYSTEM "http://www.ebu.co.uk/usebio/usebio_v1_2.dtd">`, and `<USEBIO Version="1.2">`. It holds a `CLUB` (`CLUB_NAME`, `CLUB_ID_NUMBER`) and an `EVENT` with an `EVENT_TYPE` attribute.
+
+The file is pure ASCII. `serialise` writes every non-ASCII character as an XML character reference (`Renée` becomes `Ren&#233;e`, a curly apostrophe `&#8217;`). The declaration says ISO-8859-1, but the download and both uploads send the text as UTF-8; ASCII reads the same under either, so names with accents arrive intact, and every XML reader turns the references back into the characters. A file whose names are all plain ASCII is unchanged by this.
 
 The `EVENT` header also carries, for every kind: `EVENT_DESCRIPTION`, `DATE` (`DD/MM/YYYY`; an unparseable date is written as given), `MASTER_POINT_SCALE`, `MASTER_POINT_TYPE` and `P2P_CHARGE_RATE` (from `masterPointFieldsFor(tournamentLevel)` in the kernel; a missing level uses the default, `NORMAL_CLUB`), `SESSION_COUNT` (always 1), `SECTION_COUNT`, `BOARDS_PLAYED` and `WINNER_TYPE`. One `SESSION` (`SESSION_ID="1"`) wraps one `SECTION` per entry in `sections`. With no `sections`, or an empty list, there is a single `SECTION` named `sectionName` (default `A`).
 
@@ -303,6 +307,7 @@ The caller's roster includes each stand-in pair under its own scored id. In pair
 
 - [`index.ts`](index.ts): the browser-safe entry (PBN).
 - [`pbn/generate-pbn.ts`](pbn/generate-pbn.ts): `generatePbn`, `formatPbnDate`, tag formatting and escaping.
+- [`event-date.ts`](event-date.ts): `eventDateParts`, the year, month and day of the stored event date, shared by the PBN and USEBIO writers.
 - [`pbn/pbn-file.ts`](pbn/pbn-file.ts): `parsePbnFile`, the game scanner (comments, escapes, tag pairs), board number and deal normalisation.
 - [`usebio/index.ts`](usebio/index.ts): the server-side entry.
 - [`usebio/generate-usebio.ts`](usebio/generate-usebio.ts): the input types for each event kind, `generateUsebioXml`, and one writer per kind built on `xmlbuilder2` (prolog, DOCTYPE, EVENT header, sections, participants, boards and matches).
