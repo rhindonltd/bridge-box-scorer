@@ -3,6 +3,8 @@
 import { useId, useMemo, useState, type ChangeEvent } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { parsePbnFile, type ParsedPbnBoard } from "@/modules/interchange";
+import Button from "@/components/common/Button";
+import { PillToggle } from "@/components/common/PillToggle";
 
 /** A PBN deal file is a few KB; anything this large is not one. */
 const MAX_FILE_BYTES = 1_000_000;
@@ -23,13 +25,13 @@ interface ImportDealsPageProps {
   onDone: () => void;
 }
 
+/** Where the PBN comes from: a chosen file or text pasted in. */
+type Source = "file" | "paste";
+
 const formatBoards = (boards: number[]) => boards.join(", ");
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-
-const primaryButton =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
 
 /**
  * Director step: import the hands for many boards from a dealing-machine PBN
@@ -49,8 +51,13 @@ export function ImportDealsPage({
 }: ImportDealsPageProps) {
   const fileId = useId();
   const textId = useId();
-  const [text, setText] = useState("");
+  const [source, setSource] = useState<Source>("file");
+  // Each source keeps its own input, so switching tabs never mixes a loaded
+  // file with pasted text; the preview reads the active one.
+  const [fileText, setFileText] = useState("");
+  const [pastedText, setPastedText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  const text = source === "file" ? fileText : pastedText;
   const [fileError, setFileError] = useState<string | null>(null);
 
   const preview = useMemo(() => {
@@ -80,7 +87,7 @@ export function ImportDealsPage({
       setFileError("That file is too large to be a PBN deal file.");
     } else {
       try {
-        setText(await file.text());
+        setFileText(await file.text());
         setFileName(file.name);
       } catch {
         setFileError("Could not read that file. Try pasting its text instead.");
@@ -96,11 +103,7 @@ export function ImportDealsPage({
         headerTitle="Import PBN"
         hideBack
         centerContent
-        actions={
-          <button type="button" onClick={onDone} className={primaryButton}>
-            Done
-          </button>
-        }
+        actions={<Button onClick={onDone}>Done</Button>}
       >
         <div role="status" className="px-6 text-center">
           <p className="text-xl font-semibold text-gray-900">
@@ -125,73 +128,80 @@ export function ImportDealsPage({
       headerTitle="Import PBN"
       backAction={onBack}
       actions={
-        <button
-          type="button"
+        <Button
           disabled={!canImport}
           onClick={() => preview && onImport(preview.toImport)}
-          className={primaryButton}
         >
           {isImporting
             ? "Importing..."
             : preview && preview.toImport.length > 0
               ? `Import ${plural(preview.toImport.length, "board", "boards")}`
               : "Import"}
-        </button>
+        </Button>
       }
     >
-      <div className="px-6 space-y-5">
-        <p className="text-sm text-gray-600">
-          Choose the PBN file from your dealing machine, or paste its text. Only
-          the hands are read.
+      <div className="px-6 py-6 space-y-5">
+        <p className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
+          Importing replaces any hands already entered for the same boards.
         </p>
 
-        <div>
-          <label
-            htmlFor={fileId}
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            PBN file
-          </label>
-          <input
-            id={fileId}
-            type="file"
-            accept=".pbn,.txt,text/plain"
-            onChange={handleFile}
-            disabled={isImporting}
-            className="block w-full text-base text-gray-700 file:mr-4 file:rounded-xl file:border-0 file:bg-gray-200 file:px-4 file:py-3 file:text-base file:font-semibold file:text-gray-800 hover:file:bg-gray-300"
-          />
-          {fileName && (
-            <p className="text-sm text-gray-600 mt-1">Loaded {fileName}</p>
-          )}
-          {fileError && (
-            <p className="text-sm text-red-600 mt-1" role="alert">
-              {fileError}
-            </p>
-          )}
-        </div>
+        <PillToggle<Source>
+          name="pbn-source"
+          legend="Where the PBN comes from"
+          options={[
+            { value: "file", label: "From a file" },
+            { value: "paste", label: "Paste text" },
+          ]}
+          value={source}
+          onChange={setSource}
+        />
 
-        <div>
-          <label
-            htmlFor={textId}
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            Or paste PBN text
-          </label>
-          <textarea
-            id={textId}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setFileName(null);
-            }}
-            disabled={isImporting}
-            rows={6}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            className="w-full p-3 border-2 border-gray-200 rounded-xl font-mono text-sm text-gray-900 focus-visible:outline-none focus-visible:border-blue-500"
-          />
-        </div>
+        {source === "file" ? (
+          <div>
+            <label
+              htmlFor={fileId}
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              PBN file
+            </label>
+            <input
+              id={fileId}
+              type="file"
+              accept=".pbn,.txt,text/plain"
+              onChange={handleFile}
+              disabled={isImporting}
+              className="block w-full text-base text-gray-700 file:mr-4 file:rounded-xl file:border-0 file:bg-gray-200 file:px-4 file:py-3 file:text-base file:font-semibold file:text-gray-800 hover:file:bg-gray-300"
+            />
+            {fileName && (
+              <p className="text-sm text-gray-600 mt-1">Loaded {fileName}</p>
+            )}
+            {fileError && (
+              <p className="text-sm text-red-600 mt-1" role="alert">
+                {fileError}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div>
+            <label
+              htmlFor={textId}
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              PBN text
+            </label>
+            <textarea
+              id={textId}
+              value={pastedText}
+              onChange={(e) => setPastedText(e.target.value)}
+              disabled={isImporting}
+              rows={6}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              className="w-full p-3 border-2 border-gray-200 rounded-xl font-mono text-sm text-gray-900 focus-visible:outline-none focus-visible:border-blue-500"
+            />
+          </div>
+        )}
 
         <div role="status" aria-live="polite" data-testid="import-preview">
           {preview && (
@@ -230,12 +240,6 @@ export function ImportDealsPage({
                         </li>
                       ))}
                     </ul>
-                  )}
-                  {preview.toImport.length > 0 && (
-                    <p className="text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
-                      Any hands already entered for these boards will be
-                      replaced.
-                    </p>
                   )}
                 </>
               )}

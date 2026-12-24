@@ -52,6 +52,12 @@ A panel slides up showing your table number and two name fields:
 Start typing a name to search for a registered player, then tap a match to
 fill it in. Fill in both players, then tap **Enter Pair**.
 
+Each player can only sit once in an event. If one of you is already seated
+elsewhere, the Bridge Box says so when you tap **Enter Pair** ("A player with
+EBU number … is already seated in this event"): pick a different player, or
+ask the director. EBU numbers are only used for this check and for sending the
+results to the EBU; they are never shown on anyone's phone or tablet.
+
 You are now seated and ready to play.
 
 ---

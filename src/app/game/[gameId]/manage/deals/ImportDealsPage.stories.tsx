@@ -37,14 +37,25 @@ const meta: Meta<typeof ImportDealsPage> = {
 export default meta;
 type Story = StoryObj<typeof ImportDealsPage>;
 
-/** Nothing chosen yet. */
+/** Nothing chosen yet: the file tab is open and the replace warning is at the top. */
 export const Empty: Story = {};
+
+/** The Paste text tab, before anything is pasted. */
+export const PasteTab: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("Paste text"));
+    await expect(canvas.getByLabelText("PBN text")).toBeVisible();
+    await expect(canvas.queryByLabelText("PBN file")).not.toBeInTheDocument();
+  },
+};
 
 /** A file covering every board: ready to import. */
 export const AllBoardsFound: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByLabelText("Or paste PBN text"));
+    await userEvent.click(canvas.getByLabelText("Paste text"));
+    await userEvent.click(canvas.getByLabelText("PBN text"));
     await userEvent.paste(pbn(...boards(32)));
     await expect(canvas.getByTestId("import-preview")).toHaveTextContent(
       "32 boards found, 0 missing",
@@ -60,7 +71,8 @@ export const MissingSkippedAndInvalid: Story = {
   args: { eventBoards: boards(8) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByLabelText("Or paste PBN text"));
+    await userEvent.click(canvas.getByLabelText("Paste text"));
+    await userEvent.click(canvas.getByLabelText("PBN text"));
     await userEvent.paste(
       `${pbn(1, 2, 3, 4, 9, 10)}\n[Board "5"]\n[Deal "N:.63.AKQ987.A9732 - - -"]\n`,
     );
@@ -74,7 +86,8 @@ export const MissingSkippedAndInvalid: Story = {
 export const NothingUsable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByLabelText("Or paste PBN text"));
+    await userEvent.click(canvas.getByLabelText("Paste text"));
+    await userEvent.click(canvas.getByLabelText("PBN text"));
     await userEvent.paste("not a pbn file");
     await expect(canvas.getByRole("button", { name: "Import" })).toBeDisabled();
   },

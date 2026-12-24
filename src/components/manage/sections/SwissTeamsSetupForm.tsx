@@ -7,6 +7,7 @@ import type {
   SwissTeamsMovementSpec,
   SwissTeamsOddRound,
 } from "@/model/selected-movement";
+import Button from "@/components/common/Button";
 
 /** A per-round plan entry as the UI tracks it (group ids are derived on confirm). */
 type RoundKind = "BYE" | "SHORT" | "LONG";
@@ -337,14 +338,9 @@ export function SwissTeamsSetupForm({
       </div>
 
       <div className="shrink-0 border-t border-gray-200 p-4">
-        <button
-          type="button"
-          onClick={confirm}
-          disabled={saving || blocked}
-          className="w-full rounded-xl bg-blue-600 py-3.5 text-lg font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
+        <Button onClick={confirm} disabled={saving || blocked}>
           {saving ? "Saving…" : "Select Movement"}
-        </button>
+        </Button>
       </div>
     </>
   );

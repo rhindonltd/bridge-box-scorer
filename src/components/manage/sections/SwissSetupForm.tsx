@@ -7,6 +7,7 @@ import type {
   SwissMovementSpec,
   SwissPairsOddRound,
 } from "@/model/selected-movement";
+import Button from "@/components/common/Button";
 
 /**
  * Swiss Pairs setup, shown inline on the Movements tab when the event is a
@@ -222,14 +223,9 @@ export function SwissSetupForm({
       </div>
 
       <div className="shrink-0 border-t border-gray-200 p-4">
-        <button
-          type="button"
-          onClick={confirm}
-          disabled={saving}
-          className="w-full rounded-xl bg-blue-600 py-3.5 text-lg font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
+        <Button onClick={confirm} disabled={saving}>
           {saving ? "Saving…" : "Select Movement"}
-        </button>
+        </Button>
       </div>
     </>
   );

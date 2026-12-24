@@ -60,10 +60,16 @@ function setup(
   return { onImport, onBack, onDone };
 }
 
-const paste = (text: string) =>
-  fireEvent.change(screen.getByLabelText("Or paste PBN text"), {
+const showPaste = () => fireEvent.click(screen.getByLabelText("Paste text"));
+const showFile = () => fireEvent.click(screen.getByLabelText("From a file"));
+
+/** Switches to the Paste text tab and types the PBN into it. */
+const paste = (text: string) => {
+  showPaste();
+  fireEvent.change(screen.getByLabelText("PBN text"), {
     target: { value: text },
   });
+};
 
 const importButton = () =>
   screen.getByRole("button", { name: /^(Import|Importing)/ });
@@ -85,6 +91,16 @@ const chooseFile = (file: File) =>
   });
 
 describe("ImportDealsPage", () => {
+  it("starts on the file tab with the replace warning at the top", () => {
+    setup();
+    expect(screen.getByLabelText("From a file")).toBeChecked();
+    expect(screen.getByLabelText("PBN file")).toBeInTheDocument();
+    expect(screen.queryByLabelText("PBN text")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/replaces any hands already entered/),
+    ).toBeVisible();
+  });
+
   it("starts with no preview and a disabled import button", () => {
     setup();
     expect(screen.getByTestId("import-preview")).toBeEmptyDOMElement();
@@ -99,9 +115,6 @@ describe("ImportDealsPage", () => {
     expect(screen.getByTestId("import-preview")).toHaveTextContent(
       "3 boards found, 0 missing",
     );
-    expect(
-      screen.getByText(/already entered .* will be replaced/),
-    ).toBeVisible();
     expect(importButton()).toBeEnabled();
     expect(importButton()).toHaveTextContent("Import 3 boards");
 
@@ -169,7 +182,6 @@ describe("ImportDealsPage", () => {
       "0 boards found, 2 missing",
     );
     expect(importButton()).toBeDisabled();
-    expect(screen.queryByText(/will be replaced/)).not.toBeInTheDocument();
   });
 
   it("reads a chosen file into the preview", async () => {
@@ -182,13 +194,26 @@ describe("ImportDealsPage", () => {
     );
   });
 
-  it("forgets the file name once the text is edited by hand", async () => {
+  it("keeps the file and the pasted text apart across tabs", async () => {
     setup();
     chooseFile(pbnFile(pbn(1), "a.pbn"));
     await screen.findByText("Loaded a.pbn");
 
+    // The paste tab starts empty and previews only what is pasted there.
+    showPaste();
+    expect(screen.getByLabelText("PBN text")).toHaveValue("");
+    expect(screen.getByTestId("import-preview")).toBeEmptyDOMElement();
     paste(pbn(1, 2));
-    expect(screen.queryByText("Loaded a.pbn")).not.toBeInTheDocument();
+    expect(screen.getByTestId("import-preview")).toHaveTextContent(
+      "2 boards found",
+    );
+
+    // Back on the file tab, the loaded file is still the one previewed.
+    showFile();
+    expect(screen.getByText("Loaded a.pbn")).toBeVisible();
+    expect(screen.getByTestId("import-preview")).toHaveTextContent(
+      "1 board found",
+    );
   });
 
   it("rejects a file that is too large", () => {
@@ -232,7 +257,8 @@ describe("ImportDealsPage", () => {
     paste(pbn(1));
     expect(importButton()).toBeDisabled();
     expect(importButton()).toHaveTextContent("Importing...");
-    expect(screen.getByLabelText("Or paste PBN text")).toBeDisabled();
+    expect(screen.getByLabelText("PBN text")).toBeDisabled();
+    showFile();
     expect(screen.getByLabelText("PBN file")).toBeDisabled();
   });
 

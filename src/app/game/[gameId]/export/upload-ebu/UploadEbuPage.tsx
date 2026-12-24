@@ -9,6 +9,7 @@ import { fetcher } from "@/lib/fetcher";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { EbuStatus } from "@/db/system/queries/ebu-credentials";
+import Button from "@/components/common/Button";
 
 interface UploadEbuPageProps {
   onCancel: () => void;
@@ -76,14 +77,13 @@ export function UploadEbuPage({ onCancel }: UploadEbuPageProps) {
       centerContent={true}
       backAction={onCancel}
       actions={
-        <button
+        <Button
           type="submit"
           form="upload-ebu-form"
           disabled={uploading || !configured}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {uploading ? "Submitting..." : "Submit to EBU"}
-        </button>
+        </Button>
       }
     >
       <form onSubmit={handleUpload} className="px-6" id="upload-ebu-form">

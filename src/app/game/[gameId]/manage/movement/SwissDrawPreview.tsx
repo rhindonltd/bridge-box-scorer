@@ -11,12 +11,7 @@ import {
   type SwissPairId,
   type SwissSeating,
 } from "@/modules/swiss";
-
-const primaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
-
-const secondaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
+import Button from "@/components/common/Button";
 
 /** The two players of a pair as separate "First Last" lines, from resolved names. */
 function pairNames(
@@ -372,17 +367,15 @@ export function SwissDrawPreview({
 
       <div className="shrink-0 border-t border-gray-200 p-2">
         <div className="mx-auto flex w-full max-w-2xl gap-3">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={onCancel}
             disabled={committing}
-            className={secondaryButtonClass}
             data-testid="draw-cancel"
           >
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => onConfirm(seating, sitOutPairId, preview.halfMatch)}
             // A half-match round's three group pairs aren't in `seating`, so the
             // ordinary structural check (which expects a complete field) would
@@ -392,11 +385,10 @@ export function SwissDrawPreview({
               committing ||
               (preview.halfMatch == null && advisories.structuralError)
             }
-            className={primaryButtonClass}
             data-testid="draw-confirm"
           >
             {committing ? "Saving…" : "OK"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

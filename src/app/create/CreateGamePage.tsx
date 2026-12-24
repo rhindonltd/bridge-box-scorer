@@ -6,6 +6,7 @@ import { createGame } from "@/lib/client/game";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { GameDetailsForm } from "@/components/game/GameDetailsForm";
 import { useGameDetailsForm } from "@/components/game/use-game-details-form";
+import Button from "@/components/common/Button";
 
 const DEFAULT_TABLES = 5;
 
@@ -47,14 +48,9 @@ export function CreateGamePage() {
       // yet started).
       backFallbackHref="/create"
       actions={
-        <button
-          type="submit"
-          form="create-game-form"
-          disabled={isSubmitting}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
+        <Button type="submit" form="create-game-form" disabled={isSubmitting}>
           {isSubmitting ? "Creating..." : "Create Game"}
-        </button>
+        </Button>
       }
     >
       <GameDetailsForm

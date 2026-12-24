@@ -1,9 +1,8 @@
 "use client";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-
-const primaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
+import Button from "@/components/common/Button";
+import TextField from "@/components/common/TextField";
 
 /**
  * Presentational BridgeWebs settings form. Owns no data fetching — the parent
@@ -48,14 +47,9 @@ export function BridgewebsSettingsForm({
       // Centre the form in the space between the header and the Save bar.
       centerContent={true}
       actions={
-        <button
-          type="submit"
-          form="bridgewebs-settings-form"
-          disabled={saving}
-          className={primaryButtonClass}
-        >
+        <Button type="submit" form="bridgewebs-settings-form" disabled={saving}>
           {saving ? "Saving..." : "Save"}
-        </button>
+        </Button>
       }
     >
       <form
@@ -69,47 +63,29 @@ export function BridgewebsSettingsForm({
             events when creating a game and upload results.
           </p>
 
-          <div>
-            <label
-              htmlFor="bw-club"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              BridgeWebs Club Code
-            </label>
-            <input
-              id="bw-club"
-              type="text"
-              value={club}
-              onChange={(e) => onClubChange(e.target.value)}
-              placeholder="e.g. anytownbc"
-              className="w-full p-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
+          <TextField
+            label="BridgeWebs Club Code"
+            value={club}
+            onChange={onClubChange}
+            placeholder="e.g. anytownbc"
+          />
 
-          <div>
-            <label
-              htmlFor="bw-password"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              BridgeWebs Password
-            </label>
-            <input
-              id="bw-password"
-              type="password"
-              value={password}
-              autoComplete="new-password"
-              onChange={(e) => onPasswordChange(e.target.value)}
-              placeholder={
-                configured ? "•••••••• (leave blank to keep)" : "Enter password"
-              }
-              className="w-full p-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-            {configured && (
-              <p className="mt-1 text-xs text-green-700">
-                A password is saved. Leave blank to keep it.
-              </p>
-            )}
-          </div>
+          <TextField
+            label="BridgeWebs Password"
+            value={password}
+            onChange={onPasswordChange}
+            type="password"
+            placeholder={
+              configured ? "•••••••• (leave blank to keep)" : "Enter password"
+            }
+            autoComplete="new-password"
+            hint={
+              configured
+                ? "A password is saved. Leave blank to keep it."
+                : undefined
+            }
+            hintTone="success"
+          />
 
           {message && (
             <p

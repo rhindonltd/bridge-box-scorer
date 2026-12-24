@@ -119,22 +119,19 @@ export function SectionModal({
       </div>
 
       <div className="mt-6 flex gap-3">
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
         <Button
-          value="Cancel"
-          onClick={onCancel}
-          bgColour="bg-gray-100"
-          textColour="text-gray-900"
-          hoverColour="hover:bg-gray-200"
-        />
-        <Button
-          value={form.mode === "add" ? "Add" : "Split"}
           onClick={() => {
             /* v8 ignore next -- defensive: the button is disabled
                        while the form is incomplete */
             if (result) onConfirm(result);
           }}
           disabled={!result}
-        />
+        >
+          {form.mode === "add" ? "Add" : "Split"}
+        </Button>
       </div>
     </Modal>
   );

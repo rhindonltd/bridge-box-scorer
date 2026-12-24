@@ -153,13 +153,9 @@ function TableModalBody({
 
       {/* Fixed footer (outside the scroll area), matching the movement dialog. */}
       <div className="flex shrink-0 border-t border-gray-200 p-3">
-        <Button
-          value="Done"
-          onClick={onClose}
-          bgColour="bg-gray-100"
-          textColour="text-gray-900"
-          hoverColour="hover:bg-gray-200"
-        />
+        <Button variant="secondary" onClick={onClose}>
+          Done
+        </Button>
       </div>
     </>
   );

@@ -8,6 +8,7 @@ import { useGameDetailsForm } from "@/components/game/use-game-details-form";
 import { updateEventDetails } from "@/lib/client/game";
 import { eventDay } from "@/model/event-date";
 import { eventTypeChoiceOf, splitScoring } from "@/model/event-type-choice";
+import Button from "@/components/common/Button";
 
 interface Props {
   /** Leave the edit screen (back arrow / after a save), returning to setup. */
@@ -96,14 +97,9 @@ export function EditEventDetailsPage({ onDone }: Props) {
       headerTitle="Game Details"
       backAction={onDone}
       actions={
-        <button
-          type="submit"
-          form="edit-event-details-form"
-          disabled={saving}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
+        <Button type="submit" form="edit-event-details-form" disabled={saving}>
           {saving ? "Saving..." : "Save"}
-        </button>
+        </Button>
       }
     >
       <GameDetailsForm

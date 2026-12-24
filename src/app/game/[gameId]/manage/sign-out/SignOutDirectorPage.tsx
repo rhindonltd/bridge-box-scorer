@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRequiredGame } from "@/context/GameContext";
 import { signOutDirector } from "@/lib/director-token";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
+import Button from "@/components/common/Button";
 
 interface SignOutDirectorPageProps {
   /** Called once this device is signed out of directing the game. */
@@ -42,22 +43,16 @@ export function SignOutDirectorPage({
       hideHeaderMenu={fromSetup}
       actions={
         <div className="flex flex-col gap-3 pt-4">
-          <button
-            type="button"
+          <Button
+            variant="dangerSoft"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="w-full py-3.5 text-lg font-semibold bg-red-100 text-red-800 rounded-xl hover:bg-red-200 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:opacity-60"
           >
             {signingOut ? "Signing out…" : "Sign Out"}
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={signingOut}
-            className="w-full py-3.5 text-lg font-semibold bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onCancel} disabled={signingOut}>
             Cancel
-          </button>
+          </Button>
         </div>
       }
     >

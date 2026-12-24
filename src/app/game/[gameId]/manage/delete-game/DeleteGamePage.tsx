@@ -5,6 +5,7 @@ import { useRequiredGame } from "@/context/GameContext";
 import { clearDirectorToken } from "@/lib/director-token";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
+import Button from "@/components/common/Button";
 
 interface DeleteGamePageProps {
   onGameDeleted: () => void;
@@ -56,21 +57,17 @@ export function DeleteGamePage({
       hideHeaderMenu={fromSetup}
       actions={
         <div className="flex flex-col gap-3 pt-4">
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            className="w-full py-3.5 text-lg font-semibold bg-red-600 text-white rounded-xl hover:bg-red-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button variant="danger" onClick={handleDelete} disabled={deleting}>
             {deleting ? "Deleting..." : "Yes, Delete Game"}
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="secondary"
             onClick={handleCancel}
             disabled={deleting}
-            className="w-full py-3.5 text-lg font-semibold bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       }
     >

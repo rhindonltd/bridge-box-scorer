@@ -199,10 +199,12 @@ describe("EnterDealsWizard", () => {
     function openImport() {
       fireEvent.click(screen.getByText("Import from PBN file"));
     }
-    const paste = (text: string) =>
-      fireEvent.change(screen.getByLabelText("Or paste PBN text"), {
+    const paste = (text: string) => {
+      fireEvent.click(screen.getByLabelText("Paste text"));
+      fireEvent.change(screen.getByLabelText("PBN text"), {
         target: { value: text },
       });
+    };
 
     it("opens the import step from the board list and returns with back", () => {
       render(<EnterDealsWizard onDealSaved={vi.fn()} />);
@@ -261,7 +263,7 @@ describe("EnterDealsWizard", () => {
       expect(
         await screen.findByText("Board 2 is not a complete deal"),
       ).toBeInTheDocument();
-      expect(screen.getByLabelText("Or paste PBN text")).toHaveValue(pbn(1, 2));
+      expect(screen.getByLabelText("PBN text")).toHaveValue(pbn(1, 2));
       // Can try again.
       expect(
         screen.getByRole("button", { name: "Import 2 boards" }),
