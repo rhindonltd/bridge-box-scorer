@@ -17,8 +17,7 @@ There are two entries:
   it next to `@/modules/movement-catalog/server`.
 
 `parseUsebio` in `src/lib/ebu/client.ts` is an EBU web call, not a file
-format, so it stays in the core (it belongs with the integrations, §11 of
-[`modules.md`](modules.md)). `src/model/deal.ts` stays in the kernel: the deal
+format, so it stays in the core with the other integrations. `src/model/deal.ts` stays in the kernel: the deal
 screens, socket handlers and database use it.
 
 ## Step 1, as built (no change to the files written)

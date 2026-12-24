@@ -4,7 +4,7 @@
  * board-result table. A `ScoreTable` is a plain description of rows and cells;
  * React components in `src/components/scoring/` render it. Pure and
  * browser-safe; depends only on the kernel (`@/model`) and scoring's types.
- * See docs/design/modules.md §10.
+ * See README.md in this folder.
  *
  * Everything outside `src/modules/results-views` imports from here, never from
  * the module's internal files.

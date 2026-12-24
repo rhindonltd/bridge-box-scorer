@@ -1,5 +1,5 @@
 /**
- * timer, pure entry (docs/design/modules.md §11).
+ * timer, pure entry (see README.md in this folder).
  *
  * The bridge session timer: the timer state and its configuration, the engine
  * that steps a section through play, move and break phases, break scheduling

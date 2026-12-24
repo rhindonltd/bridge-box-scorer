@@ -1,7 +1,8 @@
 # Module split: follow-ups
 
-These came up while designing the module interfaces
-([`modules.md`](modules.md)). None of them is needed for the split: the split
+These came up while designing the module interfaces (see
+[`src/modules/README.md`](../../src/modules/README.md) for the modules as they
+are now). None of them is needed for the split: the split
 keeps today's behaviour, and these change behaviour or tidy unrelated code.
 They can be done before, during or after the split, each with its own tests.
 

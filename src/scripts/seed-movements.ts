@@ -11,8 +11,9 @@ import {
  * entry compiled to dist/sync-movements.js).
  *
  * It runs the shared, idempotent `refreshCatalog` action: it migrates the
- * movements database first, then wipes and re-seeds the catalogue from
- * PSMovements.txt / TSMovements.txt. Re-running does not duplicate rows.
+ * movements database first, then brings the catalogue in line with
+ * PSMovements.txt / TSMovements.txt, keeping each movement's id. Re-running
+ * does not duplicate rows.
  */
 async function main() {
   try {

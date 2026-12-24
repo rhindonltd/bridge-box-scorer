@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { deriveTimerView } from "./timer-derived";
-import type { TimerState } from "@/modules/timer/timer-state";
+import { BridgeTimerEngine } from "./bridge-timer-engine";
+import {
+  buildConfiguredTimerState,
+  type TimerState,
+} from "@/modules/timer/timer-state";
 
 function makeState(overrides: Partial<TimerState> = {}): TimerState {
   return {
@@ -296,7 +300,7 @@ describe("deriveTimerView - breaks and warning", () => {
     expect(deriveTimerView(state, Date.now()).remaining).toBe(0);
   });
 
-  it("treats a running break with elapsed time but no remainingMs as zero remaining", () => {
+  it("treats a running break with elapsed time but no length as zero remaining", () => {
     const now = 2_000_000;
     const state = makeState({
       phase: "break",
@@ -304,9 +308,44 @@ describe("deriveTimerView - breaks and warning", () => {
       isRunning: true,
       phaseStartedAt: now - 10_000,
       remainingMs: null,
+      breakDurationMs: null,
     });
-    // durationMs falls back to 0, so remaining is clamped to 0.
+    // With no break length at all the duration falls back to 0.
     expect(deriveTimerView(state, now).remaining).toBe(0);
+  });
+
+  it("times a running break from breakDurationMs, as the engine leaves it", () => {
+    // The engine clears remainingMs while any phase runs and keeps the
+    // break's length in breakDurationMs.
+    const now = 2_000_000;
+    const state = makeState({
+      phase: "break",
+      round: 2,
+      totalRounds: 3,
+      playDuration: 1200,
+      moveDuration: 60,
+      isRunning: true,
+      phaseStartedAt: now - 60_000,
+      remainingMs: null,
+      breakDurationMs: 900_000,
+    });
+    const result = deriveTimerView(state, now);
+    // 15 min break, 1 min in -> 14 min left.
+    expect(result.remaining).toBe(840);
+    // 14 min of break + round 2 play (20) + move (1) + round 3 play (20).
+    expect(result.projectedEndDate.getTime()).toBe(now + 55 * 60_000);
+  });
+
+  it("times a running break with no phaseStartedAt from breakDurationMs", () => {
+    const state = makeState({
+      phase: "break",
+      round: 2,
+      isRunning: true,
+      phaseStartedAt: null,
+      remainingMs: null,
+      breakDurationMs: 600_000,
+    });
+    expect(deriveTimerView(state, Date.now()).remaining).toBe(600);
   });
 
   it("returns the full duration for a running play phase with no phaseStartedAt", () => {
@@ -371,5 +410,35 @@ describe("deriveTimerView — Swiss awaitingDraw", () => {
     // No projected session end mid-Swiss: it collapses to "now".
     expect(result.projectedEndDate.getTime()).toBe(now);
     expect(result.boardLabel).toBeNull();
+  });
+});
+
+describe("deriveTimerView - with the real engine", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("counts down a running break the engine entered", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T12:00:00Z"));
+    const engine = new BridgeTimerEngine(
+      buildConfiguredTimerState({
+        boardsPerRound: 3,
+        totalRounds: 3,
+        playDuration: 1200,
+        moveDuration: 60,
+        timingMode: "perRound",
+        warningSeconds: 60,
+        breaks: [{ afterRound: 1, mode: "duration", durationSeconds: 900 }],
+      }),
+    );
+    engine.start();
+    engine.nextPhase(); // round 1 ends: the 15-minute break starts running
+    vi.advanceTimersByTime(60_000);
+
+    const view = deriveTimerView(engine.getState(), Date.now());
+    expect(view.phase).toBe("break");
+    expect(view.remaining).toBe(engine.getRemainingMs() / 1000);
+    expect(view.remaining).toBe(840);
   });
 });

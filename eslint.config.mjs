@@ -25,7 +25,7 @@ const IO_AND_FRAMEWORKS = [
 const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.int.test.{ts,tsx}"];
 
 /**
- * Boundary rule for one pure module (docs/design/modules.md §4): no framework
+ * Boundary rule for one pure module (src/modules/README.md): no framework
  * or I/O, and no imports beyond the kernel (`@/model`) and the module itself.
  * Inside a module, files import each other with `./` or `@/modules/<name>/…`,
  * never by climbing out with `../`.
@@ -77,7 +77,7 @@ function moduleBlock(
                 ...allowTypesFrom.map((other) => `!@/modules/${other}`),
                 ...allowPatterns,
               ],
-              message: `${name} may import only the kernel (@/model) and itself${allowTypesFrom.length ? `, plus types from ${allowTypesFrom.map((o) => `@/modules/${o}`).join(", ")}` : ""}. See docs/design/modules.md.`,
+              message: `${name} may import only the kernel (@/model) and itself${allowTypesFrom.length ? `, plus types from ${allowTypesFrom.map((o) => `@/modules/${o}`).join(", ")}` : ""}. See src/modules/README.md.`,
             },
             // Re-including another module above also re-includes its internal
             // files, so block those separately: its entry only.
@@ -104,7 +104,7 @@ const MODULE_ENTRY_ONLY = {
     "!**/modules/interchange/usebio",
   ],
   message:
-    "Import a module through its entry point (@/modules/<name>, @/modules/movement-catalog/server or @/modules/interchange/usebio) only. See docs/design/modules.md.",
+    "Import a module through its entry point (@/modules/<name>, @/modules/movement-catalog/server or @/modules/interchange/usebio) only. See src/modules/README.md.",
 };
 
 // Client code may use the database layer's types only.
@@ -250,7 +250,7 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Module boundaries (docs/design/modules.md §4). The shared kernel
+  // Module boundaries (src/modules/README.md). The shared kernel
   // (src/model) is plain types and pure helpers that every module and the core
   // depend on, so it must depend on nothing but itself: no framework, no I/O,
   // and no other part of the app. Tests may use the app's generators as
@@ -271,7 +271,7 @@ const eslintConfig = defineConfig([
             {
               group: ["@/*", "!@/model", "../*"],
               message:
-                "The kernel (src/model) may import only itself. See docs/design/modules.md.",
+                "The kernel (src/model) may import only itself. See src/modules/README.md.",
             },
           ],
         },

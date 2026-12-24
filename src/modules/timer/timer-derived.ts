@@ -25,6 +25,12 @@ export function deriveTimerView(state: TimerState | null, now: number) {
 
   const playMs = state.playDuration * 1000;
   const moveMs = state.moveDuration * 1000;
+  // The current break's full length. The engine freezes it in
+  // `breakDurationMs` on entering the break and clears `remainingMs` while the
+  // timer runs (as for every phase), so a running break must be timed from
+  // `breakDurationMs`. `remainingMs` is the fallback for a state saved without
+  // it.
+  const breakMs = state.breakDurationMs ?? state.remainingMs ?? 0;
 
   // Milliseconds occupied by the gap after `round` (break replaces move).
   // Resume-time breaks are resolved against `gapStartMs`, the projected
@@ -64,11 +70,7 @@ export function deriveTimerView(state: TimerState | null, now: number) {
     } else {
       const elapsed = clock - state.phaseStartedAt!;
       const phaseDurationMs =
-        phase === "play"
-          ? playMs
-          : phase === "move"
-            ? moveMs
-            : (state.remainingMs ?? 0);
+        phase === "play" ? playMs : phase === "move" ? moveMs : breakMs;
       remainingCurrentPhaseMs = Math.max(0, phaseDurationMs - elapsed);
     }
 
@@ -120,11 +122,9 @@ export function deriveTimerView(state: TimerState | null, now: number) {
       if (!state.isRunning) {
         return Math.ceil((state.remainingMs ?? 0) / 1000);
       }
-      if (!state.phaseStartedAt)
-        return Math.ceil((state.remainingMs ?? 0) / 1000);
-      const durationMs = state.remainingMs ?? 0;
+      if (!state.phaseStartedAt) return Math.ceil(breakMs / 1000);
       const elapsed = now - state.phaseStartedAt;
-      return Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+      return Math.max(0, Math.ceil((breakMs - elapsed) / 1000));
     }
 
     const duration =

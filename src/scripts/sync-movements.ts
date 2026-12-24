@@ -9,9 +9,11 @@ import {
  * Standalone movement-catalogue refresh.
  *
  * Self-contained and idempotent: it migrates the movements database first (so a
- * freshly provisioned box with no movements.db is fine), then wipes and
- * re-seeds the movement catalogue from the committed source files
- * (PSMovements.txt / TSMovements.txt). Re-running never duplicates rows.
+ * freshly provisioned box with no movements.db is fine), then brings the
+ * movement catalogue in line with the committed source files
+ * (PSMovements.txt / TSMovements.txt). Movements keep their ids, so games
+ * that already chose a stored movement are unaffected. Re-running never
+ * duplicates rows.
  *
  * Designed to run with plain `node` on the appliance — no `tsx`, no `npm` —
  * from the compiled `dist/sync-movements.js`:

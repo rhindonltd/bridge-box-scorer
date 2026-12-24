@@ -1,5 +1,5 @@
 /**
- * interchange, USEBIO entry (docs/design/modules.md §11).
+ * interchange, USEBIO entry (see ../README.md).
  *
  * Writes USEBIO 1.2 results files. It lays results out and computes none of
  * them: every score, ranking and Victory Point it writes is passed in by the
