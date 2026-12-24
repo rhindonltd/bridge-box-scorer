@@ -59,6 +59,8 @@ describe("parseUsebio", () => {
     expect(init.method).toBe("POST");
     expect(init.headers.Authorization.startsWith("Basic ")).toBe(true);
     expect(init.body).toBeInstanceOf(FormData);
+    // A silent EBU is given up on rather than holding the upload open.
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     const file = (init.body as FormData).get("myfile");
     expect(file).toBeInstanceOf(Blob);
   });
@@ -94,6 +96,9 @@ describe("checkSessionDate", () => {
       sims: [{ id: "000181", description: "Autumn Pairs" }],
       duplicates: 1,
     });
+    const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("handles no sims and zero duplicates", async () => {

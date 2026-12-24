@@ -2,6 +2,7 @@ import "server-only";
 
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { SYSTEM_COMMAND_TIMEOUT_MS } from "@/lib/net/timeouts";
 
 const execFileAsync = promisify(execFile);
 
@@ -37,7 +38,9 @@ export class NmcliError extends Error {
  */
 export async function runNmcli(args: string[]): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("nmcli", args);
+    const { stdout } = await execFileAsync("nmcli", args, {
+      timeout: SYSTEM_COMMAND_TIMEOUT_MS,
+    });
     return stdout;
   } catch (err) {
     const e = err as {

@@ -2,7 +2,7 @@ import "server-only";
 
 import { getDb } from "@/db/system";
 import { seatTransferCodes } from "@/db/system/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { rotateParticipantSecret } from "@/db/games/actions/rotate-participant-secret";
 import { handoverSeat } from "@/db/games/actions/handover-seat";
 import { reinstatePair } from "@/db/games/actions/reinstate-pair";
@@ -110,11 +110,26 @@ export async function validateAndClaimSeatTransferCode(
   // record is defined here: checkCodeValidity rejects the not-found case above.
   const valid = record!;
 
-  const consume = () =>
-    db
+  // Use the code up, in one statement that only succeeds while it is unused:
+  // of two devices claiming the same code at once, exactly one gets it. Done
+  // before acting on the seat, so a code can never act twice. (Whatever the
+  // action's outcome, the code is spent, as it always was.)
+  const claimCode = async (): Promise<boolean> => {
+    const { changes } = await db
       .update(seatTransferCodes)
       .set({ used: 1 })
-      .where(eq(seatTransferCodes.code, code.toUpperCase()));
+      .where(
+        and(
+          eq(seatTransferCodes.code, code.toUpperCase()),
+          eq(seatTransferCodes.used, 0),
+        ),
+      );
+    return changes === 1;
+  };
+  const alreadyUsed = {
+    valid: false,
+    error: "Code has already been used",
+  } as const;
 
   // The claiming device's new secret. For a plain transfer it rotates onto the
   // seat's primary; for a handover it becomes the arriving pair's secret.
@@ -126,13 +141,14 @@ export async function validateAndClaimSeatTransferCode(
   if (isHandover) {
     if (!realPair) {
       // The arriving pair's names are required for a handover claim; don't
-      // consume the code so the claimer can retry after entering them.
+      // use up the code, so the claimer can retry after entering them.
       return {
         valid: false,
         error: "Enter the arriving pair's names to take over this seat.",
       };
     }
 
+    if (!(await claimCode())) return alreadyUsed;
     const result = await handoverSeat(valid.gameId, {
       seat: valid.seat as PairSeat,
       realPair,
@@ -142,14 +158,12 @@ export async function validateAndClaimSeatTransferCode(
     });
 
     if (!result.ok) {
-      await consume();
       return {
         valid: false,
         error: result.error ?? "Could not hand over the seat.",
       };
     }
 
-    await consume();
     return {
       valid: true,
       gameId: valid.gameId,
@@ -163,12 +177,12 @@ export async function validateAndClaimSeatTransferCode(
   if (valid.kind === "REINSTATE") {
     // A withdrawn pair returns: reinstate it (standing → ACTIVE, its missed
     // boards playable again) with the claiming device's fresh token.
+    if (!(await claimCode())) return alreadyUsed;
     const result = await reinstatePair(
       valid.gameId,
       valid.seat as PairSeat,
       token,
     );
-    await consume();
     if (!result.ok) {
       return {
         valid: false,
@@ -187,6 +201,7 @@ export async function validateAndClaimSeatTransferCode(
 
   // Plain change-device: rotate the seat's secret so only the claiming device
   // retains access.
+  if (!(await claimCode())) return alreadyUsed;
   const rotated = await rotateParticipantSecret(
     valid.gameId,
     valid.seat,
@@ -194,13 +209,11 @@ export async function validateAndClaimSeatTransferCode(
   );
 
   if (!rotated) {
-    // The seat was vacated between minting and claiming the code. Consume the
-    // code so a stale one can't linger.
-    await consume();
+    // The seat was vacated between minting and claiming the code (which is
+    // spent, so a stale one can't linger).
     return { valid: false, error: "That seat is no longer occupied." };
   }
 
-  await consume();
   return {
     valid: true,
     gameId: valid.gameId,

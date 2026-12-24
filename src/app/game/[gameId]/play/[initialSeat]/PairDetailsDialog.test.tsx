@@ -55,7 +55,7 @@ describe("PairDetailsDialog", () => {
     }
   });
 
-  it("shows a player's national number when present and hides it when absent", () => {
+  it("never shows a player's EBU number", () => {
     render(
       <PairDetailsDialog
         open
@@ -65,10 +65,9 @@ describe("PairDetailsDialog", () => {
       />,
     );
 
-    // Ann has a national id; Ben does not.
-    expect(screen.getByText("No. 1001")).toBeInTheDocument();
-    expect(screen.queryByText(/No\. /)).toHaveTextContent("No. 1001");
-    expect(screen.queryAllByText(/^No\. /)).toHaveLength(1);
+    // Ann has an EBU number, but numbers are never shown on a device.
+    expect(screen.getByText(/Ann/)).toBeInTheDocument();
+    expect(screen.queryByText(/1001/)).not.toBeInTheDocument();
   });
 
   it("shows the side the pair sat at before a movement gives it a number", () => {

@@ -136,6 +136,8 @@ describe("postToBridgewebs", () => {
     expect(call[0]).toBe(`${BRIDGEWEBS_API_BASE}?club=myclub`);
     const init = call[1]!;
     expect(init.method).toBe("POST");
+    // A silent BridgeWebs is given up on rather than holding the upload open.
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe(
       "application/x-www-form-urlencoded",
     );

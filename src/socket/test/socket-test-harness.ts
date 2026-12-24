@@ -1,12 +1,16 @@
 import { createServer } from "http";
+import { privateParser } from "@/socket/private-parser";
 import { Server } from "socket.io";
 import { io as Client, Socket as ClientSocket } from "socket.io-client";
 
 export async function createSocketTestServer(register: (io: Server) => void) {
   const httpServer = createServer();
 
+  // The production parser, so every socket test sends what devices receive
+  // (players' EBU numbers removed).
   const io = new Server(httpServer, {
     cors: { origin: "*" },
+    parser: privateParser,
   });
 
   register(io);

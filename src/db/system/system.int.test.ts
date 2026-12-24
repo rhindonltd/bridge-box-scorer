@@ -77,6 +77,23 @@ describe("system db", () => {
     });
   });
 
+  it("lets only one of two simultaneous claims have a share code", async () => {
+    const { createShareCode } =
+      await import("@/db/system/actions/create-share-code");
+    const { validateAndClaimShareCode } =
+      await import("@/db/system/queries/validate-share-code");
+    const code = await createShareCode("game-1");
+    // Both read the code as unused before either marks it used.
+    const results = await Promise.all([
+      validateAndClaimShareCode(code),
+      validateAndClaimShareCode(code),
+    ]);
+    expect(results.filter((r) => r.valid)).toHaveLength(1);
+    expect(results.filter((r) => !r.valid)).toEqual([
+      { valid: false, error: "Code has already been used" },
+    ]);
+  });
+
   it("rejects an unknown share code", async () => {
     const { validateAndClaimShareCode } =
       await import("@/db/system/queries/validate-share-code");

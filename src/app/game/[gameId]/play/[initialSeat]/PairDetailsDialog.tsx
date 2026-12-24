@@ -75,11 +75,6 @@ export function PairDetailsDialog({
                 <div className="text-base font-semibold text-gray-900">
                   {player.firstName} {player.lastName}
                 </div>
-                {player.nationalId && (
-                  <div className="text-sm text-gray-600">
-                    No. {player.nationalId}
-                  </div>
-                )}
               </li>
             ))}
           </ul>

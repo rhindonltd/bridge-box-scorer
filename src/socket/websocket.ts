@@ -7,6 +7,7 @@ import { registerSwissHandlers } from "./handlers/swiss/swiss.handlers";
 import { registerDirectorHandlers } from "./handlers/director/director.handlers";
 import { logger } from "@/lib/log";
 import { appUrl } from "@/lib/config";
+import { privateParser } from "@/socket/private-parser";
 
 // The Socket.IO server is stored on `globalThis`, NOT a module-level variable.
 //
@@ -32,6 +33,8 @@ function setStoredIO(server: Server | null): void {
 
 export function startSocketServer(server: http.Server) {
   const io = new Server(server, {
+    // Strips players' EBU numbers from everything sent to devices.
+    parser: privateParser,
     // Devices load the app from this server and connect back to the same
     // origin, which CORS never restricts. This only lets a page served from
     // `appUrl()` on another origin use the HTTP long-polling transport. It is

@@ -8,7 +8,10 @@ vi.mock("./identify-device", () => ({
 }));
 
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { resetSignInAttempts } from "@/lib/security/sign-in-attempts";
+import {
+  recordFailure,
+  resetSignInAttempts,
+} from "@/lib/security/sign-in-attempts";
 import { CLIENT_ADDRESS_HEADER } from "@/lib/net/client-address";
 import { identifyDevice } from "./identify-device";
 import {
@@ -143,6 +146,22 @@ describe("sign-in guard", () => {
     });
     // Another device is unaffected.
     expect(blockedResponse(req("192.168.4.10"))).toBeNull();
+  });
+
+  it("counts wrong seat codes too, but alerts only for the game named", async () => {
+    // Two wrong seat codes (the socket handler records these), then a wrong
+    // director code: the third failure from the device.
+    recordFailure("192.168.4.9", { kind: "seat" });
+    recordFailure("192.168.4.9", { kind: "seat" });
+    await signInFailed(raiseDirectorAlert, req(), game, seats);
+    expect(raiseDirectorAlert).toHaveBeenCalledTimes(1);
+    expect(raiseDirectorAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "repeatedFailures",
+        audience: expect.objectContaining({ kind: "game", gameId: "g1" }),
+      }),
+    );
+    expect(blockedResponse(req())?.status).toBe(429);
   });
 
   it("says '1 minute' near the end of a block", async () => {

@@ -7,6 +7,7 @@ import {
   blockedFor,
   recordFailure,
   recordSuccess,
+  tooManyAttemptsMessage,
   type SignInTarget,
 } from "@/lib/security/sign-in-attempts";
 import type { AlertAudience, NewDirectorAlert } from "@/model/director-alert";
@@ -40,14 +41,13 @@ export const originIdSchema = z.string().min(1).max(64).optional();
 export function blockedResponse(req: Request): NextResponse | null {
   const ms = blockedFor(clientAddress(req));
   if (ms === null) return null;
-  const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  return failure(
-    `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
-    429,
-  );
+  return failure(tooManyAttemptsMessage(ms), 429);
 }
 
-async function audienceFor(target: SignInTarget): Promise<AlertAudience> {
+/** A sign-in the directors are told about: a game, or the Settings screens. */
+type AlertableTarget = Exclude<SignInTarget, { kind: "seat" }>;
+
+async function audienceFor(target: AlertableTarget): Promise<AlertAudience> {
   if (target.kind === "settings") return target;
   const game = await findGameById(target.gameId);
   return {
@@ -71,7 +71,7 @@ export type RaiseAlert = (alert: NewDirectorAlert) => unknown;
 export async function signInSucceeded(
   raiseAlert: RaiseAlert,
   req: Request,
-  target: SignInTarget,
+  target: AlertableTarget,
   method: "shareCode" | "adminKey",
   seats: HeldSeats,
   originId?: string,
@@ -94,13 +94,16 @@ export async function signInSucceeded(
 export async function signInFailed(
   raiseAlert: RaiseAlert,
   req: Request,
-  target: SignInTarget,
+  target: AlertableTarget,
   seats: HeldSeats,
 ): Promise<void> {
   const outcome = recordFailure(clientAddress(req), target);
   if (!outcome.burst) return;
   const seatedAs = await identifyDevice(seats ?? []);
-  for (const t of outcome.targets) {
+  // A wrong seat code names no game, so there is nobody to tell about it.
+  for (const t of outcome.targets.filter(
+    (t): t is AlertableTarget => t.kind !== "seat",
+  )) {
     raiseAlert({
       kind: "repeatedFailures",
       audience: await audienceFor(t),

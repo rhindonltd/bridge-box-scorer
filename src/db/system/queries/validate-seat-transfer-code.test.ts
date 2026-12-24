@@ -11,6 +11,9 @@ let record: {
 } | null = null;
 
 const updateSet = vi.fn();
+// Rows the claim's update changes: 1 normally, 0 when another device got the
+// code first.
+let updateChanges = 1;
 const mockDb = {
   select: () => ({
     from: () => ({
@@ -20,7 +23,7 @@ const mockDb = {
   update: () => ({
     set: (v: unknown) => {
       updateSet(v);
-      return { where: () => Promise.resolve(undefined) };
+      return { where: () => Promise.resolve({ changes: updateChanges }) };
     },
   }),
 };
@@ -66,6 +69,7 @@ describe("validateAndClaimSeatTransferCode", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     record = null;
+    updateChanges = 1;
     vi.mocked(rotateParticipantSecret).mockResolvedValue(true);
     vi.mocked(handoverSeat).mockResolvedValue({ ok: true });
     vi.mocked(reinstatePair).mockResolvedValue({ ok: true });
@@ -91,6 +95,32 @@ describe("validateAndClaimSeatTransferCode", () => {
     });
   });
 
+  it.each(["CHANGE_DEVICE", "HANDOVER", "REINSTATE"] as const)(
+    "refuses a %s code another device claimed first, and leaves the seat alone",
+    async (kind) => {
+      record = {
+        code: "RACE23",
+        gameId: "g1",
+        seat: "A3NS",
+        expiresAt: futureIso(),
+        used: 0,
+        kind,
+      };
+      // It looked unused, but the other claim's update landed first.
+      updateChanges = 0;
+      const result = await validateAndClaimSeatTransferCode(
+        "race23",
+        REAL_PAIR,
+      );
+      expect(result).toEqual({
+        valid: false,
+        error: "Code has already been used",
+      });
+      expect(rotateParticipantSecret).not.toHaveBeenCalled();
+      expect(handoverSeat).not.toHaveBeenCalled();
+      expect(reinstatePair).not.toHaveBeenCalled();
+    },
+  );
   it("claims a valid code, rotates the seat secret, marks used, returns the new token", async () => {
     record = {
       code: "ABC234",
