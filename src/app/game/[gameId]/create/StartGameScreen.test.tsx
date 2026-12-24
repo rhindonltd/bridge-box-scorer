@@ -187,10 +187,10 @@ describe("StartGameScreen", () => {
 
     render(<StartGameScreen />);
 
-    // The whole card is the control (accessible name "Start game"); it carries
-    // the ready copy and is enabled.
-    const card = screen.getByRole("button", { name: "Start game" });
-    expect(card).toHaveTextContent("Everything’s ready");
+    // The whole card is the control, named by everything it shows; it is
+    // enabled.
+    const card = screen.getByRole("button", { name: /Tap to Start Game/ });
+    expect(card).toHaveAccessibleName(/^Everything’s ready/);
     expect(card).toHaveTextContent("Tap to Start Game");
     expect(card).toBeEnabled();
   });
@@ -207,7 +207,7 @@ describe("StartGameScreen", () => {
     mockStartCheck = { canStart: true, problems: [], sitOutSeat: null };
 
     render(<StartGameScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+    fireEvent.click(screen.getByRole("button", { name: /Tap to Start Game/ }));
 
     await waitFor(() => expect(mockStartGame).toHaveBeenCalledWith("g1"));
     await waitFor(() => expect(mockMutateGame).toHaveBeenCalled());
@@ -221,7 +221,7 @@ describe("StartGameScreen", () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 
     render(<StartGameScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+    fireEvent.click(screen.getByRole("button", { name: /Tap to Start Game/ }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("nope"));
   });
@@ -233,7 +233,7 @@ describe("StartGameScreen", () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 
     render(<StartGameScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+    fireEvent.click(screen.getByRole("button", { name: /Tap to Start Game/ }));
 
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith("Failed to start game"),

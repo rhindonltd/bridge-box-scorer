@@ -1,3 +1,4 @@
+import { FULL_MATCH_VP, type VpPool } from "@/model/vp-pool";
 /**
  * IMP → Victory-Point DISCRETE scale, ported verbatim from the EBU's own
  * generator (https://www.ebu.co.uk/dynamic/js/vps.js), which produces the
@@ -22,7 +23,7 @@
  */
 
 /** The VP pool a match is scored on: 10 for a half, 20 for a full match. */
-export type ImpVpPool = 10 | 20;
+export type ImpVpPool = VpPool;
 
 /** r = τ³ where τ is the golden ratio — the EBU curve's decay constant. */
 const R = Math.pow(0.5 * (Math.sqrt(5) - 1), 3);
@@ -87,7 +88,7 @@ function discreteCC(v: number[]): number[] {
  * scale, or H/2 for the 10-VP triangular half scale (H = the half's boards).
  */
 function boardArg(boards: number, pool: ImpVpPool): number {
-  return pool === 20 ? boards : boards / 2;
+  return pool === FULL_MATCH_VP ? boards : boards / 2;
 }
 
 /**

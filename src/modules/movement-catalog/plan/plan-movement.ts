@@ -8,6 +8,7 @@ import {
   alignSpecMissingPair,
   applySpecSitOutNoMissingPair,
 } from "./spec-sit-out";
+import { FULL_MATCH_VP } from "@/model/vp-pool";
 
 /**
  * The plan to write for a described fixed movement, with the sit-out applied.
@@ -166,7 +167,7 @@ export function teamsLayoutToMaterializable(
           key: `teams|${lo}-${hi}`,
           home: `${lo}NS`,
           opponent: `${hi}NS`,
-          vpPool: 20,
+          vpPool: FULL_MATCH_VP,
           roundNumber: boardSetFor(round.boardStart, boardsPerRound),
         },
       };

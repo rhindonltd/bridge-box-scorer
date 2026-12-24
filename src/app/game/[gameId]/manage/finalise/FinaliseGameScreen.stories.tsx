@@ -51,9 +51,6 @@ export const ResultsOutstanding: Story = {
   },
 };
 export const Ready: Story = {
-  // Known, pre-existing a11y issues in the ready card, awaiting a design
-  // decision: white on green-600 is 3.2:1 (AA needs 4.5:1).
-  parameters: { a11y: { test: "todo" } },
   beforeEach({ msw }) {
     msw.use(check({ canFinalise: true, problems: [] }));
   },

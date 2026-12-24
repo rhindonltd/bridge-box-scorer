@@ -97,25 +97,29 @@ export function StartGameScreen({ onBack }: Props) {
         ) : canStart ? (
           // Ready state: the whole green card IS the Start Game control — one
           // large tap target in the card's own colour, rather than a clashing
-          // blue button inside it. Centred in the available space.
+          // blue button inside it. Centred in the available space. It has no
+          // explicit name: it is named by everything it shows, so what a
+          // screen reader says matches what is on screen.
           <div className="flex min-h-0 flex-1 items-center justify-center p-4">
             <button
               type="button"
               onClick={handleStartGame}
               disabled={starting}
-              aria-label={starting ? "Starting game" : "Start game"}
+
               className="flex w-full max-w-md flex-col items-center gap-3 rounded-xl border-2 border-green-300 bg-green-50 p-6 text-center text-green-900 transition hover:bg-green-100 hover:border-green-400 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:opacity-70 disabled:active:scale-100"
             >
-              <div className="text-lg font-semibold">
-                Everything&rsquo;s ready
-              </div>
-              <p className="text-sm">Seating and movement are valid.</p>
-              {sitOutSeat && (
-                <p className="text-sm text-gray-600">
-                  One pair short — {sitOutSeat} will sit out each round.
-                </p>
-              )}
-              <span className="mt-2 rounded-lg bg-green-600 px-5 py-2.5 text-base font-semibold text-white">
+              <span className="flex flex-col gap-3">
+                <span className="text-lg font-semibold">
+                  Everything&rsquo;s ready
+                </span>
+                <span className="text-sm">Seating and movement are valid.</span>
+                {sitOutSeat && (
+                  <span className="text-sm text-gray-600">
+                    One pair short — {sitOutSeat} will sit out each round.
+                  </span>
+                )}
+              </span>
+              <span className="mt-2 rounded-lg bg-green-700 px-5 py-2.5 text-base font-semibold text-white">
                 {starting ? "Starting…" : "Tap to Start Game"}
               </span>
             </button>

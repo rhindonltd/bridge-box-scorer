@@ -16,6 +16,7 @@ import {
   swissRoundBoardRange,
   type BoardSpan,
 } from "@/modules/swiss/board-ranges";
+import { FULL_MATCH_VP, HALF_MATCH_VP } from "@/model/vp-pool";
 
 /**
  * Turning a drawn Swiss Pairs round (ordinary tables, a bye, or a "2 half
@@ -97,7 +98,7 @@ export function swissHalfMatchToMaterializable(
         home: ns,
         opponent: ew,
         groupId,
-        vpPool: 10,
+        vpPool: HALF_MATCH_VP,
       },
     };
   };
@@ -135,7 +136,7 @@ export function swissHalfMatchToMaterializable(
           home: nonAnchorId,
           opponent: null,
           groupId,
-          vpPool: 10,
+          vpPool: HALF_MATCH_VP,
         },
       },
     ],
@@ -211,7 +212,7 @@ export function swissRoundToMaterializable(
             key: `${roundNumber}|t${seat.tableNumber}`,
             home: ns,
             opponent: ew,
-            vpPool: 20,
+            vpPool: FULL_MATCH_VP,
           },
         },
       ],

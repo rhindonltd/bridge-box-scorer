@@ -60,11 +60,6 @@ type Story = StoryObj<typeof StartGameScreen>;
 
 /** Seating and movement are valid: the whole card starts the game. */
 export const Ready: Story = {
-  // Known, pre-existing a11y issues in the ready card, awaiting a design
-  // decision: white on green-600 is 3.2:1 (AA needs 4.5:1), and the card's
-  // accessible name "Start game" doesn't contain its visible "Tap to Start
-  // Game".
-  parameters: { a11y: { test: "todo" } },
   beforeEach({ msw }) {
     msw.use(
       sections,
@@ -73,18 +68,13 @@ export const Ready: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("button", { name: "Start game" }),
+      await canvas.findByRole("button", { name: /Tap to Start Game/ }),
     ).toBeEnabled();
   },
 };
 
 /** One pair short: the game can start, with a sit-out each round. */
 export const ReadyWithSitOut: Story = {
-  // Known, pre-existing a11y issues in the ready card, awaiting a design
-  // decision: white on green-600 is 3.2:1 (AA needs 4.5:1), and the card's
-  // accessible name "Start game" doesn't contain its visible "Tap to Start
-  // Game".
-  parameters: { a11y: { test: "todo" } },
   beforeEach({ msw }) {
     msw.use(
       sections,
@@ -124,7 +114,7 @@ export const Problems: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Select a movement.")).toBeVisible();
     await expect(
-      canvas.queryByRole("button", { name: "Start game" }),
+      canvas.queryByRole("button", { name: /Tap to Start Game/ }),
     ).toBeNull();
   },
 };

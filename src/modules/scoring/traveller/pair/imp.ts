@@ -7,6 +7,7 @@ import {
   componentImps,
   weightedComponentScores,
 } from "./assigned";
+import { AVE_PERCENT } from "@/model/artificial-score";
 
 export type ImpLine = PairLine & {
   score: number | null;
@@ -30,7 +31,7 @@ export function scoreIMP(board: number, lines: PairLine[]): ImpLine[] {
     if (kind === "artificial") {
       const pct = artificialPercents(line.outcome);
       /* v8 ignore next -- classifyOutcome==="artificial" guarantees a parse */
-      const { ns, ew } = pct ?? { ns: 50, ew: 50 };
+      const { ns, ew } = pct ?? { ns: AVE_PERCENT, ew: AVE_PERCENT };
       return {
         ...line,
         score: null,

@@ -120,7 +120,7 @@ export function FinaliseGameScreen() {
                     type="button"
                     onClick={handleFinalise}
                     disabled={finalising}
-                    className="flex-1 rounded-lg bg-green-600 px-5 py-2.5 text-base font-semibold text-white hover:bg-green-700 disabled:opacity-70"
+                    className="flex-1 rounded-lg bg-green-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-green-800 disabled:opacity-70"
                   >
                     {finalising ? "Finalising…" : "Finalise"}
                   </button>
@@ -137,7 +137,7 @@ export function FinaliseGameScreen() {
                   Everything&rsquo;s in
                 </div>
                 <p className="text-sm">Every result has been entered.</p>
-                <span className="mt-2 rounded-lg bg-green-600 px-5 py-2.5 text-base font-semibold text-white">
+                <span className="mt-2 rounded-lg bg-green-700 px-5 py-2.5 text-base font-semibold text-white">
                   Tap to Finalise Game
                 </span>
               </button>

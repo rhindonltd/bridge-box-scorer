@@ -18,6 +18,7 @@ import {
 import { detailBoards, type TeamMatchDetail } from "./match-detail";
 import { voidMatchVp } from "@/modules/scoring/swiss/team-match-void-score";
 import { adjustMismatchVp } from "./mismatch-adjustment";
+import { FULL_MATCH_VP, type VpPool } from "@/model/vp-pool";
 
 /**
  * Compute the Swiss Teams Victory-Point overall standings from a game's board
@@ -98,7 +99,7 @@ export function calculateTeamsVpOverall<R extends SwissVpBoardRow>(
     // The match's IMP margin → VP on the EBU 20-VP discrete scale; the loser
     // takes the mirror (20 − winner). A non-negative margin means the home team
     // won (zero is a tie: both get 10).
-    const winnerVP = impVpWinner(Math.abs(margin), boardsPlayed, 20);
+    const winnerVP = impVpWinner(Math.abs(margin), boardsPlayed, FULL_MATCH_VP);
     const loserVP = 20 - winnerVP;
     let homeVp = margin >= 0 ? winnerVP : loserVP;
     let opponentVp = margin >= 0 ? loserVP : winnerVP;
@@ -109,9 +110,9 @@ export function calculateTeamsVpOverall<R extends SwissVpBoardRow>(
     // (home-relative: NS = home, EW = opponent).
     for (const mismatch of matchMismatches(match)) {
       if (mismatch.side === "NS") {
-        homeVp = adjustMismatchVp(homeVp, mismatch, 20);
+        homeVp = adjustMismatchVp(homeVp, mismatch, FULL_MATCH_VP);
       } else {
-        opponentVp = adjustMismatchVp(opponentVp, mismatch, 20);
+        opponentVp = adjustMismatchVp(opponentVp, mismatch, FULL_MATCH_VP);
       }
     }
 
@@ -200,7 +201,7 @@ export function calculateTeamsVpOverall<R extends SwissVpBoardRow>(
  */
 function tripleStakeVp<R extends SwissVpBoardRow>(
   stake: TripleTeamStake<R>,
-  pool: 10 | 20,
+  pool: VpPool,
 ): number {
   const { margin, boardsPlayed } = teamMatchBoardImps(stake.comparison);
   if (boardsPlayed === 0) {
