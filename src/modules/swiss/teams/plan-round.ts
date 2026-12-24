@@ -12,6 +12,7 @@ import {
   type TeamsTriple,
   type TripleBoardSet,
 } from "@/modules/swiss/teams/swiss-teams-pairing";
+import { FULL_MATCH_VP, HALF_MATCH_VP } from "@/model/vp-pool";
 
 /**
  * Turning a drawn Swiss Teams round (team matches, a bye, or a triple) into the
@@ -161,7 +162,7 @@ function tripleTables(
   // share the comparison's match key.
   const trioId = [triple.a, triple.b, triple.c].sort((p, q) => p - q).join("-");
   // A SHORT triple's comparisons are /10 half pools; a LONG triple's are /20.
-  const vpPool = kind === "LONG" ? 20 : 10;
+  const vpPool = kind === "LONG" ? FULL_MATCH_VP : HALF_MATCH_VP;
 
   const byTable = new Map<number, PlannedTable>();
   for (const comparison of expandTeamTriple(triple)) {
@@ -256,7 +257,7 @@ export function swissTeamsRoundToMaterializable(
               key: `${roundNumber}|teams|${lo}-${hi}`,
               home: homePairId(lo),
               opponent: homePairId(hi),
-              vpPool: 20,
+              vpPool: FULL_MATCH_VP,
             },
           },
         ],

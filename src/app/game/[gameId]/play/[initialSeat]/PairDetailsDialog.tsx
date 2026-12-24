@@ -1,7 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { Modal, ModalTitle } from "@/components/common/Modal";
 
 import type { SeatedPair } from "@/context/AssignmentContext";
 import { stripSectionPrefix } from "@/model/pair-label";
@@ -40,96 +39,64 @@ export function PairDetailsDialog({
   section = null,
 }: Props) {
   return (
-    <Transition show={open} as={Fragment}>
-      <Dialog onClose={() => onOpenChange(false)} className="relative z-50">
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-150"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        </Transition.Child>
+    <Modal open={open} onClose={() => onOpenChange(false)}>
+      <ModalTitle
+        className={`${pairId == null ? "mb-1" : "mb-4"} text-lg font-semibold text-gray-900`}
+      >
+        {pairId != null ? (
+          <>
+            {section && <span className="block">Section: {section}</span>}
+            <span className="block">Pair: {stripSectionPrefix(pairId)}</span>
+          </>
+        ) : (
+          "Pair details"
+        )}
+      </ModalTitle>
 
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
-          >
-            <Dialog.Panel className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-              <Dialog.Title
-                className={`${pairId == null ? "mb-1" : "mb-4"} text-lg font-semibold text-gray-900`}
-              >
-                {pairId != null ? (
-                  <>
-                    {section && (
-                      <span className="block">Section: {section}</span>
-                    )}
-                    <span className="block">
-                      Pair: {stripSectionPrefix(pairId)}
-                    </span>
-                  </>
-                ) : (
-                  "Pair details"
-                )}
-              </Dialog.Title>
-
-              {pair ? (
-                <>
-                  {/* The side is only shown before a movement gives the pair a
+      {pair ? (
+        <>
+          {/* The side is only shown before a movement gives the pair a
                       number. Once it has one, a direction-qualified number
                       ("1NS") already says it, and in a movement where pairs
                       change direction (a Howell, "3") the starting seat's side
                       would be misleading. */}
-                  {pairId == null && (
-                    <p className="mb-4 text-sm text-gray-600">
-                      {DIRECTION_LABEL[pair.side]}
-                    </p>
-                  )}
+          {pairId == null && (
+            <p className="mb-4 text-sm text-gray-600">
+              {DIRECTION_LABEL[pair.side]}
+            </p>
+          )}
 
-                  <ul className="flex flex-col gap-3">
-                    {pair.players.map((player) => (
-                      <li
-                        key={player.id}
-                        className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3"
-                      >
-                        <div className="text-base font-semibold text-gray-900">
-                          {player.firstName} {player.lastName}
-                        </div>
-                        {player.nationalId && (
-                          <div className="text-sm text-gray-600">
-                            No. {player.nationalId}
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="py-6 text-center text-sm text-gray-500">
-                  Loading pair details…
-                </p>
-              )}
-
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="mt-6 w-full rounded-xl bg-gray-100 py-3 text-base font-semibold text-gray-900 transition hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          <ul className="flex flex-col gap-3">
+            {pair.players.map((player) => (
+              <li
+                key={player.id}
+                className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3"
               >
-                Done
-              </button>
-            </Dialog.Panel>
-          </Transition.Child>
-        </div>
-      </Dialog>
-    </Transition>
+                <div className="text-base font-semibold text-gray-900">
+                  {player.firstName} {player.lastName}
+                </div>
+                {player.nationalId && (
+                  <div className="text-sm text-gray-600">
+                    No. {player.nationalId}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="py-6 text-center text-sm text-gray-500">
+          Loading pair details…
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => onOpenChange(false)}
+        className="mt-6 w-full rounded-xl bg-gray-100 py-3 text-base font-semibold text-gray-900 transition hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      >
+        Done
+      </button>
+    </Modal>
   );
 }

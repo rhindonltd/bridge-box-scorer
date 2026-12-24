@@ -1,4 +1,8 @@
-import { TimerState, getWarningSeconds } from "@/modules/timer/timer-state";
+import {
+  DEFAULT_WARNING_SECONDS,
+  TimerState,
+  getWarningSeconds,
+} from "@/modules/timer/timer-state";
 import {
   gapPhaseAfterRound,
   resolveBreakDurationMs,
@@ -14,7 +18,7 @@ export function deriveTimerView(state: TimerState | null, now: number) {
       title: "Connecting…",
       isRunning: false,
       projectedEndDate: new Date(),
-      warningSeconds: 60,
+      warningSeconds: DEFAULT_WARNING_SECONDS,
       pausedByRestart: false,
     };
   }

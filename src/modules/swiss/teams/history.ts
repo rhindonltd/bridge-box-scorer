@@ -4,6 +4,7 @@ import {
   teamOpponentKey,
   type TripleKind,
 } from "@/modules/swiss/teams/swiss-teams-pairing";
+import { FULL_MATCH_VP } from "@/model/vp-pool";
 
 /** The `matches` columns the teams folds read. */
 export interface SwissTeamsMatchRow {
@@ -89,7 +90,7 @@ export function swissTeamsHistory(
 
     if (m.kind === "TRIPLE" && m.groupId != null) {
       const entry = tripleByGroup.get(m.groupId) ?? {
-        kind: (m.vpPool === 20 ? "LONG" : "SHORT") as TripleKind,
+        kind: (m.vpPool === FULL_MATCH_VP ? "LONG" : "SHORT") as TripleKind,
         teams: new Set<number>(),
         rounds: new Set<number>(),
       };

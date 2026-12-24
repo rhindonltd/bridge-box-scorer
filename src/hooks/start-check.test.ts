@@ -54,6 +54,31 @@ describe("useStartCheck", () => {
     expect(result.current.problems).toEqual([]);
   });
 
+  it("reports failed only when the check has no answer to show", () => {
+    mockUseSWR.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("offline"),
+    });
+    expect(renderHook(() => useStartCheck("g1")).result.current.failed).toBe(
+      true,
+    );
+    // A failed re-check keeps the last answer: nothing has failed to show.
+    mockUseSWR.mockReturnValue({
+      data: { canStart: true, problems: [], sitOutSeat: null },
+      isLoading: false,
+      error: new Error("offline"),
+    });
+    expect(renderHook(() => useStartCheck("g1")).result.current.failed).toBe(
+      false,
+    );
+  });
+
+  it("rechecks on request", () => {
+    renderHook(() => useStartCheck("g1")).result.current.recheck();
+    expect(mockMutate).toHaveBeenCalledWith("/api/games/g1/start-check");
+  });
+
   it("subscribes to GAME_UPDATED and CONNECT for revalidation", () => {
     renderHook(() => useStartCheck("g1"));
     expect(mockOn).toHaveBeenCalledWith(

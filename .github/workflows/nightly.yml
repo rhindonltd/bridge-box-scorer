@@ -21,7 +21,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
+      # webkit: the webkit and journeys-phone projects. chromium: journeys-tablet,
+      # which sets no browser and so uses the default.
+      - run: npx playwright install --with-deps webkit chromium
       # `prebuild` migrates the databases: keep them in the runner's temp
       # space. The suite itself runs against its own throwaway `.e2e-data`.
       - run: npm run build

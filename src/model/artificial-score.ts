@@ -13,6 +13,8 @@
  * changing `ARTIFICIAL_IMP_AWARD` is the single switch for that.
  */
 
+/** An average: each side's share of a board or match when neither is favoured. */
+export const AVE_PERCENT = 50;
 /** AVE+ / AVE− at matchpoints, as a percentage of the board top. */
 export const AVE_PLUS_PERCENT = 60;
 export const AVE_MINUS_PERCENT = 40;

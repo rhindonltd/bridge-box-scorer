@@ -22,6 +22,7 @@
  */
 
 import { PairDirection } from "@/model/common";
+import { pairUp } from "@/modules/swiss/pair-up";
 
 /** A pair's stable id for the whole event (see module docstring). */
 export type SwissPairId = number;
@@ -335,77 +336,6 @@ export function reanchorHalfMatchGroup(
 }
 
 /**
- * Pair up an ordered list of pair ids, preferring to avoid repeat opponents.
- *
- * The list is in standing order, so the ideal draw is adjacent pairs (1v2,
- * 3v4, ...). A depth-first search tries, for the first unpaired pair, its
- * nearest-ranked available partner first, backtracking when a branch leaves a
- * later pair with no repeat-free partner. If no fully repeat-free pairing
- * exists, the search falls back to the assignment with the fewest repeats.
- *
- * Returns the chosen matches and whether any repeat was unavoidable.
- */
-function pairUp(
-  ordered: SwissPairId[],
-  playedOpponents: ReadonlySet<string>,
-): { matches: Match[]; hadUnavoidableRepeat: boolean } {
-  const n = ordered.length;
-  // Even by construction: the caller removes the sit-out for odd fields.
-  const used = new Array<boolean>(n).fill(false);
-
-  let bestMatches: Match[] | null = null;
-  let bestRepeats = Number.POSITIVE_INFINITY;
-
-  const current: Match[] = [];
-
-  const search = (placed: number, repeats: number): void => {
-    // Prune: this branch can't beat the best complete pairing found so far.
-    if (repeats >= bestRepeats) return;
-
-    if (placed === n) {
-      bestMatches = current.slice();
-      bestRepeats = repeats;
-      return;
-    }
-
-    // First unpaired pair (highest-ranked remaining).
-    let i = 0;
-    while (i < n && used[i]) i++;
-
-    used[i] = true;
-    // Try partners in nearest-rank order so the preferred draw is found first.
-    for (let j = i + 1; j < n; j++) {
-      if (used[j]) continue;
-      used[j] = true;
-      const repeat = playedOpponents.has(opponentKey(ordered[i], ordered[j]))
-        ? 1
-        : 0;
-      current.push({ a: ordered[i], b: ordered[j] });
-      search(placed + 2, repeats + repeat);
-      current.pop();
-      used[j] = false;
-
-      // A repeat-free complete pairing is optimal; stop once we have one.
-      if (bestRepeats === 0) {
-        used[i] = false;
-        return;
-      }
-    }
-    used[i] = false;
-  };
-
-  search(0, 0);
-
-  return {
-    // search() always completes a full pairing for a non-empty even field, so
-    // bestMatches is set; the `?? []` arm is unreachable defensive code.
-    /* v8 ignore next */
-    matches: bestMatches ?? [],
-    hadUnavoidableRepeat: bestRepeats > 0,
-  };
-}
-
-/**
  * Decide which of a match's two pairs sits North/South, balancing direction
  * over the event. The pair with the greater NS-minus-EW surplus so far is put
  * East/West (and vice versa); ties break towards the higher-ranked pair sitting
@@ -483,7 +413,11 @@ export function drawSwissRound(input: SwissDrawInput): SwissDrawResult {
       ? standings
       : standings.filter((id) => id !== sitOutPairId);
 
-  const { matches, hadUnavoidableRepeat } = pairUp(playing, playedOpponents);
+  const { matches, hadRepeat: hadUnavoidableRepeat } = pairUp(
+    playing,
+    (a, b) => playedOpponents.has(opponentKey(a, b)),
+    (a, b) => ({ a, b }),
+  );
 
   const { seating, hadStationaryConflict } = seatMatches(
     matches,
@@ -532,7 +466,11 @@ function drawHalfMatchRound(
 
   // The rest of the field (an even set) is paired and seated as usual.
   const rest = standings.filter((id) => !groupIds.has(id));
-  const { matches, hadUnavoidableRepeat } = pairUp(rest, playedOpponents);
+  const { matches, hadRepeat: hadUnavoidableRepeat } = pairUp(
+    rest,
+    (a, b) => playedOpponents.has(opponentKey(a, b)),
+    (a, b) => ({ a, b }),
+  );
 
   // Seat the ordinary matches first so they claim their tables (a stationary
   // non-group pair keeps its home); the anchor takes a leftover table.

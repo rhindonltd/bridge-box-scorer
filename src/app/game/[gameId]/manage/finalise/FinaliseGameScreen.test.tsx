@@ -18,6 +18,8 @@ let mockCheck: {
   canFinalise: boolean;
   problems: { code: string; message: string; section?: string }[];
   isLoading: boolean;
+  failed?: boolean;
+  recheck?: () => void;
 } = { canFinalise: false, problems: [], isLoading: false };
 vi.mock("@/hooks/finalise-check", () => ({
   useFinaliseCheck: () => mockCheck,
@@ -93,10 +95,28 @@ describe("FinaliseGameScreen", () => {
     expect(screen.getByText("Blue")).toBeVisible();
   });
 
-  it("shows nothing while the check is loading", () => {
+  it("says it is checking while the check runs", () => {
     mockCheck = { canFinalise: false, problems: [], isLoading: true };
     render(<FinaliseGameScreen />);
+    expect(screen.getByText("Checking the game…")).toBeInTheDocument();
     expect(screen.queryByText(/Resolve the following/)).not.toBeInTheDocument();
+  });
+
+  it("says when the check failed, and tries again on request", () => {
+    const recheck = vi.fn();
+    mockCheck = {
+      canFinalise: false,
+      problems: [],
+      isLoading: false,
+      failed: true,
+      recheck,
+    };
+    render(<FinaliseGameScreen />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "whether the game can be finalised",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(recheck).toHaveBeenCalled();
   });
 
   it("asks for confirmation, then finalises and returns to the main menu", async () => {

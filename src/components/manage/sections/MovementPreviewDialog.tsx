@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { useMemo } from "react";
+import { Modal, ModalTitle } from "@/components/common/Modal";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
@@ -57,44 +57,20 @@ export function MovementPreviewDialog<M extends PreviewableMovement>({
   onConfirm: (movement: M) => void;
 }) {
   return (
-    <Transition show={movement != null} as={Fragment}>
-      <Dialog onClose={onClose} className="relative z-50">
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-150"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
-          >
-            <Dialog.Panel className="flex h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-              {movement && (
-                <MovementPreviewContent
-                  movement={movement}
-                  saving={saving}
-                  onClose={onClose}
-                  onConfirm={() => onConfirm(movement)}
-                />
-              )}
-            </Dialog.Panel>
-          </Transition.Child>
-        </div>
-      </Dialog>
-    </Transition>
+    <Modal
+      open={movement != null}
+      onClose={onClose}
+      panelClassName="flex h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+    >
+      {movement && (
+        <MovementPreviewContent
+          movement={movement}
+          saving={saving}
+          onClose={onClose}
+          onConfirm={() => onConfirm(movement)}
+        />
+      )}
+    </Modal>
   );
 }
 
@@ -156,9 +132,9 @@ function MovementPreviewContent({
   return (
     <>
       <div className="shrink-0 border-b border-gray-200">
-        <Dialog.Title className="text-md font-bold text-gray-800 bg-gray-300 p-4">
+        <ModalTitle className="text-md font-bold text-gray-800 bg-gray-300 p-4">
           {movement.name}
-        </Dialog.Title>
+        </ModalTitle>
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden">

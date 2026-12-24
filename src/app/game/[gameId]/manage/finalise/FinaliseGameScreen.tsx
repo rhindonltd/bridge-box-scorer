@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
+import { GameCheckStatus } from "@/components/game/GameCheckStatus";
 import { useRequiredGame } from "@/context/GameContext";
 import { useFinaliseCheck } from "@/hooks/finalise-check";
 import { useSections } from "@/hooks/sections";
@@ -42,7 +43,8 @@ function groupBySection(
 export function FinaliseGameScreen() {
   const router = useRouter();
   const { game, mutateGame } = useRequiredGame();
-  const { canFinalise, problems, isLoading } = useFinaliseCheck(game.gameId);
+  const { canFinalise, problems, isLoading, failed, recheck } =
+    useFinaliseCheck(game.gameId);
   const { sections } = useSections(game.gameId);
   const sectionName = (letter: string) =>
     sections.find((s) => s.section === letter)?.label ?? letter;
@@ -80,7 +82,19 @@ export function FinaliseGameScreen() {
       backHref={`/game/${game.gameId}/manage`}
     >
       <div className="flex h-full min-h-0 flex-col">
-        {isLoading ? null : canFinalise ? (
+        {isLoading ? (
+          <GameCheckStatus
+            state="checking"
+            action="finalised"
+            onRetry={recheck}
+          />
+        ) : failed ? (
+          <GameCheckStatus
+            state="failed"
+            action="finalised"
+            onRetry={recheck}
+          />
+        ) : canFinalise ? (
           <div className="flex min-h-0 flex-1 items-center justify-center p-4">
             {confirming ? (
               <div
@@ -106,7 +120,7 @@ export function FinaliseGameScreen() {
                     type="button"
                     onClick={handleFinalise}
                     disabled={finalising}
-                    className="flex-1 rounded-lg bg-green-600 px-5 py-2.5 text-base font-semibold text-white hover:bg-green-700 disabled:opacity-70"
+                    className="flex-1 rounded-lg bg-green-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-green-800 disabled:opacity-70"
                   >
                     {finalising ? "Finalising…" : "Finalise"}
                   </button>
@@ -123,7 +137,7 @@ export function FinaliseGameScreen() {
                   Everything&rsquo;s in
                 </div>
                 <p className="text-sm">Every result has been entered.</p>
-                <span className="mt-2 rounded-lg bg-green-600 px-5 py-2.5 text-base font-semibold text-white">
+                <span className="mt-2 rounded-lg bg-green-700 px-5 py-2.5 text-base font-semibold text-white">
                   Tap to Finalise Game
                 </span>
               </button>

@@ -1,10 +1,6 @@
-import { ARTIFICIAL_IMP_AWARD } from "@/model/artificial-score";
-import {
-  isAdjustedScore,
-  isWeightedScore,
-  parseAdjustedScore,
-  parseWeightedScore,
-} from "@/model/adjusted-score";
+import { ARTIFICIAL_IMP_AWARD, AVE_PERCENT } from "@/model/artificial-score";
+import { parseAdjustedScore, parseWeightedScore } from "@/model/adjusted-score";
+import { decodeOutcome } from "@/model/outcome";
 import { BoardOutcome } from "@/model/score";
 import { outcomeToScore } from "@/modules/scoring/traveller/common";
 import { ImpTable } from "@/modules/scoring/traveller/imp-table";
@@ -26,9 +22,14 @@ const ASSIGNED_IMP_AWARD = ARTIFICIAL_IMP_AWARD;
 export type AssignedKind = "artificial" | "weighted" | "real";
 
 export function classifyOutcome(outcome: string): AssignedKind {
-  if (isAdjustedScore(outcome)) return "artificial";
-  if (isWeightedScore(outcome)) return "weighted";
-  return "real";
+  switch (decodeOutcome(outcome).kind) {
+    case "adjusted":
+      return "artificial";
+    case "weighted":
+      return "weighted";
+    default:
+      return "real";
+  }
 }
 
 /* ============================================================
@@ -85,8 +86,8 @@ export function neuberg(
 
 /** Fixed IMP award for an artificial adjusted score, by this side's percentage. */
 export function artificialImps(percent: number): number {
-  if (percent > 50) return ASSIGNED_IMP_AWARD;
-  if (percent < 50) return -ASSIGNED_IMP_AWARD;
+  if (percent > AVE_PERCENT) return ASSIGNED_IMP_AWARD;
+  if (percent < AVE_PERCENT) return -ASSIGNED_IMP_AWARD;
   return 0;
 }
 

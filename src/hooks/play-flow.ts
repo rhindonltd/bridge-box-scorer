@@ -17,6 +17,13 @@ import { usePlayStateSync } from "./use-play-state-sync";
 import { useResolvedSchedule } from "./use-resolved-schedule";
 
 /**
+ * How long a submitted result waits for the server's answer before the seat
+ * re-reads its position. Generous: the box is on a local network, so a slower
+ * answer means the server is not going to give one.
+ */
+const SUBMIT_ACK_TIMEOUT_MS = 10_000;
+
+/**
  * The PlayAction types that carry nothing but `type`: the "continue" and
  * "advance" buttons. Every action except `submit`, `boardConfirmed` and
  * `boardMismatch`.
@@ -72,14 +79,32 @@ export function usePlayFlow(
   usePlayStateSync(gameId, seat, resolved, setPlayState, refreshResolved);
   useBoardResultEvents(seatSection(seat), dispatch, refreshResolved);
 
-  // Re-read the seat's position from the server and show it. Used when the
-  // server refuses a result: the board already has one (the director ruled on
-  // it meanwhile) or is not this pair's, so no confirmation will follow and
-  // the waiting screen would otherwise wait for ever.
+  // Re-read the seat's position from the server and show it. Used when a
+  // submitted result gets no confirmation to wait for: the server refused it
+  // (the board already has a result, or is not this pair's), or never answered
+  // (the server restarted mid-submit). The server knows whether the entry was
+  // stored, so the seat lands on waiting or back on entering accordingly.
   const resync = useCallback(async () => {
     const fresh = await refreshResolved();
     if (fresh) setPlayState(playStateFromResolved(fresh));
   }, [refreshResolved]);
+
+  // A seat waiting on a confirmation when its connection comes back may have
+  // missed the confirmation, or failed to re-read while offline: re-read now.
+  const playStateRef = useRef(playState);
+  useEffect(() => {
+    playStateRef.current = playState;
+  }, [playState]);
+  useEffect(() => {
+    const socket = getSocket();
+    const onReconnect = () => {
+      if (playStateRef.current.state === "waiting") void resync();
+    };
+    socket.on(SocketEvents.CONNECT, onReconnect);
+    return () => {
+      socket.off(SocketEvents.CONNECT, onReconnect);
+    };
+  }, [resync]);
 
   /*
    * Submit a result. The board the player entered in the wizard is
@@ -109,7 +134,7 @@ export function usePlayFlow(
       // Attach the seat's player token so the server can verify the submission
       // came from this seat's owner. `seat` is the initial seat, which is also
       // the key the token was stored under at join time.
-      getSocket().emit(
+      emitWithAck(
         SocketEvents.SUBMIT_RESULT,
         {
           gameId,
@@ -121,10 +146,8 @@ export function usePlayFlow(
           result,
           lead: lead ?? null,
         },
-        (response?: { success: boolean }) => {
-          if (!response?.success) void resync();
-        },
-      );
+        SUBMIT_ACK_TIMEOUT_MS,
+      ).catch(() => resync());
       setPlayState(next);
     },
     [gameId, seat, playState, resync],

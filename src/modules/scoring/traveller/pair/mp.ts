@@ -7,6 +7,7 @@ import {
   neuberg,
   weightedComponentScores,
 } from "./assigned";
+import { AVE_PERCENT } from "@/model/artificial-score";
 
 export type MatchpointLine = PairLine & {
   score: number | null;
@@ -105,7 +106,7 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
     if (kind === "artificial") {
       const pct = artificialPercents(outcome);
       /* v8 ignore next -- classifyOutcome==="artificial" guarantees a parse */
-      const { ns, ew } = pct ?? { ns: 50, ew: 50 };
+      const { ns, ew } = pct ?? { ns: AVE_PERCENT, ew: AVE_PERCENT };
       result.push({
         ...entry.line,
         score: null,

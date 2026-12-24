@@ -97,6 +97,8 @@ describe("usePlayFlow", () => {
       startingPosition: "A1NS",
       token: "tok-1",
     });
+    // The server accepts every submission unless a test says otherwise.
+    mockEmitWithAck.mockResolvedValue(undefined);
   });
 
   it("is in the loading state until a resolved play state arrives", () => {
@@ -268,7 +270,7 @@ describe("usePlayFlow", () => {
     // the seat's player token read from the token store.
     expect(result.current.playState.state).toBe("waiting");
     expect(mockGetPlayerToken).toHaveBeenCalledWith("g1");
-    expect(socketEmit).toHaveBeenCalledWith(
+    expect(mockEmitWithAck).toHaveBeenCalledWith(
       SocketEvents.SUBMIT_RESULT,
       expect.objectContaining({
         gameId: "g1",
@@ -278,53 +280,92 @@ describe("usePlayFlow", () => {
         boardNumber: 1,
         result: "3NTN=",
       }),
-      expect.any(Function),
+      10_000,
     );
   });
 
   describe("when the server answers a submission", () => {
-    function submitAndGetAck() {
+    /** Submit board 1, with the server's answer left for the test to give. */
+    function submitAwaitingAnswer() {
+      let answer!: { resolve: () => void; reject: (e: Error) => void };
+      mockEmitWithAck.mockImplementation(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            answer = { resolve, reject };
+          }),
+      );
       withEnteringRound([round(1, [1, 2])]);
       const hook = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => hook.result.current.handleEnterRound());
       act(() => hook.result.current.submitResult(1, "3NTN="));
-      const call = socketEmit.mock.calls.find(
-        (c) => c[0] === SocketEvents.SUBMIT_RESULT,
-      )!;
-      return { ...hook, ack: call[2] as (r?: { success: boolean }) => void };
+      return { ...hook, answer };
     }
 
+    /** The server now places the seat on board 2 (e.g. a ruling on board 1). */
+    const movedOn = {
+      assignmentId: "A1",
+      side: "NS",
+      rounds: [round(1, [1, 2])],
+      phase: enteringPhase(0, 2),
+    };
+
     it("keeps waiting when the submission is accepted", async () => {
-      const { result, ack } = submitAndGetAck();
-      await act(async () => ack({ success: true }));
+      const { result, answer } = submitAwaitingAnswer();
+      await act(async () => answer.resolve());
       expect(mockRefreshResolved).not.toHaveBeenCalled();
       expect(result.current.playState.state).toBe("waiting");
     });
 
     it("re-reads its position when the submission is refused", async () => {
-      // The director ruled on board 1 meanwhile: the server now places the
-      // seat on board 2.
-      const fresh = {
-        assignmentId: "A1",
-        side: "NS",
-        rounds: [round(1, [1, 2])],
-        phase: enteringPhase(0, 2),
-      };
-      mockRefreshResolved.mockResolvedValueOnce(fresh);
-      const { result, ack } = submitAndGetAck();
-      await act(async () => ack({ success: false }));
+      mockRefreshResolved.mockResolvedValueOnce(movedOn);
+      const { result, answer } = submitAwaitingAnswer();
+      await act(async () => answer.reject(new Error("already has a result")));
       expect(mockRefreshResolved).toHaveBeenCalled();
       expect(result.current.playState).toEqual(
-        playStateFromResolved(fresh as never),
+        playStateFromResolved(movedOn as never),
       );
-      expect(result.current.playState.state).not.toBe("waiting");
+    });
+
+    it("re-reads its position when the server never answers", async () => {
+      mockRefreshResolved.mockResolvedValueOnce(movedOn);
+      const { result, answer } = submitAwaitingAnswer();
+      // emitWithAck gives up after the submit timeout.
+      await act(async () =>
+        answer.reject(new Error("Timeout waiting for game:submitResult")),
+      );
+      expect(result.current.playState).toEqual(
+        playStateFromResolved(movedOn as never),
+      );
     });
 
     it("stays put when the re-read returns nothing", async () => {
       mockRefreshResolved.mockResolvedValueOnce(undefined);
-      const { result, ack } = submitAndGetAck();
-      await act(async () => ack());
+      const { result, answer } = submitAwaitingAnswer();
+      await act(async () => answer.reject(new Error("offline")));
       expect(result.current.playState.state).toBe("waiting");
+    });
+
+    it("re-reads its position on reconnect while waiting", async () => {
+      const { result } = submitAwaitingAnswer();
+      mockRefreshResolved.mockResolvedValueOnce(movedOn);
+      const onConnect = socketOn.mock.calls.filter(
+        (c) => c[0] === SocketEvents.CONNECT,
+      );
+      await act(async () => onConnect.at(-1)![1]());
+      expect(result.current.playState).toEqual(
+        playStateFromResolved(movedOn as never),
+      );
+    });
+
+    it("ignores a reconnect when not waiting on a result", async () => {
+      withEnteringRound([round(1, [1, 2])]);
+      renderHook(() => usePlayFlow("g1", "A1NS"));
+      mockRefreshResolved.mockClear();
+      const onConnect = socketOn.mock.calls.filter(
+        (c) => c[0] === SocketEvents.CONNECT,
+      );
+      await act(async () => onConnect.at(-1)![1]());
+      expect(mockRefreshResolved).not.toHaveBeenCalled();
     });
   });
 
@@ -333,10 +374,10 @@ describe("usePlayFlow", () => {
     const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
     act(() => result.current.handleEnterRound());
     act(() => result.current.submitResult(1, "3NTN=", "SA"));
-    expect(socketEmit).toHaveBeenCalledWith(
+    expect(mockEmitWithAck).toHaveBeenCalledWith(
       SocketEvents.SUBMIT_RESULT,
       expect.objectContaining({ lead: "SA" }),
-      expect.any(Function),
+      10_000,
     );
     expect(result.current.playState).toMatchObject({
       state: "waiting",
@@ -352,10 +393,10 @@ describe("usePlayFlow", () => {
     act(() => result.current.handleEnterRound());
     act(() => result.current.submitResult(1, "3NTN="));
 
-    expect(socketEmit).toHaveBeenCalledWith(
+    expect(mockEmitWithAck).toHaveBeenCalledWith(
       SocketEvents.SUBMIT_RESULT,
       expect.objectContaining({ token: "" }),
-      expect.any(Function),
+      10_000,
     );
   });
 
@@ -376,10 +417,10 @@ describe("usePlayFlow", () => {
       boardIndex: 1,
       result: "4SE=",
     });
-    expect(socketEmit).toHaveBeenCalledWith(
+    expect(mockEmitWithAck).toHaveBeenCalledWith(
       SocketEvents.SUBMIT_RESULT,
       expect.objectContaining({ boardNumber: 2, result: "4SE=" }),
-      expect.any(Function),
+      10_000,
     );
   });
 
@@ -798,6 +839,7 @@ describe("usePlayFlow", () => {
       const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
+      mockEmitWithAck.mockClear(); // the submit's own call
       withResolved({
         assignmentId: "A1",
         side: "NS",
@@ -815,6 +857,7 @@ describe("usePlayFlow", () => {
       const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
+      mockEmitWithAck.mockClear(); // the submit's own call
       withResolved({
         assignmentId: "A1",
         side: "NS",

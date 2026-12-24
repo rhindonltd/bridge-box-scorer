@@ -1,5 +1,5 @@
 import { getVulnerability } from "@/model/vulnerability";
-import { isPlayedContractCode, parsePlayedContract } from "@/model/result";
+import { decodeOutcome } from "@/model/outcome";
 import { ImpTable } from "./imp-table";
 import { BoardOutcome } from "@/model/score";
 import { scoreContract } from "./score";
@@ -12,11 +12,11 @@ export function outcomeToScore(
   board: number,
   outcome: BoardOutcome,
 ): number | null {
-  if (outcome === "PO") return 0;
-  if (outcome === "NP") return null;
-  if (!isPlayedContractCode(outcome)) return null;
-
-  return scoreContract(parsePlayedContract(outcome), getVulnerability(board));
+  const decoded = decodeOutcome(outcome);
+  if (decoded.kind === "passedOut") return 0;
+  // A board not played, or valued by a ruling, has no table score.
+  if (decoded.kind !== "played") return null;
+  return scoreContract(decoded.contract, getVulnerability(board));
 }
 
 export function prepare<T extends { outcome: BoardOutcome }>(

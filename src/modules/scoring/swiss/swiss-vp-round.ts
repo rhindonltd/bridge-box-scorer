@@ -27,6 +27,7 @@ import { applyBetterThanAverage } from "@/modules/scoring/traveller/pair/better-
 import { roundMpBoards } from "@/modules/scoring/traveller/pair/round-mp-boards";
 import { parseMismatches } from "@/model/swiss-mismatch";
 import { adjustMismatchVp } from "./mismatch-adjustment";
+import { FULL_MATCH_VP, HALF_MATCH_VP } from "@/model/vp-pool";
 
 /**
  * The minimal `matches`-row shape the Swiss Pairs VP scorer needs for the
@@ -245,7 +246,7 @@ function ximpRealHalfVp(
   if (boardsPlayed === 0) return NEUTRAL_VP / 2;
   // The half's cross-IMP total → VP on the EBU 10-VP discrete scale, keyed to
   // the half's played board count.
-  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, 10);
+  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, HALF_MATCH_VP);
 }
 
 /** A compensated (unplayed) half's VP/10 for one pair (AVE+/AVE credit). */
@@ -264,7 +265,7 @@ function ximpCompensationHalfVp(
     boardsPlayed += 1;
   });
   if (boardsPlayed === 0) return NEUTRAL_VP / 2;
-  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, 10);
+  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, HALF_MATCH_VP);
 }
 
 /** An ordinary (full-round) VP for one pair, on the EBU 20-VP discrete scale. */
@@ -273,7 +274,7 @@ function ximpOrdinaryVp(boardXimp: Map<number, number>): number {
   if (boardsPlayed === 0) return NEUTRAL_VP;
   let ximpq = 0;
   for (const q of boardXimp.values()) ximpq += q;
-  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, 20);
+  return impVpSided(roundHalfAwayFromZero(ximpq), boardsPlayed, FULL_MATCH_VP);
 }
 
 /** Score one round in cross-IMP mode: per-pair VP + real-half MATCH splits. */
@@ -396,7 +397,7 @@ function mpRealHalfVp(
     boards += 1;
   }
   if (max === 0) return NEUTRAL_VP / 2;
-  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, 10);
+  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, HALF_MATCH_VP);
 }
 
 /**
@@ -419,7 +420,7 @@ function mpCompensationHalfVp(
     boards += 1;
   });
   if (max === 0) return NEUTRAL_VP / 2;
-  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, 10);
+  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, HALF_MATCH_VP);
 }
 
 /**
@@ -435,7 +436,11 @@ function mpOrdinaryVp(boardMp: Map<number, BoardMp>): number {
     max += b.max;
   }
   if (max === 0) return NEUTRAL_VP;
-  return mpVpFromPercent(clampPercent((mp / max) * 100), boardMp.size, 20);
+  return mpVpFromPercent(
+    clampPercent((mp / max) * 100),
+    boardMp.size,
+    FULL_MATCH_VP,
+  );
 }
 
 /** Score one round in matchpoint mode: per-pair VP + real-half MATCH splits. */
@@ -648,7 +653,10 @@ function creditMismatch(
       const actual = pairVp.get(mismatchedPairId);
       if (actual == null) continue;
 
-      pairVp.set(mismatchedPairId, adjustMismatchVp(actual, ruling, 20));
+      pairVp.set(
+        mismatchedPairId,
+        adjustMismatchVp(actual, ruling, FULL_MATCH_VP),
+      );
     }
   }
 }
@@ -778,7 +786,7 @@ function voidMpVp(
     max += top;
   }
   if (max === 0) return NEUTRAL_VP;
-  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, 20);
+  return mpVpFromPercent(clampPercent((mp / max) * 100), boards, FULL_MATCH_VP);
 }
 
 /**
@@ -810,5 +818,5 @@ function voidXimpVp(
     boardsScored += 1;
   }
   if (boardsScored === 0) return NEUTRAL_VP;
-  return impVpSided(roundHalfAwayFromZero(ximpq), boards, 20);
+  return impVpSided(roundHalfAwayFromZero(ximpq), boards, FULL_MATCH_VP);
 }

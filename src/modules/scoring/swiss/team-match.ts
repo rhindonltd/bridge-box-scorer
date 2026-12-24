@@ -10,6 +10,7 @@ import {
 } from "@/model/teams-removed-board";
 import { VoidCause, parseVoidMatch } from "@/model/teams-match-void";
 import { MismatchRuling, parseMismatches } from "@/model/swiss-mismatch";
+import { FULL_MATCH_VP, HALF_MATCH_VP, type VpPool } from "@/model/vp-pool";
 
 /**
  * The ascending union of the board numbers keyed in the given rows-by-board
@@ -683,7 +684,7 @@ export function groupTeamTriples<R extends TeamMatchRow>(
   for (const comparisonRows of byGroup.values()) {
     const section = comparisonRows[0].section;
     const kind: TeamTripleKind =
-      comparisonRows[0].vpPool === 20 ? "LONG" : "SHORT";
+      comparisonRows[0].vpPool === FULL_MATCH_VP ? "LONG" : "SHORT";
 
     const teamTables = new Set<number>();
     const rounds = new Set<number>();
@@ -813,6 +814,6 @@ export function tripleTeamStakes<R extends TeamMatchRow>(
 }
 
 /** The IMP-to-VP pool a triple's comparisons use: 10 for SHORT, 20 for LONG. */
-export function tripleVpPool(triple: TeamTriple<TeamMatchRow>): 10 | 20 {
-  return triple.kind === "LONG" ? 20 : 10;
+export function tripleVpPool(triple: TeamTriple<TeamMatchRow>): VpPool {
+  return triple.kind === "LONG" ? FULL_MATCH_VP : HALF_MATCH_VP;
 }

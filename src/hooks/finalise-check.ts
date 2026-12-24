@@ -34,5 +34,12 @@ export function useFinaliseCheck(gameId: string) {
     problems: data?.problems ?? [],
     isLoading,
     error,
+    /**
+     * The check has no answer to show because it failed. A failed re-check
+     * keeps the last answer (SWR holds it), so this is false then.
+     */
+    failed: data === undefined && error !== undefined,
+    /** Ask the server again (e.g. after the check failed). */
+    recheck: revalidate,
   };
 }

@@ -1,5 +1,5 @@
 import { BoardOutcome } from "@/model/score";
-import { isPlayedContractCode, parsePlayedContract } from "@/model/result";
+import { decodeOutcome } from "@/model/outcome";
 import {
   isAdjustedScore,
   isAssignedOutcome,
@@ -38,25 +38,16 @@ export { isAdjustedScore, parseAdjustedScore, isAssignedOutcome };
  *   "W80*..."  → { contract: "", declarer: "", result: "" }  (weighted score)
  */
 export function formatOutcomeForUsebio(outcome: BoardOutcome): UsebioResult {
-  if (outcome === "PO") {
+  const decoded = decodeOutcome(outcome);
+  if (decoded.kind === "passedOut") {
     return { contract: "PASS", declarer: "", result: "" };
   }
-
-  if (outcome === "NP") {
-    return { contract: "", declarer: "", result: "" };
-  }
-
-  // Any director-assigned ruling (artificial or weighted) has no single
+  // A board not played, or valued by a director's ruling, has no single
   // contract to report in the USEBIO contract fields.
-  if (isAssignedOutcome(outcome)) {
+  if (decoded.kind !== "played") {
     return { contract: "", declarer: "", result: "" };
   }
-
-  if (!isPlayedContractCode(outcome)) {
-    return { contract: "", declarer: "", result: "" };
-  }
-
-  const parsed = parsePlayedContract(outcome);
+  const parsed = decoded.contract;
 
   let contract = `${parsed.level} ${parsed.suit}`;
 
@@ -96,12 +87,10 @@ export function formatLeadForUsebio(lead: string | null): string {
  *   "NP" / adjusted / weighted / unrecognised -> ""
  */
 export function formatContractCompact(outcome: BoardOutcome): string {
-  if (outcome === "PO") return "PASS";
-  if (outcome === "NP") return "";
-  if (isAssignedOutcome(outcome)) return "";
-  if (!isPlayedContractCode(outcome)) return "";
-
-  const parsed = parsePlayedContract(outcome);
+  const decoded = decodeOutcome(outcome);
+  if (decoded.kind === "passedOut") return "PASS";
+  if (decoded.kind !== "played") return "";
+  const parsed = decoded.contract;
   const doubling =
     parsed.doubling === "X" ? "x" : parsed.doubling === "XX" ? "xx" : "";
   return `${parsed.level}${parsed.suit}${doubling}`;

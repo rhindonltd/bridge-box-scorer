@@ -1650,6 +1650,14 @@ method internals:
   `"sections"` computes only the sections. The §3.5 replay passes
   `{ scope: "sections", baseline: false }` and gets its round filter from
   `applyRulings({ asOfRoundExclusive })`.
+- Later split, unchanged, into files in `src/modules/scoring/event/`:
+  `score-event.ts` (the entry and its public types), `score-field.ts`
+  (choosing the method and ranking one field), `board-pooled.ts` (Swiss VP and
+  board-pooled pairs: travellers, standings passes, scorecard figures),
+  `rankings.ts` (exclusion, baseline padding, the direction split),
+  `fields.ts` (the per-section fields), `detail-records.ts` (room and match
+  records for USEBIO) and `types.ts`. Every `scoreEvent` input and output in
+  the test suite was recorded before and after, and matched exactly.
 - `scoringNeedsMatches` and `scoringNeedsTeams` let the adapter skip the
   match and teams reads exactly as before.
 - Not done in step 2, kept for later:

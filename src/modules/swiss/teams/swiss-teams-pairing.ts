@@ -45,6 +45,7 @@ import {
   type TeamsSeatPlacement,
   teamIds,
 } from "@/model/teams-match-layout";
+import { pairUp } from "@/modules/swiss/pair-up";
 
 /** How an odd team field is resolved for the event (director's choice). */
 export type OddHandling = "BYE" | "TRIPLE";
@@ -351,70 +352,6 @@ export function chooseTeamTriple(
 }
 
 /**
- * Depth-first pairing of teams in standing order, preferring to avoid repeat
- * opponents. The ideal draw is adjacent teams (1v2, 3v4, ...); the search tries
- * the nearest-ranked available partner first and backtracks, falling back to
- * the fewest-repeats assignment if no repeat-free pairing exists. Mirrors the
- * Swiss Pairs `pairUp`, minus the bye handling (the field is always even).
- */
-function pairUp(
-  ordered: TeamId[],
-  playedOpponents: ReadonlySet<string>,
-): { matches: TeamsMatch[]; hadUnavoidableRepeat: boolean } {
-  const n = ordered.length;
-  const used = new Array<boolean>(n).fill(false);
-
-  let bestMatches: TeamsMatch[] | null = null;
-  let bestRepeats = Number.POSITIVE_INFINITY;
-
-  const current: TeamsMatch[] = [];
-
-  const search = (placed: number, repeats: number): void => {
-    if (repeats >= bestRepeats) return;
-
-    if (placed === n) {
-      bestMatches = current.slice();
-      bestRepeats = repeats;
-      return;
-    }
-
-    let i = 0;
-    while (i < n && used[i]) i++;
-
-    used[i] = true;
-    for (let j = i + 1; j < n; j++) {
-      if (used[j]) continue;
-      used[j] = true;
-      const repeat = playedOpponents.has(
-        teamOpponentKey(ordered[i], ordered[j]),
-      )
-        ? 1
-        : 0;
-      current.push(normalizeMatch(ordered[i], ordered[j]));
-      search(placed + 2, repeats + repeat);
-      current.pop();
-      used[j] = false;
-
-      if (bestRepeats === 0) {
-        used[i] = false;
-        return;
-      }
-    }
-    used[i] = false;
-  };
-
-  search(0, 0);
-
-  return {
-    // search() always completes a full pairing for a non-empty even field, so
-    // bestMatches is set; the `?? []` arm is unreachable defensive code.
-    /* v8 ignore next */
-    matches: bestMatches ?? [],
-    hadUnavoidableRepeat: bestRepeats > 0,
-  };
-}
-
-/**
  * Draw the next Swiss Teams round from the current standings, avoiding repeat
  * opponents where possible (least-repeats fallback otherwise).
  *
@@ -465,7 +402,11 @@ export function drawSwissTeamsRound(
   }
   const playing = standings.filter((id) => !removed.has(id));
 
-  const { matches, hadUnavoidableRepeat } = pairUp(playing, playedOpponents);
+  const { matches, hadRepeat: hadUnavoidableRepeat } = pairUp(
+    playing,
+    (a, b) => playedOpponents.has(teamOpponentKey(a, b)),
+    normalizeMatch,
+  );
 
   return {
     matches: sortMatches(matches),

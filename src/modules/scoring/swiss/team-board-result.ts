@@ -8,6 +8,7 @@ import {
   TeamMatchRow,
   type TeamMatchStructureRow,
 } from "./team-match";
+import { FULL_MATCH_VP } from "@/model/vp-pool";
 
 /**
  * The minimal per-board line a Team Result table is built from: one table's
@@ -132,7 +133,7 @@ export function teamBoardResult(
       home: teamIdFor(row.section, lo),
       opponent: teamIdFor(row.section, hi),
       groupId: null,
-      vpPool: 20,
+      vpPool: FULL_MATCH_VP,
       boardStart: boardNumber,
       boardEnd: boardNumber,
     });

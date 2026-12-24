@@ -85,9 +85,11 @@ export function GameProvider({
   // server layout's notFound() on a hard refresh.
   useSocketSWRSync(
     SocketEvents.GAME_DELETED,
-    // Setting the cache to `undefined` (the sync hook always mutates without
-    // revalidation) makes `game` null, so GameGate renders the not-found view.
-    () => ({ key, data: undefined }),
+    // The cache is set to `null`, not `undefined`: SWR serves `fallbackData`
+    // whenever the cached value is `undefined`, which would put the deleted
+    // game's `initialGame` snapshot straight back on screen. (The sync hook
+    // always mutates without revalidation.)
+    () => ({ key, data: null }),
     [key],
   );
 

@@ -1,3 +1,4 @@
+import { HALF_MATCH_VP, type VpPool } from "@/model/vp-pool";
 /**
  * EBU matchpoint → Victory-Point conversion TABLES for Swiss Pairs.
  *
@@ -23,9 +24,6 @@
  * columns are dropped) and the UI caps boards/round accordingly, so a half
  * (= floor(boardsPerRound / 2)) never exceeds the 10-13 column either.
  */
-
-/** The VP pool a match is scored on: 10 for a half, 20 for a full match. */
-export type VpPool = 10 | 20;
 
 /**
  * One board-count band and its winner thresholds. `maxBoards` is the inclusive
@@ -113,7 +111,7 @@ function bandFor(bands: VpBand[], boards: number): VpBand {
  * (dead even); each threshold the pct clears adds one VP, up to `pool`.
  */
 function winnerVp(pct: number, boards: number, pool: VpPool): number {
-  const bands = pool === 10 ? HALF_MATCH_BANDS : FULL_MATCH_BANDS;
+  const bands = pool === HALF_MATCH_VP ? HALF_MATCH_BANDS : FULL_MATCH_BANDS;
   const { thresholds } = bandFor(bands, boards);
   const base = pool / 2;
 
