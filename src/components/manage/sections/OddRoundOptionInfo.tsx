@@ -48,7 +48,7 @@ export function OddRoundOptionInfo({
           {children}
         </ModalDescription>
         <div className="mt-6 flex">
-          <Button value="OK" onClick={close} />
+          <Button onClick={close}>OK</Button>
         </div>
       </Modal>
     </>

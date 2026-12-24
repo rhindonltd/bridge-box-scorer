@@ -213,6 +213,10 @@ test.describe("Board deal capture", () => {
       });
       await expect(importButton).toBeVisible({ timeout: 15000 });
       await importButton.click();
+      // The replace warning is shown up front, before anything is chosen.
+      await expect(
+        directorPage.getByText(/replaces any hands already entered/),
+      ).toBeVisible();
 
       // Choose a file the way a phone would, via the native file input.
       await directorPage.getByLabel("PBN file", { exact: true }).setInputFiles({
@@ -227,7 +231,6 @@ test.describe("Board deal capture", () => {
         `${eventBoards.length} ${eventBoards.length === 1 ? "board" : "boards"} found, 0 missing`,
         { timeout: 15000 },
       );
-      await expect(preview).toContainText("will be replaced");
 
       await directorPage
         .getByRole("button", { name: /^Import \d+ boards?$/ })

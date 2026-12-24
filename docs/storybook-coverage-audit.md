@@ -40,6 +40,10 @@ What changed, in brief:
 - **A guardrail prevents regressions.** `npm run check:page-stories` fails when a new
   `*Page`/`*Flow` lacks a story; `npm run test:storybook` runs the browser + a11y checks.
   Both are separate from `npm test` (which stays the fast unit-only project).
+- **The guardrail now runs in CI.** Three pages had since slipped through without a story
+  (`ReviewMismatchesPage`, `SeatTakenOverPage`, `CloudSyncSettingsPage`); they gained
+  stories, and `check:page-stories` became a step of the pull-request job, so it can't
+  drift again. The full story suite (`test:storybook`) runs nightly.
 
 **The 4 remaining components without a co-located story** (allowlisted with rationale in
 `scripts/check-page-stories.mjs`):

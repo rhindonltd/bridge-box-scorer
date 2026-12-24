@@ -5,9 +5,7 @@ import type {
   CloudSyncJobStatus,
   CloudSyncStatus,
 } from "@/lib/system/cloud-sync";
-
-const primaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
+import Button from "@/components/common/Button";
 
 /**
  * Format an ISO-8601 UTC timestamp as a short relative time ("3 minutes ago").
@@ -93,19 +91,17 @@ export function CloudSyncSettingsView({
       centerContent={!status.enabled}
       actions={
         status.enabled ? (
-          <button
-            type="button"
-            onClick={onBackUpNow}
-            disabled={syncing}
-            className={primaryButtonClass}
-          >
+          <Button onClick={onBackUpNow} disabled={syncing}>
             {syncing ? "Backing up..." : "Back up now"}
-          </button>
+          </Button>
         ) : undefined
       }
     >
+      {/* When enabled, min-h-full + justify-center centres the content
+          vertically while the page's scroll region can still scroll it on a
+          short screen (centerContent would clip it instead). */}
       <div
-        className={`px-6 max-w-sm w-full mx-auto space-y-4 ${status.enabled ? "pt-6" : "py-6 text-center"}`}
+        className={`px-6 py-6 max-w-sm w-full mx-auto space-y-4 ${status.enabled ? "flex min-h-full flex-col justify-center" : "text-center"}`}
       >
         {!status.enabled ? (
           // Matches the WiFi "can't be changed on this device" screen: a bold

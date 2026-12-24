@@ -3,6 +3,7 @@
 import { PageLayout } from "@/components/layout/PageLayout";
 import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
 import type { NewPlayer } from "@/db/games/tables/players";
+import Button from "@/components/common/Button";
 
 interface Props {
   player1: NewPlayer | null;
@@ -41,14 +42,9 @@ export function ClaimHandoverNamesView({
       backAction={onBack}
       centerContent={true}
       actions={
-        <button
-          type="submit"
-          form="claim-handover-names"
-          disabled={!canSubmit}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-        >
+        <Button type="submit" form="claim-handover-names" disabled={!canSubmit}>
           {loading ? "Taking over…" : "Take over seat"}
-        </button>
+        </Button>
       }
     >
       <div className="flex-1 flex flex-col items-center justify-center px-6">

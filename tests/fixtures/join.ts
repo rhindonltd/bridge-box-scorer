@@ -262,7 +262,7 @@ async function seatTeamPairBySeat(
   // The optional team-name field only renders for the home (NS) pair of a
   // Teams event; fill it when a name was supplied for such a seat.
   if (isNS && teamName) {
-    const teamNameInput = page.locator("#team-name");
+    const teamNameInput = page.getByLabel("Team name (optional)");
     await expect(teamNameInput).toBeVisible({ timeout: 10000 });
     await teamNameInput.fill(teamName);
   }

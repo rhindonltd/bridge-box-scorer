@@ -58,6 +58,22 @@ ones and any per-game databases open at the time. This leaves no dangling
 `-wal`/`-shm` growth and avoids "database is locked" on the next start. A 10s
 watchdog forces exit if a close hangs, so a reload can never wedge.
 
+## Session timers across a restart
+
+Each section's timer state is saved to its game database whenever it changes,
+including the wall-clock time its current phase started (the box has a clock
+battery, so that time is still right after a power cut). At startup the server
+looks at every started, open game (`resumeTimersAtStartup` in
+`src/services/timer/resume-timers.ts`):
+
+- a timer still within its phase carries on, and moves to the next phase when
+  it ends, as if the box had never stopped;
+- a timer whose phase ran out while the box was down is paused at 0:00 and
+  flagged (`pausedByRestart`), and Timer Controls tells the director, rather
+  than jumping ahead unseen;
+- paused, finished, not-yet-started and Swiss awaiting-draw timers are left
+  alone.
+
 ## Health check
 
 `GET /healthz` returns `200` only when the app can serve requests and reach its

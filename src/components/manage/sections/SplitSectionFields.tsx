@@ -33,8 +33,10 @@ export function SplitSectionFields({
   const splittable = splittableSections(sections);
   const source = splittable.find((s) => s.letter === form.splitFrom);
 
+  // The fields own their spacing so they read the same in the section modal
+  // and on their own (the stories).
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {splittable.length > 1 ? (
         <SelectField
           label="Section to split"
@@ -68,36 +70,39 @@ export function SplitSectionFields({
 
       {source && (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <label
-              htmlFor="split-tables-to-new"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Tables in {newSectionLetter}
-            </label>
-            <div className="w-32">
-              <StepperInput
-                id="split-tables-to-new"
-                label="Tables in new section"
-                min={MIN_SECTION_TABLES}
-                max={source.tables - MIN_SECTION_TABLES}
-                value={form.tablesToNew}
-                onChange={(tablesToNew) => onChange({ tablesToNew })}
-              />
+          {/* The stepper and the resulting counts sit together. */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <label
+                htmlFor="split-tables-to-new"
+                className="text-sm font-semibold text-gray-700"
+              >
+                Tables in {newSectionLetter}
+              </label>
+              <div className="w-32">
+                <StepperInput
+                  id="split-tables-to-new"
+                  label="Tables in new section"
+                  min={MIN_SECTION_TABLES}
+                  max={source.tables - MIN_SECTION_TABLES}
+                  value={form.tablesToNew}
+                  onChange={(tablesToNew) => onChange({ tablesToNew })}
+                />
+              </div>
             </div>
-          </div>
 
-          <p className="text-sm text-gray-600" aria-live="polite">
-            Section {source.letter}:{" "}
-            <span className="font-semibold">
-              {source.tables - form.tablesToNew}
-            </span>{" "}
-            {tablesNoun(source.tables - form.tablesToNew)}
-            {" · "}
-            Section {newSectionLetter}:{" "}
-            <span className="font-semibold">{form.tablesToNew}</span>{" "}
-            {tablesNoun(form.tablesToNew)}
-          </p>
+            <p className="text-sm text-gray-600" aria-live="polite">
+              Section {source.letter}:{" "}
+              <span className="font-semibold">
+                {source.tables - form.tablesToNew}
+              </span>{" "}
+              {tablesNoun(source.tables - form.tablesToNew)}
+              {" · "}
+              Section {newSectionLetter}:{" "}
+              <span className="font-semibold">{form.tablesToNew}</span>{" "}
+              {tablesNoun(form.tablesToNew)}
+            </p>
+          </div>
 
           <TextField
             label={`Section ${source.letter} name`}
@@ -111,6 +116,6 @@ export function SplitSectionFields({
           />
         </>
       )}
-    </>
+    </div>
   );
 }

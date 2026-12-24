@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { logoutAdmin } from "@/lib/admin-token";
+import Button from "@/components/common/Button";
 
 /**
  * Logs out of the admin session and returns to the home screen (main menu).
@@ -30,13 +31,8 @@ export function LogoutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      disabled={loading}
-      className="w-full py-3.5 text-lg font-semibold bg-red-100 text-red-800 rounded-xl hover:bg-red-200 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 text-center block disabled:opacity-60"
-    >
+    <Button variant="dangerSoft" onClick={handleLogout} disabled={loading}>
       {loading ? "Logging out…" : "Log Out"}
-    </button>
+    </Button>
   );
 }

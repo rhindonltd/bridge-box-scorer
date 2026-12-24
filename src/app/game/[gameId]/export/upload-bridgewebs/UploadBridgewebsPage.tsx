@@ -9,6 +9,7 @@ import { fetcher } from "@/lib/fetcher";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { BridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";
+import Button from "@/components/common/Button";
 
 interface UploadBridgewebsPageProps {
   onCancel: () => void;
@@ -74,14 +75,13 @@ export function UploadBridgewebsPage({ onCancel }: UploadBridgewebsPageProps) {
       centerContent={true}
       backAction={onCancel}
       actions={
-        <button
+        <Button
           type="submit"
           form="upload-bridgewebs-form"
           disabled={uploading || !configured}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {uploading ? "Uploading..." : "Upload to BridgeWebs"}
-        </button>
+        </Button>
       }
     >
       <form

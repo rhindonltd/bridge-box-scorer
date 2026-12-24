@@ -1,9 +1,8 @@
 "use client";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-
-const primaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
+import Button from "@/components/common/Button";
+import TextField from "@/components/common/TextField";
 
 /**
  * Presentational "update admin key" form. Owns no logic — the parent
@@ -39,14 +38,9 @@ export function UpdateAdminKeyForm({
       // Centre the form in the space between the header and the action bar.
       centerContent={true}
       actions={
-        <button
-          type="submit"
-          form="admin-key-form"
-          disabled={saving}
-          className={primaryButtonClass}
-        >
+        <Button type="submit" form="admin-key-form" disabled={saving}>
           {saving ? "Saving..." : "Update Key"}
-        </button>
+        </Button>
       }
     >
       <form
@@ -60,39 +54,23 @@ export function UpdateAdminKeyForm({
             configuration. Keep it somewhere safe.
           </p>
 
-          <div>
-            <label
-              htmlFor="new-key"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              New Admin Key
-            </label>
-            <input
-              id="new-key"
-              type="password"
-              value={newKey}
-              onChange={(e) => onNewKeyChange(e.target.value)}
-              autoComplete="new-password"
-              className="w-full p-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
+          <TextField
+            label="New Admin Key"
+            value={newKey}
+            onChange={onNewKeyChange}
+            type="password"
+            placeholder=""
+            autoComplete="new-password"
+          />
 
-          <div>
-            <label
-              htmlFor="confirm-key"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              Confirm Admin Key
-            </label>
-            <input
-              id="confirm-key"
-              type="password"
-              value={confirmKey}
-              onChange={(e) => onConfirmKeyChange(e.target.value)}
-              autoComplete="new-password"
-              className="w-full p-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
+          <TextField
+            label="Confirm Admin Key"
+            value={confirmKey}
+            onChange={onConfirmKeyChange}
+            type="password"
+            placeholder=""
+            autoComplete="new-password"
+          />
 
           {message && (
             <p

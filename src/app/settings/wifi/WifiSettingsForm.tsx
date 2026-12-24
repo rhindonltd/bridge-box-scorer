@@ -3,6 +3,7 @@
 import { useState, Fragment } from "react";
 import { Menu, Transition } from "@headlessui/react";
 import { PageLayout } from "@/components/layout/PageLayout";
+import Button from "@/components/common/Button";
 
 export type Network = {
   ssid: string;
@@ -91,17 +92,15 @@ export function WifiSettingsForm({
       headerTitle="Wifi Settings"
       backAction={onBack}
       actions={
-        <button
-          type="button"
-          onClick={handleSaveClick}
-          disabled={!saveEnabled || loading}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:active:scale-100"
-        >
+        <Button onClick={handleSaveClick} disabled={!saveEnabled || loading}>
           {loading ? "Saving..." : "Save & Apply"}
-        </button>
+        </Button>
       }
     >
-      <div className="px-6 pt-6 max-w-sm w-full mx-auto">
+      {/* min-h-full + justify-center centres the form vertically while the
+          page's scroll region still scrolls it when it is taller than the
+          screen (PageLayout's centerContent would clip it instead). */}
+      <div className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center px-6 py-6">
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
             Choose a nearby network, test the connection, then save to connect
@@ -110,7 +109,7 @@ export function WifiSettingsForm({
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-semibold text-gray-700">
                 Network
               </label>
               <button
@@ -191,7 +190,7 @@ export function WifiSettingsForm({
           <div>
             <label
               htmlFor="wifi-password"
-              className="block text-sm font-medium text-gray-700 mb-1"
+              className="block text-sm font-semibold text-gray-700 mb-1"
             >
               Password
             </label>

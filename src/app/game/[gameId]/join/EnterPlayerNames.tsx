@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { NewPlayer } from "@/db/games/tables/players";
 import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
 import { parseSeat, Seat } from "@/model/participants";
+import TextField from "@/components/common/TextField";
 
 interface Props {
   seat: Seat;
@@ -68,29 +69,12 @@ export default function EnterPlayerNames({
           />
 
           {showTeamName && (
-            <div className="space-y-1">
-              <label
-                htmlFor="team-name"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Team name (optional)
-              </label>
-              <input
-                id="team-name"
-                type="text"
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Defaults to North's surname"
-                className="
-                  w-full
-                  rounded-xl
-                  border border-gray-300
-                  px-3 py-2
-                  text-base
-                  focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500
-                "
-              />
-            </div>
+            <TextField
+              label="Team name (optional)"
+              value={teamName}
+              onChange={setTeamName}
+              placeholder="Defaults to North's surname"
+            />
           )}
         </div>
 

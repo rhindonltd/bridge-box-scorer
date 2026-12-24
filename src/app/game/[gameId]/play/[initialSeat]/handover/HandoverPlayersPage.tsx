@@ -4,6 +4,7 @@ import { useState } from "react";
 import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { NewPlayer } from "@/db/games/tables/players";
+import Button from "@/components/common/Button";
 
 export interface HandoverPlayersPageProps {
   /** Cancel and return to play. */
@@ -51,14 +52,9 @@ export function HandoverPlayersPage({
       contentMode="scroll"
       backAction={onCancel}
       actions={
-        <button
-          type="button"
-          onClick={() => void handleSubmit()}
-          disabled={!canSubmit}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
+        <Button onClick={() => void handleSubmit()} disabled={!canSubmit}>
           {submitting ? "Taking over..." : "Take over this device"}
-        </button>
+        </Button>
       }
     >
       <div className="flex flex-col gap-5 px-6 pb-8 pt-6 max-w-sm w-full mx-auto">

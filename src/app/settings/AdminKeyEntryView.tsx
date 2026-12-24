@@ -1,6 +1,7 @@
 "use client";
 
 import { PageLayout } from "@/components/layout/PageLayout";
+import Button from "@/components/common/Button";
 
 interface Props {
   code: string;
@@ -22,14 +23,13 @@ export function AdminKeyEntryView({
       headerTitle="Settings"
       centerContent={true}
       actions={
-        <button
+        <Button
           type="submit"
           form="admin-key-entry"
           disabled={loading || code.length === 0}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           {loading ? "Checking..." : "Unlock"}
-        </button>
+        </Button>
       }
     >
       <div className="flex-1 flex flex-col items-center justify-center px-6">

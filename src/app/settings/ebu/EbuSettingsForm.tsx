@@ -1,12 +1,8 @@
 "use client";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-
-const primaryButtonClass =
-  "w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50";
-
-const inputClass =
-  "w-full p-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
+import Button from "@/components/common/Button";
+import TextField from "@/components/common/TextField";
 
 /**
  * Presentational EBU settings form: the club's identity (name + EBU club
@@ -57,14 +53,9 @@ export function EbuSettingsForm({
       // Centre the form in the space between the header and the Save bar.
       centerContent={true}
       actions={
-        <button
-          type="submit"
-          form="ebu-settings-form"
-          disabled={saving}
-          className={primaryButtonClass}
-        >
+        <Button type="submit" form="ebu-settings-form" disabled={saving}>
           {saving ? "Saving..." : "Save"}
-        </button>
+        </Button>
       }
     >
       <form
@@ -78,68 +69,36 @@ export function EbuSettingsForm({
             results and exported files.
           </p>
 
-          <div>
-            <label
-              htmlFor="club-name"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              Club Name
-            </label>
-            <input
-              id="club-name"
-              type="text"
-              value={clubName}
-              onChange={(e) => onClubNameChange(e.target.value)}
-              placeholder="e.g. Anytown Bridge Club"
-              className={inputClass}
-            />
-          </div>
+          <TextField
+            label="Club Name"
+            value={clubName}
+            onChange={onClubNameChange}
+            placeholder="e.g. Anytown Bridge Club"
+          />
 
-          <div>
-            <label
-              htmlFor="ebu-number"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              EBU Club Number
-            </label>
-            <input
-              id="ebu-number"
-              type="text"
-              value={ebuNumber}
-              onChange={(e) => onEbuNumberChange(e.target.value)}
-              placeholder="e.g. 1234567"
-              className={inputClass}
-            />
-          </div>
+          <TextField
+            label="EBU Club Number"
+            value={ebuNumber}
+            onChange={onEbuNumberChange}
+            placeholder="e.g. 1234567"
+          />
 
-          <div>
-            <label
-              htmlFor="ebu-password"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              EBU Password
-            </label>
-            <input
-              id="ebu-password"
-              type="password"
-              value={password}
-              autoComplete="new-password"
-              onChange={(e) => onPasswordChange(e.target.value)}
-              placeholder={
-                configured ? "•••••••• (leave blank to keep)" : "Enter password"
-              }
-              aria-describedby="ebu-password-hint"
-              className={inputClass}
-            />
-            <p
-              id="ebu-password-hint"
-              className={`mt-1 text-xs ${configured ? "text-green-700" : "text-gray-600"}`}
-            >
-              {configured
+          <TextField
+            label="EBU Password"
+            value={password}
+            onChange={onPasswordChange}
+            type="password"
+            placeholder={
+              configured ? "•••••••• (leave blank to keep)" : "Enter password"
+            }
+            autoComplete="new-password"
+            hint={
+              configured
                 ? "A password is saved. Leave blank to keep it."
-                : "Only needed to submit results to the EBU for masterpoints and NGS grading."}
-            </p>
-          </div>
+                : "Only needed to submit results to the EBU for masterpoints and NGS grading."
+            }
+            hintTone={configured ? "success" : "muted"}
+          />
 
           {message && (
             <p

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/common/Spinner";
 import { generateShareCode } from "@/lib/client/game";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
+import Button from "@/components/common/Button";
 
 interface Props {
   gameId: string;
@@ -75,14 +76,7 @@ export function ShareDirectorAccessPage({ gameId, fromSetup = false }: Props) {
       // The regenerate button is the one primary action, so it lives in the
       // fixed bottom action bar as a full-width button (matching the rest of
       // the app) rather than floating under the code.
-      actions={
-        <button
-          onClick={generateCode}
-          className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-        >
-          Generate New Code
-        </button>
-      }
+      actions={<Button onClick={generateCode}>Generate New Code</Button>}
     >
       <div className="flex flex-col items-center text-center px-4">
         {error && <p className="text-red-600 text-base mb-4">{error}</p>}

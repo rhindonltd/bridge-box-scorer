@@ -9,6 +9,7 @@ import type { Club } from "@/db/system/schema";
 import { fetcher } from "@/lib/fetcher";
 import { apiDownload, saveFile, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
+import Button from "@/components/common/Button";
 
 interface DownloadPbnPageProps {
   onPbnDownloaded: () => void;
@@ -78,23 +79,17 @@ export function DownloadPbnPage({
       centerContent={true}
       actions={
         <div className="flex flex-col gap-3 pt-6">
-          <button
+          <Button
             type="submit"
             form="download-pbn-form"
             disabled={saving || !clubConfigured}
-            className="w-full py-3.5 text-lg font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"
           >
             {saving ? "Preparing..." : "Download PBN"}
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={saving}
-            className="w-full py-3.5 text-lg font-semibold bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-          >
+          <Button variant="secondary" onClick={onCancel} disabled={saving}>
             Cancel
-          </button>
+          </Button>
         </div>
       }
     >

@@ -604,6 +604,13 @@ The status panel shows the **Status** (the current phase, or paused),
 **Remaining** time, the **Round**, and **Live End** — the time the session is
 now expected to finish.
 
+If the Bridge Box restarts during a session (a power cut, say), each running
+timer carries on from where its clock says it should be. If a phase ran out
+while the box was off, that timer comes back **paused at 0:00** rather than
+jumping ahead unseen, and Timer Controls says so: "The Bridge Box restarted
+after this phase ran out, so the timer is paused." Tap **Start** to move on, or
+add time first.
+
 ---
 
 ## Correcting results
@@ -656,6 +663,11 @@ If a board was entered incorrectly, you can override it:
 
 5. The correction is saved, and anyone viewing that board sees the updated
    result.
+
+If the players at that table are still entering the board (or waiting for the
+other side to confirm it), an override, a cancelled board or a removed teams
+board moves them on, just as if they had agreed a result: your ruling stands,
+and anything they had entered for it is dropped.
 
 ### A board played the wrong way round
 
@@ -725,10 +737,12 @@ network.
 
 1. From the Manage Game Menu, tap **Deals**, then **Import from PBN
    file** at the bottom of the screen.
-2. Tap the file chooser under **PBN file** (its button reads "Choose file" or
-   "Browse", depending on your device) and pick the `.pbn` file. If your
-   device won't let you pick it, open the file, copy its text and paste it into
-   **Or paste PBN text** instead.
+   A note at the top reminds you that importing replaces any hands already
+   entered for the same boards.
+2. With **From a file** selected, tap the file chooser under **PBN file** (its
+   button reads "Choose file" or "Browse", depending on your device) and pick
+   the `.pbn` file. If your device won't let you pick it, open the file, copy
+   its text, tap **Paste text** and paste it into **PBN text** instead.
 3. Check the preview before importing. It tells you how many boards were found
    in the file and how many of the event's boards are missing, for example "32
    boards found, 0 missing". It may also list:
@@ -809,6 +823,11 @@ screen, when:
 - one phone or tablet gets the code wrong **three times within 2 minutes**,
   on the Become Director screen or the Settings unlock. That device is then
   refused for **5 minutes** ("Too many attempts. Try again in 5 minutes.").
+
+  A wrong seat code (a player's **Change device** or handover code) counts
+  towards the same three, so a device can't keep guessing seat codes either.
+  It raises no alert on its own, since a wrong code doesn't say which game it
+  was for.
 
 The alert says when it happened and, if the device has joined a table at a game
 being played, who is sitting there. For example: "Mary Smith & John Jones
