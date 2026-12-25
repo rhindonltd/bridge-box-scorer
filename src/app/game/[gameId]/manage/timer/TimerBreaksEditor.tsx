@@ -34,6 +34,13 @@ export function TimerBreaksEditor({
 }: Props) {
   // A break sits between rounds, so it can be placed after rounds 1..N-1.
   const maxAfterRound = Math.max(1, totalRounds - 1);
+  // Only one break can follow a round, so each break's round stepper skips the
+  // rounds the other breaks use, and no break can be added once every round
+  // has one.
+  const roundsOtherThan = (index: number) =>
+    breaks.filter((_, i) => i !== index).map((b) => b.afterRound);
+  const everyRoundHasABreak =
+    new Set(breaks.map((b) => b.afterRound)).size >= maxAfterRound;
   return (
     <div className="flex w-full max-w-md flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4">
       <div className="flex items-center justify-between">
@@ -41,7 +48,8 @@ export function TimerBreaksEditor({
         <button
           type="button"
           onClick={onAddBreak}
-          className="rounded-lg bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 hover:bg-blue-200"
+          disabled={everyRoundHasABreak}
+          className="rounded-lg bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 hover:bg-blue-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
         >
           + Add break
         </button>
@@ -70,6 +78,7 @@ export function TimerBreaksEditor({
                 value={b.afterRound}
                 min={1}
                 max={maxAfterRound}
+                excluded={roundsOtherThan(index)}
                 onChange={(v) => onBreakChange(index, "afterRound", v)}
               />
             </div>

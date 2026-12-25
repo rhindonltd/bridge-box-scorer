@@ -79,15 +79,20 @@ export function useBreakEditor(timeline: BreakTimeline) {
   );
 
   const onAddBreak = useCallback(() => {
-    setBreaks((prev) => [
-      ...prev,
-      {
-        afterRound: Math.min(totalRounds - 1 || 1, prev.length + 1),
-        mode: "duration",
-        durationMinutes: 10,
-        resumeAt: "",
-      },
-    ]);
+    setBreaks((prev) => {
+      // A new break goes after the first round without one (only one break
+      // can follow a round). With every round taken there is nowhere to add
+      // it; the editor's button is disabled then.
+      const lastRound = Math.max(1, totalRounds - 1);
+      const taken = new Set(prev.map((b) => b.afterRound));
+      let afterRound = 1;
+      while (taken.has(afterRound)) afterRound++;
+      if (afterRound > lastRound) return prev;
+      return [
+        ...prev,
+        { afterRound, mode: "duration", durationMinutes: 10, resumeAt: "" },
+      ];
+    });
   }, [totalRounds]);
 
   const onRemoveBreak = useCallback((index: number) => {

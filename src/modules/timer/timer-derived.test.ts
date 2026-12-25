@@ -421,8 +421,9 @@ describe("deriveTimerView - with the real engine", () => {
   it("counts down a running break the engine entered", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2024-01-01T12:00:00Z"));
-    const engine = new BridgeTimerEngine(
-      buildConfiguredTimerState({
+    // A started game's engine begins in play (see createEngine).
+    const engine = new BridgeTimerEngine({
+      ...buildConfiguredTimerState({
         boardsPerRound: 3,
         totalRounds: 3,
         playDuration: 1200,
@@ -431,7 +432,8 @@ describe("deriveTimerView - with the real engine", () => {
         warningSeconds: 60,
         breaks: [{ afterRound: 1, mode: "duration", durationSeconds: 900 }],
       }),
-    );
+      phase: "play",
+    });
     engine.start();
     engine.nextPhase(); // round 1 ends: the 15-minute break starts running
     vi.advanceTimersByTime(60_000);

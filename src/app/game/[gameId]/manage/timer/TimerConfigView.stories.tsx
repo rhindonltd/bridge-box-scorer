@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { TimerConfigView } from "@/app/game/[gameId]/manage/timer/TimerConfigView";
 import { withGame } from "@storybook/decorators/GameDecorator";
 import { mockGame } from "@/mocks/fixtures/game";
@@ -119,5 +119,67 @@ export const NoMovement: Story = {
     sessionLength: "26m 30s",
     previewEnd: "20:26",
     noMovement: true,
+  },
+};
+
+/**
+ * Two breaks: each break's round stepper skips the round the other one uses,
+ * because only one break can follow a round. From round 2, + on the first
+ * break jumps over round 3 (the second break's) to round 4.
+ */
+export const TwoBreaks: Story = {
+  args: {
+    config: {
+      ...config,
+      breaks: [
+        { afterRound: 2, mode: "duration", durationMinutes: 10, resumeAt: "" },
+        { afterRound: 3, mode: "duration", durationMinutes: 5, resumeAt: "" },
+      ],
+    },
+    sessionLength: "41m 30s",
+    previewEnd: "20:41",
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByLabelText("Increase Break 1 after round"),
+    );
+    await expect(args.onBreakChange).toHaveBeenCalledWith(0, "afterRound", 4);
+    // The second break's − would land on the first break's round 2, so it
+    // steps on to round 1.
+    await userEvent.click(
+      canvas.getByLabelText("Decrease Break 2 after round"),
+    );
+    await expect(args.onBreakChange).toHaveBeenCalledWith(1, "afterRound", 1);
+  },
+};
+
+/**
+ * Every round already has a break (three rounds: breaks can follow rounds 1
+ * and 2), so no more can be added.
+ */
+export const EveryRoundHasABreak: Story = {
+  args: {
+    config: {
+      ...config,
+      totalRounds: 3,
+      breaks: [
+        { afterRound: 1, mode: "duration", durationMinutes: 10, resumeAt: "" },
+        { afterRound: 2, mode: "duration", durationMinutes: 10, resumeAt: "" },
+      ],
+    },
+    sessionLength: "29m 30s",
+    previewEnd: "20:29",
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "+ Add break" }),
+    ).toBeDisabled();
+    // Neither round stepper can move: the only other round is taken.
+    await expect(
+      canvas.getByLabelText("Increase Break 1 after round"),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByLabelText("Decrease Break 2 after round"),
+    ).toBeDisabled();
   },
 };

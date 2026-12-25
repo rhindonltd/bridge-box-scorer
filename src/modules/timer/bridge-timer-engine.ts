@@ -215,6 +215,13 @@ export class BridgeTimerEngine {
   }
 
   nextPhase() {
+    // Only a round in play, a move or a break has a next phase. A timer not
+    // yet started (null), waiting for a Swiss draw (resumeAfterDraw moves it
+    // on) or finished stays where it is.
+    const { phase } = this.state;
+    if (phase === null || phase === "awaitingDraw" || phase === "finished") {
+      return;
+    }
     const shouldContinue = this.state.isRunning;
     const priorPlayEndMs = Date.now();
 
@@ -387,6 +394,10 @@ export class BridgeTimerEngine {
     ) {
       return;
     }
+
+    // Adjusting is the director acting on the timer, so it clears the
+    // "paused after a restart" notice as resuming or moving phase does.
+    delete this.state.pausedByRestart;
 
     // Adjust the current phase's remaining time.
     const currentRemaining = this.getRemainingMs();

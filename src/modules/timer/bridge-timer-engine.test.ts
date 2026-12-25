@@ -1172,3 +1172,26 @@ describe("BridgeTimerEngine — Swiss awaitingDraw", () => {
     expect(engine.getRemainingMs()).toBe(0);
   });
 });
+
+describe("director actions after a restart", () => {
+  it("clears the restart notice when time is adjusted on the paused timer", () => {
+    const engine = new BridgeTimerEngine(
+      makeState({ isRunning: false, remainingMs: 0, pausedByRestart: true }),
+    );
+    engine.adjustTime(120_000);
+    expect(engine.getState().pausedByRestart).toBeUndefined();
+    expect(engine.getState().remainingMs).toBe(120_000);
+  });
+});
+
+describe("nextPhase outside a round", () => {
+  it.each([null, "awaitingDraw", "finished"] as const)(
+    "leaves a %s timer where it is",
+    (phase) => {
+      const before = makeState({ phase, round: 2, isRunning: false });
+      const engine = new BridgeTimerEngine({ ...before });
+      engine.nextPhase();
+      expect(engine.getState()).toEqual(before);
+    },
+  );
+});

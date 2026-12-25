@@ -193,7 +193,7 @@ const configured = buildConfiguredTimerState({
 | `skipRound()`                                 | On the last round goes to `finished`. Otherwise increments `round` and enters `move`, paused. It ignores breaks and Swiss draws.                                                                                                             |
 | `restartPhase()`                              | Resets the current phase to its full length and pauses it. A no-op when `finished`. For a break it recomputes the length as if the previous play had just ended.                                                                             |
 | `previousPhase()`                             | Steps back one phase, restarted. Resumes only if the timer was running.                                                                                                                                                                      |
-| `adjustTime(deltaMs, applyToFutureSameType?)` | Adds or subtracts time on the current phase. No-op for `finished`, `awaitingDraw` and `null`.                                                                                                                                                |
+| `adjustTime(deltaMs, applyToFutureSameType?)` | Adds or subtracts time on the current phase and clears `pausedByRestart`. No-op for `finished`, `awaitingDraw` and `null`.                                                                                                                   |
 | `updateConfig(...)`                           | Applies new boards, rounds, durations and options to a live engine and re-anchors the current phase.                                                                                                                                         |
 | `reset()`                                     | Sets `phase = "play"`, `round = 1`, paused with cleared runtime fields.                                                                                                                                                                      |
 
@@ -205,7 +205,7 @@ const configured = buildConfiguredTimerState({
 4. From `play` with a break after the current round: `break`. `round` is incremented, `breakDurationMs` and `remainingMs` are set to the resolved length, and the clock starts if it was running.
 5. Otherwise: `move`, `round` incremented, clock continues if it was running.
 
-`nextPhase()` has no branch for `awaitingDraw`, `finished` or `null`. Called there, it runs the `play` logic (for example, from `awaitingDraw` it re-enters `awaitingDraw`). Callers should not rely on that. The scheduler never calls it in those phases because it does not arm a timeout for them, but the director's `timer:nextRound` command can.
+`nextPhase()` does nothing for `awaitingDraw` (the next round starts with `resumeAfterDraw`), `finished` and `null` (a timer set up but not started). Only a round in play, a move or a break has a next phase.
 
 `previousPhase()` by phase: `finished` and `awaitingDraw` go to `play` of the current round. `move` and `break` go to `play` of the previous round (`round` is decremented, minimum 1). `play` in round 2 or later goes to the gap before it (`break` if one follows the previous round, else `move`). `play` in round 1 is only restarted.
 
@@ -312,7 +312,7 @@ Validation: a `resumeTime` break is invalid when the preceding play is projected
 - Running state is `isRunning: true`, `phaseStartedAt` set and `remainingMs: null`. Paused state is `isRunning: false`, `phaseStartedAt: null` and `remainingMs` set (or `null`, meaning the full phase).
 - `start()` resumes from `remainingMs`. It sets `phaseStartedAt = Date.now() - (phaseDuration - remaining)`, so the phase's original length stays the reference.
 - `nextPhase()`, `previousPhase()` and `skipRound()` preserve whether the timer was running, with one exception: `skipRound()` and `enterAwaitingDraw` leave it paused. Entering a break with `nextPhase()` sets `remainingMs` to the break length, so a paused timer shows the full break.
-- Changing phase clears `pausedByRestart`, and so does `start()`. `adjustTime` on a paused timer does not clear it, although the field's comment in `timer-state.ts` says it does.
+- Changing phase clears `pausedByRestart`, and so do `start()` and `adjustTime`: any director action on the timer dismisses the restart notice. `pause()` does not.
 
 ### Restart behaviour
 

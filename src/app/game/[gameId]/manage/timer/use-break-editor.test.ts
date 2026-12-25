@@ -16,6 +16,23 @@ describe("useBreakEditor", () => {
     vi.useRealTimers();
   });
 
+  it("adds a new break after the first round that has no break", () => {
+    const { result } = renderHook(() => useBreakEditor(baseTimeline));
+    act(() => result.current.onAddBreak());
+    // Move the first break off round 1, then add two more.
+    act(() => result.current.onBreakChange(0, "afterRound", 2));
+    act(() => result.current.onAddBreak());
+    act(() => result.current.onAddBreak());
+    expect(result.current.breaks.map((b) => b.afterRound)).toEqual([2, 1, 3]);
+  });
+
+  it("adds nothing once every round has a break", () => {
+    // Four rounds: breaks can follow rounds 1, 2 and 3.
+    const { result } = renderHook(() => useBreakEditor(baseTimeline));
+    for (let i = 0; i < 4; i++) act(() => result.current.onAddBreak());
+    expect(result.current.breaks.map((b) => b.afterRound)).toEqual([1, 2, 3]);
+  });
+
   it("seeds drafts from persisted break configs (both modes)", () => {
     const { result } = renderHook(() => useBreakEditor(baseTimeline));
 
@@ -60,9 +77,9 @@ describe("useBreakEditor", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    // totalRounds 1 => timeline only keys round 1. An added break defaults to
-    // afterRound = min(totalRounds - 1 || 1, ...) = 1, but we then push it to a
-    // round with no timeline entry so the `?? tick` fallback runs.
+    // totalRounds 1 => timeline only keys round 1. An added break goes after
+    // the first free round, 1, but we then push it to a round with no
+    // timeline entry so the `?? tick` fallback runs.
     const { result } = renderHook(() =>
       useBreakEditor({ ...baseTimeline, tick: now, totalRounds: 1 }),
     );
