@@ -1,4 +1,4 @@
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { NextResponse } from "next/server";
 import { finalisedGuard } from "@/lib/api/finalised-guard";
 import {
@@ -28,9 +28,9 @@ export function withDirectorRoute<TBody = undefined>(
       return failure("Unauthorized", 401);
     }
 
-    // Parse the body once here (post-auth) so routes drop the repeated
-    // safeParse → 400 block. A non-JSON body is treated as an empty object,
-    // matching the previous per-route `.catch(() => ({}))` behaviour.
+    // Parse the body once here, after the auth check. A body that is not JSON
+    // is validated as an empty object, so a schema whose fields are all
+    // optional accepts it.
     let body = context.body;
     if (bodySchema) {
       const parsed = bodySchema.safeParse(

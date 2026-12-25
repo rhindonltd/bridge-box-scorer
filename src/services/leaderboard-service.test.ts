@@ -456,6 +456,12 @@ describe("computeSectionLeaderboards", () => {
     });
   });
 
+  it("refuses to score a game that is missing from the game index", async () => {
+    vi.mocked(findGameById).mockResolvedValue(null);
+    await expect(
+      computeSectionLeaderboards({} as never, "gone-game"),
+    ).rejects.toThrow("Game gone-game is not in the game index");
+  });
   it("computes one leaderboard per section, sorted ascending", async () => {
     // Section B rows come first to prove the ascending sort of the result.
     const mockDb = {

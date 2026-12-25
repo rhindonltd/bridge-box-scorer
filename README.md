@@ -86,7 +86,7 @@ bridge-box-scorer/
 └── .storybook/                # Storybook configuration
 ```
 
-See `.kiro/steering/structure.md` for the full layout and conventions, and
+See [`docs/architecture.md`](docs/architecture.md) for the full layout and conventions, and
 [`src/modules/README.md`](src/modules/README.md) for the domain modules and their
 boundaries (each module has its own README).
 
@@ -123,7 +123,7 @@ The app uses a custom server (`server.ts`) that runs both Next.js and Socket.IO 
 2. **Socket.IO** for server-pushed real-time updates
 3. **`useSocketSWRSync`** hook bridges socket events into the SWR cache
 
-See the "Data flow" conventions in `.kiro/steering/structure.md` for the full pattern.
+See the "Data flow" conventions in [`docs/architecture.md`](docs/architecture.md) for the full pattern.
 
 ## Testing
 
@@ -134,8 +134,8 @@ npm test
 # Unit tests in watch mode
 npx vitest --project unit
 
-# Integration tests (socket handlers)
-npx vitest --project unit --run "*.int.test.ts"
+# Integration tests only (real SQLite: databases, socket handlers, routes)
+npx vitest run --project unit --project unit-node .int.test
 
 # E2E journeys (Playwright). They start their OWN server on port 3100 against a
 # throwaway data dir (.e2e-data, wiped each run), so they never touch your real
@@ -156,9 +156,10 @@ npm run test:storybook
 npm run check:page-stories
 ```
 
-> **CI.** `.github/workflows/ci.yml` runs lint, typecheck and the unit tests on every
-> pull request and push to `main`. The Storybook browser tests, the page-story check and the
-> Playwright journeys are not in CI yet; run them locally.
+> **CI.** `.github/workflows/ci.yml` runs on every pull request and push to `main`:
+> lint, format check, knip, typecheck, the page-story check, the unit tests with the
+> 100% coverage gate, and a production build. `.github/workflows/nightly.yml` runs the
+> Playwright journeys and the Storybook story tests each night.
 >
 > `check:page-stories` uses a shrinking allowlist (`scripts/check-page-stories.mjs`,
 > `KNOWN_MISSING`) so it baselines today's gaps and fails only on _new_ uncovered route

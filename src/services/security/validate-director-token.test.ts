@@ -14,7 +14,7 @@ import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { touchLoginSession } from "@/db/system/actions/touch-login-session";
 import { logger } from "@/lib/log";
 import { DIRECTOR_IDLE_LIMIT_MS } from "@/model/session-policy";
-import { validateDirectorToken } from "./director-token";
+import { validateDirectorToken } from "./validate-director-token";
 
 describe("validateDirectorToken", () => {
   beforeEach(() => {

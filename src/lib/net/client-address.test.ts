@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   CLIENT_ADDRESS_HEADER,
   TEST_DEVICE_HEADER,
-  TRUST_TEST_DEVICE_ENV,
   clientAddress,
   normaliseAddress,
   resolveClientAddress,
@@ -21,17 +20,17 @@ describe("client-address", () => {
       resolveClientAddress(
         "::ffff:10.0.0.5",
         { [CLIENT_ADDRESS_HEADER]: "1.2.3.4", [TEST_DEVICE_HEADER]: "x" },
-        {},
+        false,
       ),
     ).toBe("10.0.0.5");
   });
 
   it("reports unknown when the connection has no address", () => {
-    expect(resolveClientAddress(undefined, {}, {})).toBe("unknown");
+    expect(resolveClientAddress(undefined, {}, false)).toBe("unknown");
   });
 
   it("trusts the test device header only in the test run", () => {
-    const env = { [TRUST_TEST_DEVICE_ENV]: "1" };
+    const env = true;
     expect(
       resolveClientAddress(
         "127.0.0.1",

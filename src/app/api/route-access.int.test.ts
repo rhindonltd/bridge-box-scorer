@@ -65,7 +65,8 @@ const ACCESS: Record<string, Access> = {
   "PATCH /api/games/[gameId]/substitutions": "director",
   "GET /api/games/[gameId]/teams": "director",
   "PUT /api/games/[gameId]/tournament-level": "director",
-  "GET /api/games/[gameId]/usebio": "public",
+  // The file carries players' EBU numbers.
+  "GET /api/games/[gameId]/usebio": "director",
   "GET /api/games/all": "public",
   // Used by the create-game form, before anyone is the game's director.
   "GET /api/games/bridgewebs/events": "public",

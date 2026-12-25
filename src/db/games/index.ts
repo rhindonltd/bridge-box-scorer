@@ -1,10 +1,12 @@
 import "server-only";
 
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
 import { closeDatabase, openDatabase } from "@/db/open-database";
+import { resolveMigrationsFolder } from "@/db/resolve-migrations-folder";
 import { gamesDir } from "@/lib/config";
 import { isSafeGameId } from "@/model/game-id";
 
@@ -93,6 +95,11 @@ export async function getDb(gameId: string): Promise<Db | null> {
     return null;
   }
   const dbInstance = drizzle(openDatabase(dbFile), { schema });
+  // A game created by an earlier release may predate migrations added since.
+  // Bring it up to date before anything queries it. Migrations that have
+  // already run are skipped, so this costs one small read per opened game.
+  // On failure the wrapper is not cached, so the next call tries again.
+  migrate(dbInstance, { migrationsFolder: resolveMigrationsFolder("games") });
   dbInstances.set(gameId, dbInstance);
 
   return dbInstance;

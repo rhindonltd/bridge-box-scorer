@@ -79,7 +79,6 @@ export type CommitSwissTeamsResult =
   | { ok: true; roundNumber: number }
   | { ok: false; reason: DrawSwissTeamsRejection | "INVALID_MATCHES" };
 
-/** A triple recovered from the match rows, for the draw's slot-2 continuation. */
 /**
  * Read a section's `matches` rows and fold them into the Swiss Teams history
  * the draw needs (`swissTeamsHistory`).

@@ -1,4 +1,4 @@
-import { validatePlayerToken } from "@/services/security/player-token";
+import { validatePlayerToken } from "@/services/security/validate-player-token";
 import { logger } from "@/lib/log";
 import { rejectUnauthorized, UnauthorizedCallback } from "./auth-guard";
 

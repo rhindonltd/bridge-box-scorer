@@ -38,7 +38,7 @@ vi.mock("@/model/contract", () => ({
   parseContract: (...args: unknown[]) => mockParseContract(...args),
 }));
 
-vi.mock("@/lib/build-played-contract-code", () => ({
+vi.mock("@/model/build-played-contract-code", () => ({
   buildPlayedContractCode: (...args: unknown[]) => mockBuildCode(...args),
 }));
 

@@ -116,16 +116,22 @@ export interface DownloadedFile {
 /**
  * Fetches a file one of the app's endpoints produces (a PBN or USEBIO export).
  * A refusal arrives as the usual JSON error and throws an {@link ApiError},
- * as {@link apiRequest} does.
+ * as {@link apiRequest} does. Pass `asDirectorOf` for a director-only file.
  */
 export async function apiDownload(
   path: string,
   {
     errorMessage,
     fallbackFilename,
-  }: { errorMessage: string; fallbackFilename: string },
+    asDirectorOf,
+  }: Pick<ApiRequestOptions, "errorMessage" | "asDirectorOf"> & {
+    fallbackFilename: string;
+  },
 ): Promise<DownloadedFile> {
-  const res = await send(path, { method: "GET" });
+  const res = await send(path, {
+    method: "GET",
+    headers: requestHeaders({ asDirectorOf }),
+  });
   if (!res.ok) {
     throw refusal(res.status, await res.json().catch(() => null), {
       errorMessage,

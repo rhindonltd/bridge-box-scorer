@@ -1,6 +1,6 @@
 import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
-import { validatePlayerToken } from "@/services/security/player-token";
+import { validatePlayerToken } from "@/services/security/validate-player-token";
 import { isPairSeat, type Seat } from "@/model/participants";
 import { failure } from "@/lib/api/failure";
 

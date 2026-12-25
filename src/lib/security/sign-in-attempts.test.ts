@@ -94,4 +94,31 @@ describe("sign-in attempts", () => {
       burst: true,
     });
   });
+  describe("forgetting idle devices", () => {
+    const trackedDevices = () =>
+      [
+        ...(
+          globalThis as unknown as {
+            __bridgeBoxSignInAttempts: { devices: Map<string, unknown> };
+          }
+        ).__bridgeBoxSignInAttempts.devices.keys(),
+      ].sort();
+    it("drops a device whose failures have aged out", () => {
+      recordFailure("old", game("g1"), 0);
+      recordFailure("new", game("g1"), FAILURE_WINDOW_MS + 1);
+      expect(trackedDevices()).toEqual(["new"]);
+    });
+    it("keeps a device with a recent failure", () => {
+      recordFailure("recent", game("g1"), 0);
+      recordFailure("other", game("g1"), FAILURE_WINDOW_MS - 1);
+      expect(trackedDevices()).toEqual(["other", "recent"]);
+    });
+    it("keeps a blocked device until its block ends", () => {
+      for (let i = 0; i < 3; i++) recordFailure("blocked", game("g1"), 0);
+      recordFailure("a", game("g1"), FAILURE_WINDOW_MS + 1);
+      expect(trackedDevices()).toEqual(["a", "blocked"]);
+      recordFailure("b", game("g1"), BLOCK_MS + 1);
+      expect(trackedDevices()).toEqual(["b"]);
+    });
+  });
 });

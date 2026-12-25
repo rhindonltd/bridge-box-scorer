@@ -4,8 +4,9 @@ vi.mock("@/db/games/queries/find-participant-secret", () => ({
   findParticipantSecret: vi.fn(),
 }));
 
+import { logger } from "@/lib/log";
 import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
-import { validatePlayerToken } from "./player-token";
+import { validatePlayerToken } from "./validate-player-token";
 
 describe("validatePlayerToken", () => {
   beforeEach(() => {
@@ -52,11 +53,17 @@ describe("validatePlayerToken", () => {
     );
   });
 
-  it("returns false when the lookup throws", async () => {
+  it("returns false and logs when the lookup throws", async () => {
+    const logError = vi.spyOn(logger, "error").mockImplementation(() => {});
     vi.mocked(findParticipantSecret).mockRejectedValue(new Error("DB failure"));
 
     expect(await validatePlayerToken("game-1", "A1NS", "any-token")).toBe(
       false,
     );
+    expect(logError).toHaveBeenCalledWith(
+      expect.objectContaining({ gameId: "game-1", seat: "A1NS" }),
+      "Player token validation failed",
+    );
+    logError.mockRestore();
   });
 });

@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
 
-vi.mock("@/services/security/player-token", () => ({
+vi.mock("@/services/security/validate-player-token", () => ({
   validatePlayerToken: vi.fn(),
 }));
 vi.mock("@/db/games/queries/find-participant-secret", () => ({
   findSeatDeviceInfo: vi.fn(),
 }));
 
-import { validatePlayerToken } from "@/services/security/player-token";
+import { validatePlayerToken } from "@/services/security/validate-player-token";
 import { findSeatDeviceInfo } from "@/db/games/queries/find-participant-secret";
 import { registerWatchSeatHandler } from "./watch-seat.handler";
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/services/security/director-token", () => ({
+vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
@@ -8,7 +8,7 @@ vi.mock("@/services/swiss-draw-status-service", () => ({
   readSwissDrawStatus: vi.fn(),
 }));
 
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { getDb } from "@/db/games";
 import { readSwissDrawStatus } from "@/services/swiss-draw-status-service";
 import { SocketEvents } from "@/socket/socket-events";

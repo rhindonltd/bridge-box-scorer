@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@/db/game-index";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { BridgeGame, games } from "../schema";
+import { BridgeGame, games } from "@/db/game-index/schema";
 import { desc, isNull } from "drizzle-orm";
 import { eventDay, localDateOnly } from "@/model/event-date";
 

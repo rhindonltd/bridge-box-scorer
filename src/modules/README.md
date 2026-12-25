@@ -67,7 +67,7 @@ to `interchange/usebio` instead.
    the movement library files; `server.ts` starts with `import "server-only"`.
 4. **In-process state stays in the core.** State shared between the custom
    server bundle and the Next.js route handlers must live on `globalThis` (see
-   the cross-bundle rule in `.kiro/steering/tech.md`). Examples are the timer
+   the cross-bundle rule in `docs/architecture.md`). Examples are the timer
    engine store and phase scheduler in `src/services/timer/`. A module provides
    the logic that such state runs on, such as the timer's `BridgeTimerEngine`.
 5. **Inside a module, imports never climb out.** Files import each other with
@@ -115,4 +115,4 @@ test can drive an internal file directly. Two gaps are accepted: dynamic
      others: entry points, how it fits, API, rules, internals, tests, and
      changing the module.
   4. Add a row to the table above and a line to the `modules/` entry in
-     `.kiro/steering/structure.md`.
+     `docs/architecture.md`.

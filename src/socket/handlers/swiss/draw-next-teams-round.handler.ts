@@ -6,7 +6,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,

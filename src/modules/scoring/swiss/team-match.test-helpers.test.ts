@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 import type { TeamMatchRow } from "./team-match";
 
 function row(

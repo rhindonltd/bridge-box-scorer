@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/db/game-index";
-import { BridgeGame, games } from "../schema";
+import { BridgeGame, games } from "@/db/game-index/schema";
 import { desc, isNotNull } from "drizzle-orm";
 
 /** Finalised games, most recently finalised first. Feeds "Export Game". */

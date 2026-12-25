@@ -1,4 +1,7 @@
-import { BoardSubmission, boardSubmissions } from "../tables/submissions";
+import {
+  BoardSubmission,
+  boardSubmissions,
+} from "@/db/games/tables/submissions";
 import { requireGameDb } from "@/db/games";
 import { and, eq } from "drizzle-orm";
 

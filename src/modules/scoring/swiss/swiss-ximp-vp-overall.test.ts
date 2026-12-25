@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { calculateSwissXimpVpOverall as calculateSwissXimpVpOverallImpl } from "./swiss-ximp-vp-overall";
 import { SwissVpBoardRow } from "./swiss-vp-overall";
-import { swissVpStructureFromRows } from "./swiss-vp-test-structure";
+import { swissVpStructureFromRows } from "./swiss-vp.test-helpers";
 import {
   outcomeToScore,
   computeCrossImps,

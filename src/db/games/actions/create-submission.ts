@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireGameDb } from "@/db/games";
 import { boardSubmissions } from "@/db/games/tables/submissions";
-import { NewBoardSubmission } from "../tables/submissions";
+import { NewBoardSubmission } from "@/db/games/tables/submissions";
 
 export async function createBoardSubmission(
   gameId: string,

@@ -4,7 +4,11 @@ import type { ReactNode } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 
 export interface ExportGamePageProps {
-  onDownloadUsebioClick: () => void;
+  /**
+   * Opens the USEBIO download. Given on a director's device only: the file
+   * carries players' EBU numbers, so players are not offered it.
+   */
+  onDownloadUsebioClick?: () => void;
   onDownloadPbnClick: () => void;
   /**
    * Set (to true) when the club name / EBU number are missing. Shown to
@@ -20,8 +24,9 @@ const buttonClass =
   "w-full py-3.5 text-lg font-semibold bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed pl-4";
 
 /**
- * The export page of a finalised game. Downloads are open to everyone (players
- * included); the director-only actions arrive through `directorSection`.
+ * The export page of a finalised game. Everyone can download the PBN file; the
+ * USEBIO download (when `onDownloadUsebioClick` is given) and the other
+ * director-only actions (`directorSection`) appear on a director's device.
  */
 export function ExportGamePage({
   onDownloadUsebioClick,
@@ -41,9 +46,11 @@ export function ExportGamePage({
             can&rsquo;t be created. Set them in Settings → EBU.
           </p>
         )}
-        <button onClick={onDownloadUsebioClick} className={buttonClass}>
-          <span className="flex items-center gap-3">Download USEBIO</span>
-        </button>
+        {onDownloadUsebioClick && (
+          <button onClick={onDownloadUsebioClick} className={buttonClass}>
+            <span className="flex items-center gap-3">Download USEBIO</span>
+          </button>
+        )}
         <button onClick={onDownloadPbnClick} className={buttonClass}>
           <span className="flex items-center gap-3">Download PBN</span>
         </button>

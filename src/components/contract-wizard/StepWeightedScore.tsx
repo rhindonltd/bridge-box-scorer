@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ContractSuit, Doubling, Level, Levels } from "@/model/contract";
 import { Direction, SuitMap } from "@/model/common";
 import { PlayedContractCode, parsePlayedContract } from "@/model/result";
-import { buildPlayedContractCode } from "@/lib/build-played-contract-code";
+import { buildPlayedContractCode } from "@/model/build-played-contract-code";
 import { StepSuit } from "./StepSuit";
 import { StepDeclarer } from "./StepDeclarer";
 import { StepResult } from "./StepResult";

@@ -11,7 +11,7 @@ import {
   setPlayerToken,
   getPlayerToken,
   clearPlayerToken,
-} from "../player-token";
+} from "@/lib/player-token";
 import { apiRequest } from "@/lib/client/api-request";
 
 /**

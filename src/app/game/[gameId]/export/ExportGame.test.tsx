@@ -25,13 +25,15 @@ vi.mock("@/app/game/[gameId]/export/ExportGamePage", () => ({
     showClubWarning,
     directorSection,
   }: {
-    onDownloadUsebioClick: () => void;
+    onDownloadUsebioClick?: () => void;
     onDownloadPbnClick: () => void;
     showClubWarning: boolean;
     directorSection?: React.ReactNode;
   }) => (
     <div>
-      <button onClick={onDownloadUsebioClick}>usebio</button>
+      {onDownloadUsebioClick && (
+        <button onClick={onDownloadUsebioClick}>usebio</button>
+      )}
       <button onClick={onDownloadPbnClick}>pbn</button>
       <span data-testid="warn">{String(showClubWarning)}</span>
       {directorSection}
@@ -49,6 +51,7 @@ describe("ExportGame", () => {
   });
 
   it("routes to the download pages", () => {
+    mockIsDirector.mockReturnValue(true);
     render(<ExportGame gameId="g1" />);
     fireEvent.click(screen.getByText("usebio"));
     expect(mockPush).toHaveBeenCalledWith("/game/g1/export/download-usebio");
@@ -56,6 +59,11 @@ describe("ExportGame", () => {
     expect(mockPush).toHaveBeenCalledWith("/game/g1/export/download-pbn");
   });
 
+  it("offers a player only the PBN download", () => {
+    render(<ExportGame gameId="g1" />);
+    expect(screen.queryByText("usebio")).toBeNull();
+    expect(screen.getByText("pbn")).toBeInTheDocument();
+  });
   it("warns a director when the club is not configured", () => {
     mockIsDirector.mockReturnValue(true);
     swrData = { club: null };

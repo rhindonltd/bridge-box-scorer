@@ -122,6 +122,15 @@ export function serverHost(): string {
 }
 
 /**
+ * TEST ONLY. Whether devices may name themselves with a request header instead
+ * of being told apart by network address (the end-to-end run connects every
+ * simulated device from one machine). A real Bridge Box never sets
+ * `BRIDGEBOX_TRUST_TEST_DEVICE_HEADER`.
+ */
+export function trustsTestDeviceHeader(): boolean {
+  return process.env.BRIDGEBOX_TRUST_TEST_DEVICE_HEADER === "1";
+}
+/**
  * Captive-portal probe paths that get a redirect instead of the silent
  * success answer (see `proxy.ts`), lower-cased. Set `CAPTIVE_REDIRECT_PATHS`
  * to a comma-separated list.

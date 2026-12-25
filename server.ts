@@ -15,6 +15,8 @@ const port = serverPort();
 // not just localhost. Overridable via HOST for unusual setups.
 const host = serverHost();
 const dev = !runsInProduction();
+/** How long a graceful shutdown may take before the process exits anyway. */
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 const app = next({ dev });
 const handle = app.getRequestHandler();
 
@@ -64,7 +66,7 @@ async function main() {
     const forceExit = setTimeout(() => {
       logger.error("Graceful shutdown timed out, forcing exit");
       process.exit(1);
-    }, 10_000);
+    }, SHUTDOWN_TIMEOUT_MS);
     forceExit.unref();
 
     try {
@@ -92,7 +94,7 @@ async function main() {
   // (Restart=on-failure); see docs/durability-and-operations.md.
   process.on("uncaughtException", (err) => {
     logger.fatal({ err }, "Uncaught exception");
-    // shutdown() force-exits after 10s if close hangs; pass a non-zero code so
+    // shutdown() force-exits after SHUTDOWN_TIMEOUT_MS if close hangs; pass a non-zero code so
     // the supervisor treats it as a failure and restarts.
     void shutdown("uncaughtException", 1);
   });
@@ -100,7 +102,7 @@ async function main() {
   // unhandledRejection: usually a single dropped async op (a transient DB write
   // during a broadcast/timer tick) rather than a corrupt process. Log and keep
   // serving — crashing the whole appliance mid-session would be worse. The
-  // scheduler now catches its own transitions, so this is a genuine backstop.
+  // timer scheduler catches its own failures, so this is only a backstop.
   process.on("unhandledRejection", (reason) => {
     logger.error({ err: reason }, "Unhandled promise rejection");
   });

@@ -5,7 +5,7 @@ import type { TeamMatchDetail } from "./match-detail";
 import { calculateTeamsImpAggregateOverall } from "./teams-imp-aggregate-overall";
 import { calculateTeamsVpOverall } from "./teams-vp-overall";
 import { calculateTeamsBoardComparisonOverall } from "./teams-board-comparison-overall";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 
 function row(overrides: Partial<SwissVpBoardRow>): SwissVpBoardRow {
   return {

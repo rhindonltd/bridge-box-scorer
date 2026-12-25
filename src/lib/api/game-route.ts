@@ -36,8 +36,8 @@ export type GameRouteOptions<TBody> = {
    * When provided, the wrapper parses the JSON body against this schema and
    * responds with a uniform 400 "Invalid request" on failure, so routes don't
    * repeat the safeParse → 400 block. The parsed value is passed to the handler
-   * as `context.body`. A body that isn't valid JSON is treated as an empty
-   * object, matching the previous per-route `.catch(() => ({}))` behaviour.
+   * as `context.body`. A body that isn't valid JSON is validated as an empty
+   * object, so a schema whose fields are all optional accepts it.
    */
   bodySchema?: z.ZodType<TBody>;
 };

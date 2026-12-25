@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/services/security/director-token", () => ({
+vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
@@ -21,7 +21,7 @@ vi.mock("@/socket/handlers/swiss/resume-timer-after-draw", () => ({
   resumeTimerAfterDraw: vi.fn(),
 }));
 
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,

@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireGameDb } from "@/db/games";
 import { and, eq } from "drizzle-orm";
-import { boardSubmissions } from "../tables/submissions";
+import { boardSubmissions } from "@/db/games/tables/submissions";
 
 /**
  * Deletes one side's pending submission for a table/round (the other side's is

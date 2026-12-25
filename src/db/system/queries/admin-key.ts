@@ -10,6 +10,11 @@ import { isSessionExpired, needsTouch } from "@/model/session-policy";
 import { logger } from "@/lib/log";
 
 const ADMIN_KEY_HASH = "admin_key_hash";
+/**
+ * bcrypt work factor for the admin key. 10 rounds keeps a sign-in quick on the
+ * box's small processor while still making each guess slow to brute-force.
+ */
+const BCRYPT_ROUNDS = 10;
 
 /** Whether an admin key has been set (factory-seeded or updated). */
 export async function adminKeyExists(): Promise<boolean> {
@@ -18,7 +23,7 @@ export async function adminKeyExists(): Promise<boolean> {
 
 /** Stores the admin key as a bcrypt hash, replacing any existing value. */
 export async function setAdminKey(key: string): Promise<void> {
-  const hash = await bcrypt.hash(key, 10);
+  const hash = await bcrypt.hash(key, BCRYPT_ROUNDS);
 
   const db = await getDb();
   await db

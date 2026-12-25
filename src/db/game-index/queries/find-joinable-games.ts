@@ -2,7 +2,7 @@ import "server-only";
 
 import { getDb } from "@/db/game-index";
 import { and, gte, isNull } from "drizzle-orm";
-import { BridgeGame, games } from "../schema";
+import { BridgeGame, games } from "@/db/game-index/schema";
 import { isGameCompleted } from "./is-game-completed";
 
 export async function findJoinableGames(): Promise<BridgeGame[]> {

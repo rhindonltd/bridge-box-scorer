@@ -9,12 +9,12 @@ vi.mock("@/db/games", () => ({
 vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
   isGameFinalised: vi.fn(),
 }));
-vi.mock("@/services/security/director-token", () => ({
+vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { isGameFinalised } from "@/db/game-index/queries/is-game-finalised";
 import { withDirectorEditRoute, withDirectorRoute } from "./director-route";
 import type { GameRouteContext } from "@/lib/api/game-route";

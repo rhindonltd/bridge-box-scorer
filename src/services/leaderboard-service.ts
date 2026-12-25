@@ -60,7 +60,10 @@ async function readLeaderboardInputs(
   asOfRoundExclusive?: number,
 ): Promise<ScoringInputs> {
   const game = await findGameById(gameId);
-  return readScoringInputs(db, { ...game!, gameId }, asOfRoundExclusive);
+  // The game's own database is open, so its index row is missing only if the
+  // game was deleted mid-request. Say so rather than scoring a half-empty row.
+  if (!game) throw new Error(`Game ${gameId} is not in the game index`);
+  return readScoringInputs(db, { ...game, gameId }, asOfRoundExclusive);
 }
 
 /**

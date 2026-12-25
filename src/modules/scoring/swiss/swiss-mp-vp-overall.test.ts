@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SwissVpBoardRow } from "./swiss-vp-overall";
 import { calculateSwissMpVpOverall as calculateSwissMpVpOverallImpl } from "./swiss-mp-vp-overall";
-import { swissVpStructureFromRows } from "./swiss-vp-test-structure";
+import { swissVpStructureFromRows } from "./swiss-vp.test-helpers";
 import { BoardOutcome } from "@/model/score";
 
 // The Swiss VP scorer now takes the PAIRS `matches` rows (which carry the

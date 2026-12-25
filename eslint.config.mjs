@@ -152,11 +152,12 @@ const eslintConfig = defineConfig([
   ...nextTs,
   ...storybook.configs["flat/recommended"],
 
-  // ✅ TEMP FIX for ESLint 10 + eslint-plugin-react crash
+  // eslint-plugin-react crashes under ESLint 10 when it detects the React
+  // version itself, so name the version explicitly.
   {
     settings: {
       react: {
-        version: "19", // or "detect" → but detect is what breaks
+        version: "19",
       },
     },
   },

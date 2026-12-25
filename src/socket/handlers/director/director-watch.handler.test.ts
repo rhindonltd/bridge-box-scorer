@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
 
-vi.mock("@/services/security/director-token", () => ({
+vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 const sessions: Record<string, { createdAt: string | null }> = {};
@@ -12,7 +12,7 @@ vi.mock("@/socket/broadcast/director-alerts", () => ({
   recentAlertsFor: vi.fn(() => [{ id: "a1" }]),
 }));
 
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { recentAlertsFor } from "@/socket/broadcast/director-alerts";
 import { registerDirectorWatchHandler } from "./director-watch.handler";
 import { registerDirectorHandlers } from "./director.handlers";

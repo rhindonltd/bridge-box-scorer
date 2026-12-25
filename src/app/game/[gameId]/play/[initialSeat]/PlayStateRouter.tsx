@@ -8,7 +8,7 @@ import {
   useTravellerContext,
 } from "@/context/TravellerContext";
 import { ContractWizard } from "@/app/game/[gameId]/play/[initialSeat]/ContractWizard";
-import { buildPlayedContractCode } from "@/lib/build-played-contract-code";
+import { buildPlayedContractCode } from "@/model/build-played-contract-code";
 import { parseContract } from "@/model/contract";
 import { WaitingForConfirmation } from "@/app/game/[gameId]/play/[initialSeat]/WaitingForConfirmation";
 import { ResultMismatch } from "@/app/game/[gameId]/play/[initialSeat]/ResultMismatch";

@@ -1,4 +1,4 @@
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { rejectUnauthorized, UnauthorizedCallback } from "./auth-guard";
 
 /**

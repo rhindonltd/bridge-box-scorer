@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getSocket, emitWithAck } from "../lib/socket";
-import { SocketEvents } from "../socket/socket-events";
+import { getSocket, emitWithAck } from "@/lib/socket";
+import { SocketEvents } from "@/socket/socket-events";
 import { Deal } from "@/model/common";
 import { getPlayerToken } from "@/lib/player-token";
 import {

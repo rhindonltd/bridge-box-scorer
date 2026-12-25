@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SwissVpBoardRow } from "./swiss-vp-overall";
 import { calculateTeamsImpAggregateOverall as calculateTeamsImpAggregateOverallImpl } from "./teams-imp-aggregate-overall";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 
 // The teams scorers now take `matches` rows as structure; derive them from each
 // scenario's board rows via the test-only helper. Int tests cover the

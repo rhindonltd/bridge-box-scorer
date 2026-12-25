@@ -11,7 +11,8 @@ import type { Club } from "@/db/system/schema";
 
 /**
  * Container for the export page of a finalised game: routes each download to
- * its page, and shows the club-details warning on a director's device.
+ * its page. A director's device also gets the USEBIO download, the
+ * club-details warning and the director-only actions.
  */
 export function ExportGame({ gameId }: { gameId: string }) {
   const router = useRouter();
@@ -27,8 +28,10 @@ export function ExportGame({ gameId }: { gameId: string }) {
 
   return (
     <ExportGamePage
-      onDownloadUsebioClick={() =>
-        router.push(`/game/${gameId}/export/download-usebio`)
+      onDownloadUsebioClick={
+        isDirector
+          ? () => router.push(`/game/${gameId}/export/download-usebio`)
+          : undefined
       }
       onDownloadPbnClick={() =>
         router.push(`/game/${gameId}/export/download-pbn`)

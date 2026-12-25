@@ -37,6 +37,20 @@ describe("ExportGamePage", () => {
     expect(handlers.onDownloadPbnClick).toHaveBeenCalled();
   });
 
+  it("offers only the PBN download when no USEBIO handler is given", () => {
+    render(
+      <ExportGamePage
+        onDownloadPbnClick={handlers.onDownloadPbnClick}
+        showClubWarning={false}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Download USEBIO" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download PBN" }),
+    ).toBeInTheDocument();
+  });
   it("shows the club warning only when asked", () => {
     const { rerender } = render(
       <ExportGamePage {...handlers} showClubWarning={false} />,

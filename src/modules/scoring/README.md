@@ -343,7 +343,7 @@ The Swiss scorers import `scoreMP` and the passes from `traveller/`, and `rank` 
 
 - Unit tests sit beside their source as `*.test.ts` and run in the `unit` project. There are no `*.int.test.ts` files in the module. Services have integration tests that go through the module (`ruling-scoring`, `matches-parity`, `teams-withdrawal-scoring`).
 - Fixtures: `@/mocks/fixtures/mp-travellers` and `@/mocks/fixtures/ximp-travellers` feed the plugin tests. Other tests build rows inline. There are no stored golden captures.
-- Some tests use two helpers that live in `swiss/` ([swiss/team-match-test-structure.ts](swiss/team-match-test-structure.ts), [swiss/swiss-vp-test-structure.ts](swiss/swiss-vp-test-structure.ts)). They derive `matches` rows from board-row scenarios, because production rows come from the materialiser.
+- Some tests use two helpers that live in `swiss/` ([swiss/team-match.test-helpers.ts](swiss/team-match.test-helpers.ts), [swiss/swiss-vp.test-helpers.ts](swiss/swiss-vp.test-helpers.ts)). They derive `matches` rows from board-row scenarios, because production rows come from the materialiser.
 - Run only this module:
 
   ```bash

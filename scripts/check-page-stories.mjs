@@ -19,10 +19,9 @@ const APP_DIR = path.resolve(dirname, "../src/app");
 
 /**
  * Components that do not yet have a co-located story. Each entry is a repo-root
- * relative path. Keep this list shrinking — it exists only to baseline the
- * pre-existing gaps identified in docs/storybook-coverage-audit.md so the check
- * can guard against NEW gaps without forcing every legacy component to be
- * storied at once.
+ * relative path. Keep this list shrinking: it records the gaps that existed
+ * when the check was introduced, so the check can guard against NEW gaps
+ * without forcing every older component to be storied at once.
  */
 const KNOWN_MISSING = new Set([
   // Thin data/gate containers whose entire visual surface is a presentational

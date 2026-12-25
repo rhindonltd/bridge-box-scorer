@@ -588,7 +588,7 @@ The heart of the change; no DB/UI yet. Pure functions + unit tests.
   triple, seat → start → score → draw → leaderboard credits all teams; assert
   the short-triple half-match rows and the long-triple two-round crediting.
 - Update `docs/director-guide.md` (odd Swiss Teams handling: bye / short triple
-  / long triple) and `E2E-COVERAGE-AUDIT.md`; mark this design "implemented".
+  / long triple); mark this design "implemented".
 - Verify: journey green; full unit suite + tsc + lint clean.
 
 ---

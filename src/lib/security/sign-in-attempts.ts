@@ -45,6 +45,20 @@ function store(): Store {
   return g[KEY];
 }
 
+/**
+ * Drop devices whose failures have all aged out and whose block has ended, so
+ * the map cannot grow with every device that ever mistyped a code.
+ */
+function forgetIdleDevices(now: number): void {
+  const devices = store().devices;
+  for (const [address, r] of devices) {
+    const blocked = r.blockedUntil !== null && now < r.blockedUntil;
+    const recentFailure = r.failures.some(
+      (f) => now - f.at < FAILURE_WINDOW_MS,
+    );
+    if (!blocked && !recentFailure) devices.delete(address);
+  }
+}
 function record(address: string): DeviceRecord {
   const devices = store().devices;
   let r = devices.get(address);
@@ -91,6 +105,7 @@ export function recordFailure(
   target: SignInTarget,
   now = Date.now(),
 ): FailureOutcome {
+  forgetIdleDevices(now);
   const r = record(address);
   r.failures = r.failures.filter((f) => now - f.at < FAILURE_WINDOW_MS);
   r.failures.push({ at: now, target });
