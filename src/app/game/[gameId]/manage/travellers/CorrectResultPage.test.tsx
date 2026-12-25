@@ -10,9 +10,9 @@ vi.mock("swr", () => ({
   default: () => ({ data: swrState.data, isLoading: swrState.isLoading }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 let sectionsData: { section: string }[] = [{ section: "A" }];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: sectionsData }),
 }));
 vi.mock("@/swr/swr-keys", () => ({
@@ -26,11 +26,11 @@ vi.mock("@/context/GameContext", () => ({
   }),
 }));
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => "tok",
 }));
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { RecommendedMovementCard } from "@/app/game/[gameId]/create/RecommendedMovementCard";
 import { RecommendedMovement } from "@/modules/movement-catalog";
 
@@ -60,6 +60,19 @@ type Story = StoryObj<typeof RecommendedMovementCard>;
 
 export const GeneratedMitchell: Story = {
   args: { movement: generatedMitchell },
+};
+
+/**
+ * The section's current movement: the card is pressed and marked Selected,
+ * on its light-blue background.
+ */
+export const Selected: Story = {
+  args: { movement: generatedMitchell, selected: true },
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("button", { pressed: true });
+    await expect(card).toHaveTextContent("Selected");
+    await expect(card).toHaveTextContent("Boards / Round");
+  },
 };
 
 export const WebMitchellTwoCopies: Story = {

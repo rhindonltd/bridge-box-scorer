@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Modal, ModalTitle } from "@/components/common/Modal";
 
-import type { CallDirectorState } from "@/hooks/call-director";
+import type { CallDirectorState } from "@/hooks/use-call-director";
 import { describeTable } from "@/model/director-alert";
 
 interface Props {

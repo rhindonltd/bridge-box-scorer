@@ -18,5 +18,5 @@ feature without playing every board by hand), and links to each test file:
 
 The scripts that build a game in a known state are in
 [`e2e/scripts/`](e2e/scripts/README.md). They run the seeder at
-`src/scripts/seed-e2e-fixture.ts`, which is also available as
+`src/scripts/e2e/seed-e2e-fixture.ts`, which is also available as
 `npm run seed:e2e -- --scoring <METHOD> --play <all|partial|round1|none>`.

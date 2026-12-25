@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { heldSeats } from "@/lib/player-token";
-import { newOwnSignInId } from "@/lib/director-alerts-seen";
-import { setAdminToken } from "@/lib/admin-token";
+import { heldSeats } from "@/lib/client/player-token";
+import { newOwnSignInId } from "@/lib/client/director-alerts-seen";
+import { setAdminToken } from "@/lib/client/admin-token";
 import { AdminKeyEntryView } from "@/app/settings/AdminKeyEntryView";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { TimerProvider, useTimerContext } from "@/context/TimerContext";
 import { deriveTimerView } from "@/modules/timer";
 import { useRequiredGame } from "@/context/GameContext";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { DisplayTimerPage } from "@/app/game/[gameId]/display/timer/DisplayTimerPage";
 
 /* ---------------- INNER (consumes the timer context) ---------------- */

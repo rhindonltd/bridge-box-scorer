@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import type { PlayAction } from "@/modules/play-flow";
 import { SocketEvents } from "@/socket/socket-events";
 import { parseSeat } from "@/model/participants";

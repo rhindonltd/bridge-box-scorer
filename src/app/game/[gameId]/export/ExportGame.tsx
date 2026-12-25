@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { ExportDirectorSection } from "@/app/game/[gameId]/export/ExportDirectorSection";
 import { ExportGamePage } from "@/app/game/[gameId]/export/ExportGamePage";
 import { useIsDirector } from "@/hooks/use-is-director";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import type { Club } from "@/db/system/schema";
 

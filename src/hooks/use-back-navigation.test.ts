@@ -19,7 +19,7 @@ import {
   useBackNavigation,
   useTrackAppNavigation,
 } from "./use-back-navigation";
-import { resetAppNavigation, hasInAppHistory } from "@/lib/nav-history";
+import { resetAppNavigation, hasInAppHistory } from "@/lib/client/nav-history";
 
 describe("useBackNavigation", () => {
   beforeEach(() => {

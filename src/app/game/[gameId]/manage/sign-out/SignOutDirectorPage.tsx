@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRequiredGame } from "@/context/GameContext";
-import { signOutDirector } from "@/lib/director-token";
+import { signOutDirector } from "@/lib/client/director-token";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import Button from "@/components/common/Button";
 

@@ -51,10 +51,9 @@ describe("generateUsebio", () => {
   });
 
   async function seedPairAndBoard() {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
+    const { createBoard } = await import("@/db/test/create-board");
 
     const p1 = await createPlayer(harness.gameId, {
       firstName: "Alice",
@@ -154,7 +153,7 @@ describe("generateUsebio", () => {
 
   it("emits one SECTION per section with unprefixed pair numbers when combined ranking is off", async () => {
     const { createSection } = await import("@/db/games/actions/create-section");
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
 
     // Two sections, each with a seated NS/EW pair playing board 1.
     await createSection(harness.gameId, { section: "A", tables: 1 });
@@ -211,7 +210,7 @@ describe("generateUsebio", () => {
 
   it("emits one pooled SECTION with section-qualified pair numbers when combined ranking is on", async () => {
     const { createSection } = await import("@/db/games/actions/create-section");
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
 
     // Two sections, each with a seated NS/EW pair playing board 1.
     await createSection(harness.gameId, { section: "A", tables: 1 });
@@ -253,9 +252,8 @@ describe("generateUsebio", () => {
   });
 
   async function seatPair(seat: string, first: string) {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
     const p1 = await createPlayer(harness.gameId, {
       firstName: first,
       lastName: "N",
@@ -281,7 +279,7 @@ describe("generateUsebio", () => {
     ew: string,
     result: string,
   ) {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     await createBoard(harness.gameId, {
       section: "A",
       roundNumber: round,
@@ -442,7 +440,7 @@ describe("generateUsebio", () => {
   });
 
   it("emits a 2-half-matches Swiss round as two anchor matches, no phantom", async () => {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
 
     // Odd field of five seated pairs. The half-match group plays at table 1:
     // the anchor A1NS plays A2EW on boards 1-2 (half 1) and A3NS on boards 3-4
@@ -1160,7 +1158,7 @@ describe("generateUsebio", () => {
   it("exports a TEAMS handover then the original pair's return as three PAIRs, the original keeping boards 1-2 and 5-6", async () => {
     const db = (await harness.getDb()) as Db;
     const { boards } = await import("@/db/games/tables/boards");
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     const { handoverSeat } = await import("@/db/games/actions/handover-seat");
     const { inArray } = await import("drizzle-orm");
 
@@ -1284,7 +1282,7 @@ describe("generateUsebio", () => {
   describe("pairs withdrawals (design §11)", () => {
     async function withdrawnField(treatment: "AVERAGE" | "REMOVED") {
       const db = (await harness.getDb()) as Db;
-      const { createBoard } = await import("@/db/games/actions/create-board");
+      const { createBoard } = await import("@/db/test/create-board");
       const { seatOccupancy } =
         await import("@/db/games/tables/seat-occupancy");
       const { eq } = await import("drizzle-orm");
@@ -1347,7 +1345,7 @@ describe("generateUsebio", () => {
 
     it("does not place an empty expected-late seat", async () => {
       const db = (await harness.getDb()) as Db;
-      const { createBoard } = await import("@/db/games/actions/create-board");
+      const { createBoard } = await import("@/db/test/create-board");
       const { expectedLateSeats } =
         await import("@/db/games/tables/expected-late-seats");
       for (const t of [1, 2, 3]) {

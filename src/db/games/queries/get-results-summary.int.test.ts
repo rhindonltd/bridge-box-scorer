@@ -27,7 +27,7 @@ describe("getResultsSummary", () => {
   });
 
   async function seed(rows: NewBoard[]) {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     for (const row of rows) {
       await createBoard(harness.gameId, row);
     }

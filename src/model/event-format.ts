@@ -1,4 +1,4 @@
-import { GameType, ScoringType } from "@/model/game-types";
+import { GameFormat, GameType, ScoringType } from "@/model/game-types";
 import { SelectedMovement } from "@/model/selected-movement";
 
 /**
@@ -39,6 +39,26 @@ export type ScoringFormat =
  * round's field matchpoint percentage. (Swiss Pairs is scored by matchpoints or
  * cross-IMP only — head-to-head IMP is a teams method.)
  */
+/** Whether a scoring format ranks teams rather than pairs. */
+export function isTeamsScoringFormat(format: ScoringFormat): boolean {
+  return (
+    format === "TEAMS_VP" ||
+    format === "TEAMS_IMP_AGG" ||
+    format === "TEAMS_BAM" ||
+    format === "TEAMS_PAB"
+  );
+}
+/**
+ * Whether design §11's late-arrival, withdrawal and absence rules apply: a
+ * standard pairs event. Swiss events and teams events handle a missing pair
+ * their own way.
+ */
+export function usesPairsAbsenceRules(game: {
+  gameType: GameType;
+  eventFormat: GameFormat;
+}): boolean {
+  return game.gameType === "PAIRS" && game.eventFormat !== "SWISS";
+}
 export type SwissVpMode = "XIMP" | "MP" | null;
 
 /**

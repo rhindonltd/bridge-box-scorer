@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { SelectGame } from "@/components/common/SelectGame";
 import type { BridgeGame } from "@/db/game-index/schema";
-import { unwrapFetcher } from "@/lib/fetcher";
-import { getSocket } from "@/lib/socket";
+import { unwrapFetcher } from "@/lib/client/fetcher";
+import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
 

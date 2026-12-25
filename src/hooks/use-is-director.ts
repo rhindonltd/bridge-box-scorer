@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isDirectorFor } from "@/lib/director-token";
+import { isDirectorFor } from "@/lib/client/director-token";
 
 /**
  * Whether this device holds the director token for a game.

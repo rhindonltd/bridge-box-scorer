@@ -8,8 +8,8 @@ import {
   saveFile,
   userMessage,
 } from "./api-request";
-import { setDirectorToken } from "../director-token";
-import { getAdminToken, setAdminToken } from "../admin-token";
+import { setDirectorToken } from "./director-token";
+import { getAdminToken, setAdminToken } from "./admin-token";
 
 function respond(status: number, body: unknown) {
   vi.mocked(fetch).mockResolvedValue({

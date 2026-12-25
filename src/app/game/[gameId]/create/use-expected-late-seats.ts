@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
-import { errorMessage } from "@/lib/error-message";
+import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
+import { errorMessage } from "@/lib/client/error-message";
 import { setSeatExpectedLate } from "@/lib/client/standings";
 import { swrKeys } from "@/swr/swr-keys";
 import type { Seat } from "@/model/participants";

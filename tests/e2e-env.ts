@@ -6,7 +6,7 @@ import path from "node:path";
  * The suite never touches a developer's (or the appliance's) real data: the
  * Playwright web server is launched against a throwaway data directory that is
  * wiped and re-provisioned at the start of each run (see
- * `src/scripts/e2e-prepare.ts`), on its own port so it can't collide with a dev
+ * `src/scripts/e2e/e2e-prepare.ts`), on its own port so it can't collide with a dev
  * server on 3000. Test-side helpers that read a game's SQLite file directly, or
  * open a raw socket, import these constants instead of hardcoding paths/URLs.
  */

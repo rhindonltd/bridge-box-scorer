@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { GameStateGuard } from "./GameStateGuard";
-import { setNavIntent, takeNavIntent } from "@/lib/nav-intent";
+import { setNavIntent, takeNavIntent } from "@/lib/client/nav-intent";
 
 function renderGuard(props: { allowed: boolean; loading: boolean }) {
   return render(

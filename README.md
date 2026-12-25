@@ -163,9 +163,9 @@ npm run check:page-stories
 >
 > `check:page-stories` uses a shrinking allowlist (`scripts/check-page-stories.mjs`,
 > `KNOWN_MISSING`) so it baselines today's gaps and fails only on _new_ uncovered route
-> components. Accessibility enforcement is rolled out per-component via
-> `parameters.a11y.test = "error"` (global default stays report-only — see
-> `.storybook/preview.tsx`).
+> components. Accessibility is enforced for every story (`a11y.test: "error"` in
+> `.storybook/preview.tsx`); a story opts out with `parameters.a11y.test = "todo"`
+> only for a known issue, with the reason in a comment.
 
 ### Coverage scope
 

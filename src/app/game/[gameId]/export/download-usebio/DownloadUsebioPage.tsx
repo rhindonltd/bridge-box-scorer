@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { Club } from "@/db/system/schema";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { apiDownload, saveFile, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import Button from "@/components/common/Button";

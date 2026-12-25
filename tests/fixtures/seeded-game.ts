@@ -8,7 +8,7 @@ import { dismissDirectorAlertsIn, testDeviceHeaders } from "./test-device";
 import type {
   SeedGameOptions,
   SeedGameResult,
-} from "../../src/scripts/e2e-seed/seed-game";
+} from "../../src/scripts/e2e/seed-game";
 
 export type { SeedGameOptions, SeedGameResult };
 
@@ -34,7 +34,7 @@ export async function seedGame(
       [
         "--require",
         "./scripts/allow-server-only.cjs",
-        "src/scripts/e2e-seed/seed-json.ts",
+        "src/scripts/e2e/seed-json.ts",
         JSON.stringify({ play: "none", ...options }),
       ],
       {

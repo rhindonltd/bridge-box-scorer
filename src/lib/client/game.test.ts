@@ -23,18 +23,18 @@ import {
 } from "./game";
 import { SocketEvents } from "@/socket/socket-events";
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: vi.fn(),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   setDirectorToken: vi.fn(),
   getDirectorToken: vi.fn(() => "stored-token"),
   clearDirectorToken: vi.fn(),
   isDirectorFor: vi.fn(),
 }));
 
-vi.mock("../player-token", () => ({
+vi.mock("./player-token", () => ({
   setPlayerToken: vi.fn(),
   getPlayerToken: vi.fn(() => ({
     startingPosition: "A1NS",
@@ -43,17 +43,20 @@ vi.mock("../player-token", () => ({
   clearPlayerToken: vi.fn(),
   heldSeats: vi.fn(() => [{ gameId: "g1", seat: "A1NS", token: "seat-tok" }]),
 }));
-vi.mock("@/lib/director-alerts-seen", () => ({
+vi.mock("@/lib/client/director-alerts-seen", () => ({
   newOwnSignInId: vi.fn(() => "origin-1"),
 }));
 
-import { emitWithAck } from "@/lib/socket";
-import { setDirectorToken, getDirectorToken } from "@/lib/director-token";
+import { emitWithAck } from "@/lib/client/socket";
+import {
+  setDirectorToken,
+  getDirectorToken,
+} from "@/lib/client/director-token";
 import {
   setPlayerToken,
   getPlayerToken,
   clearPlayerToken,
-} from "../player-token";
+} from "./player-token";
 
 const mockEmitWithAck = vi.mocked(emitWithAck);
 

@@ -6,8 +6,8 @@ import { isSeatInSections } from "@/model/section";
 import { useState } from "react";
 import EnterPlayerNames from "@/app/game/[gameId]/join/EnterPlayerNames";
 import { swrKeys } from "@/swr/swr-keys";
-import { fetcher } from "@/lib/fetcher";
-import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
+import { fetcher } from "@/lib/client/fetcher";
+import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
 import { SocketEvents } from "@/socket/socket-events";
 import useSWR from "swr";
 import type { NewPlayer } from "@/db/games/tables/players";
@@ -15,7 +15,7 @@ import { createParticipant } from "@/lib/client/game";
 import SelectTable from "@/app/game/[gameId]/join/SelectTable";
 import { ClaimSeatTransfer } from "@/app/game/[gameId]/join/ClaimSeatTransfer";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 
 interface Props {
   onSeatSelected: (seat: Seat) => void;

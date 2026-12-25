@@ -176,9 +176,8 @@ export async function seatPair(
   gameId: string,
   seat: string,
 ): Promise<{ seat: string; token: string }> {
-  const { createPlayer } = await import("@/db/games/actions/create-player");
-  const { createParticipant } =
-    await import("@/db/games/actions/create-participant");
+  const { createPlayer } = await import("@/db/test/create-player");
+  const { createParticipant } = await import("@/db/test/create-participant");
   const token = `player-${seat}-${crypto.randomUUID()}`;
   const p1 = await createPlayer(gameId, { firstName: "Ann", lastName: seat });
   const p2 = await createPlayer(gameId, { firstName: "Bob", lastName: seat });
@@ -269,7 +268,7 @@ export async function addPlayedBoard(
 ): Promise<void> {
   const { requireGameDb } = await import("@/db/games");
   const { matches } = await import("@/db/games/tables/matches");
-  const { createBoard } = await import("@/db/games/actions/create-board");
+  const { createBoard } = await import("@/db/test/create-board");
   const db = await requireGameDb(gameId);
   const [match] = await db
     .insert(matches)

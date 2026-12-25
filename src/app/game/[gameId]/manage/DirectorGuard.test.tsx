@@ -8,12 +8,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, push: vi.fn(), back: vi.fn() }),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   verifyDirectorTokenWithServer: (...args: unknown[]) => mockVerify(...args),
 }));
 
 const mockStarted = vi.hoisted(() => ({ started: true, isLoading: false }));
-vi.mock("@/hooks/game-started", () => ({
+vi.mock("@/hooks/use-game-started", () => ({
   useGameStarted: () => mockStarted,
 }));
 

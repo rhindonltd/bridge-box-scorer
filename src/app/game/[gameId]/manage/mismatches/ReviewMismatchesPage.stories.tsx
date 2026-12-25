@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { delay } from "msw/utils/delay";
 import { SWRConfig } from "swr";
 import { ReviewMismatchesPage } from "@/app/game/[gameId]/manage/mismatches/ReviewMismatchesPage";
-import { emitWithAck } from "@/lib/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import type { SectionMismatchCandidate } from "@/modules/swiss";
 import { withGame } from "@storybook/decorators/GameDecorator";
 import { mockGame } from "@/mocks/fixtures/game";

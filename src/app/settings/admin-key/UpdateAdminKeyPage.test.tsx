@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockGetAdminToken = vi.fn();
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   getAdminToken: () => mockGetAdminToken(),
 }));
 

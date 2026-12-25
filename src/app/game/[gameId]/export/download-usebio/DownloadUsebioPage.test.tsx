@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
   }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { club: () => "/api/system/club" },
@@ -37,7 +37,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
-import { setDirectorToken } from "@/lib/director-token";
+import { setDirectorToken } from "@/lib/client/director-token";
 import { DownloadUsebioPage } from "./DownloadUsebioPage";
 
 const CONFIGURED_CLUB = { name: "Fetched Club", clubNumber: "999" };

@@ -15,7 +15,7 @@ vi.mock("swr", () => ({
       : { ...ebuState, mutate: mockMutateEbu },
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { ebu: () => "/api/system/ebu", club: () => "/api/system/club" },
@@ -28,7 +28,7 @@ vi.mock("next/navigation", () => ({
 
 const mockGetAdminToken = vi.fn();
 const mockClearAdminToken = vi.fn();
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   getAdminToken: () => mockGetAdminToken(),
   clearAdminToken: () => mockClearAdminToken(),
 }));

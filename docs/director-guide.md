@@ -232,7 +232,7 @@ rounds, boards per round, boards per set, and a short note of pros and cons.
 
 Tap the card whose session length and board count suit your event to open its
 details — the full round-by-round and table-by-table breakdown of who plays
-whom on which boards. If it's the one you want, tap **Select Movement** to lock
+whom on which boards. If it's the one you want, tap **Select** to lock
 it in for the section; otherwise tap back to return to the list and compare
 another.
 
@@ -243,7 +243,7 @@ your table count (one table per team), **grouped by how many boards each team
 plays**. Each card shows the movement name, the number of rounds, boards per
 round and the number of boards in play. Tap a card to see its round-by-round
 and table-by-table breakdown — each table shows its home team (North/South)
-and the visiting team (East/West) by number — then tap **Select Movement**.
+and the visiting team (East/West) by number — then tap **Select**.
 
 A team is the two pairs you seat at one table. The North/South pair stays at
 that table all session; the East/West pair moves each round to play another

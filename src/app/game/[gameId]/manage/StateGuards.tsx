@@ -1,7 +1,7 @@
 "use client";
 
 import { GameStateGuard } from "@/app/game/[gameId]/manage/GameStateGuard";
-import { useGameStarted } from "@/hooks/game-started";
+import { useGameStarted } from "@/hooks/use-game-started";
 import { useRequiredGame } from "@/context/GameContext";
 
 /**

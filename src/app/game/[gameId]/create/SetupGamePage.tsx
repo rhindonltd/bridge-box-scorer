@@ -6,7 +6,7 @@ import { SetupMenuPage } from "@/app/game/[gameId]/create/SetupMenuPage";
 import { StartGameScreen } from "@/app/game/[gameId]/create/StartGameScreen";
 import { EditEventDetailsPage } from "@/app/game/[gameId]/create/EditEventDetailsPage";
 import { useRouter } from "next/navigation";
-import { createFlow, useFlow } from "@/hooks/flow";
+import { createFlow, useFlow } from "@/hooks/use-flow";
 import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { MovementStep } from "@/components/manage/sections/MovementStep";

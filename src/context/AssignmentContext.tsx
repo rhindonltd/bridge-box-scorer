@@ -14,9 +14,9 @@ import { createContext, useContext, ReactNode, useMemo } from "react";
 import useSWR from "swr";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { PLAY_STATE_SWR_OPTIONS } from "@/hooks/play-state-swr";
+import { PLAY_STATE_SWR_OPTIONS } from "@/swr/play-state-options";
 
 /**
  * This seated pair's own identity, independent of any round: the two players

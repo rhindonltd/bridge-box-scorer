@@ -20,6 +20,7 @@ import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
 import { Rooms } from "@/socket/rooms";
+import { usesPairsAbsenceRules } from "@/model/event-format";
 
 // `newParticipant` carries a nested player/seat structure validated by the
 // domain model; keep it as a passthrough here and rely on the typed shape.
@@ -112,7 +113,7 @@ export function registerCreateParticipantHandler(socket: Socket, io: Server) {
         // schedule changed so the late pair's opponents are moved on.
         if (await isGameStarted(gameId)) {
           const game = await findGameById(gameId);
-          if (game?.gameType === "PAIRS" && game.eventFormat !== "SWISS") {
+          if (game && usesPairsAbsenceRules(game)) {
             const arrival = await recordLateArrival(
               gameId,
               newParticipant.initialSeat,

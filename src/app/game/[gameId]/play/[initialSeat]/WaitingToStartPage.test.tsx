@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 let mockSections: { section: string; label?: string }[] = [{ section: "A" }];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections, isLoading: false }),
 }));
 

@@ -23,9 +23,8 @@ describe("games db: players and participants", () => {
   });
 
   async function seatPair(seat: string) {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
 
     const p1 = await createPlayer(harness.gameId, {
       firstName: "Alice",
@@ -48,7 +47,7 @@ describe("games db: players and participants", () => {
   }
 
   it("creates a player and returns the inserted row with an id", async () => {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
+    const { createPlayer } = await import("@/db/test/create-player");
 
     const player = await createPlayer(harness.gameId, {
       firstName: "Carol",

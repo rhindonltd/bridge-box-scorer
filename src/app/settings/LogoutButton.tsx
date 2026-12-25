@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { logoutAdmin } from "@/lib/admin-token";
+import { logoutAdmin } from "@/lib/client/admin-token";
 import Button from "@/components/common/Button";
 
 /**

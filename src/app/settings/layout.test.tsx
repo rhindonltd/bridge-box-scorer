@@ -5,7 +5,7 @@ const { verifyAdminTokenWithServer, subscribeAdminToken } = vi.hoisted(() => ({
   verifyAdminTokenWithServer: vi.fn(),
   subscribeAdminToken: vi.fn(() => () => {}),
 }));
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   verifyAdminTokenWithServer,
   subscribeAdminToken,
 }));

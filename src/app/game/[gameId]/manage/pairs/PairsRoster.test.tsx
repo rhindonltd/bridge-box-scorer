@@ -7,7 +7,10 @@ const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }),
 }));
-import { recordAppNavigation, resetAppNavigation } from "@/lib/nav-history";
+import {
+  recordAppNavigation,
+  resetAppNavigation,
+} from "@/lib/client/nav-history";
 // The global setup stubs this hook; these tests check the real back behaviour.
 vi.unmock("@/hooks/use-back-navigation");
 
@@ -23,7 +26,7 @@ vi.mock("swr", () => ({
   useSWRConfig: () => ({ mutate: mockGlobalMutate }),
 }));
 let sectionsData: unknown[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: sectionsData }),
 }));
 const mockSetStanding = vi.fn();
@@ -34,7 +37,7 @@ const mockSetSwiss = vi.fn();
 vi.mock("@/lib/client/sections", () => ({
   setSectionSwissMovement: (...a: unknown[]) => mockSetSwiss(...a),
 }));
-vi.mock("@/lib/fetcher", () => ({
+vi.mock("@/lib/client/fetcher", () => ({
   directorFetcher: () => vi.fn(),
   unwrapFetcher: () => vi.fn(),
 }));

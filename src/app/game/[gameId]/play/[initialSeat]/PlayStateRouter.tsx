@@ -21,7 +21,7 @@ import { teamBoardResult } from "@/modules/scoring";
 import { teamBoardResultTable } from "@/modules/results-views";
 import type { Player } from "@/db/games/tables/players";
 import { SitOutPage } from "@/app/game/[gameId]/play/[initialSeat]/SitOutPage";
-import { usePlayFlow } from "@/hooks/play-flow";
+import { usePlayFlow } from "@/hooks/use-play-flow";
 import {
   boardsSinceScoreBreak,
   type PlayState,

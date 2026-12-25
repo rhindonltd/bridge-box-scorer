@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { isSelectableEventDate, localDateOnly } from "@/model/event-date";
 import {

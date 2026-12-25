@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/socket", () => ({ emitWithAck: vi.fn() }));
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/socket", () => ({ emitWithAck: vi.fn() }));
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: vi.fn(() => "dir-tok"),
 }));
 
-import { emitWithAck } from "@/lib/socket";
-import { getDirectorToken } from "@/lib/director-token";
+import { emitWithAck } from "@/lib/client/socket";
+import { getDirectorToken } from "@/lib/client/director-token";
 import { SocketEvents } from "@/socket/socket-events";
 import {
   previewNextSwissRound,

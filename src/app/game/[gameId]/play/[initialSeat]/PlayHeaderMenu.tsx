@@ -10,7 +10,7 @@ import {
 import { useAssignment } from "@/context/AssignmentContext";
 import { GameContext } from "@/context/GameContext";
 import { useIsDirector } from "@/hooks/use-is-director";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { parseSeat } from "@/model/participants";
 import {
   PlayManageSwitch,
@@ -18,9 +18,10 @@ import {
 } from "@/components/game/PlayManageSwitch";
 import { useShareDirectorAccessItem } from "@/components/game/use-share-director-access-item";
 import { useSignOutDirectorItem } from "@/components/game/use-sign-out-director-item";
-import { useCallDirector } from "@/hooks/call-director";
+import { useCallDirector } from "@/hooks/use-call-director";
 import { PairDetailsDialog } from "./PairDetailsDialog";
 import { CallDirectorDialog } from "./CallDirectorDialog";
+import { usesPairsAbsenceRules } from "@/model/event-format";
 
 interface Props {
   gameId: string;
@@ -53,8 +54,7 @@ export function PlayHeaderMenu({ gameId, seat, extraItems = [] }: Props) {
   // not teams). Read the game without requiring a provider so the menu still
   // renders where none is mounted.
   const game = useContext(GameContext)?.game;
-  const canWithdraw =
-    game?.gameType === "PAIRS" && game.eventFormat !== "SWISS";
+  const canWithdraw = !!game && usesPairsAbsenceRules(game);
   // The personal Scorecard is for pairs events (incl. Swiss Pairs) only.
   const hasScorecard = game?.gameType === "PAIRS";
 

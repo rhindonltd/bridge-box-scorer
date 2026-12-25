@@ -4,11 +4,11 @@ import { createContext, useContext, ReactNode, useEffect } from "react";
 
 import useSWR, { KeyedMutator } from "swr";
 import type { BridgeGame } from "@/db/game-index/schema";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { unwrapFetcher } from "@/lib/fetcher";
-import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
+import { unwrapFetcher } from "@/lib/client/fetcher";
+import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
 
 interface GameContextValue {
   game: BridgeGame | null;

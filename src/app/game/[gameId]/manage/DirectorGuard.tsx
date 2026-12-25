@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { verifyDirectorTokenWithServer } from "@/lib/director-token";
+import { verifyDirectorTokenWithServer } from "@/lib/client/director-token";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
-import { useGameStarted } from "@/hooks/game-started";
+import { useGameStarted } from "@/hooks/use-game-started";
 
 interface Props {
   gameId: string;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Toggle } from "@/components/common/Toggle";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage } from "@/lib/client/error-message";
 import type { RosterEntry } from "@/db/games/queries/find-game-roster";
 import { useRoster } from "./RosterContext";
 

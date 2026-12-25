@@ -15,16 +15,16 @@ vi.mock("@/context/GameContext", () => ({
 }));
 
 const mockUseSections = vi.fn();
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: (...args: unknown[]) => mockUseSections(...args),
 }));
 
 const mockUseSocketSWRSync = vi.fn();
-vi.mock("@/hooks/socket-swr-sync", () => ({
+vi.mock("@/hooks/use-socket-swr-sync", () => ({
   useSocketSWRSync: (...args: unknown[]) => mockUseSocketSWRSync(...args),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 const mockCreateParticipant = vi.fn();
 vi.mock("@/lib/client/game", () => ({
@@ -358,7 +358,7 @@ describe("SelectSeatPage", () => {
     const fetcherArg = mockUseSWR.mock.calls[0][1] as (
       url: string,
     ) => Promise<unknown>;
-    const { fetcher } = await import("@/lib/fetcher");
+    const { fetcher } = await import("@/lib/client/fetcher");
     (fetcher as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       pairs: [{ initialSeat: "A1NS" }],
     });

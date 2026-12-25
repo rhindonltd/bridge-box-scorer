@@ -16,11 +16,12 @@ import { SocketEvents } from "@/socket/socket-events";
 import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { failure } from "@/lib/api/failure";
+import { usesPairsAbsenceRules } from "@/model/event-format";
 
 /** The roster and these actions apply to board-pooled PAIRS events (design §11). */
 async function isPairsGame(gameId: string): Promise<boolean> {
   const game = await findGameById(gameId);
-  return game?.gameType === "PAIRS" && game.eventFormat !== "SWISS";
+  return !!game && usesPairsAbsenceRules(game);
 }
 
 /**

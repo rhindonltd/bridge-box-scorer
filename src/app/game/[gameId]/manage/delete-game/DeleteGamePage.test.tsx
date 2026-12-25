@@ -10,7 +10,7 @@ vi.mock("@/context/GameContext", () => ({
   }),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   clearDirectorToken: (...args: unknown[]) => mockClearDirectorToken(...args),
   getDirectorToken: (...args: unknown[]) => mockGetDirectorToken(...args),
 }));

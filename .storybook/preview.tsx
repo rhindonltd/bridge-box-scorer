@@ -12,7 +12,7 @@ import "../src/styles/globals.css";
 sb.mock(import("../src/lib/client/swiss.ts"), { spy: true });
 // The same for the socket client itself, so a story can answer an
 // acknowledged event (`emitWithAck`) such as a director ruling.
-sb.mock(import("../src/lib/socket.ts"), { spy: true });
+sb.mock(import("../src/lib/client/socket.ts"), { spy: true });
 
 const preview: Preview = {
   // MSW intercepts fetch() at the network layer (via the generated

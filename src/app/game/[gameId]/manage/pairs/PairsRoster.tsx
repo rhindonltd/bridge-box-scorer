@@ -7,8 +7,8 @@ import {
   type StationaryControl,
   type SubstitutionSaveOptions,
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
-import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
-import { useSections } from "@/hooks/sections";
+import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
+import { useSections } from "@/hooks/use-sections";
 import { setSectionSwissMovement } from "@/lib/client/sections";
 import {
   setAbsenceTreatment,

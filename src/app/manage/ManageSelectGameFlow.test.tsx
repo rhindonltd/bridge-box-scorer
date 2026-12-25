@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 
 const mockIsDirectorFor = vi.fn();
 const mockVerify = vi.fn();
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   isDirectorFor: (...args: unknown[]) => mockIsDirectorFor(...args),
   verifyDirectorTokenWithServer: (...args: unknown[]) => mockVerify(...args),
 }));

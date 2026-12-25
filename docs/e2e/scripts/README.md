@@ -1,7 +1,7 @@
 # State scripts
 
 Each script builds one game in a known state, using the fixture seeder
-(`npm run seed:e2e`, source in `src/scripts/seed-e2e-fixture.ts`). The test files in
+(`npm run seed:e2e`, source in `src/scripts/e2e/seed-e2e-fixture.ts`). The test files in
 the parent folder name the script to run before each section. See the
 [README](../README.md#building-a-game-in-a-known-state) for how to run one, plant the
 token it prints, and find the game.
@@ -14,7 +14,7 @@ docs/e2e/scripts/mp-round1-played.sh
 
 Flags you add are passed on to the seeder after the script's own, so
 `docs/e2e/scripts/mp-round1-played.sh --tokens` prints every seat's token. The full
-flag list is at the top of `src/scripts/seed-e2e-fixture.ts`.
+flag list is at the top of `src/scripts/e2e/seed-e2e-fixture.ts`.
 
 The games are named `E2E <state> <time>`. A game with every result in is hidden from
 **Join Game** and **Display Game**: the script prints an address to open it by.

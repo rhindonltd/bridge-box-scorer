@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { CallDirectorDialog } from "./CallDirectorDialog";
-import type { CallDirectorState } from "@/hooks/call-director";
+import type { CallDirectorState } from "@/hooks/use-call-director";
 
 const table = {
   section: null,

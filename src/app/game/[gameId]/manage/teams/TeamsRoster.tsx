@@ -3,14 +3,14 @@
 import { useBackNavigation } from "@/hooks/use-back-navigation";
 import useSWR from "swr";
 import { TeamsRosterPage } from "@/app/game/[gameId]/manage/teams/TeamsRosterPage";
-import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
+import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
 import {
   setParticipantStanding,
   type StandingChange,
 } from "@/lib/client/standings";
 import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
 import { SocketEvents } from "@/socket/socket-events";
 import { FullScreenSpinner } from "@/components/common/Spinner";

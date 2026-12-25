@@ -12,7 +12,7 @@ vi.mock("swr", () => ({
   },
 }));
 
-vi.mock("@/lib/fetcher", () => ({
+vi.mock("@/lib/client/fetcher", () => ({
   fetcher: vi.fn(),
 }));
 
@@ -40,7 +40,7 @@ vi.mock("@/components/common/SelectGame", () => ({
   ),
 }));
 
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import ManageSelectGamePage from "./ManageSelectGamePage";
 
 describe("ManageSelectGamePage", () => {

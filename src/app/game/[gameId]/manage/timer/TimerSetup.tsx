@@ -8,12 +8,12 @@ import { TimerLiveView } from "./TimerLiveView";
 import { TimerStatus } from "./timer-view-types";
 import { useTimerConfigState } from "./use-timer-config-state";
 import { deriveTimerView } from "@/modules/timer";
-import { useSections } from "@/hooks/sections";
-import { useMovementRoundInfo } from "@/hooks/movement-round-info";
+import { useSections } from "@/hooks/use-sections";
+import { useMovementRoundInfo } from "@/hooks/use-movement-round-info";
 import { SectionPills } from "@/components/manage/sections/SectionPills";
 import { useSetupSections } from "@/components/manage/sections/use-setup-sections";
-import { emitWithAck } from "@/lib/socket";
-import { getDirectorToken } from "@/lib/director-token";
+import { emitWithAck } from "@/lib/client/socket";
+import { getDirectorToken } from "@/lib/client/director-token";
 import { SocketEvents } from "@/socket/socket-events";
 import { saveTimerConfig } from "@/lib/client/timer";
 

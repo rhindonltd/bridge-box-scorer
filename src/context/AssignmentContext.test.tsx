@@ -36,11 +36,11 @@ function setPairs(data: unknown, isLoading = false) {
 
 const socketOn = vi.fn();
 const socketOff = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({ on: socketOn, off: socketOff, emit: vi.fn() }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 import { AssignmentProvider, useAssignment } from "./AssignmentContext";
 import { SocketEvents } from "@/socket/socket-events";
@@ -271,7 +271,7 @@ describe("AssignmentContext", () => {
       expect(mockGlobalMutate).toHaveBeenCalledTimes(1);
     });
     it("unwraps the { pairs } envelope returned by the participants endpoint", async () => {
-      const { fetcher } = await import("@/lib/fetcher");
+      const { fetcher } = await import("@/lib/client/fetcher");
       const pairs = [{ initialSeat: "A1NS" }];
       vi.mocked(fetcher).mockResolvedValueOnce({ pairs });
       renderHook(() => useAssignment(), {

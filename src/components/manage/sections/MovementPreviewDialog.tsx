@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Modal, ModalTitle } from "@/components/common/Modal";
 import useSWR from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import {
   americanWhistPreview,
@@ -41,7 +41,7 @@ function detailKey(specRef: PreviewableMovement["specRef"]): string | null {
 
 /**
  * Popup showing the full table/round breakdown for the previewed movement, with
- * a Close action (dismiss) and a "Select Movement" action (persist and close).
+ * a Close action (dismiss) and a "Select" action (persist and close).
  * Open when `movement` is non-null. The details content — including its data
  * fetch — is mounted only while open, so no request runs for a closed dialog.
  */
@@ -56,18 +56,25 @@ export function MovementPreviewDialog<M extends PreviewableMovement>({
   onClose: () => void;
   onConfirm: (movement: M) => void;
 }) {
+  // Keep showing the last movement while the dialog closes. The caller clears
+  // `movement` at once, but the panel takes a moment to fade out, and without
+  // its content it would be blank and have no title (so no accessible name).
+  // The dialog unmounts its content once closed, so nothing is fetched then.
+  const [shown, setShown] = useState(movement);
+  if (movement !== null && movement !== shown) setShown(movement);
+
   return (
     <Modal
       open={movement != null}
       onClose={onClose}
       panelClassName="flex h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
     >
-      {movement && (
+      {shown && (
         <MovementPreviewContent
-          movement={movement}
+          movement={shown}
           saving={saving}
           onClose={onClose}
-          onConfirm={() => onConfirm(movement)}
+          onConfirm={() => onConfirm(shown)}
         />
       )}
     </Modal>
@@ -162,7 +169,7 @@ function MovementPreviewContent({
           disabled={saving || !previewTables}
           className="flex-1 rounded-xl bg-green-700 py-3 text-md font-bold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {saving ? "Selecting…" : "Select Movement"}
+          {saving ? "Selecting…" : "Select"}
         </button>
       </div>
     </>

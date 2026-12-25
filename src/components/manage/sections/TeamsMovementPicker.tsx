@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Check } from "lucide-react";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import {
   teamsMovementOptions,
@@ -20,7 +20,7 @@ import {
   setSectionStaggerTeamsMovement,
   setSectionHeadToHeadTeamsMovement,
 } from "@/lib/client/sections";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage } from "@/lib/client/error-message";
 import { MovementPreviewDialog } from "./MovementPreviewDialog";
 
 /** A teams option as the preview dialog takes it. */
@@ -36,7 +36,7 @@ interface TeamsPreview {
  * an even number of teams) and Head to Head (for two teams) at a range of
  * boards per round, and the teams library's
  * movements for the section's team count, grouped by how many boards each
- * team plays. Selecting a card opens its preview; "Select Movement" saves it.
+ * team plays. Selecting a card opens its preview; "Select" saves it.
  */
 export function TeamsMovementPicker({
   gameId,
@@ -281,7 +281,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="px-2 py-2">
       <div className="text-base font-semibold text-gray-900">{value}</div>
-      <div className="text-[11px] leading-tight text-gray-500">{label}</div>
+      <div className="text-[11px] leading-tight text-gray-600">{label}</div>
     </div>
   );
 }

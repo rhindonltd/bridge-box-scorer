@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getSocket, emitWithAck, emitEvent } from "@/lib/socket";
+import { getSocket, emitWithAck, emitEvent } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 
 /**

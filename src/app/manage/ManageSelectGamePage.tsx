@@ -2,7 +2,7 @@
 
 import { SelectGame } from "@/components/common/SelectGame";
 import type { BridgeGame } from "@/db/game-index/schema";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import useSWR from "swr";
 
 interface Props {

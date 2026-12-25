@@ -2,7 +2,7 @@
 
 import { useRequiredGame } from "@/context/GameContext";
 import { updateCombinedRanking } from "@/lib/client/game";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@/lib/client/report-error";
 
 /**
  * The per-game "combined vs separate ranking across sections" setting, with an

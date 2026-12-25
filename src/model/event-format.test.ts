@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   classifyEvent,
   isTeamsMovement,
+  isTeamsScoringFormat,
   isTwoWinnerPairs,
+  usesPairsAbsenceRules,
 } from "./event-format";
 import type { SelectedMovement } from "@/model/selected-movement";
 
@@ -268,5 +270,35 @@ describe("head-to-head teams movements", () => {
         headToHeadTeams: { boardsPerRound: 12 },
       }),
     ).toBe(true);
+  });
+});
+describe("isTeamsScoringFormat", () => {
+  it("is true for the four teams formats only", () => {
+    for (const format of [
+      "TEAMS_VP",
+      "TEAMS_IMP_AGG",
+      "TEAMS_BAM",
+      "TEAMS_PAB",
+    ] as const) {
+      expect(isTeamsScoringFormat(format)).toBe(true);
+    }
+    expect(isTeamsScoringFormat("PAIRS_BOARD")).toBe(false);
+    expect(isTeamsScoringFormat("SWISS_PAIRS_VP")).toBe(false);
+  });
+});
+describe("usesPairsAbsenceRules", () => {
+  it("applies to a standard pairs event only", () => {
+    expect(
+      usesPairsAbsenceRules({ gameType: "PAIRS", eventFormat: "STANDARD" }),
+    ).toBe(true);
+    expect(
+      usesPairsAbsenceRules({ gameType: "PAIRS", eventFormat: "SWISS" }),
+    ).toBe(false);
+    expect(
+      usesPairsAbsenceRules({ gameType: "TEAMS", eventFormat: "STANDARD" }),
+    ).toBe(false);
+    expect(
+      usesPairsAbsenceRules({ gameType: "TEAMS", eventFormat: "SWISS" }),
+    ).toBe(false);
   });
 });

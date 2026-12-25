@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { mutate as globalMutate } from "swr";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 
 /**

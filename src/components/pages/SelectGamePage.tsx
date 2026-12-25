@@ -1,13 +1,13 @@
 "use client";
 
 import type { BridgeGame } from "@/db/game-index/schema";
-import { unwrapFetcher } from "@/lib/fetcher";
-import { getSocket } from "@/lib/socket";
+import { unwrapFetcher } from "@/lib/client/fetcher";
+import { getSocket } from "@/lib/client/socket";
 import { useEffect } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
+import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
 import { SelectGame } from "@/components/common/SelectGame";
 
 interface Props {

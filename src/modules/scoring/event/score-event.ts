@@ -12,6 +12,7 @@ import {
 } from "@/model/selected-movement";
 import {
   classifyEvent,
+  isTeamsScoringFormat,
   isTwoWinnerPairs,
   type EventClassification,
 } from "@/model/event-format";
@@ -108,12 +109,7 @@ export function scoringNeedsMatches(
 export function scoringNeedsTeams(
   classification: EventClassification,
 ): boolean {
-  return (
-    classification.format === "TEAMS_VP" ||
-    classification.format === "TEAMS_IMP_AGG" ||
-    classification.format === "TEAMS_BAM" ||
-    classification.format === "TEAMS_PAB"
-  );
+  return isTeamsScoringFormat(classification.format);
 }
 
 /**

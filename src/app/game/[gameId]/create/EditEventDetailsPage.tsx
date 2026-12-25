@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRequiredGame } from "@/context/GameContext";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { GameDetailsForm } from "@/components/game/GameDetailsForm";
 import { useGameDetailsForm } from "@/components/game/use-game-details-form";

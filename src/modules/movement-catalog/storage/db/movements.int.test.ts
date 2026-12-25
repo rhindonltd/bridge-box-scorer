@@ -23,7 +23,7 @@ describe("movements db", () => {
 
   it("creates a pair movement spec and finds it by table count", async () => {
     const { createPairMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { getPairMovementSpecsForTables } =
       await import("./queries/get-movements");
 
@@ -46,7 +46,7 @@ describe("movements db", () => {
 
   it("fetches a single pair spec by id (null when missing)", async () => {
     const { createPairMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { getPairMovementSpecById } =
       await import("./queries/get-movement-spec");
 
@@ -65,11 +65,11 @@ describe("movements db", () => {
 
   it("assembles the full pair movement tree (tables with their rounds)", async () => {
     const { createPairMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { createPairMovementTableSpec } =
-      await import("./actions/create-movement-table-spec");
+      await import("@/db/test/create-movement-table-spec");
     const { createPairMovementRoundSpec } =
-      await import("./actions/create-movement-round-spec");
+      await import("@/db/test/create-movement-round-spec");
     const { getPairMovement } = await import("./queries/get-movement");
 
     const movementId = await createPairMovementSpec({
@@ -110,11 +110,11 @@ describe("movements db", () => {
 
   it("returns tables and rounds in number order whatever order they were stored in", async () => {
     const { createPairMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { createPairMovementTableSpec } =
-      await import("./actions/create-movement-table-spec");
+      await import("@/db/test/create-movement-table-spec");
     const { createPairMovementRoundSpec } =
-      await import("./actions/create-movement-round-spec");
+      await import("@/db/test/create-movement-round-spec");
     const { getPairMovement } = await import("./queries/get-movement");
     const movementId = await createPairMovementSpec({
       name: "Howell 3",

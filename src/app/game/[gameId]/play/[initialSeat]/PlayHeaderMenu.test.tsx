@@ -11,7 +11,7 @@ vi.mock("@/context/AssignmentContext", () => ({
 // router; stub it so no real navigation is attempted.
 const mockPush = vi.fn();
 const mockSections = vi.hoisted(() => ({ list: [] as { section: string }[] }));
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections.list }),
 }));
 vi.mock("next/navigation", () => ({
@@ -37,7 +37,7 @@ const mockCall = vi.hoisted(() => ({
   open: vi.fn(),
   state: { step: "closed" } as { step: string },
 }));
-vi.mock("@/hooks/call-director", () => ({
+vi.mock("@/hooks/use-call-director", () => ({
   useCallDirector: () => ({
     state: mockCall.state,
     open: mockCall.open,

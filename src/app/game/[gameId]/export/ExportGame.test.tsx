@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 
 let swrData: unknown;
 vi.mock("swr", () => ({ default: () => ({ data: swrData }) }));
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 const mockIsDirector = vi.fn();
 vi.mock("@/hooks/use-is-director", () => ({

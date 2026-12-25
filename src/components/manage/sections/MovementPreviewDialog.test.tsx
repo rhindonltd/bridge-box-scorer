@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { RecommendedMovement } from "@/modules/movement-catalog/recommendations/recommendation-types";
 
 // SWR is driven per-test so the db-detail fetch can supply (or withhold) layout.
@@ -8,7 +8,7 @@ vi.mock("swr", () => ({
   default: (...args: unknown[]) => mockUseSWR(...args),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 // The Mitchell generator is mocked so a test can force it to throw, exercising
 // the preview's defensive catch -> null (spinner) path.
@@ -85,6 +85,24 @@ describe("MovementPreviewDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("keeps its title while closing, then shows the next movement opened", async () => {
+    const props = { saving: false, onClose: vi.fn(), onConfirm: vi.fn() };
+    const { rerender } = render(
+      <MovementPreviewDialog movement={generatedRec()} {...props} />,
+    );
+    // The caller clears the movement at once; the dialog is still fading out,
+    // and must still be named by its title meanwhile.
+    rerender(<MovementPreviewDialog movement={null} {...props} />);
+    expect(
+      screen.getByRole("dialog", { name: "Mitchell" }),
+    ).toBeInTheDocument();
+    // Opening another movement shows that one, not the one remembered.
+    rerender(<MovementPreviewDialog movement={dbRec()} {...props} />);
+    expect(screen.getByRole("dialog", { name: "Howell" })).toBeInTheDocument();
+    // Once closed for good, nothing is left on screen.
+    rerender(<MovementPreviewDialog movement={null} {...props} />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
   it("shows the generated preview and confirms the movement", () => {
     const onConfirm = vi.fn();
     const movement = generatedRec();
@@ -100,7 +118,7 @@ describe("MovementPreviewDialog", () => {
     expect(screen.getByText("Mitchell")).toBeInTheDocument();
     expect(screen.getByTestId("detail-view")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
     expect(onConfirm).toHaveBeenCalledWith(movement);
   });
 
@@ -117,11 +135,9 @@ describe("MovementPreviewDialog", () => {
       />,
     );
 
-    // No detail view; the Select Movement button is disabled (no previewTables).
+    // No detail view; the Select button is disabled (no previewTables).
     expect(screen.queryByTestId("detail-view")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /select movement/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Select" })).toBeDisabled();
   });
 
   it("fetches and shows a db movement's layout", () => {
@@ -152,9 +168,7 @@ describe("MovementPreviewDialog", () => {
       />,
     );
     expect(screen.queryByTestId("detail-view")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /select movement/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Select" })).toBeDisabled();
   });
 
   it("closes on the Close button", () => {

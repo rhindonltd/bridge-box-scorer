@@ -11,7 +11,7 @@ vi.mock("@/context/GameContext", () => ({
 // Section display names come from the game's sections; none are renamed here, so
 // each tab falls back to its section letter.
 let mockGameSections: { section: string; label: string }[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockGameSections }),
 }));
 // The page reads the ?mode= query param via useSearchParams to fix the MP/%

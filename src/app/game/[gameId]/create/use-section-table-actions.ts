@@ -1,9 +1,9 @@
 "use client";
 
 import { useSWRConfig } from "swr";
-import type { ClientSection } from "@/hooks/sections";
-import { errorMessage } from "@/lib/error-message";
-import { reportError } from "@/lib/report-error";
+import type { ClientSection } from "@/hooks/use-sections";
+import { errorMessage } from "@/lib/client/error-message";
+import { reportError } from "@/lib/client/report-error";
 import {
   deleteSection,
   renameSection,

@@ -6,7 +6,7 @@ const mockGame = vi.fn();
 vi.mock("@/context/GameContext", () => ({
   useRequiredGame: () => ({ game: mockGame() }),
 }));
-vi.mock("@/hooks/game-started", () => ({
+vi.mock("@/hooks/use-game-started", () => ({
   useGameStarted: () => mockUseGameStarted(),
 }));
 

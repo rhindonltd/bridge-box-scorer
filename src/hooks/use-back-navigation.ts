@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { hasInAppHistory, recordAppNavigation } from "@/lib/nav-history";
+import { hasInAppHistory, recordAppNavigation } from "@/lib/client/nav-history";
 
 /**
  * Records in-app navigations so {@link useBackNavigation} can tell whether

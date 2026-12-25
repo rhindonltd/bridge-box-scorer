@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { fetchMismatchCandidates } from "@/lib/client/mismatches";
 import type { SectionMismatchCandidate } from "@/modules/swiss";
-import { emitWithAck } from "@/lib/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
-import { getDirectorToken } from "@/lib/director-token";
+import { getDirectorToken } from "@/lib/client/director-token";
 import type { MismatchFault } from "@/model/swiss-mismatch";
 
 /**

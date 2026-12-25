@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   getAdminToken: vi.fn(() => "admin-tok"),
   clearAdminToken: vi.fn(),
 }));
 
-import { getAdminToken, clearAdminToken } from "@/lib/admin-token";
+import { getAdminToken, clearAdminToken } from "@/lib/client/admin-token";
 import { useWifiActions } from "./use-wifi-actions";
 
 /** Build a fetch Response-like object resolving to `body`. */

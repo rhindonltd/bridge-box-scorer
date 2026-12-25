@@ -9,10 +9,10 @@ vi.mock("swr", () => ({
   default: () => ({ data: currentData, isLoading: currentLoading }),
   useSWRConfig: () => ({ mutate: mockMutate }),
 }));
-vi.mock("@/lib/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
 
 const socket = { on: vi.fn(), off: vi.fn() };
-vi.mock("@/lib/socket", () => ({ getSocket: () => socket }));
+vi.mock("@/lib/client/socket", () => ({ getSocket: () => socket }));
 
 vi.mock("@/components/common/SelectGame", () => ({
   SelectGame: ({

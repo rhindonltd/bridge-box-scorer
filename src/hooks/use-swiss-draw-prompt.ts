@@ -1,12 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { useSocketEvent } from "@/hooks/socket-event";
+import { useSocketEvent } from "@/hooks/use-socket-event";
 import { SocketEvents } from "@/socket/socket-events";
 import { requestSwissDrawStatus } from "@/lib/client/swiss";
 import {
   lastPromptedRound,
   markRoundPrompted,
-} from "@/lib/swiss-draw-prompt-seen";
+} from "@/lib/client/swiss-draw-prompt-seen";
 import type {
   SwissDrawStatus,
   SwissDrawStatusPayload,

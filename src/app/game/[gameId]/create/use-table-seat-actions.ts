@@ -1,7 +1,7 @@
 "use client";
 
-import type { ClientSection } from "@/hooks/sections";
-import { errorMessage } from "@/lib/error-message";
+import type { ClientSection } from "@/hooks/use-sections";
+import { errorMessage } from "@/lib/client/error-message";
 import { evictParticipant } from "@/lib/client/participants";
 import { setSectionSwissMovement } from "@/lib/client/sections";
 import type { Seat } from "@/model/participants";

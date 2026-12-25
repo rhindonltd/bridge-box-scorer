@@ -16,6 +16,7 @@ import {
 } from "@/socket/handlers/handler-wrapper";
 import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { usesPairsAbsenceRules } from "@/model/event-format";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -51,7 +52,7 @@ export function registerWithdrawPairHandler(socket: Socket, io: Server) {
 
         const game = await findGameById(gameId);
         if (!game) throw new HandlerError("Game not found");
-        if (game.gameType !== "PAIRS" || game.eventFormat === "SWISS") {
+        if (!usesPairsAbsenceRules(game)) {
           throw new HandlerError(
             "Withdrawing isn't available for this event. Please ask the director.",
           );

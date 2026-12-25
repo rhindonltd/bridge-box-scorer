@@ -21,8 +21,13 @@ const IO_AND_FRAMEWORKS = [
   "server-only",
 ];
 
-// Unit and integration tests, exempt from the module boundary rules.
-const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.int.test.{ts,tsx}"];
+// Unit and integration tests, and the database seed helpers and fixtures they
+// share (src/db/test), exempt from the module boundary rules.
+const TEST_FILES = [
+  "**/*.test.{ts,tsx}",
+  "**/*.int.test.{ts,tsx}",
+  "src/db/test/**/*.ts",
+];
 
 /**
  * Boundary rule for one pure module (src/modules/README.md): no framework

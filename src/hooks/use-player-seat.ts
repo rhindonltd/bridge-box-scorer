@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getPlayerToken } from "@/lib/player-token";
+import { getPlayerToken } from "@/lib/client/player-token";
 
 /**
  * The seat this device holds for a game (its section-qualified starting

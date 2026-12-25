@@ -1,17 +1,20 @@
 import type { BridgeGame, NewBridgeGame } from "@/db/game-index/schema";
 import { GameType, GameFormat, ScoringType } from "@/model/game-types";
 import { SocketEvents } from "@/socket/socket-events";
-import { emitWithAck } from "@/lib/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import { NewParticipant } from "@/model/participants";
 import type { CallingTable } from "@/model/director-alert";
-import { setDirectorToken, getDirectorToken } from "@/lib/director-token";
-import { heldSeats } from "@/lib/player-token";
-import { newOwnSignInId } from "@/lib/director-alerts-seen";
+import {
+  setDirectorToken,
+  getDirectorToken,
+} from "@/lib/client/director-token";
+import { heldSeats } from "@/lib/client/player-token";
+import { newOwnSignInId } from "@/lib/client/director-alerts-seen";
 import {
   setPlayerToken,
   getPlayerToken,
   clearPlayerToken,
-} from "@/lib/player-token";
+} from "@/lib/client/player-token";
 import { apiRequest } from "@/lib/client/api-request";
 
 /**

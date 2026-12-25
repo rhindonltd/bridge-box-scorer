@@ -29,7 +29,7 @@ describe("games db: boards and submissions", () => {
   });
 
   it("creates a board row that is retrievable by its primary key", async () => {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     await createBoard(harness.gameId, makeBoard({ boardNumber: 7 }));
 
     const db = (await harness.getDb()) as Db;
@@ -48,7 +48,7 @@ describe("games db: boards and submissions", () => {
   });
 
   it("defaults seatsSwapped to false and round-trips true", async () => {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     await createBoard(harness.gameId, makeBoard({ boardNumber: 3 }));
     await createBoard(
       harness.gameId,

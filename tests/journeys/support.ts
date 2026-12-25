@@ -205,15 +205,15 @@ export async function pickMovementForSection(
   await selectSection(page, section);
 
   // Clicking a card only PREVIEWS it; the choice is committed by the
-  // "Select Movement" button (enabled once the preview layout loads).
+  // "Select" button (enabled once the preview layout loads).
   const firstCard = page.getByTestId("movement-card").first();
   await expect(firstCard).toBeVisible({ timeout: 15000 });
   await firstCard.click();
 
-  const confirm = page.getByRole("button", { name: "Select Movement" });
+  const confirm = page.getByRole("button", { name: "Select", exact: true });
   await expect(confirm).toBeEnabled({ timeout: 15000 });
   await confirm.click();
   await expect(
-    page.getByRole("button", { name: /Select Movement|Selecting/ }),
+    page.getByRole("button", { name: /^(Select|Selecting…)$/ }),
   ).toHaveCount(0, { timeout: 15000 });
 }

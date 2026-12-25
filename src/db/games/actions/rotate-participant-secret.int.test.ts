@@ -26,7 +26,7 @@ describe("rotateParticipantSecret", () => {
   async function seatPair(seat: string, secretKey: string, standing?: string) {
     const { getDb } = await import("@/db/games");
     const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
-    const { createPlayer } = await import("@/db/games/actions/create-player");
+    const { createPlayer } = await import("@/db/test/create-player");
     const db = await getDb(harness.gameId);
     if (!db) throw new Error("expected game db");
 

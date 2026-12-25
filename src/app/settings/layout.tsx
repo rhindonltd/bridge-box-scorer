@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import {
   subscribeAdminToken,
   verifyAdminTokenWithServer,
-} from "@/lib/admin-token";
+} from "@/lib/client/admin-token";
 import { AdminKeyEntry } from "@/app/settings/AdminKeyEntry";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 

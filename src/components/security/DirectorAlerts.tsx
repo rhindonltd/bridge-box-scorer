@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getSocket, emitWithAck } from "@/lib/socket";
+import { getSocket, emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import {
   DIRECTOR_TOKENS_CHANGED,
   getDirectorToken,
   heldDirectorTokens,
-} from "@/lib/director-token";
-import { playChime, primeChime } from "@/lib/chime";
-import { isAlertHidden, markAlertSeen } from "@/lib/director-alerts-seen";
+} from "@/lib/client/director-token";
+import { playChime, primeChime } from "@/lib/client/chime";
+import {
+  isAlertHidden,
+  markAlertSeen,
+} from "@/lib/client/director-alerts-seen";
 import type { DirectorAlert } from "@/model/director-alert";
 import { DirectorAlertsView } from "./DirectorAlertsView";
 

@@ -47,7 +47,7 @@ describe("recordWithdrawal (design §11)", () => {
 
   async function setup() {
     const db = (await harness.getDb()) as Db;
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     await seat(db, "A1NS");
     await seat(db, "A1EW");
     // Round 1 board 1 scored; round 2 boards 2–3 not yet; round 3 board 4 not yet.

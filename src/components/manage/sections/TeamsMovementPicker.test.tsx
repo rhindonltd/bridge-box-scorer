@@ -7,7 +7,7 @@ vi.mock("swr", () => ({
     data: key == null ? undefined : swrData.get(key),
   }),
 }));
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("@/lib/client/sections", () => ({
   setSectionTeamsMovementSpec: vi.fn(),
   setSectionAmericanWhistTeamsMovement: vi.fn(),
@@ -82,12 +82,10 @@ describe("TeamsMovementPicker", () => {
     ]);
   });
 
-  it("previews a movement and saves it on Select Movement", async () => {
+  it("previews a movement and saves it on Select", async () => {
     const onSelected = renderPicker();
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Select Movement" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Select" }));
     await waitFor(() => expect(onSelected).toHaveBeenCalled());
     expect(setSectionTeamsMovementSpec).toHaveBeenCalledWith("g1", "A", 3, 8);
   });
@@ -97,9 +95,7 @@ describe("TeamsMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Close" }));
     await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Select Movement" }),
-      ).toBeNull(),
+      expect(screen.queryByRole("button", { name: "Select" })).toBeNull(),
     );
     expect(setSectionTeamsMovementSpec).not.toHaveBeenCalled();
   });
@@ -109,9 +105,7 @@ describe("TeamsMovementPicker", () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
     const onSelected = renderPicker();
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Select Movement" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Select" }));
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("nope"));
     expect(onSelected).not.toHaveBeenCalled();
     alertSpy.mockRestore();
@@ -123,9 +117,7 @@ describe("TeamsMovementPicker", () => {
     );
     renderPicker();
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Select Movement" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Select" }));
     expect(await screen.findByRole("button", { name: "Close" })).toBeDisabled();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -197,7 +189,7 @@ describe("TeamsMovementPicker — American Whist", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /All Play All/ })[0]);
     // Table 1, round 1: team 1 at home to team 3.
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
     await waitFor(() => expect(onSelected).toHaveBeenCalled());
     expect(setSectionAmericanWhistTeamsMovement).toHaveBeenCalledWith(
       "g1",
@@ -246,7 +238,7 @@ describe("TeamsMovementPicker — American Whist", () => {
         screen.getAllByRole("button", { name: /Circulation/ })[1],
       );
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
       expect(setSectionCirculationTeamsMovement).toHaveBeenCalledWith(
         "g1",
@@ -282,7 +274,7 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(selected[0].textContent).toContain("21");
       fireEvent.click(screen.getAllByRole("button", { name: /Thurner/ })[0]);
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
       expect(setSectionThurnerTeamsMovement).toHaveBeenCalledWith("g1", "A", {
         teams: 8,
@@ -318,7 +310,7 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(selected[0].textContent).toContain("30Boards in Play");
       fireEvent.click(screen.getAllByRole("button", { name: /Stagger/ })[0]);
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
       expect(setSectionStaggerTeamsMovement).toHaveBeenCalledWith("g1", "A", {
         teams: 10,
@@ -354,7 +346,7 @@ describe("TeamsMovementPicker — American Whist", () => {
         screen.getAllByRole("button", { name: /Head to Head/ })[0],
       );
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
       expect(setSectionHeadToHeadTeamsMovement).toHaveBeenCalledWith(
         "g1",

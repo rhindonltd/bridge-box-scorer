@@ -12,7 +12,7 @@ import { StepOpeningLead } from "@/components/contract-wizard/StepOpeningLead";
 import { StepResult } from "@/components/contract-wizard/StepResult";
 import { WizardShell } from "@/components/contract-wizard/WizardShell";
 import type { ContractEntryInitial } from "@/hooks/use-contract-entry";
-import { useBoardFlow } from "@/hooks/board-flow";
+import { useBoardFlow } from "@/hooks/use-board-flow";
 import { BoardDropDown } from "@/components/contract-wizard/BoardDropDown";
 
 interface Props {

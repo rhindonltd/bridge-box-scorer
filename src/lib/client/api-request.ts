@@ -1,5 +1,5 @@
-import { getDirectorToken } from "@/lib/director-token";
-import { clearAdminToken, getAdminToken } from "@/lib/admin-token";
+import { getDirectorToken } from "@/lib/client/director-token";
+import { clearAdminToken, getAdminToken } from "@/lib/client/admin-token";
 
 /** A failed API call. `message` is safe to show to the user. */
 export class ApiError extends Error {

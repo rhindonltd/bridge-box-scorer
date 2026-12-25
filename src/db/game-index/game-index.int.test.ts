@@ -99,27 +99,25 @@ describe("game-index db", () => {
       await import("@/db/game-index/actions/create-game");
     const { setSelectedMovement } =
       await import("@/db/game-index/actions/set-selected-movement");
-    const { getSelectedMovement } =
-      await import("@/db/game-index/queries/get-selected-movement");
+    const { findGameById } =
+      await import("@/db/game-index/queries/find-game-by-id");
+    const { parseSelectedMovement } = await import("@/model/selected-movement");
+    // Read back the way the app does: the game row's column, parsed.
+    const storedMovement = async (gameId: string) =>
+      parseSelectedMovement((await findGameById(gameId))?.selectedMovement);
 
     await createBridgeGame(newGame({ gameId: "mv" }));
-    expect(await getSelectedMovement("mv")).toBeNull();
+    expect(await storedMovement("mv")).toBeNull();
 
     await setSelectedMovement("mv", {
       source: "MITCHELL",
       mitchell: { tables: 8, rounds: 8, boardsPerRound: 2 },
     });
 
-    expect(await getSelectedMovement("mv")).toEqual({
+    expect(await storedMovement("mv")).toEqual({
       source: "MITCHELL",
       mitchell: { tables: 8, rounds: 8, boardsPerRound: 2 },
     });
-  });
-
-  it("returns null selected movement for an unknown game", async () => {
-    const { getSelectedMovement } =
-      await import("@/db/game-index/queries/get-selected-movement");
-    expect(await getSelectedMovement("ghost")).toBeNull();
   });
 
   it("includes only games dated today or later in joinable games", async () => {

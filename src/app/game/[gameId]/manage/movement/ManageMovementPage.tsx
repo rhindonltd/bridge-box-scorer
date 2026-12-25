@@ -3,16 +3,16 @@
 import { useRequiredGame } from "@/context/GameContext";
 import { Spinner } from "@/components/common/Spinner";
 import useSWR from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { useEffect, useState } from "react";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { MovementDetailView } from "@/components/movement/MovementDetailView";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MovementByTable } from "@/modules/movement-catalog";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { SectionPills } from "@/components/manage/sections/SectionPills";
-import { useResultsComplete } from "@/hooks/results-complete";
+import { useResultsComplete } from "@/hooks/use-results-complete";
 import { SwissDrawControl } from "./SwissDrawControl";
 import { SwissTeamsDrawControl } from "./SwissTeamsDrawControl";
 

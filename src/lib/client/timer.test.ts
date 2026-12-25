@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: vi.fn(() => "dir-tok"),
 }));
 
-import { getDirectorToken } from "@/lib/director-token";
+import { getDirectorToken } from "@/lib/client/director-token";
 import { saveTimerConfig, type TimerConfigFields } from "./timer";
 
 const fields: TimerConfigFields = {

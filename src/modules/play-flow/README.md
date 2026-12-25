@@ -44,7 +44,7 @@ Callers:
 - [`src/services/resolve-play-state.ts`](../../services/resolve-play-state.ts) (`resolvePlayState`) calls `getSchedule`, then `resolvePlayPhase` with two reads: the section movement's planned round count and the table's pending submissions. It returns `null` when the pair has no rounds yet, so the route answers 404 and the client shows the waiting-to-start page.
 - [`src/services/movement-service.ts`](../../services/movement-service.ts) uses `isBoardEntered` to count played boards per table and round.
 - [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) stores the submission, calls `reconcileSubmissions` on the table's pending rows and reacts to the verdict. On `mismatch` it emits `BOARD_MISMATCH` and keeps the submissions. On `confirmed` it persists the result, clears the submissions and broadcasts. On `pending` it does nothing.
-- [`src/hooks/play-flow.ts`](../../hooks/play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved`. [`use-board-result-events.ts`](../../hooks/use-board-result-events.ts) turns `BOARD_CONFIRMED` and `BOARD_MISMATCH` events into `boardConfirmed` and `boardMismatch` actions. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) fetches the `ResolvedPlayState` and builds the `Schedule`.
+- [`src/hooks/use-play-flow.ts`](../../hooks/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved`. [`use-board-result-events.ts`](../../hooks/use-board-result-events.ts) turns `BOARD_CONFIRMED` and `BOARD_MISMATCH` events into `boardConfirmed` and `boardMismatch` actions. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) fetches the `ResolvedPlayState` and builds the `Schedule`.
 - [`PlayStateRouter.tsx`](../../app/game/[gameId]/play/[initialSeat]/PlayStateRouter.tsx) picks a page for each `PlayState` and calls `boardsSinceScoreBreak` for the team results page. `RoundInfo.tsx` and `RoundInfoPage.tsx` render `ScheduleHalfMatch`.
 
 ### The player's screen flow
@@ -375,7 +375,7 @@ Imports inside the module: `play-position` uses `schedule` and `reconcile-submis
 
 ## Tests
 
-Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/hooks/play-flow.test.ts`.
+Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/hooks/use-play-flow.test.ts`.
 
 ```bash
 npx vitest --project unit run src/modules/play-flow
@@ -400,7 +400,7 @@ Adding a screen or state:
 
 1. Add the variant to `PlayState` and any new `PlayAction` in `play-state-machine.ts`, and the transitions into and out of it in `playReducer`. Return `prev` for every other state.
 2. If the server can resume into it, add a case to `playStateFromResolved`. That may also need a new `phase.kind` or `WithinRoundPosition` in `play-position.ts` and the matching branch in `resolvePlayPhase`.
-3. Add a page for it in `PlayStateRouter.tsx`, with stories, and add a payload-free action name to `PayloadlessActionType` in `src/hooks/play-flow.ts` if the screen has a continue button.
+3. Add a page for it in `PlayStateRouter.tsx`, with stories, and add a payload-free action name to `PayloadlessActionType` in `src/hooks/use-play-flow.ts` if the screen has a continue button.
 4. Update the mermaid diagram and the transition table above.
 5. Add reducer tests for every new transition, including the "wrong state returns `prev`" case. Coverage must stay at 100%.
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Network } from "@/model/network";
 import { WifiSettingsForm } from "@/app/settings/wifi/WifiSettingsForm";
 import { WifiUnavailablePage } from "@/app/settings/wifi/WifiUnavailablePage";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { useWifiActions } from "./use-wifi-actions";
 

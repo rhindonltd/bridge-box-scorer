@@ -6,7 +6,7 @@ vi.mock("swr", () => ({
   default: (...args: unknown[]) => mockUseSWR(...args),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/lib/client/sections", () => ({
   setSectionMitchellMovement: vi.fn(),
@@ -228,7 +228,7 @@ describe("SectionMovementPicker", () => {
     ).toBeInTheDocument();
   });
 
-  it("previews a movement on card click without persisting, then persists on Select Movement", async () => {
+  it("previews a movement on card click without persisting, then persists on Select", async () => {
     mockRecommendations.mockReturnValue([generatedRec()]);
     const onDone = vi.fn();
     render(
@@ -246,7 +246,7 @@ describe("SectionMovementPicker", () => {
     expect(onDone).not.toHaveBeenCalled();
 
     // The confirm action locks the choice in.
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
       expect(setSectionMitchellMovement).toHaveBeenCalledWith("g1", "A", {
@@ -261,7 +261,7 @@ describe("SectionMovementPicker", () => {
 
   it("persists a seeded (db) spec by id + boardsPerRound after previewing and confirming", async () => {
     // The preview fetches the movement's detail layout; supply a minimal one so
-    // the Select Movement button is enabled.
+    // the Select button is enabled.
     mockUseSWR.mockImplementation((key: string) => {
       if (typeof key === "string" && key.includes("/detail/")) {
         // The shared fetcher unwraps the `{ result }` envelope, so the hook
@@ -302,7 +302,7 @@ describe("SectionMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Howell" }));
     expect(setSectionMovementSpec).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
       expect(setSectionMovementSpec).toHaveBeenCalledWith("g1", "B", 42, 4),
@@ -317,9 +317,7 @@ describe("SectionMovementPicker", () => {
     // Clicking a card opens the preview popup (a dialog) with a Select action.
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /select movement/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select" })).toBeInTheDocument();
 
     // Close dismisses the popup; nothing is persisted.
     fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
@@ -385,7 +383,7 @@ describe("SectionMovementPicker", () => {
     render(<SectionMovementPicker gameId="g1" section="A" tables={8} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
       expect(setSectionMitchellMovement).toHaveBeenCalledWith("g1", "A", {
@@ -409,7 +407,7 @@ describe("SectionMovementPicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() => expect(onSelected).toHaveBeenCalledOnce());
   });
@@ -433,7 +431,7 @@ describe("SectionMovementPicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("boom"));
     expect(onSelected).not.toHaveBeenCalled();
@@ -458,7 +456,7 @@ describe("SectionMovementPicker", () => {
 
     render(<SectionMovementPicker gameId="g1" section="A" tables={8} />);
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith("Failed to set movement"),
@@ -484,7 +482,7 @@ describe("SectionMovementPicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("shrink guard"));
     expect(onDone).not.toHaveBeenCalled();
@@ -528,7 +526,7 @@ describe("SectionMovementPicker", () => {
     );
 
     // The form is inline — no card to click, just confirm directly.
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
       expect(setSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
@@ -556,7 +554,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("swiss boom"));
   });
@@ -575,7 +573,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith("Failed to set movement"),
@@ -599,7 +597,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("teams boom"));
   });
@@ -619,7 +617,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith("Failed to set movement"),
@@ -711,7 +709,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
       expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
@@ -732,7 +730,7 @@ describe("SectionMovementPicker", () => {
     render(<SectionMovementPicker gameId="g1" section="A" tables={8} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     // While saving, the Close button is disabled. The dialog's own dismiss
     // (Escape) still fires onClose, whose `if (!saving)` guard keeps it open.
@@ -756,7 +754,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     // The confirm button shows "Saving…" and is disabled while the save is pending.
     expect(screen.getByRole("button", { name: /saving…/i })).toBeDisabled();
@@ -774,7 +772,7 @@ describe("SectionMovementPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
     await waitFor(() =>
       expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
         teams: 5,
@@ -798,7 +796,7 @@ describe("SectionMovementPicker", () => {
     );
 
     fireEvent.click(screen.getByRole("radio", { name: "Short for round 1" }));
-    fireEvent.click(screen.getByRole("button", { name: /select movement/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
       expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
