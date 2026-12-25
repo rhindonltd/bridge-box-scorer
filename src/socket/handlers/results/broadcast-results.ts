@@ -4,6 +4,7 @@ import { Server } from "socket.io";
 import { getDb } from "@/db/games";
 import { Rooms, scorecardRoomPrefix } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
+import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
 import { buildLeaderboards } from "@/services/leaderboard-service";
 import { buildPairScorecard } from "@/services/scorecard-service";
 import {
@@ -153,6 +154,10 @@ export async function broadcastResultsChanged(
   gameId: string,
   boardNumber: number,
 ): Promise<void> {
+  // A result can complete (or reopen) a Swiss round, so director devices learn
+  // whether the next round can be drawn. Gated on its own room, so it runs
+  // even when no results view below is open.
+  await pushSwissDrawStatus(io, gameId);
   const leaderboardRoom = Rooms.leaderboard(gameId);
   const travellerRoom = Rooms.traveller(gameId, boardNumber);
   const roundResultsRoom = Rooms.roundResults(gameId);

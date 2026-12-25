@@ -218,3 +218,20 @@ export function homeSeatOf(
     ? { table: n, side: "NS" }
     : { table: n - tables, side: "EW" };
 }
+
+/**
+ * Cancel the "Round N is complete" draw prompt whenever it covers a director
+ * page. For journeys that test something else on a manage screen while rounds
+ * complete; the prompt itself is covered by swiss-draw-prompt.journey.ts.
+ */
+export async function dismissSwissDrawPrompts(page: Page): Promise<void> {
+  const prompt = page.getByRole("dialog").filter({
+    has: page.getByRole("heading", { name: /^Round \d+ is complete$/ }),
+  });
+  await page.addLocatorHandler(
+    prompt.getByRole("heading", { name: /^Round \d+ is complete$/ }),
+    async () => {
+      await prompt.getByRole("button", { name: "Cancel" }).click();
+    },
+  );
+}

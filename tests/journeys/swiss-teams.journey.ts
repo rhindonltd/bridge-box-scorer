@@ -13,6 +13,7 @@ import {
 import { seatTeamsFieldOnDevices } from "../fixtures/join";
 import { deleteGame } from "../fixtures/delete-game";
 import { openDirectorTraveller } from "../fixtures/director-override";
+import { dismissSwissDrawPrompts } from "../fixtures/swiss-round";
 import { closeSeatDevices, newParticipant, gotoStable } from "./support";
 
 /**
@@ -210,6 +211,7 @@ test.describe("Swiss Teams draws round by round", () => {
     // rooms (both tables). An even field, so no bye.
     const tables = 2;
     const directorPage = await newParticipant(browser);
+    await dismissSwissDrawPrompts(directorPage);
     const { gameId } = await createGame(directorPage, {
       eventName: `Swiss Teams ${Date.now()}`,
       recordOpeningLead: false,
@@ -255,6 +257,7 @@ test.describe("Swiss Teams draws round by round", () => {
 
     const tables = 2;
     const directorPage = await newParticipant(browser);
+    await dismissSwissDrawPrompts(directorPage);
     const { gameId } = await createGame(directorPage, {
       eventName: `Swiss Teams Board ${Date.now()}`,
       recordOpeningLead: false,
@@ -318,6 +321,7 @@ test.describe("Swiss Teams draws round by round", () => {
 
     const tables = 2;
     const directorPage = await newParticipant(browser);
+    await dismissSwissDrawPrompts(directorPage);
     const { gameId } = await createGame(directorPage, {
       eventName: `Swiss Teams Traveller ${Date.now()}`,
       recordOpeningLead: false,

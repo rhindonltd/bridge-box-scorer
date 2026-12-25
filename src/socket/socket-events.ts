@@ -250,6 +250,14 @@ export const SocketEvents = {
   // review/edit it before accepting. The accompanying commit is
   // DRAW_NEXT_SWISS_ROUND, which now takes the (possibly edited) seating.
   PREVIEW_NEXT_SWISS_ROUND: "swiss:previewNextRound",
+  // Server-initiated, to the game's director room only: the draw status of
+  // each Swiss section ({ gameId, statuses }), sent after any result change
+  // and after a draw. Director screens prompt to draw the next round once a
+  // round's results are all in, and close the prompt when it no longer holds.
+  SWISS_DRAW_STATUS: "swiss:drawStatus",
+  // Client-initiated (director): request the same draw status on mount and on
+  // reconnect. The acknowledgement carries { statuses }.
+  REQUEST_SWISS_DRAW_STATUS: "swiss:requestDrawStatus",
 
   // Client-initiated (director): draw the next Swiss Teams round from the
   // current standings. Only valid once the current round is fully scored and

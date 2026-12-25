@@ -13,6 +13,7 @@ import {
 import { closeDevices, openDirector, seedGame } from "../fixtures/seeded-game";
 import {
   confirmRound,
+  dismissSwissDrawPrompts,
   drawNextRound,
   homeSeatOf,
 } from "../fixtures/swiss-round";
@@ -113,6 +114,7 @@ test.describe("Swiss mismatch review", () => {
     });
     const gameId = game.gameId;
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
     try {
       // Round 2 is drawn on the round-1 order, then scored: every match is a
       // pass-out, so every pair takes 10 VP from round 2.
@@ -228,6 +230,7 @@ test.describe("Swiss mismatch review", () => {
     });
     const gameId = game.gameId;
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
     try {
       await drawNextRound(director, gameId);
       await confirmRound(gameId, 2, TABLES);

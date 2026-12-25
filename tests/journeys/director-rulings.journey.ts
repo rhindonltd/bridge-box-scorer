@@ -17,6 +17,7 @@ import {
   seedGame,
   type SeedGameOptions,
 } from "../fixtures/seeded-game";
+import { dismissSwissDrawPrompts } from "../fixtures/swiss-round";
 
 /**
  * Director rulings beyond a plain score correction: cancel / foul a board,
@@ -243,6 +244,7 @@ test.describe("Director rulings", () => {
       eventName: `Rulings swiss void ${Date.now()}`,
     });
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
 
     /** Round 1 VP by pair, read from the leaderboard's pair table. */
     const roundOneVp = async (): Promise<Record<string, number>> => {
@@ -305,6 +307,7 @@ test.describe("Director rulings", () => {
       eventName: `Rulings swiss teams ${Date.now()}`,
     });
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
     try {
       await openHub(director, game.gameId, 1, "traveller-row-1-1");
       expect(await hubChoices(director)).toEqual([

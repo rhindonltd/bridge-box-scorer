@@ -74,6 +74,7 @@ const ACCESS: Record<string, Access> = {
   "deal:importBulk": "director",
   "swiss:previewNextRound": "director",
   "swiss:drawNextRound": "director",
+  "swiss:requestDrawStatus": "director",
   "swissTeams:previewNextRound": "director",
   "swissTeams:drawNextRound": "director",
   // Sends alerts only for the tokens in it that are valid (it skips the rest).

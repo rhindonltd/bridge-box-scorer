@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { closeDevices, openDirector, seedGame } from "../fixtures/seeded-game";
 import {
   confirmRound,
+  dismissSwissDrawPrompts,
   drawNextRound,
   homeSeatOf,
   roundSeating,
@@ -71,6 +72,7 @@ test.describe("Stationary pairs in Swiss Pairs", () => {
     });
     const gameId = game.gameId;
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
     try {
       // Round 2 is drawn with nothing marked.
       await drawNextRound(director, gameId);
@@ -139,6 +141,7 @@ test.describe("Stationary pairs in Swiss Pairs", () => {
       eventName: `Swiss Unmark ${Date.now()}`,
     });
     const director = await openDirector(browser, game);
+    await dismissSwissDrawPrompts(director);
     try {
       // Mark the pair that started at table 2 North/South (pair 2), then
       // unmark it.
