@@ -112,6 +112,10 @@ describe("StepperInput", () => {
     act(() => vi.advanceTimersByTime(270));
     const countWhileHeld = spy.mock.calls.length;
     expect(countWhileHeld).toBeGreaterThan(1);
+    // Each repeat steps on from the value before it: 1, 2, 3, ...
+    expect(spy.mock.calls.map(([v]) => v)).toEqual(
+      Array.from({ length: countWhileHeld }, (_, i) => i + 1),
+    );
 
     // Release stops further ticks.
     act(() => fireEvent.pointerUp(inc()));
@@ -235,5 +239,105 @@ describe("StepperInput", () => {
   it("renders an optional suffix inside the field", () => {
     render(<Controlled initial={5} suffix="m" />);
     expect(screen.getByText("m")).toBeInTheDocument();
+  });
+
+  describe("excluded values", () => {
+    const press = (button: HTMLElement) => {
+      act(() => fireEvent.pointerDown(button));
+      act(() => fireEvent.pointerUp(button));
+    };
+
+    it("steps over excluded values in both directions", () => {
+      const spy = vi.fn();
+      render(
+        <Controlled
+          initial={1}
+          min={1}
+          max={5}
+          excluded={[2, 3]}
+          onChangeSpy={spy}
+        />,
+      );
+      press(inc());
+      expect(spy).toHaveBeenLastCalledWith(4);
+      press(dec());
+      expect(spy).toHaveBeenLastCalledWith(1);
+    });
+
+    it("disables a button when only excluded values are left that way", () => {
+      render(<Controlled initial={3} min={1} max={5} excluded={[4, 5]} />);
+      expect(inc()).toBeDisabled();
+      expect(dec()).toBeEnabled();
+    });
+
+    it("stops a held button at the last allowed value", () => {
+      const spy = vi.fn();
+      render(
+        <Controlled
+          initial={1}
+          min={1}
+          max={4}
+          excluded={[3, 4]}
+          onChangeSpy={spy}
+        />,
+      );
+      act(() => fireEvent.pointerDown(inc()));
+      // Hold long enough for several repeats.
+      act(() => vi.advanceTimersByTime(2000));
+      act(() => fireEvent.pointerUp(inc()));
+      // 1 -> 2, then nothing allowed is left above it.
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenLastCalledWith(2);
+      expect(field()).toHaveValue(2);
+    });
+
+    it("refuses a typed excluded value and keeps the current one", () => {
+      const spy = vi.fn();
+      render(
+        <Controlled
+          initial={1}
+          min={1}
+          max={5}
+          excluded={[3]}
+          onChangeSpy={spy}
+        />,
+      );
+      act(() => fireEvent.change(field(), { target: { value: "3" } }));
+      act(() => fireEvent.blur(field()));
+      expect(spy).not.toHaveBeenCalled();
+      expect(field()).toHaveValue(1);
+    });
+
+    it("steps over excluded values when wrapping", () => {
+      const spy = vi.fn();
+      render(
+        <Controlled
+          initial={30}
+          min={0}
+          max={45}
+          step={15}
+          wrap
+          excluded={[45, 0]}
+          onChangeSpy={spy}
+        />,
+      );
+      press(inc());
+      expect(spy).toHaveBeenLastCalledWith(15);
+    });
+
+    it("disables both buttons when every other value is excluded", () => {
+      render(
+        <Controlled
+          initial={15}
+          min={0}
+          max={45}
+          step={15}
+          wrap
+          excluded={[0, 30, 45]}
+        />,
+      );
+      expect(inc()).toBeDisabled();
+      expect(dec()).toBeDisabled();
+    });
   });
 });

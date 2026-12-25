@@ -87,7 +87,8 @@ bridge-box-scorer/
 ```
 
 See `.kiro/steering/structure.md` for the full layout and conventions, and
-`docs/design/modules.md` for the module boundaries.
+[`src/modules/README.md`](src/modules/README.md) for the domain modules and their
+boundaries (each module has its own README).
 
 ## Database
 

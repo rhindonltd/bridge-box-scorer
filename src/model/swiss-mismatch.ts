@@ -3,13 +3,13 @@
  *
  * A mismatch occurs when a contestant is drawn against the WRONG opponents and
  * the current score of the actual opponents differs from the correct opponents'
- * by more than 5 VP (on the 20–0 scale). Detecting a mismatch requires knowing
- * who the "correct" opponents would have been — draw intent this app does not
- * retain once a round has been drawn or hand-edited — and the special case
- * (several valid alternatives, >5 for only some) plus the fault attribution are
- * director judgements. So detection is a NON-GOAL here: the director DECLARES a
- * mismatch, and this module stores and reads that ruling. The §3.5.2 VP
- * adjustment itself is scoring (`scoring/swiss/mismatch-adjustment.ts`).
+ * by more than 5 VP (on the 20–0 scale). The swiss module flags CANDIDATES by
+ * replaying the draw on corrected standings (`@/modules/swiss`, §3.5
+ * detection), but the special case (several valid alternatives, >5 for only
+ * some) and the fault attribution are director judgements: the director
+ * DECLARES a mismatch, and this module stores and reads that ruling. The
+ * §3.5.2 VP adjustment itself is scoring
+ * (`modules/scoring/swiss/mismatch-adjustment.ts`).
  *
  * The adjustment is ONE-SIDED. In a mismatched match typically one side is
  * mismatched and the other is not; only the mismatched side's VP is touched,

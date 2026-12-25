@@ -188,9 +188,8 @@ describe("validateStart", () => {
 
       expect(result.canStart).toBe(true);
       expect(result.problems).toHaveLength(0);
-      // Marked-late seats are NOT the sit-out; they are reported as lateSeats.
+      // Marked-late seats are NOT the sit-out.
       expect(result.sitOutSeat).toBeNull();
-      expect(result.lateSeats).toEqual(["A3EW", "A5EW"]);
     });
 
     it("still allows ONE unmarked sit-out alongside marked-late seats", () => {
@@ -201,7 +200,6 @@ describe("validateStart", () => {
 
       expect(result.canStart).toBe(true);
       expect(result.sitOutSeat).toBe("A5EW"); // the lone UNMARKED gap
-      expect(result.lateSeats).toEqual(["A3EW"]);
     });
 
     it("rejects when two UNMARKED gaps remain even if a third is marked late", () => {
@@ -232,16 +230,16 @@ describe("validateStart", () => {
       expect(result.canStart).toBe(true);
       expect(result.problems).toHaveLength(0);
       expect(result.sitOutSeat).toBeNull();
-      expect(result.lateSeats).toEqual(["A3EW"]);
     });
 
     it("ignores a late mark on a seat that is actually seated", () => {
       // A3EW is seated AND marked late (stale mark). It is not missing, so the
-      // mark is moot: a full field starts cleanly with no late seats.
+      // mark is moot: a full field starts cleanly, with no sit-out.
       const result = validateStart(expectedFor(5), allSeats(5), ["A3EW"]);
 
       expect(result.canStart).toBe(true);
-      expect(result.lateSeats).toEqual([]);
+      expect(result.problems).toHaveLength(0);
+      expect(result.sitOutSeat).toBeNull();
     });
 
     it("defaults to no late seats when the argument is omitted", () => {
@@ -251,7 +249,6 @@ describe("validateStart", () => {
       // Back-compat: omitting the arg behaves exactly as before (single sit-out).
       expect(result.canStart).toBe(true);
       expect(result.sitOutSeat).toBe("A3EW");
-      expect(result.lateSeats).toEqual([]);
     });
   });
 });

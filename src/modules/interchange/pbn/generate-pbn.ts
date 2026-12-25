@@ -1,5 +1,6 @@
 import { Deal } from "@/model/common";
-import { dealerFor, toPbn } from "@/model/deal";
+import { dealerFor, toPbn, vulnerabilityFor } from "@/model/deal";
+import { eventDateParts } from "@/modules/interchange/event-date";
 
 /**
  * PBN (Portable Bridge Notation) export.
@@ -49,15 +50,21 @@ const SEAT_TAGS: readonly string[] = ["West", "North", "East", "South"];
  * malformed date never throws the whole export.
  */
 export function formatPbnDate(isoDate: string): string {
-  const d = new Date(isoDate);
-  if (isNaN(d.getTime())) return isoDate;
-
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-
-  return `${year}.${month}.${day}`;
+  const parts = eventDateParts(isoDate);
+  if (!parts) return isoDate;
+  return `${parts.year}.${parts.month}.${parts.day}`;
 }
+
+/**
+ * The PBN standard's `Vulnerable` values: `None` (nobody vulnerable), `NS`,
+ * `EW` and `All`.
+ */
+const PBN_VULNERABLE: Record<ReturnType<typeof vulnerabilityFor>, string> = {
+  Love: "None",
+  NS: "NS",
+  EW: "EW",
+  All: "All",
+};
 
 /** Render a single `[Tag "value"]` line, escaping any embedded quotes. */
 function tag(name: string, value: string): string {
@@ -78,6 +85,8 @@ function boardBlock(
     tag("Date", date),
     tag("Board", String(boardNumber)),
     ...SEAT_TAGS.map((seat) => tag(seat, "")),
+    tag("Dealer", dealerFor(boardNumber)),
+    tag("Vulnerable", PBN_VULNERABLE[vulnerabilityFor(boardNumber)]),
     tag("Deal", toPbn(deal, dealerFor(boardNumber))),
   ];
   return lines.join("\n");

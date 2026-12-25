@@ -5,7 +5,8 @@
  * or less than half the match could be played) the margin→VP conversion no
  * longer applies: each team is credited a RULING VP directly. The director
  * records the cause; this module stores and reads it. Turning a cause into
- * each team's VP or boards won is scoring (`scoring/swiss/team-match-void-score.ts`).
+ * each team's VP or boards won is scoring
+ * (`modules/scoring/swiss/team-match-void-score.ts`).
  *
  * Two void scorings:
  *

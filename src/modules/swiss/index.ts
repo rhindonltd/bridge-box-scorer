@@ -3,7 +3,7 @@
  * engines, director edits and advisories, the round-1 layout, board ranges,
  * pair id encoding, the history the draw is built from, turning a drawn round
  * into a plan, and EBU §3.5 mismatch detection. Pure and browser-safe; depends
- * only on the kernel (`@/model`). See docs/design/modules.md §7.
+ * only on the kernel (`@/model`). See README.md in this folder.
  *
  * Everything outside `src/modules/swiss` imports from here, never from the
  * module's internal files.

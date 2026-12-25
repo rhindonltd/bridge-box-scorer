@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * movement-catalog, server entry (docs/design/modules.md §6.3).
+ * movement-catalog, server entry (see README.md in this folder).
  *
  * The stored catalogue: movements.db (seeded from PSMovements.txt /
  * TSMovements.txt) and reading a selected movement for the start of a game.

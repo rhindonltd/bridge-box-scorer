@@ -65,8 +65,9 @@ function clampPercent(pct: number): number {
 
 /**
  * Shared per-ROUND Swiss Pairs Victory-Point scoring, used by BOTH the live
- * leaderboard overall scorers (`swiss-ximp-vp-overall.ts`,
- * `swiss-mp-vp-overall.ts`) and the USEBIO export (`assemble-swiss-pairs.ts`).
+ * Swiss Pairs VP overall scorers (`swiss-ximp-vp-overall.ts`,
+ * `swiss-mp-vp-overall.ts`), which the leaderboard and the USEBIO export both
+ * reach through `scoreEvent`, and the scorecard (`swissRoundVps`).
  *
  * Keeping this one module as the single source of truth means the exported file
  * cannot drift from the on-screen standings: both consume the same per-pair

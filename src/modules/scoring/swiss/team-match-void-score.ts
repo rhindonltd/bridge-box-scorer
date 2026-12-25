@@ -1,6 +1,12 @@
 import type { ImpVpPool } from "@/modules/scoring/swiss/imp-vp-table";
 import { impVpWinner } from "@/modules/scoring/swiss/imp-vp-table";
 import type { VoidCause } from "@/model/teams-match-void";
+import {
+  ARTIFICIAL_IMP_AWARD,
+  AVE_MINUS_FRACTION,
+  AVE_PERCENT,
+  AVE_PLUS_FRACTION,
+} from "@/model/artificial-score";
 
 /**
  * Scoring a voided teams match (EBU White Book §3.3.6 and §3.3.9): the VP
@@ -14,7 +20,7 @@ const VOID_FLAT_FRACTION = 0.4; // 40% → 8/20
 const VOID_FLAT_TD_FRACTION = 0.6; // TD at fault → converse 60% → 12/20
 
 /** AVE+ / AVE− per removed board, in IMPs (the teams analogue, §3.3.9). */
-const AVE_PLUS_IMPS = 3;
+const AVE_PLUS_IMPS = ARTIFICIAL_IMP_AWARD;
 
 /** The VP each side receives for a voided match. Home = the lower-table team. */
 export interface VoidMatchVp {
@@ -132,9 +138,8 @@ export interface VoidMatchWon {
 }
 
 /** AVE+ / AVE / AVE− as a fraction of a board (board-comparison units). */
-const AVE_PLUS_FRACTION = 0.6;
-const AVE_FRACTION = 0.5;
-const AVE_MINUS_FRACTION = 0.4;
+// AVE+ and AVE− come from the kernel; AVE is half a board.
+const AVE_FRACTION = AVE_PERCENT / 100;
 
 /**
  * §3.3.6.1 flat board-won void: both teams win 40% of the match's boards (60%

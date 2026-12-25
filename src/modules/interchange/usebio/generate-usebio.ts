@@ -1,3 +1,5 @@
+import { formatUpToTwoDecimals } from "@/model/decimals";
+import { eventDateParts } from "@/modules/interchange/event-date";
 import { create } from "xmlbuilder2";
 import {
   formatOutcomeForUsebio,
@@ -518,7 +520,7 @@ function generateMpPairsXml(data: UsebioPairsData): string {
     );
   }
 
-  return doc.end({ prettyPrint: true, indent: "  " });
+  return serialise(doc);
 }
 
 /**
@@ -636,7 +638,7 @@ function generateSwissPairsXml(data: UsebioSwissPairsData): string {
     );
   }
 
-  return doc.end({ prettyPrint: true, indent: "  " });
+  return serialise(doc);
 }
 
 /** One Swiss Pairs SECTION: its pairs with inline placings, then its matches. */
@@ -717,7 +719,7 @@ function generateSwissTeamsXml(data: UsebioSwissTeamsData): string {
     );
   }
 
-  return doc.end({ prettyPrint: true, indent: "  " });
+  return serialise(doc);
 }
 
 /** One Swiss Teams SECTION: its teams with inline placings, then its matches. */
@@ -811,7 +813,7 @@ function generateBoardComparisonTeamsXml(
     );
   }
 
-  return doc.end({ prettyPrint: true, indent: "  " });
+  return serialise(doc);
 }
 
 /** One board-comparison SECTION: its teams with placings, then its matches. */
@@ -927,14 +929,24 @@ function addPlayer(parentEl: ReturnType<typeof create>, player: UsebioPlayer) {
 }
 
 function formatDate(isoDate: string): string {
-  const d = new Date(isoDate);
-  if (isNaN(d.getTime())) return isoDate;
+  const parts = eventDateParts(isoDate);
+  if (!parts) return isoDate;
+  return `${parts.day}/${parts.month}/${parts.year}`;
+}
 
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = d.getFullYear();
-
-  return `${day}/${month}/${year}`;
+/**
+ * Serialise a finished document, writing every non-ASCII character as an XML
+ * character reference (`é` becomes `&#233;`). The file declares
+ * `iso-8859-1`, but the download and both uploads send the text as UTF-8, so a
+ * name such as "Renée" would otherwise be read as "RenÃ©e". A pure-ASCII file
+ * reads the same under either encoding, and every XML reader turns the
+ * reference back into the character. Characters outside ISO-8859-1 (such as
+ * "Ł" or a curly apostrophe) are kept the same way.
+ */
+function serialise(doc: ReturnType<typeof create>): string {
+  return doc
+    .end({ prettyPrint: true, indent: "  " })
+    .replace(/[^\x00-\x7f]/gu, (ch) => `&#${ch.codePointAt(0)};`);
 }
 
 function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
@@ -971,6 +983,10 @@ function appendLineScore(
   line: { ns: number; ew: number },
 ): void {
   const suffix = LINE_SCORE_SUFFIX[scoringType] ?? "MATCH_POINTS";
-  resultEl.ele(`NS_${suffix}`).txt(String(line.ns));
-  resultEl.ele(`EW_${suffix}`).txt(String(line.ew));
+  // Matchpoints: an adjusted line keeps its exact share of the top, so print
+  // at most two decimals rather than any floating-point noise.
+  const format = (value: number) =>
+    suffix === "MATCH_POINTS" ? formatUpToTwoDecimals(value) : String(value);
+  resultEl.ele(`NS_${suffix}`).txt(format(line.ns));
+  resultEl.ele(`EW_${suffix}`).txt(format(line.ew));
 }

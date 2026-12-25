@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("@/socket/broadcast/swiss-draw-status", () => ({
+  pushSwissDrawStatus: vi.fn(),
+}));
 vi.mock("@/db/games", () => ({
   getDb: vi.fn(),
 }));
@@ -38,6 +41,7 @@ import {
   broadcastLeaderboardChanged,
   broadcastResultsChanged,
 } from "./broadcast-results";
+import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -75,6 +79,13 @@ describe("broadcastResultsChanged", () => {
     // adds no team framing.
     vi.mocked(getAnySectionMovement).mockResolvedValue(null);
     vi.mocked(buildTeamTravellerMatches).mockResolvedValue([]);
+  });
+
+  it("tells director devices the Swiss draw status even when no results view is open", async () => {
+    const io = makeIo({});
+    await broadcastResultsChanged(io, "g1", 3);
+    expect(pushSwissDrawStatus).toHaveBeenCalledWith(io, "g1");
+    expect(buildLeaderboards).not.toHaveBeenCalled();
   });
 
   it("recomputes and emits the leaderboard when its room is occupied", async () => {

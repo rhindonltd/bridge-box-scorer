@@ -4,7 +4,7 @@ import { impVpWinner, impVpSided } from "./imp-vp-table";
 /**
  * Verifies the EBU IMP → VP discrete scale (ported from the EBU vps.js
  * generator) against the published tables:
- *  - the 20-VP full-match table (docs/imp-vp-conversion-table.txt), all 20
+ *  - the EBU's published 20-VP full-match table, all 20
  *    listed board counts;
  *  - the 10-VP half-match ("triangular") table (the 3- and 4-board columns from
  *    the supplied screenshot).

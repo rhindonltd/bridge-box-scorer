@@ -1,5 +1,5 @@
 /**
- * play-flow, pure entry (docs/design/modules.md §11).
+ * play-flow, pure entry (see README.md in this folder).
  *
  * The player's side of a session: the schedule a pair plays (built from its
  * board rows), where a seat is in it (the current round, resting rounds and the

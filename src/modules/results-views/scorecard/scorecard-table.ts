@@ -1,3 +1,4 @@
+import { formatUpToTwoDecimals } from "@/model/decimals";
 import type { BoardOutcome } from "@/model/score";
 import type { PairScorecard, ScorecardBoard } from "@/model/scorecard";
 import { pairLabel } from "@/model/pair-label";
@@ -40,11 +41,6 @@ export interface ScorecardTableOptions {
   hideSection?: boolean;
 }
 
-/** A number for display: whole numbers as-is, otherwise up to two decimals. */
-function formatNumber(value: number): string {
-  return Number.isInteger(value) ? `${value}` : `${Number(value.toFixed(2))}`;
-}
-
 /** This board's matchpoints as a percentage of the top (50% when no top yet). */
 function percentOf(mp: { value: number; max: number }): number {
   return mp.max === 0 ? 50 : (mp.value / mp.max) * 100;
@@ -59,7 +55,9 @@ function valueCell(board: ScorecardBoard, view: ScorecardViewId): ScoreCell {
       );
     case "matchpoints": {
       const mp = board.matchpoints ?? { value: 0, max: 0 };
-      return textCell(`${formatNumber(mp.value)}/${formatNumber(mp.max)}`);
+      return textCell(
+        `${formatUpToTwoDecimals(mp.value)}/${formatUpToTwoDecimals(mp.max)}`,
+      );
     }
     case "cross-imps":
       return numberCell(board.crossImps ?? 0, 2);
@@ -74,7 +72,9 @@ function totalCell(boards: ScorecardBoard[], view: ScorecardViewId): ScoreCell {
       const max = boards.reduce((s, b) => s + (b.matchpoints?.max ?? 0), 0);
       return view === "percentage"
         ? numberCell(percentOf({ value, max }), 2)
-        : textCell(`${formatNumber(value)}/${formatNumber(max)}`);
+        : textCell(
+            `${formatUpToTwoDecimals(value)}/${formatUpToTwoDecimals(max)}`,
+          );
     }
     case "cross-imps":
       return numberCell(

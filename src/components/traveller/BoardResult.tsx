@@ -37,7 +37,7 @@ export function BoardResult({ boardOutcome }: Props) {
     const ew = adj?.ew ?? 0;
     /* v8 ignore stop */
     return (
-      <span className="text-amber-700 font-medium">
+      <span className="text-amber-800 font-medium">
         Adj {ns}%/{ew}%
       </span>
     );

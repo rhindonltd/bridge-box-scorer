@@ -16,13 +16,13 @@ import { generateAmericanWhistMitchell } from "@/modules/movement-catalog/pairs/
  * hesitation, doubleHesitation, web); at most one should be set. When none is
  * set a Standard Mitchell is produced.
  *
- * NOTE: the movement-selection layer is not yet updated to offer or persist the
- * newer movements (Blackpool and the Hesitation family). `rehydrateSelectedMovement`
- * still regenerates a Standard Mitchell for any persisted MITCHELL selection, and
- * `selectedMovementSchema` / the movement chooser UI do not yet expose these
- * flags. So today these generators are reachable only through this function, not
- * through the game start flow. Wiring selection / rehydration / UI is a
- * deliberate follow-up.
+ * NOTE: only some of these can be chosen for a game. `mitchellSpecSchema`
+ * (`src/model/selected-movement.ts`) keeps `skip`, `shareAndRelay`,
+ * `hesitation`, `web` and `americanWhist`, so those reach the start flow; it
+ * has no `blackpool`, `doubleHesitation`, `revengeRounds` or `modified`, so
+ * Blackpool and Double Hesitation are reachable only through this function.
+ * Offering them is an open decision (see "Changing this module" in the
+ * movement-catalog README).
  */
 /**
  * The variant discriminant flags, in the order they are checked. The first flag

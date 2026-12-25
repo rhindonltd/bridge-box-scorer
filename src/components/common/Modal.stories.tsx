@@ -63,3 +63,34 @@ export const LargePanel: Story = {
     ),
   },
 };
+
+/**
+ * A card taller than the screen, as the Split section form is on a small
+ * phone. It starts at the top and the dialog scrolls to its last line, rather
+ * than being cut off at both ends.
+ */
+export const TallCard: Story = {
+  args: {
+    children: (
+      <>
+        <ModalTitle className="mb-2 text-lg font-semibold text-gray-900">
+          A long form
+        </ModalTitle>
+        <div className="h-[150vh] text-sm text-gray-600">Many fields…</div>
+        <button type="button">Done</button>
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const body = canvasElement.ownerDocument.body;
+    await waitFor(() =>
+      expect(body.querySelector('[role="dialog"]')).toBeVisible(),
+    );
+    const title = body.querySelector("h2, [id^='headlessui-dialog-title']")!;
+    // The top of the card is on screen, not above it.
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    // The layer around the card scrolls to reach the rest of it.
+    const layer = body.querySelector<HTMLElement>(".overflow-y-auto")!;
+    await expect(layer.scrollHeight).toBeGreaterThan(layer.clientHeight);
+  },
+};

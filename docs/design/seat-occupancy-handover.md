@@ -29,6 +29,14 @@ Source of truth for the rules: `docs/reference/ebu-white-book-scoring.md`
 
 ## 1. The scenario and the exact rule
 
+> **Superseded:** the AVE− rule for the real pair's early boards in this section
+> (and in "The real pair's gap" below) is no longer how the app scores a
+> handover. An arriving pair is ranked only on the boards it played
+> (`readLeaderboardInputs` in `src/services/leaderboard-service.ts`; e2e checks
+> SUB-9 and SUB-10 in `docs/e2e/03-manage-game.md`), and the `unplayedBoards`
+> field that carried the gap has been removed. Scoring those boards AVE− again
+> would be a new feature.
+
 A pair is missing at the start (or drops out mid-session). A **stand-by /
 substitute** sits in and plays some boards. Later the **real pair** arrives in
 time to play the rest and reclaims the seat.
@@ -273,6 +281,9 @@ NOT drop by itself, so the exclusion is what unranks it (§2.4.9), exactly like
 `WITHOUT_STANDING`.
 
 ### The real pair's gap — explicit unplayed set
+
+> **Superseded:** see the note at the start of section 1. The real pair is
+> ranked only on the boards it played; `unplayedBoards` no longer exists.
 
 After the rewrite the real pair's early rows carry the SUB's id, so there is no
 row carrying the real pair's id on those boards for `withdrawalCreditBoards`'

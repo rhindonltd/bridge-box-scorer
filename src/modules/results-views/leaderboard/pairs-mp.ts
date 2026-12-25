@@ -1,3 +1,4 @@
+import { formatUpToTwoDecimals } from "@/model/decimals";
 import type { PairMatchpointOverallScore } from "@/model/leaderboard";
 import {
   ScoreTable,
@@ -22,7 +23,9 @@ const mpView: OverallView<MpOverall> = {
         cells: [
           rankCell(row),
           multilineCell(pairNameLines(participants, row.pairId)),
-          textCell(`${row.totalMP}/${row.maxMP}`),
+          textCell(
+            `${formatUpToTwoDecimals(row.totalMP)}/${formatUpToTwoDecimals(row.maxMP)}`,
+          ),
         ],
       })),
     };

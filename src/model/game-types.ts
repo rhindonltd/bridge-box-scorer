@@ -39,6 +39,38 @@ export const ScoringTypes = [
 ] as const;
 export type ScoringType = (typeof ScoringTypes)[number];
 
+/**
+ * The scoring types each game type may use. IMP, IMP→VP, BAM and
+ * Point-a-Board compare a team's two tables, so they are for teams only;
+ * pairs are scored by matchpoints or cross-IMPs. Scoring throws on a pairs
+ * game with a teams scoring type, so every way into a game checks this.
+ */
+const SCORING_TYPES_FOR: Readonly<Record<GameType, readonly ScoringType[]>> = {
+  PAIRS: ["MP", "XIMP"],
+  TEAMS: ["IMP", "IMP_VP", "BAM", "PAB"],
+};
+
+/** Whether `scoringType` is one a `gameType` game may use. */
+export function isScoringTypeFor(
+  gameType: GameType,
+  scoringType: ScoringType,
+): boolean {
+  return SCORING_TYPES_FOR[gameType].includes(scoringType);
+}
+
+/**
+ * The scoring a new game gets when none is chosen, as the create form
+ * defaults: matchpoints for pairs, IMPs converted to VPs for Swiss Teams, and
+ * IMPs for other teams games.
+ */
+export function defaultScoringTypeFor(
+  gameType: GameType,
+  eventFormat: GameFormat = "STANDARD",
+): ScoringType {
+  if (gameType === "PAIRS") return "MP";
+  return eventFormat === "SWISS" ? "IMP_VP" : "IMP";
+}
+
 /** The EBU tournament level a game is reported at. */
 export const TournamentLevels = [
   "NORMAL_CLUB",

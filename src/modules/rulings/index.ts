@@ -4,7 +4,7 @@
  * of the ranking — plus who holds a seat after a §2.4.7 handover (the
  * handover rules and the ranked / device / merged-line occupant picks).
  * Pure and browser-safe; depends only on the kernel (`@/model`). See
- * docs/design/modules.md §8.
+ * README.md in this folder.
  */
 
 export { applyRulings, appliesPairsAbsences } from "./apply-rulings";

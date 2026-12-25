@@ -762,7 +762,8 @@ export function groupTeamTriples<R extends TeamMatchRow>(
  * credited to: the round the team's own NS (home) pair hosted this comparison
  * in (its home room's round). For a SHORT triple both of a team's comparisons
  * credit the single round; for a LONG triple they split across R and R+1 by
- * which round the team's NS pair hosted each opponent (design §5).
+ * which round the team's NS pair hosted each opponent
+ * (docs/swiss-teams-triples-design.md §5).
  */
 export interface TripleTeamStake<R extends TeamMatchRow> {
   teamId: string;

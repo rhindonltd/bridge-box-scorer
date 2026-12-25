@@ -34,7 +34,7 @@ import { excludeFromLeaderboard, padBaselineLines } from "./rankings";
  * Event scoring: turn an event's ruled rows into standings — the combined
  * (all sections pooled) ranking and one ranking per section. Pure; the core
  * reads the rows, applies the rulings (`@/modules/rulings`) and passes the
- * result here. See docs/design/modules.md §9.
+ * result here. See ../README.md.
  */
 
 /** The game settings that choose the scoring method. */

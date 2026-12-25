@@ -4,6 +4,7 @@ import { Rooms } from "@/socket/rooms";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
+import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
 import type { SectionLetter } from "@/model/participants";
 
 /**
@@ -16,6 +17,8 @@ import type { SectionLetter } from "@/model/participants";
  *  2. A fresh leaderboard snapshot to the leaderboard room (occupancy-gated).
  *  3. Resume the section's timer, which parks in `awaitingDraw` between rounds
  *     — committing the draw starts the new round's clock.
+ *  4. The new draw status to the director room, so a "draw the next round"
+ *     prompt still open on another director device closes.
  *
  * Both the pairs and the teams draw handlers call this identically after a
  * successful commit, so it is the single owner of the sequence. The caller
@@ -32,6 +35,7 @@ export async function broadcastAfterDrawCommit(
   await broadcastLeaderboardChanged(io, gameId);
 
   await resumeTimerAfterDraw(io, gameId, section);
+  await pushSwissDrawStatus(io, gameId);
 }
 
 /**

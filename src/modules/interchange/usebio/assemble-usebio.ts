@@ -34,7 +34,7 @@ import {
 /**
  * Lay a scored event out as USEBIO data. Every number comes from the scoring
  * run (`scoreEvent`) the leaderboard uses; this only chooses what goes where
- * in the file. See docs/design/interchange.md (E1–E12).
+ * in the file. See the Formats section of the interchange README.
  */
 
 /** A pair that can appear in the file: a seated pair, or a handover stand-in. */

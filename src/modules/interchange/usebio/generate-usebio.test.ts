@@ -1305,3 +1305,36 @@ describe("generateUsebioXml", () => {
     });
   });
 });
+
+describe("generateUsebio character encoding", () => {
+  it("writes names with accents and other non-ASCII characters as character references", () => {
+    const data = makeBasicGameData();
+    data.pairs[0].player1 = {
+      firstName: "Renée",
+      lastName: "O’Neill",
+      nationalId: null,
+    };
+    data.pairs[0].player2 = {
+      firstName: "Łukasz",
+      lastName: "Wójcik",
+      nationalId: null,
+    };
+
+    const xml = generateUsebioXml(data);
+
+    // The file declares ISO-8859-1 and is pure ASCII, so it reads the same
+    // whichever encoding the bytes travel in.
+    expect(xml).toContain('encoding="iso-8859-1"');
+    expect(/[^\x00-\x7f]/u.test(xml)).toBe(false);
+    expect(xml).toContain("Ren&#233;e");
+    expect(xml).toContain("O&#8217;Neill");
+    expect(xml).toContain("&#321;ukasz");
+    expect(xml).toContain("W&#243;jcik");
+  });
+
+  it("leaves a file with plain names unchanged", () => {
+    const xml = generateUsebioXml(makeBasicGameData());
+    expect(xml).not.toContain("&#");
+    expect(xml).toContain("Alice");
+  });
+});

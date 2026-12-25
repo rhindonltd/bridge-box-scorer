@@ -3,7 +3,7 @@ import { mpVpFromPercent } from "./mp-vp-table";
 
 /**
  * Verifies the EBU matchpoint → VP threshold tables (see
- * docs/mp-vp-conversion-tables.txt). The winner side (pct >= 50) reads its VP
+ * the EBU's published MP-to-VP tables). The winner side (pct >= 50) reads its VP
  * from the board-count column; a value exactly ON a printed threshold stays in
  * that (lower) band ("not exceeding"); below 50% mirrors to pool - winnerVp.
  */

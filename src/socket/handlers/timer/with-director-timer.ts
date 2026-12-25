@@ -18,7 +18,7 @@ interface DirectorTimerPayload {
 
 /**
  * Shared wiring for the director-authed timer command handlers (start, pause,
- * next round, previous, adjust time, update config). Every one of them:
+ * next round, previous, adjust time). Every one of them:
  *
  *  1. validates the director token (→ Unauthorized),
  *  2. resolves the section's engine (→ Timer not found),

@@ -117,7 +117,7 @@ export interface TripleComparison {
   high: TeamId;
   /** The two physical table-rows (open + closed room) for this comparison. */
   rows: TeamsSeatPlacement[];
-  /** Which board subset this comparison uses (A/B/C short, R1/R2 long). */
+  /** Which board subset this comparison uses (A, B or C, short and long). */
   boardSet: TripleBoardSet;
 }
 

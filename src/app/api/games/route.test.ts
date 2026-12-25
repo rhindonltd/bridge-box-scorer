@@ -126,6 +126,58 @@ describe("POST /api/games", () => {
     expect((await findGameById(result.game.gameId))?.eventFormat).toBe("SWISS");
   });
 
+  it.each(["IMP", "IMP_VP", "BAM", "PAB"])(
+    "rejects a pairs game scored by teams scoring (%s)",
+    async (scoringType) => {
+      const eventName = `Pairs by ${scoringType}`;
+      const res = await post({
+        ...validBody,
+        eventName,
+        eventFormat: "SWISS",
+        scoringType,
+      });
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toMatchObject({
+        success: false,
+        error: `A pairs game cannot be scored by ${scoringType}`,
+      });
+      expect(gamesNamed(eventName)).toHaveLength(0);
+    },
+  );
+
+  it("rejects a teams game scored by matchpoints", async () => {
+    const res = await post({
+      ...validBody,
+      eventName: "Teams by MP",
+      gameType: "TEAMS",
+      scoringType: "MP",
+    });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: "A teams game cannot be scored by MP",
+    });
+  });
+
+  it.each([
+    ["STANDARD", "IMP"],
+    ["SWISS", "IMP_VP"],
+  ])(
+    "gives a %s teams game with no scoring its default (%s)",
+    async (eventFormat, expected) => {
+      const res = await post({
+        ...validBody,
+        eventName: `Teams ${eventFormat}`,
+        gameType: "TEAMS",
+        eventFormat,
+      });
+      expect(res.status).toBe(201);
+      const { result } = (await res.json()) as Created;
+      expect((await findGameById(result.game.gameId))?.scoringType).toBe(
+        expected,
+      );
+    },
+  );
+
   it("rejects an unknown event format", async () => {
     clearBroadcasts();
     const res = await post({ ...validBody, eventFormat: "ROUND_ROBIN" });

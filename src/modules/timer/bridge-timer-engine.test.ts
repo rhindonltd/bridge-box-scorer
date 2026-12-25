@@ -172,27 +172,6 @@ describe("BridgeTimerEngine", () => {
     });
   });
 
-  describe("reset", () => {
-    it("resets to initial play state", () => {
-      const engine = new BridgeTimerEngine(
-        makeState({
-          phase: "move",
-          round: 3,
-          isRunning: true,
-          phaseStartedAt: Date.now(),
-          remainingMs: 30_000,
-        }),
-      );
-      engine.reset();
-      const state = engine.getState();
-      expect(state.phase).toBe("play");
-      expect(state.round).toBe(1);
-      expect(state.isRunning).toBe(false);
-      expect(state.phaseStartedAt).toBeNull();
-      expect(state.remainingMs).toBeNull();
-    });
-  });
-
   describe("nextPhase", () => {
     it("transitions from play to move", () => {
       const engine = new BridgeTimerEngine(makeState({ phase: "play" }));
@@ -243,48 +222,6 @@ describe("BridgeTimerEngine", () => {
       );
       engine.nextPhase();
       expect(engine.getState().isRunning).toBe(false);
-    });
-  });
-
-  describe("skipRound", () => {
-    it("advances to next round in move phase", () => {
-      const engine = new BridgeTimerEngine(
-        makeState({ phase: "play", round: 2 }),
-      );
-      engine.skipRound();
-      expect(engine.getState().round).toBe(3);
-      expect(engine.getState().phase).toBe("move");
-      expect(engine.getState().isRunning).toBe(false);
-    });
-
-    it("finishes when on last round", () => {
-      const engine = new BridgeTimerEngine(
-        makeState({ phase: "play", round: 5, totalRounds: 5 }),
-      );
-      engine.skipRound();
-      expect(engine.getState().phase).toBe("finished");
-    });
-  });
-
-  describe("updateConfig", () => {
-    it("updates boardsPerRound and totalRounds", () => {
-      const engine = new BridgeTimerEngine(makeState());
-      engine.updateConfig(4, 7, 480, 90);
-      const state = engine.getState();
-      expect(state.boardsPerRound).toBe(4);
-      expect(state.totalRounds).toBe(7);
-      expect(state.playDuration).toBe(480);
-      expect(state.moveDuration).toBe(90);
-    });
-
-    it("adjusts remainingMs when paused and duration changes", () => {
-      // Paused with 300s remaining out of 420s play duration (120s elapsed)
-      const engine = new BridgeTimerEngine(
-        makeState({ remainingMs: 300_000, playDuration: 420 }),
-      );
-      // New play duration is 480s; elapsed 120s -> remaining = 480000-120000 = 360000
-      engine.updateConfig(3, 5, 480, 60);
-      expect(engine.getState().remainingMs).toBe(360_000);
     });
   });
 });
@@ -607,68 +544,6 @@ describe("BridgeTimerEngine - adjustTime", () => {
   });
 });
 
-describe("BridgeTimerEngine - updateConfig live edits", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2024-01-01T12:00:00Z"));
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("recomputes remaining for a RUNNING play phase and preserves elapsed", () => {
-    const now = Date.now();
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "play",
-        isRunning: true,
-        phaseStartedAt: now - 120_000, // 120s elapsed of 420s
-        playDuration: 420,
-      }),
-    );
-
-    // New play duration 480s; elapsed 120s -> remaining should be 360s.
-    engine.updateConfig(3, 5, 480, 60);
-
-    expect(engine.getRemainingMs(now)).toBe(360_000);
-    expect(engine.getState().playDuration).toBe(480);
-  });
-
-  it("applies break schedule and warning threshold", () => {
-    const engine = new BridgeTimerEngine(makeBreakState());
-
-    engine.updateConfig(3, 5, 420, 60, {
-      breaks: [durationBreak(2, 10)],
-      warningSeconds: 30,
-    });
-
-    expect(engine.getState().breaks).toEqual([durationBreak(2, 10)]);
-    expect(engine.getState().warningSeconds).toBe(30);
-  });
-
-  it("does not wipe breaks when the breaks option is omitted", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({ breaks: [durationBreak(2, 10)] }),
-    );
-
-    engine.updateConfig(3, 5, 420, 60, { warningSeconds: 45 });
-
-    expect(engine.getState().breaks).toEqual([durationBreak(2, 10)]);
-    expect(engine.getState().warningSeconds).toBe(45);
-  });
-
-  it("stores the timing mode when supplied in options", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({ timingMode: "perRound" }),
-    );
-
-    engine.updateConfig(3, 5, 420, 60, { timingMode: "perBoard" });
-
-    expect(engine.getState().timingMode).toBe("perBoard");
-  });
-});
-
 describe("BridgeTimerEngine - running-state and edge branches", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -817,84 +692,6 @@ describe("BridgeTimerEngine - running-state and edge branches", () => {
     expect(state.breakDurationMs).toBe(480_000);
     expect(state.isRunning).toBe(true);
   });
-
-  it("updateConfig recomputes a paused MOVE phase against the new move duration", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "move",
-        round: 2,
-        remainingMs: 30_000, // 30s remain of 60s -> 30s elapsed
-        moveDuration: 60,
-      }),
-    );
-
-    // New move duration 90s; elapsed 30s -> remaining 60s.
-    engine.updateConfig(3, 5, 420, 90);
-
-    expect(engine.getState().remainingMs).toBe(60_000);
-    expect(engine.getState().moveDuration).toBe(90);
-  });
-
-  it("updateConfig recomputes a RUNNING move phase, re-anchoring phaseStartedAt", () => {
-    const now = Date.now();
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "move",
-        round: 2,
-        isRunning: true,
-        phaseStartedAt: now - 20_000, // 20s elapsed
-        moveDuration: 60,
-      }),
-    );
-
-    // New move duration 90s; elapsed 20s -> remaining 70s.
-    engine.updateConfig(3, 5, 420, 90);
-
-    expect(engine.getRemainingMs(now)).toBe(70_000);
-    expect(engine.getState().moveDuration).toBe(90);
-  });
-
-  it("updateConfig keeps existing durations when play/move durations are null", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "play",
-        remainingMs: 300_000,
-        playDuration: 420,
-        moveDuration: 60,
-      }),
-    );
-
-    // Pass null durations -> `?? this.state.*Duration` fallbacks and the
-    // `!= null` guards both take their false branch (durations unchanged).
-    engine.updateConfig(
-      3,
-      5,
-      null as unknown as number,
-      null as unknown as number,
-    );
-
-    const state = engine.getState();
-    expect(state.playDuration).toBe(420);
-    expect(state.moveDuration).toBe(60);
-  });
-
-  it("updateConfig on a break phase leaves the frozen break duration untouched", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "break",
-        round: 2,
-        breakDurationMs: 300_000,
-        remainingMs: 300_000,
-      }),
-    );
-
-    engine.updateConfig(3, 5, 480, 90);
-
-    // Break duration is not recomputed by updateConfig.
-    expect(engine.getState().breakDurationMs).toBe(300_000);
-    expect(engine.getState().remainingMs).toBe(300_000);
-    expect(engine.getState().playDuration).toBe(480);
-  });
 });
 
 describe("BridgeTimerEngine - restartPhase / nextPhase edge branches", () => {
@@ -1011,45 +808,6 @@ describe("BridgeTimerEngine - restartPhase / nextPhase edge branches", () => {
     expect(state.round).toBe(1);
     expect(state.phase).toBe("play");
     expect(state.isRunning).toBe(false);
-  });
-
-  it("updateConfig on a MOVE phase keeps the move duration when null is passed", () => {
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "move",
-        round: 2,
-        remainingMs: 30_000,
-        moveDuration: 60,
-      }),
-    );
-
-    // moveDuration null -> newDuration uses `?? this.state.moveDuration` (60).
-    engine.updateConfig(3, 5, 420, null as unknown as number);
-
-    // Elapsed 30s against unchanged 60s duration -> remaining stays 30s.
-    expect(engine.getState().remainingMs).toBe(30_000);
-    expect(engine.getState().moveDuration).toBe(60);
-  });
-
-  it("updateConfig on a RUNNING MOVE phase keeps the move duration when null is passed", () => {
-    const now = Date.now();
-    const engine = new BridgeTimerEngine(
-      makeBreakState({
-        phase: "move",
-        round: 2,
-        isRunning: true,
-        phaseStartedAt: now - 20_000, // 20s elapsed of 60s
-        moveDuration: 60,
-      }),
-    );
-
-    // moveDuration null on the running path: the `moveDuration != null` guard
-    // is false, so the stored move duration is left untouched and the reanchor
-    // runs against the unchanged 60s duration.
-    engine.updateConfig(3, 5, 420, null as unknown as number);
-
-    expect(engine.getState().moveDuration).toBe(60);
-    expect(engine.getRemainingMs(now)).toBe(40_000);
   });
 });
 
@@ -1171,4 +929,27 @@ describe("BridgeTimerEngine — Swiss awaitingDraw", () => {
     engine.adjustTime(60_000);
     expect(engine.getRemainingMs()).toBe(0);
   });
+});
+
+describe("director actions after a restart", () => {
+  it("clears the restart notice when time is adjusted on the paused timer", () => {
+    const engine = new BridgeTimerEngine(
+      makeState({ isRunning: false, remainingMs: 0, pausedByRestart: true }),
+    );
+    engine.adjustTime(120_000);
+    expect(engine.getState().pausedByRestart).toBeUndefined();
+    expect(engine.getState().remainingMs).toBe(120_000);
+  });
+});
+
+describe("nextPhase outside a round", () => {
+  it.each([null, "awaitingDraw", "finished"] as const)(
+    "leaves a %s timer where it is",
+    (phase) => {
+      const before = makeState({ phase, round: 2, isRunning: false });
+      const engine = new BridgeTimerEngine({ ...before });
+      engine.nextPhase();
+      expect(engine.getState()).toEqual(before);
+    },
+  );
 });

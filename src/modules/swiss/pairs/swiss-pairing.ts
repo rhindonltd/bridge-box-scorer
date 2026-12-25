@@ -219,7 +219,8 @@ function chooseSitOut(
 // group and WHICH half each non-anchor plays (the "who plays whom" phase). It
 // knows nothing about tables, directions, stationary pairs or board numbers —
 // those are the seating/materialize layers' job, exactly as `pairUp` is kept
-// separate from `seatMatches`. See docs/swiss-pairs-half-matches-design.md.
+// separate from `seatMatches`. See the "2 half matches" section of the
+// module README.
 
 /**
  * A chosen 2-half-matches group: the three pair ids and which opponent the
@@ -338,8 +339,8 @@ export function reanchorHalfMatchGroup(
 /**
  * Decide which of a match's two pairs sits North/South, balancing direction
  * over the event. The pair with the greater NS-minus-EW surplus so far is put
- * East/West (and vice versa); ties break towards the higher-ranked pair sitting
- * North/South for determinism. Stationary handling is applied by the caller
+ * East/West (and vice versa); a tie seats the higher-ranked pair (`match.a`)
+ * North/South. Stationary handling is applied by the caller
  * before this is reached, so neither pair here is stationary.
  */
 function orientMatch(
@@ -351,20 +352,13 @@ function orientMatch(
     return c.ns - c.ew;
   };
 
-  const surplusA = surplus(match.a);
-  const surplusB = surplus(match.b);
-
-  // Higher NS surplus should now sit EW to even out.
-  if (surplusA > surplusB) return { ns: match.b, ew: match.a };
-  if (surplusB > surplusA) return { ns: match.a, ew: match.b };
-
-  // Tie: keep it deterministic — the earlier (higher-ranked) id sits NS.
-  // pairUp always builds matches with a < b (it pairs the first unused id with
-  // a later one), so the a > b arm is unreachable defensive code.
-  /* v8 ignore next 3 */
-  return match.a < match.b
-    ? { ns: match.a, ew: match.b }
-    : { ns: match.b, ew: match.a };
+  // The pair that has sat NS more often so far sits EW to even it out. When
+  // neither has (a tie), the higher-ranked pair sits NS: `pairUp` builds each
+  // match from the field in standings order, so `a` is the higher-ranked of
+  // the two (pair ids are just numbers and say nothing about rank).
+  return surplus(match.a) > surplus(match.b)
+    ? { ns: match.b, ew: match.a }
+    : { ns: match.a, ew: match.b };
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * interchange, pure entry (docs/design/modules.md §11).
+ * interchange, pure entry (see README.md in this folder).
  *
  * The file formats the app writes and reads. This entry holds PBN deal files
  * (writing, and parsing for deal import) and is browser-safe. The USEBIO 1.2

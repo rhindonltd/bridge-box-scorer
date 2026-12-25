@@ -170,7 +170,9 @@ function applyStandingsPasses(
  * Score a set of board rows into an overall score under the given scoring
  * type: score each board's traveller, apply the standings passes, record the
  * adjusted figures, then sum them with the scoring type's overall plugin.
- * Board-pooled pairs only (MP / Cross-IMP, and the IMP-family fallback).
+ * Board-pooled pairs only: MP and Cross-IMP. A pairs game with a teams
+ * scoring type (IMP, IMP→VP, BAM, Point-a-Board) throws below; the create and
+ * edit APIs refuse that combination (`isScoringTypeFor` in `@/model`).
  */
 export function scoreBoardsToOverall(
   boardRows: ResultRow[],

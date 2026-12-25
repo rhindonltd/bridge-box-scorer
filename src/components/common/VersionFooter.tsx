@@ -2,8 +2,7 @@ import { getVersionLabel } from "@/lib/version";
 
 /**
  * Small, unobtrusive footer showing the running app version/commit so an
- * operator can confirm which release is live without SSHing into the appliance
- * (see scorer-app-improvements.md, "Running-version visibility").
+ * operator can confirm which release is live without SSHing into the appliance.
  *
  * Server component: the version is resolved on the server from package.json and
  * the build-time commit env var.

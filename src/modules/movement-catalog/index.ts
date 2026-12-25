@@ -1,5 +1,5 @@
 /**
- * movement-catalog, pure entry (docs/design/modules.md §6.2).
+ * movement-catalog, pure entry (see README.md in this folder).
  *
  * Every movement whose schedule is fixed before play: the Mitchell variants and
  * American Whist teams generators, the recommendations, the display shapes for a

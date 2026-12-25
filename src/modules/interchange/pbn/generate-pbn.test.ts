@@ -58,6 +58,35 @@ describe("generatePbn", () => {
     expect(out).toContain('[Deal "N:');
   });
 
+  it("writes the Dealer and Vulnerable tags from the board number, before the deal", () => {
+    const boards = [1, 2, 3, 4, 7, 16];
+    const out = generatePbn(
+      data({ deals: new Map(boards.map((b) => [b, deal()])) }),
+    );
+    const block = (board: number) =>
+      out
+        .split("\n\n")
+        .find((b) => b.includes(`[Board "${board}"]`))!
+        .split("\n");
+    const expected: Record<number, [string, string]> = {
+      1: ["N", "None"],
+      2: ["E", "NS"],
+      3: ["S", "EW"],
+      4: ["W", "All"],
+      7: ["S", "All"],
+      16: ["W", "EW"],
+    };
+    for (const board of boards) {
+      const lines = block(board);
+      const [dealer, vulnerable] = expected[board];
+      const deal = lines.findIndex((l) => l.startsWith("[Deal "));
+      expect(lines[deal - 2]).toBe(`[Dealer "${dealer}"]`);
+      expect(lines[deal - 1]).toBe(`[Vulnerable "${vulnerable}"]`);
+      // The deal still starts with the same dealer.
+      expect(lines[deal]).toContain(`[Deal "${dealer}:`);
+    }
+  });
+
   it("emits boards in ascending order separated by a blank line", () => {
     const out = generatePbn(
       data({

@@ -27,7 +27,7 @@ export type ModalProps = {
 
 /**
  * The app's modal dialog: a dimmed backdrop and a centred panel that fade and
- * scale in and out. Name it with {@link ModalTitle} inside the panel.
+ * scale in and out. A panel taller than the screen scrolls. Name it with {@link ModalTitle} inside the panel.
  *
  * Both the backdrop and the panel are transition children. Without one on
  * the panel the dialog never finishes closing and leaves an empty panel on
@@ -53,18 +53,24 @@ export function Modal({
         >
           <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
         </TransitionChild>
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <TransitionChild
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
-          >
-            <DialogPanel className={panelClassName}>{children}</DialogPanel>
-          </TransitionChild>
+        {/* The layer scrolls, and the centring box is at least its height:
+            a short panel stays centred, and a panel taller than the screen
+            (a long form on a small phone) starts at the top and scrolls
+            instead of being cut off at both ends. */}
+        <div className="fixed inset-0 overflow-y-auto">
+          <div className="flex min-h-full items-center justify-center p-4">
+            <TransitionChild
+              as={Fragment}
+              enter="ease-out duration-150"
+              enterFrom="opacity-0 scale-95"
+              enterTo="opacity-100 scale-100"
+              leave="ease-in duration-100"
+              leaveFrom="opacity-100 scale-100"
+              leaveTo="opacity-0 scale-95"
+            >
+              <DialogPanel className={panelClassName}>{children}</DialogPanel>
+            </TransitionChild>
+          </div>
         </div>
       </Dialog>
     </Transition>

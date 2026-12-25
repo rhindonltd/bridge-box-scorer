@@ -56,6 +56,54 @@ describe("applyMitchellSitOut", () => {
   });
 });
 
+describe("applyMitchellSitOut with arrow-switch rounds", () => {
+  // Arrow switching numbers the pairs 1..n (NS) and n+1..2n (EW) rather than
+  // by seat, and the pairs swap direction for the switched rounds.
+  const switched = { ...spec, arrowSwitchRounds: 2 };
+
+  it("flags the missing EW pair's rounds, including after it switches to NS", () => {
+    const movement = generateStandardMitchell(switched);
+    const result = applyMitchellSitOut(movement, "A3EW");
+
+    // Pair 8 (3 + 5 tables) sits at 3EW in round 1.
+    const flagged = result.flatMap((t) =>
+      t.rounds
+        .filter((r) => r.sitOut)
+        .map((r) => ({
+          table: t.tableNumber,
+          round: r.roundNumber,
+          ns: r.ns,
+          ew: r.ew,
+        })),
+    );
+    expect(flagged).toHaveLength(5);
+    for (const f of flagged) expect([f.ns, f.ew]).toContain("8");
+    // The last two rounds are switched: pair 8 sits NS there.
+    expect(flagged.filter((f) => f.round >= 4).every((f) => f.ns === "8")).toBe(
+      true,
+    );
+    // Every table sits out exactly once.
+    for (const table of result) {
+      expect(table.rounds.filter((r) => r.sitOut)).toHaveLength(1);
+    }
+  });
+
+  it("flags the missing NS pair's own table every round", () => {
+    const movement = generateStandardMitchell(switched);
+    const result = applyMitchellSitOut(movement, "A2NS");
+    const table2 = result.find((t) => t.tableNumber === 2)!;
+    expect(table2.rounds.every((r) => r.sitOut)).toBe(true);
+    expect(sitOutCount(result)).toBe(5);
+  });
+});
+
+describe("applyMitchellSitOut with a seat outside the movement", () => {
+  it("flags nothing", () => {
+    const movement = generateStandardMitchell(spec);
+    expect(sitOutCount(applyMitchellSitOut(movement, "A9EW"))).toBe(0);
+  });
+});
+
 describe("generateStandardMitchellWithSitOut", () => {
   it("returns a movement with no sit-outs when none requested", () => {
     const result = generateStandardMitchellWithSitOut(spec, null);

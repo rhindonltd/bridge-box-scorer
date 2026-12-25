@@ -5,6 +5,9 @@ vi.mock("./draw-next-round.handler", () => ({
   registerDrawNextRoundHandler: vi.fn(),
   registerPreviewNextRoundHandler: vi.fn(),
 }));
+vi.mock("./draw-status-request.handler", () => ({
+  registerDrawStatusRequestHandler: vi.fn(),
+}));
 vi.mock("./draw-next-teams-round.handler", () => ({
   registerDrawNextTeamsRoundHandler: vi.fn(),
   registerPreviewNextTeamsRoundHandler: vi.fn(),
@@ -18,6 +21,7 @@ import {
   registerDrawNextTeamsRoundHandler,
   registerPreviewNextTeamsRoundHandler,
 } from "./draw-next-teams-round.handler";
+import { registerDrawStatusRequestHandler } from "./draw-status-request.handler";
 import { registerSwissHandlers } from "./swiss.handlers";
 
 describe("registerSwissHandlers", () => {
@@ -38,5 +42,6 @@ describe("registerSwissHandlers", () => {
       io,
     );
     expect(registerDrawNextTeamsRoundHandler).toHaveBeenCalledWith(socket, io);
+    expect(registerDrawStatusRequestHandler).toHaveBeenCalledWith(socket, io);
   });
 });

@@ -260,6 +260,20 @@ describe("drawSwissRound — direction balancing", () => {
 
     expect(result.seating[0]).toMatchObject({ ns: 1, ew: 2 });
   });
+
+  it("seats the higher-ranked pair NS on a tie even when it has the higher id", () => {
+    // Pair ids say nothing about rank: here the leaders are pairs 4 and 3.
+    // The draw is 4 v 1 and 3 v 2, every pair level on direction, so the
+    // higher-ranked pair of each match sits NS.
+    const result = drawSwissRound(
+      input({ tables: 2, standings: [4, 1, 3, 2] }),
+    );
+
+    expect(result.seating).toEqual([
+      expect.objectContaining({ ns: 4, ew: 1 }),
+      expect.objectContaining({ ns: 3, ew: 2 }),
+    ]);
+  });
 });
 
 describe("drawSwissRound — stationary pairs", () => {

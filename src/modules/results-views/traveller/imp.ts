@@ -6,6 +6,7 @@ import {
   textCell,
 } from "@/modules/results-views/table/score-table";
 import type { PerBoardView } from "@/modules/results-views/view-types";
+import { nsScoreCell, travellerRows } from "./traveller-rows";
 import { pairLabel } from "@/model/pair-label";
 
 type ImpScoredLines = ImpLine[];
@@ -15,9 +16,7 @@ const impView: PerBoardView<ImpScoredLines> = {
   label: "IMP",
   toTable(lines, options): ScoreTable {
     const hide = options?.hideSection ?? false;
-    const rows = lines
-      .filter((x) => x.score !== null)
-      .sort((a, b) => b.score! - a.score!);
+    const rows = travellerRows(lines, (l) => l.nsImps);
 
     return {
       columns: [
@@ -34,7 +33,7 @@ const impView: PerBoardView<ImpScoredLines> = {
           textCell(pairLabel(row.nsId, hide)),
           textCell(pairLabel(row.ewId, hide)),
           contractCell(row.outcome),
-          numberCell(row.score!),
+          nsScoreCell(row.score),
           numberCell(row.nsImps),
           numberCell(row.ewImps),
         ],

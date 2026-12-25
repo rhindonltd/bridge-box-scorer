@@ -494,6 +494,23 @@ Tap **OK** to commit the round exactly as shown — edited or not — and it the
 appears on every device, with each team's away pair told which table to move to;
 or **Cancel** to discard it and draw again.
 
+#### The "Round N is complete" prompt
+
+In both Swiss Pairs and Swiss Teams, once the last result of a round comes in,
+every director device on a game-management screen shows a prompt: **Round N is
+complete. Draw round N+1 now?**
+
+- **Draw round N+1** takes you to the **Movement** screen, where you draw the
+  round as described above. Nothing is drawn until you accept the review there.
+- **Cancel** (or tapping outside the prompt) leaves you on the screen you were
+  on. You can still draw later from **Movement**.
+
+You are asked once per round on each device, whichever button you choose. If a
+result is corrected and the round is no longer complete, an open prompt closes.
+Player devices and the room display never show the prompt, and it doesn't appear
+on the **Movement** screen itself, where the **Draw Next Round** button is
+already in view.
+
 ### Reviewing Swiss mismatches
 
 Each Swiss round is drawn from the standings at the time. If you later correct a
@@ -577,8 +594,10 @@ Game**. You can come back and change the settings any time before you start.
 
 ### Breaks
 
-Tap **+ Add break** to schedule a break **after a given round**. Each break is
-either:
+Tap **+ Add break** to schedule a break **after a given round**. Only one
+break can follow each round: a new break goes after the first round without one,
+the round stepper skips rounds that already have a break, and **+ Add break** is
+greyed out once every round has one. Each break is either:
 
 - **Duration** — a fixed number of minutes, or
 - **Resume at time** — a wall-clock time (HH:MM) to resume; the app shows the

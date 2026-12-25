@@ -1,5 +1,6 @@
 import { MatchpointLine } from "./mp";
 import { ScoredMpBoard } from "./neuberg-across-boards";
+import { classifyOutcome } from "./assigned";
 
 /**
  * EBU White Book §4.2.6.1 per-board matchpoint rounding.
@@ -18,6 +19,12 @@ import { ScoredMpBoard } from "./neuberg-across-boards";
  * rounded per-board figures are what both the overall ranking sums and the
  * traveller displays, so a published total equals the sum of the shown board
  * scores (the consistency §4.2.6.1 exists to guarantee).
+ *
+ * A director's artificial adjusted score (`A60/40` and the like) is NOT
+ * rounded: the pairs get exactly the percentage awarded (60% of the top), or
+ * the §4.1.1.1 "better than average" figure that replaced it. Played lines
+ * and weighted assigned scores (which are made of played results) are
+ * rounded.
  *
  * Only NS is rounded; EW is kept as `max − roundedNs` so a board's two seats
  * still sum exactly to its top. Because `max = 2*(A-1)` is always even, the
@@ -45,9 +52,13 @@ export function roundHalfAwayFromAverage(value: number, avg: number): number {
   return value >= avg ? Math.ceil(value) : Math.floor(value);
 }
 
-/** Round one board's lines to whole matchpoints, halves away from `max/2`. */
+/**
+ * Round one board's lines to whole matchpoints, halves away from `max/2`,
+ * leaving artificial adjusted lines exactly as awarded.
+ */
 function roundBoard(lines: MatchpointLine[]): MatchpointLine[] {
   return lines.map((line) => {
+    if (classifyOutcome(line.outcome) === "artificial") return line;
     const max = line.maxMatchPoints;
     // A neutered single-line board (max 0) has nothing to round.
     if (max <= 0) return line;

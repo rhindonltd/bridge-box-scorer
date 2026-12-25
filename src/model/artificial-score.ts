@@ -3,8 +3,9 @@
  * score (AVE+ / AVE / AVE−) for pairs scoring, in ONE place.
  *
  * Every pairs path that produces or recognises an artificial award reads these:
- * the per-board scorers (`traveller/pair/assigned.ts`), the "better than
- * average" uplift (`traveller/pair/better-than-average*.ts`) and the withdrawal
+ * the per-board scorers (`modules/scoring/traveller/pair/assigned.ts`), the
+ * "better than average" uplift (`traveller/pair/better-than-average*.ts` beside
+ * it) and the withdrawal
  * / late-arrival absent-board outcomes. The uplift only re-values a side whose
  * flat value equals exactly these numbers, so the scorer and the uplift must
  * agree — hence the shared constants.

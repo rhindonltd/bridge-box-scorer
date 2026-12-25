@@ -1,7 +1,7 @@
 /**
  * Scoring: turn ruled rows into numbers — per-board scores, the passes that
  * adjust them, and the standings for the whole event. Pure and browser-safe;
- * depends only on the kernel (`@/model`). See docs/design/modules.md §9.
+ * depends only on the kernel (`@/model`). See README.md in this folder.
  *
  * Everything outside `src/modules/scoring` imports from here, never from the
  * module's internal files.

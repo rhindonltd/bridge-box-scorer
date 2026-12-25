@@ -17,8 +17,8 @@ describe("ximp per-board views", () => {
       "EW",
       "Contract",
       "NS Score",
-      "NS IMP",
-      "EW IMP",
+      "NS X-IMP",
+      "EW X-IMP",
     ]);
 
     // Cross-imps are shown to 2 decimals.

@@ -44,7 +44,10 @@ import { findPairs } from "@/db/games/queries/find-pairs";
 import { findSections } from "@/db/games/queries/find-sections";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
-import { materializeSections } from "@/services/materialize-movement";
+import {
+  buildSectionRows,
+  materializeSections,
+} from "@/services/materialize-movement";
 import { checkStart, startGame } from "./start-game-service";
 import { PairSeat } from "@/model/participants";
 
@@ -421,6 +424,90 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
       table.rounds.some((r) => r.sitOut),
     );
     expect(anySitOut).toBe(false);
+  });
+
+  it.each([
+    ["an American Whist teams game", 5, americanWhist(5)],
+    [
+      "a Swiss Teams game",
+      4,
+      {
+        source: "SWISS_TEAMS" as const,
+        swissTeams: { teams: 4, rounds: 5, boardsPerRound: 6 },
+      },
+    ],
+  ])(
+    "starts %s with a seat marked expected-late, keeping that seat playable",
+    async (_label, tables, movement) => {
+      vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+      vi.mocked(findSections).mockResolvedValue([section("A", tables)] as any);
+      vi.mocked(getSectionMovement).mockResolvedValue(movement);
+      // One pair short: A3EW is empty and marked late.
+      vi.mocked(findPairs).mockResolvedValue(
+        seatedPairs(tables, "A", ["A3EW"]) as any,
+      );
+      vi.mocked(readExpectedLateSeats).mockResolvedValue(new Set(["A3EW"]));
+
+      const result = await startGame("g1");
+
+      expect(result.canStart).toBe(true);
+      expect(materializeSections).toHaveBeenCalledTimes(1);
+      const [, sections] = vi.mocked(materializeSections).mock.calls[0];
+      const movementPlan = sections[0].movement;
+      // Teams never sit out: the late seat is a real seat waiting for its
+      // pair, and it appears in the schedule.
+      expect(movementPlan.some((t) => t.rounds.some((r) => r.sitOut))).toBe(
+        false,
+      );
+      expect(
+        movementPlan.some((t) =>
+          t.rounds.some((r) => r.ns === "3EW" || r.ew === "3EW"),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("sits the empty seat's pair out of an arrow-switch Mitchell", async () => {
+    // Arrow switching numbers the pairs 1..5 (NS) and 6..10 (EW), so the
+    // sit-out must be found by who sits at the empty seat, not by its name.
+    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
+    vi.mocked(getSectionMovement).mockResolvedValue({
+      source: "MITCHELL" as const,
+      mitchell: {
+        tables: 5,
+        rounds: 5,
+        boardsPerRound: 3,
+        arrowSwitchRounds: 2,
+      },
+    });
+    vi.mocked(findPairs).mockResolvedValue(
+      seatedPairs(5, "A", ["A3EW"]) as any,
+    );
+
+    const result = await startGame("g1");
+
+    expect(result.canStart).toBe(true);
+    const [, sections] = vi.mocked(materializeSections).mock.calls[0];
+    const movement = sections[0].movement;
+    const sitOuts = movement.flatMap((table) =>
+      table.rounds.filter((r) => r.sitOut),
+    );
+    // Pair 8 (at 3EW in round 1) meets each table once, NS or EW.
+    expect(sitOuts).toHaveLength(5);
+    for (const r of sitOuts) expect([r.ns, r.ew]).toContain("8");
+    // The board writer maps each seat to its round-1 pair id; the empty seat
+    // maps to the phantom (pair 8), whose boards are all sit-outs.
+    const { anchors, boardRows } = buildSectionRows("A", movement);
+    expect(anchors).toContainEqual({ seat: "A3EW", anchorId: "A8" });
+    expect(anchors).toContainEqual({ seat: "A4EW", anchorId: "A9" });
+    const sitOutRows = boardRows.filter((b) => b.status === "SIT_OUT");
+    expect(sitOutRows.length).toBeGreaterThan(0);
+    for (const b of sitOutRows) expect([b.ns, b.ew]).toContain("A8");
+    // After the switch (rounds 4 and 5) pair 8 sits NS.
+    expect(
+      sitOutRows.filter((b) => b.roundNumber >= 4).every((b) => b.ns === "A8"),
+    ).toBe(true);
   });
 
   it("still blocks when a second gap is left UNMARKED", async () => {

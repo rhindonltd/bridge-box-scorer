@@ -124,6 +124,29 @@ export function buildTables(
 export const boardSetToBoardList = boardsForSet;
 
 /**
+ * Parse one table's line of a movement library file (pairs or teams) into its
+ * rounds: each `ns ew boardSet` triple is a round, in order, with the board
+ * set expanded at `boardsPerRound`.
+ */
+export const parsePairsRounds =
+  (boardsPerRound: number) =>
+  (
+    line: string,
+  ): {
+    round: number;
+    boards: number[];
+    participants: PairParticipants;
+  }[] =>
+    chunk(parseInts(line), 3).map(([ns, ew, boardSet], index) => ({
+      round: index + 1,
+      boards: boardSetToBoardList(boardSet, boardsPerRound),
+      participants: {
+        nsId: `${ns}`,
+        ewId: `${ew}`,
+      },
+    }));
+
+/**
  * Inverse of {@link boardSetToBoardList}: recover the 1-based board-set index
  * from the first board number of a round and the boards-per-round it was laid
  * out with. Board sets are always aligned to boards-per-round boundaries, so

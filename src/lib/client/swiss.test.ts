@@ -13,6 +13,7 @@ import {
   commitNextSwissRound,
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
+  requestSwissDrawStatus,
   type SwissPreviewAck,
 } from "./swiss";
 
@@ -212,6 +213,28 @@ describe("commitNextSwissRound without a stored token", () => {
     expect(emitWithAck).toHaveBeenCalledWith(
       SocketEvents.DRAW_NEXT_SWISS_ROUND,
       expect.objectContaining({ directorToken: "" }),
+    );
+  });
+});
+
+describe("requestSwissDrawStatus", () => {
+  it("asks with this device's director token and returns the statuses", async () => {
+    const statuses = [{ section: "A", round: 1, nextRound: 2, ready: true }];
+    vi.mocked(emitWithAck).mockResolvedValue({ statuses });
+    await expect(requestSwissDrawStatus("g1")).resolves.toEqual(statuses);
+    expect(emitWithAck).toHaveBeenCalledWith(
+      SocketEvents.REQUEST_SWISS_DRAW_STATUS,
+      { gameId: "g1", directorToken: "dir-tok" },
+    );
+  });
+
+  it("sends an empty token when the device holds none", async () => {
+    vi.mocked(getDirectorToken).mockReturnValueOnce(null);
+    vi.mocked(emitWithAck).mockResolvedValue({ statuses: [] });
+    await requestSwissDrawStatus("g1");
+    expect(emitWithAck).toHaveBeenCalledWith(
+      SocketEvents.REQUEST_SWISS_DRAW_STATUS,
+      { gameId: "g1", directorToken: "" },
     );
   });
 });
