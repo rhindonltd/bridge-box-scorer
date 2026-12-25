@@ -36,7 +36,7 @@ export type CloudSyncJobStatus = {
 };
 
 /**
- * The box's advisory last-sync status (see cloud-sync-app-contract.md §2). The
+ * The box's advisory last-sync status, as its cloud-sync service writes it. The
  * `backup` and `logs` sections are independent — a club may back up data but
  * not ship logs.
  */

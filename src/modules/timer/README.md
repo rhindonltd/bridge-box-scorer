@@ -112,7 +112,7 @@ stateDiagram-v2
   finished --> play: previousPhase
 ```
 
-`null` is a configured timer that has not started. The engine never produces `null`, and promotion replaces the saved state with a new live one. `skipRound` and `previousPhase` also move between phases; see [API](#api).
+`null` is a configured timer that has not started. The engine never produces `null`, and promotion replaces the saved state with a new live one. `previousPhase` also moves between phases; see [API](#api).
 
 ## API
 
@@ -190,12 +190,9 @@ const configured = buildConfiguredTimerState({
 | `pauseAfterRestart()`                         | `pause()` and then sets `pausedByRestart = true`.                                                                                                                                                                                            |
 | `nextPhase()`                                 | Moves to the next phase. See below.                                                                                                                                                                                                          |
 | `resumeAfterDraw()`                           | Only from `awaitingDraw`; otherwise a no-op. Increments `round`, enters `play` and starts the clock.                                                                                                                                         |
-| `skipRound()`                                 | On the last round goes to `finished`. Otherwise increments `round` and enters `move`, paused. It ignores breaks and Swiss draws.                                                                                                             |
 | `restartPhase()`                              | Resets the current phase to its full length and pauses it. A no-op when `finished`. For a break it recomputes the length as if the previous play had just ended.                                                                             |
 | `previousPhase()`                             | Steps back one phase, restarted. Resumes only if the timer was running.                                                                                                                                                                      |
 | `adjustTime(deltaMs, applyToFutureSameType?)` | Adds or subtracts time on the current phase and clears `pausedByRestart`. No-op for `finished`, `awaitingDraw` and `null`.                                                                                                                   |
-| `updateConfig(...)`                           | Applies new boards, rounds, durations and options to a live engine and re-anchors the current phase.                                                                                                                                         |
-| `reset()`                                     | Sets `phase = "play"`, `round = 1`, paused with cleared runtime fields.                                                                                                                                                                      |
 
 `nextPhase()` in detail:
 
@@ -215,8 +212,6 @@ const configured = buildConfiguredTimerState({
 - In a `break`, `breakDurationMs` changes by the same amount, so the break's length changes. `applyToFutureSameType` has no effect on a break.
 - With `applyToFutureSameType` in `play` or `move`, `playDuration` or `moveDuration` also changes by `Math.round(deltaMs / 1000)` seconds, floored at 0, so later phases of that type inherit it.
 - A running timer is re-anchored so that the remaining time equals the new value.
-
-`updateConfig(boardsPerRound, totalRounds, playDuration, moveDuration, options?)`: `options` may carry `breaks`, `warningSeconds` and `timingMode`; an absent or `undefined` option leaves the stored value alone. A `null` duration keeps the old one. If the phase is `play` or `move`, the elapsed part of the phase is kept and the remaining time is recomputed against the new duration (paused: from `remainingMs`; running: from the real elapsed time). A break, `awaitingDraw`, `finished` or `null` state is left as it is. Nothing in the application calls `updateConfig` or `skipRound` or `reset` outside tests.
 
 ```ts
 const engine = new BridgeTimerEngine(state);
@@ -293,7 +288,7 @@ A Swiss timer (`requiresDrawBetweenRounds`) has no gap. The end of play enters `
 
 ### Durations
 
-- `play`: `playDuration` seconds. `move`: `moveDuration` seconds. Both are read at the time they are needed, so `adjustTime(..., true)` and `updateConfig` change later phases.
+- `play`: `playDuration` seconds. `move`: `moveDuration` seconds. Both are read at the time they are needed, so `adjustTime(..., true)` changes later phases.
 - `break`: the length is fixed when the break is entered and stored in `breakDurationMs`. It is not recomputed while the break runs, so a break keeps its length if the config changes.
 - `awaitingDraw` and `finished` have no duration.
 - The director's per-board input is converted to `playDuration` before the state reaches the module. `timingMode` only records which input was used.
@@ -311,7 +306,7 @@ Validation: a `resumeTime` break is invalid when the preceding play is projected
 
 - Running state is `isRunning: true`, `phaseStartedAt` set and `remainingMs: null`. Paused state is `isRunning: false`, `phaseStartedAt: null` and `remainingMs` set (or `null`, meaning the full phase).
 - `start()` resumes from `remainingMs`. It sets `phaseStartedAt = Date.now() - (phaseDuration - remaining)`, so the phase's original length stays the reference.
-- `nextPhase()`, `previousPhase()` and `skipRound()` preserve whether the timer was running, with one exception: `skipRound()` and `enterAwaitingDraw` leave it paused. Entering a break with `nextPhase()` sets `remainingMs` to the break length, so a paused timer shows the full break.
+- `nextPhase()` and `previousPhase()` preserve whether the timer was running, with one exception: `enterAwaitingDraw` leaves it paused. Entering a break with `nextPhase()` sets `remainingMs` to the break length, so a paused timer shows the full break.
 - Changing phase clears `pausedByRestart`, and so do `start()` and `adjustTime`: any director action on the timer dismisses the restart notice. `pause()` does not.
 
 ### Restart behaviour
@@ -331,7 +326,7 @@ The module's part is `pauseAfterRestart()` and the flag. `deriveTimerView` copie
 
 All times are epoch milliseconds. The engine's running state stores `phaseStartedAt` as an epoch value, not an elapsed counter, which is what makes persistence and restart work.
 
-- `BridgeTimerEngine` reads `Date.now()` inside `start`, `pause`, `adjustTime`, `updateConfig`, `nextPhase` and the paths that re-anchor the clock. Only `getRemainingMs` accepts an optional `now`.
+- `BridgeTimerEngine` reads `Date.now()` inside `start`, `pause`, `adjustTime`, `nextPhase` and the paths that re-anchor the clock. Only `getRemainingMs` accepts an optional `now`.
 - `validateStateBreaks`, `deriveTimerView` and `computePlayEndByRound` (a start time) take the time as a parameter. `deriveTimerView(null, …)` is the one exception and builds `new Date()`.
 - On the client, `TimerContext` supplies `now()`, which is `Date.now()` plus the offset learned from `serverNow` in the last `timer:sync`. A display with a wrong clock therefore still counts down correctly.
 - The scheduler adds 1000 ms to the remaining time before it calls `nextPhase()`. The displayed value reaches 0:00, the client renders it, and then the server moves on.
@@ -378,7 +373,7 @@ Invariants:
 Gotchas:
 
 - The engine mutates the state object it is given. `createEngine` and `getEngine` pass a state that nothing else keeps.
-- Any new phase must be handled in `getPhaseDurationMs`, `nextPhase`, `previousPhase`, `adjustTime`, `updateConfig`, the scheduler's early returns, `wasCountingDown` in `resume-timers.ts`, `deriveTimerView`, and `projectPlayEndByRound`.
+- Any new phase must be handled in `getPhaseDurationMs`, `nextPhase`, `previousPhase`, `adjustTime`, the scheduler's early returns, `wasCountingDown` in `resume-timers.ts`, `deriveTimerView`, and `projectPlayEndByRound`.
 - A break's duration is frozen in `breakDurationMs` on entry. Any code that changes a break must update `breakDurationMs` as well as `remainingMs`.
 - `deriveTimerView` and `projectPlayEndByRound` both walk the session and have separate copies of the "remaining in current phase" logic. Change both.
 - Whoever runs a transition must save and broadcast afterwards. The engine does neither.

@@ -67,8 +67,8 @@ export const mitchellSpecSchema = z.object({
  *   average-plus result.
  * - "HALF_MATCHES": three pairs play "2 half matches" — one anchor pair plays
  *   the full round against a different opponent in each half, and the other two
- *   each play one half (and are compensated for the half they miss). See
- *   `docs/swiss-pairs-half-matches-design.md`.
+ *   each play one half (and are compensated for the half they miss). See the
+ *   "2 half matches" section of `src/modules/swiss/README.md`.
  *
  * Only meaningful when the pair count is odd. There is no "long" variant for
  * pairs (it would be equivalent to two byes).

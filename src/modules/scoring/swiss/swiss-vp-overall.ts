@@ -1,4 +1,6 @@
 import { BoardOutcome } from "@/model/score";
+import { FULL_MATCH_VP } from "@/model/vp-pool";
+import { AVE_PLUS_FRACTION } from "@/model/artificial-score";
 import type { SwissVpMatch } from "./swiss-vp-round";
 
 /**
@@ -39,7 +41,7 @@ export interface SwissVpBoardRow {
  * The neutral running VP shown for a round that has been drawn but has no
  * results yet: half of the 20-point pool, i.e. a dead-average match.
  */
-export const NEUTRAL_VP = 10;
+export const NEUTRAL_VP = FULL_MATCH_VP / 2;
 
 /**
  * Victory Points awarded to a pair or team that sits out a round (an odd-field
@@ -48,7 +50,7 @@ export const NEUTRAL_VP = 10;
  * the sitting side, without matching a strong win. The same for matchpoint and
  * cross-IMP Swiss Pairs, and for Swiss Teams.
  */
-export const BYE_VP = 12;
+export const BYE_VP = AVE_PLUS_FRACTION * FULL_MATCH_VP;
 
 /** One Swiss Pairs bye: the sitting pair and the round it sat out. */
 export interface SwissPairsBye {

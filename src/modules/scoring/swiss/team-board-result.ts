@@ -87,9 +87,10 @@ export interface TeamBoardResult {
  * away pair). The result gives the two rooms' results and scores on the board
  * and the net IMPs the team gained or lost:
  *
- *   Room        Contract   Score
- *   Your table  4♠=        +620
- *   Teammates   4♠-1       -50    → +11 IMP to your team
+ *   Table        Contract   Score
+ *   Home         4♠=        +620
+ *   Away         4♠-1       -50
+ *   Team result             +11 IMP
  *
  * `instances` is the board's pooled lines (every table's row for this board, as
  * the traveller already holds). `viewingSeat` is the player's section-qualified

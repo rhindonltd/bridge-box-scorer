@@ -7,7 +7,7 @@ import { parsePbn } from "@/model/deal";
  * A PBN file holds zero or more games. For deal import we only care about two
  * tags per game: `Board` (the board number) and `Deal` (the four hands). All
  * other tags, auction/play sections and `{...}` diagrams are skipped. The deal
- * string itself is decoded by {@link parsePbn} in `./deal`.
+ * string itself is decoded by {@link parsePbn} from `@/model/deal`.
  *
  * Tolerated import-format quirks (PBN 2.1):
  *  - a UTF-8 BOM and CRLF line endings

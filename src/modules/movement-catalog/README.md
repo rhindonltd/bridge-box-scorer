@@ -42,7 +42,7 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 | `components/manage/sections/MovementPreviewDialog.tsx`                                                                     | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
 | `components/movement/*`, `hooks/movement-round-info.ts`, `hooks/stationary-pairs.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
 | `lib/client/sections.ts`, `hooks/selected-movement-name.ts`                                                                | the spec types (`MitchellMovementSpec`, `AmericanWhistTeamsSpec`, …)                            |
-| `src/scripts/migrate.ts`, `sync-movements.ts`, `seed-movements.ts`, `e2e-prepare.ts`, `e2e-seed/seed-game.ts`              | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
+| `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e-prepare.ts`, `e2e-seed/seed-game.ts`                                   | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
 
 ### What goes in and out
 
@@ -112,8 +112,6 @@ const tables = generateMitchell({
 `MitchellMovementSpec` ([`pairs/mitchell/mitchell-utils.ts`](pairs/mitchell/mitchell-utils.ts)) has `tables`, `rounds`, `boardsPerRound`, optional `arrowSwitchRounds`, the variant flags above, `revengeRounds` (Blackpool) and `modified` (Double Hesitation).
 
 Shared helpers in [`pairs/mitchell/mitchell-utils.ts`](pairs/mitchell/mitchell-utils.ts), used by the variants (internal): `wrapValue(value, modulus)` (wraps into `1..modulus`), `boardsForSet(set, perRound)`, `validateMitchellSpec`, `assertPositiveBoardsPerRound`, `getPairIds`, and `buildMitchell(spec, { tables, rounds }, assignments)`, the table-by-round loop that most variants share. A variant supplies `MitchellAssignments`: `ewTable(table, round)`, `boardSet(table, round)` and optionally `boardCopy(table, round)`. The two Hesitation generators instead use [`hesitation-utils.ts`](pairs/hesitation-mitchell/hesitation-utils.ts) (`circulateMovingPairs`, `buildPivotLayout`, `arrowSwitchSeat`, `layoutToTables`).
-
-[`pairs/mitchell/mitchell-options.ts`](pairs/mitchell/mitchell-options.ts) holds `findBestBoardsPerPlayer` and `generateMitchellOptions(tables, boardsPerPlayer, …)`, which pick a Mitchell spec for a table count. Nothing outside the module's own test calls them.
 
 Sit-out helper (internal): `generateStandardMitchellWithSitOut(spec, sitOutSeat)` and `applyMitchellSitOut(tables, sitOutSeat)` in [`pairs/standard-mitchell/sit-out.ts`](pairs/standard-mitchell/sit-out.ts).
 
@@ -373,7 +371,6 @@ Recommendations match on `(name, tables, rounds)` rather than the id.
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run build` (runs `prebuild` first)                          | `prebuild` runs `src/scripts/migrate.ts`, which calls `runCatalogMigrations` with the other databases. `build:sync-movements` bundles `dist/sync-movements.js` and copies the text files. |
 | `npm run sync:movements`                                         | Migrates, then `refreshCatalog`, via `tsx`. This is the normal way to reload the catalogue after editing a text file.                                                                     |
-| `npm run seed-movements`                                         | The same, kept for backward compatibility. `src/scripts/seed-movements.ts` is marked deprecated.                                                                                          |
 | `node -r ./scripts/allow-server-only.cjs dist/sync-movements.js` | The same on the appliance with plain `node`. Set `NODE_ENV=production` and `DATABASE_URL`.                                                                                                |
 | `npm run generate_movements_migration`                           | `drizzle-kit generate` with `drizzle.config.movements.ts`, after a change to `schema.ts`. Output goes to `drizzle/movements`.                                                             |
 | `npm run run_movements_migration`                                | `drizzle-kit migrate` with the same config.                                                                                                                                               |
@@ -395,7 +392,7 @@ movement-catalog/
 ├── shared.ts                     MovementType, file-header parsing, board-set helpers
 ├── catalog-summary.ts            CatalogMovementSummary, TeamsCatalogMovementSummary
 ├── pairs/
-│   ├── mitchell/                 generateMitchell dispatcher, buildMitchell, shared utils, mitchell-options
+│   ├── mitchell/                 generateMitchell dispatcher, buildMitchell, shared utils
 │   ├── standard-mitchell/        Standard Mitchell; sit-out.ts applies a sit-out
 │   ├── skip-mitchell/            Skip Mitchell
 │   ├── share-and-relay-mitchell/ Share and Relay Mitchell
@@ -455,6 +452,8 @@ npx vitest --project unit run src/modules/movement-catalog
 The repository enforces 100% statements, branches, functions and lines (`npm run coverage`). Mark only genuinely unreachable code with `/* v8 ignore … -- <reason> */`, as the module already does for defensive guards.
 
 ## Changing this module
+
+- **Open decision: Blackpool and Double Hesitation.** The generators support them (`generateBlackpool`, `generateDoubleHesitationMitchell`, through `VARIANT_GENERATORS`), but a game cannot use them yet. Offering them needs the four fields (`blackpool`, `doubleHesitation`, `revengeRounds`, `modified`) added to `mitchellSpecSchema` in `src/model/selected-movement.ts`, the variants added to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, and sit-out support (`planMovement` refuses a sit-out for any variant).
 
 ### Add a Mitchell variant
 

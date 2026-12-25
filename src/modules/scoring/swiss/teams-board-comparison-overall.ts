@@ -187,33 +187,3 @@ export function calculateTeamsBoardComparisonOverall<R extends SwissVpBoardRow>(
     lines,
   } as TeamBamOverallScore | TeamPabOverallScore;
 }
-
-/**
- * Board-a-Match overall standings (1 point per board). Thin wrapper over
- * {@link calculateTeamsBoardComparisonOverall}.
- */
-export function calculateTeamsBamOverall(
-  boardRows: SwissVpBoardRow[],
-  matchRows: TeamMatchStructureRow[],
-  options: { barometer: boolean; expectedBoards?: number },
-): TeamBamOverallScore {
-  return calculateTeamsBoardComparisonOverall(boardRows, matchRows, {
-    ...options,
-    scoring: "BAM",
-  }) as TeamBamOverallScore;
-}
-
-/**
- * Point-a-Board overall standings (2 points per board). Thin wrapper over
- * {@link calculateTeamsBoardComparisonOverall}.
- */
-export function calculateTeamsPabOverall(
-  boardRows: SwissVpBoardRow[],
-  matchRows: TeamMatchStructureRow[],
-  options: { barometer: boolean; expectedBoards?: number },
-): TeamPabOverallScore {
-  return calculateTeamsBoardComparisonOverall(boardRows, matchRows, {
-    ...options,
-    scoring: "PAB",
-  }) as TeamPabOverallScore;
-}

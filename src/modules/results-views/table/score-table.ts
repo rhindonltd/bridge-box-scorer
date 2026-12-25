@@ -4,7 +4,7 @@ import { BoardOutcome } from "@/model/score";
  * Framework-free, semantic description of a table produced by a scoring
  * plugin. The domain layer decides *what* to show (columns, cell values, which
  * rows to highlight); a display component decides *how* to render each cell
- * kind. This keeps `src/scoring/` free of React while still co-locating the
+ * kind. This keeps the scoring module free of React while still co-locating the
  * "what to show" decision with the scoring algorithm.
  */
 

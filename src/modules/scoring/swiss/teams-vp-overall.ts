@@ -81,7 +81,11 @@ export function calculateTeamsVpOverall<R extends SwissVpBoardRow>(
     // absolute VP), which a single zero-sum margin cannot.
     const voidCause = matchVoidCause(match);
     if (voidCause != null) {
-      const { home, opponent } = voidMatchVp(voidCause, 20, expectedBoards);
+      const { home, opponent } = voidMatchVp(
+        voidCause,
+        FULL_MATCH_VP,
+        expectedBoards,
+      );
       creditVp(totals, homeTeamId, round, home);
       creditVp(totals, opponentTeamId, round, opponent);
       record(detail(home, opponent, true));
@@ -100,7 +104,7 @@ export function calculateTeamsVpOverall<R extends SwissVpBoardRow>(
     // takes the mirror (20 − winner). A non-negative margin means the home team
     // won (zero is a tie: both get 10).
     const winnerVP = impVpWinner(Math.abs(margin), boardsPlayed, FULL_MATCH_VP);
-    const loserVP = 20 - winnerVP;
+    const loserVP = FULL_MATCH_VP - winnerVP;
     let homeVp = margin >= 0 ? winnerVP : loserVP;
     let opponentVp = margin >= 0 ? loserVP : winnerVP;
 

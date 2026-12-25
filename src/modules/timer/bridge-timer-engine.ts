@@ -145,12 +145,6 @@ export class BridgeTimerEngine {
     this.state.pausedByRestart = true;
   }
 
-  reset() {
-    this.state.phase = "play";
-    this.state.round = 1;
-    this.clearRuntimeFields();
-  }
-
   /**
    * Enter a break as the gap after the current round. Freezes the resolved
    * break duration into `breakDurationMs`/`remainingMs`. `priorPlayEndMs` is
@@ -268,17 +262,6 @@ export class BridgeTimerEngine {
     if (shouldContinue) {
       this.start();
     }
-  }
-
-  skipRound() {
-    if (this.state.round >= this.state.totalRounds) {
-      this.finish();
-      return;
-    }
-
-    this.state.round += 1;
-    this.state.phase = "move";
-    this.clearRuntimeFields();
   }
 
   /**
@@ -439,67 +422,6 @@ export class BridgeTimerEngine {
       // Re-anchor against the (possibly changed) phase duration so the running
       // remaining equals newRemaining.
       this.reanchorTo(newRemaining);
-    }
-  }
-
-  updateConfig(
-    boardsPerRound: number,
-    totalRounds: number,
-    playDuration: number,
-    moveDuration: number,
-    options?: {
-      breaks?: TimerState["breaks"];
-      warningSeconds?: number;
-      timingMode?: TimerState["timingMode"];
-    },
-  ) {
-    // How long the current play/move phase was before this config change; used
-    // below to recompute how much of it has elapsed. Read BEFORE the new
-    // durations are stored.
-    const oldPhaseDuration =
-      this.state.phase === "play"
-        ? this.state.playDuration
-        : this.state.moveDuration;
-
-    // A null duration means "keep the existing value" (callers pass null to
-    // change other config without touching a duration).
-    const nextPlayDuration = playDuration ?? this.state.playDuration;
-    const nextMoveDuration = moveDuration ?? this.state.moveDuration;
-
-    // 1. Apply the new config fields (durations + optional settings) up front,
-    //    so the re-anchor step below reads the new duration directly rather
-    //    than juggling the write order.
-    this.state.boardsPerRound = boardsPerRound;
-    this.state.totalRounds = totalRounds;
-    this.state.playDuration = nextPlayDuration;
-    this.state.moveDuration = nextMoveDuration;
-
-    if (options?.breaks !== undefined) {
-      this.state.breaks = options.breaks;
-    }
-    if (typeof options?.warningSeconds === "number") {
-      this.state.warningSeconds = options.warningSeconds;
-    }
-    if (options?.timingMode !== undefined) {
-      this.state.timingMode = options.timingMode;
-    }
-
-    // 2. Re-anchor an in-flight play/move phase to the new duration, preserving
-    //    how much has already elapsed. A break keeps its frozen duration and a
-    //    finished timer has nothing to re-anchor, so both are left untouched.
-    if (this.state.phase !== "play" && this.state.phase !== "move") return;
-
-    const newPhaseDuration =
-      this.state.phase === "play" ? nextPlayDuration : nextMoveDuration;
-
-    if (!this.state.isRunning && this.state.remainingMs != null) {
-      // Paused: shift the frozen remaining by the change in phase length.
-      const elapsedMs = oldPhaseDuration * 1000 - this.state.remainingMs;
-      this.state.remainingMs = Math.max(0, newPhaseDuration * 1000 - elapsedMs);
-    } else if (this.state.isRunning && this.state.phaseStartedAt != null) {
-      // Running: recompute remaining from real elapsed time and re-anchor.
-      const elapsedMs = Date.now() - this.state.phaseStartedAt;
-      this.reanchorTo(Math.max(0, newPhaseDuration * 1000 - elapsedMs));
     }
   }
 }

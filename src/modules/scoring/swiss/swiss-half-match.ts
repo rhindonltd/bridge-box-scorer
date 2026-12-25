@@ -12,8 +12,8 @@ import type { PairVoidFault } from "@/model/pairs-match-void";
  * round into half-segments, and the per-half VP conversions — so the two Swiss
  * Pairs VP scorers (`swiss-mp-vp-overall.ts`, `swiss-ximp-vp-overall.ts`) share
  * it without duplicating the rules. The actual per-board field scoring (match-
- * points vs cross-IMP) stays in each scorer: under the resolved model (Option
- * A, see `docs/swiss-pairs-half-matches-design.md` §4/Q-A) a half is scored
+ * points vs cross-IMP) stays in each scorer: a half (see the Swiss Pairs half
+ * matches section of `src/modules/scoring/README.md`) is scored
  * against the **whole section's field restricted to the half's board subset**,
  * exactly like a normal round — NOT an isolated two-pair head-to-head.
  *

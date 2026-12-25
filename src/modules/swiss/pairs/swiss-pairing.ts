@@ -219,7 +219,8 @@ function chooseSitOut(
 // group and WHICH half each non-anchor plays (the "who plays whom" phase). It
 // knows nothing about tables, directions, stationary pairs or board numbers —
 // those are the seating/materialize layers' job, exactly as `pairUp` is kept
-// separate from `seatMatches`. See docs/swiss-pairs-half-matches-design.md.
+// separate from `seatMatches`. See the "2 half matches" section of the
+// module README.
 
 /**
  * A chosen 2-half-matches group: the three pair ids and which opponent the

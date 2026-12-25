@@ -11,7 +11,7 @@ import { logger } from "@/lib/log";
  * this helper so they all inherit the same durability settings and are tracked
  * centrally for graceful shutdown.
  *
- * Durability rationale (see scorer-app-improvements.md):
+ * Durability rationale (see docs/durability-and-operations.md):
  * the appliance can lose power mid-write. WAL mode plus `synchronous = NORMAL`
  * greatly reduces the corruption risk from power loss and improves concurrent
  * read/write behaviour, while `busy_timeout` avoids spurious "database is

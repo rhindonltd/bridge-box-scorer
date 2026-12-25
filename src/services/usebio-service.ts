@@ -28,7 +28,7 @@ import { TournamentLevel } from "@/model/game-types";
  * scores it (the same read, rulings and `scoreEvent` run), and the interchange
  * module lays the result out as a USEBIO 1.2 file. This file only reads.
  *
- * Choices the file makes (docs/design/interchange.md):
+ * Choices the file makes (see src/modules/interchange/README.md, Formats):
  * - The file is only made for a finalised game, so every competitor has its
  *   results. A pair that withdrew with all its boards removed has none, and
  *   the rulings leave it out of every ranking, here as on the leaderboard.

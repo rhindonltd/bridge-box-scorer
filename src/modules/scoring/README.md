@@ -368,7 +368,7 @@ Invariants:
 Gotchas:
 
 - `scoreBoardsToOverall` throws for a scoring type with no `overall` plugin. A pairs game with a teams scoring type (IMP, IMP→VP, BAM, Point-a-Board) would reach it and throw, but no such game can exist: `isScoringTypeFor` in `src/model/game-types.ts` says which scoring each game type may use, and the create and edit APIs refuse anything else.
-- The EBU constants are spread over several files: the AVE percentages and `ARTIFICIAL_IMP_AWARD` are in `@/model/artificial-score`, the half-match fractions and the ±2 per comparison are in `swiss-half-match.ts`, `AVE_PLUS_IMPS = 3` and the 0.4, 0.5 and 0.6 fractions are repeated in `team-match-void-score.ts`, and `NEUTRAL_VP` and `BYE_VP` are in `swiss-vp-overall.ts`. Change them together.
+- The EBU constants live in the kernel: the AVE percentages and fractions and `ARTIFICIAL_IMP_AWARD` in `@/model/artificial-score`, and the VP pools in `@/model/vp-pool`. `NEUTRAL_VP` (half the full pool) and `BYE_VP` (AVE+ of the full pool) in `swiss-vp-overall.ts`, and the AVE values in `team-match-void-score.ts`, are built from them. Two rules keep their own figures because they are separate White Book rules: the §3.3.6.1 flat void (40% / 60%, `VOID_FLAT_FRACTION`) and the half-match compensation in `swiss-half-match.ts`.
 - The 20-VP pool is hard-coded in `teams-vp-overall.ts` for ordinary matches and in `creditMismatch` for Swiss Pairs.
 - Section scoring with `baseline: false` is for the §3.5 replay only.
 - Rank ties use a tolerance of 0.0001. Do not compare scores with `===` when deciding a tie.

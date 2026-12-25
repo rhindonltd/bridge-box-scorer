@@ -277,6 +277,7 @@ The `EVENT` header also carries, for every kind: `EVENT_DESCRIPTION`, `DATE` (`D
 - One `MATCH` per round: `ROUND_NUMBER`, `TEAM`, `OPPOSING_TEAM`, `START_BOARD_NUMBER`, `END_BOARD_NUMBER`, `TEAM_SCORE`, `OPPOSING_TEAM_SCORE`. Each `BOARD` has `EVENT_TYPE="SWISS_TEAMS"`, `BOARD_NUMBER`, `IMPS` (net, from the primary team's side) and a `TRAVELLER_LINE` for each room played.
 - A teams `TRAVELLER_LINE` starts with `DIRECTION` (the side the primary team sat), then `NS_PAIR_NUMBER` and `EW_PAIR_NUMBER` (omitted if the seat has no occupant), then the five shared detail elements. The pair numbers say which partnership played the board, which matters after a handover. A room played the wrong way round has its two pair numbers swapped.
 - With `matchScoringMethod: "IMPS"` (aggregate IMPs) `TEAM_SCORE` and `TOTAL_SCORE` are IMPs, and the ranking is on total IMPs. Otherwise they are Victory Points.
+- A team with a bye gets its 12 VP (the White Book's AVE+) in `TOTAL_SCORE`, but the bye round writes no `MATCH`, because there is no opponent.
 
 #### Board-a-Match and Point-a-Board
 
@@ -289,6 +290,7 @@ The module does not decide how sections are grouped. The caller passes `fields`,
 - Without a combined ranking, there is one `SECTION` per section, and board-pooled pairs use section-local numbers (`1NS`).
 - With a combined ranking (a multi-section game scored as one field), the caller passes a single field with `qualified: true`. The file has one `SECTION` and pair numbers keep their section (`A1NS`).
 - Swiss pair ids and team numbers are the same either way.
+- **Not yet confirmed:** how BridgeWebs reads a pooled multi-section file. The single combined `SECTION` follows the leaderboard, but it has not been checked against a real BridgeWebs upload. If BridgeWebs mishandles it, the fallback is one `SECTION` per section even with a combined ranking.
 
 #### Handed-over seats
 
@@ -347,5 +349,6 @@ Journeys in `tests/journeys/` that exercise the files through the app: `pbn.jour
 - **Keep the main entry browser-safe.** Do not import `xmlbuilder2` or anything from `usebio/` into `pbn/` or `index.ts`. Do not add anything to the main entry that reads files or the database.
 - **Do not add a module-level cache.** The module holds no state.
 - **Update the core callers.** A new event format needs an entry in the `buildUsebioData` switch and a `UsebioSnapshot` change, a new field in `usebio-service.ts`, and a check that `ebu-upload-service.ts` (EBU parser) and `bridgewebs-upload-service.ts` still accept the file. The ESLint `moduleBlock("interchange")` keeps the module to kernel imports.
+- **Check a real upload.** The EBU and BridgeWebs upload journeys use mocks. After a layout change, upload one real event to each and check the published result before relying on it.
 - **Regenerate the samples.** `npm run usebio-samples` writes `mp-pairs.xml`, `swiss-pairs.xml` and `swiss-teams.xml` to `./usebio-samples/`. `npm run pbn-samples` writes a PBN file to `./pbn-samples/`. Both directories are gitignored. They are hand-built, self-contained inputs for running an external validator or reader. They do not cover Cross-IMP, two-winner, board-comparison or multi-section files, so check those with a test-built `UsebioGameData`.
 - **PBN changes** also affect the BridgeWebs upload (`dealdata`) and the download route. The Import PBN page and `deal-import-bulk.handler.ts` consume `ParsedPbnBoard` and its error text.

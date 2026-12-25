@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SwissVpBoardRow } from "./swiss-vp-overall";
-import {
-  calculateTeamsBamOverall as calculateTeamsBamOverallImpl,
-  calculateTeamsPabOverall as calculateTeamsPabOverallImpl,
-} from "./teams-board-comparison-overall";
+import type {
+  TeamBamOverallScore,
+  TeamPabOverallScore,
+} from "@/model/leaderboard";
+import { calculateTeamsBoardComparisonOverall } from "./teams-board-comparison-overall";
 import { teamMatchStructureFromRows } from "./team-match-test-structure";
 
 // The teams scorers now take `matches` rows as structure; derive them from each
@@ -13,21 +14,22 @@ function calculateTeamsBamOverall(
   boardRows: SwissVpBoardRow[],
   options: { barometer: boolean; expectedBoards?: number },
 ) {
-  return calculateTeamsBamOverallImpl(
+  return calculateTeamsBoardComparisonOverall(
     boardRows,
     teamMatchStructureFromRows(boardRows),
-    options,
-  );
+    { ...options, scoring: "BAM" },
+  ) as TeamBamOverallScore;
 }
+
 function calculateTeamsPabOverall(
   boardRows: SwissVpBoardRow[],
   options: { barometer: boolean; expectedBoards?: number },
 ) {
-  return calculateTeamsPabOverallImpl(
+  return calculateTeamsBoardComparisonOverall(
     boardRows,
     teamMatchStructureFromRows(boardRows),
-    options,
-  );
+    { ...options, scoring: "PAB" },
+  ) as TeamPabOverallScore;
 }
 
 function row(overrides: Partial<SwissVpBoardRow>): SwissVpBoardRow {

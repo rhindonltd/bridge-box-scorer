@@ -10,8 +10,8 @@
  * OS) drop the network. See `captive-portal-app-contract.md`.
  *
  * This module is intentionally pure (no Next.js / I/O imports) so it can run in
- * the Edge middleware bundle and be unit-tested directly. The Next.js glue
- * lives in `src/middleware.ts`.
+ * the request proxy and be unit-tested directly. The Next.js glue lives in
+ * `src/proxy.ts` (Next.js 16 renamed middleware to proxy).
  */
 
 /**

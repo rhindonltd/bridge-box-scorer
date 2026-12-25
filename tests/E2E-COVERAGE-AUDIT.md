@@ -226,7 +226,7 @@ below:
   replay, reconnect re-fetch (`request-on-mount`, `realtime-internals`,
   `reconnect`, `leaderboard-live`, `traveller-live`).
 - **Timer**: saveConfig + promote-on-start, start/pause, next/prev, adjust,
-  apply-to-future, updateConfig, breaks, session-length preview, status panel,
+  apply-to-future, breaks, session-length preview, status panel,
   multi-section picker + chooser (`timer.journey.ts`, `multi-section`).
 - **Leaderboard / traveller display**: empty→populated, live update, combined +
   per-section tabs, own-row highlight (`leaderboard-live`, `display-detail`).

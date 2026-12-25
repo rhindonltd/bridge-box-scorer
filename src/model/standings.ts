@@ -76,16 +76,4 @@ export interface WithdrawalRecord {
    * §2.4.4 before-half-cancel / after-half-AVE+ behaviour.
    */
   alwaysIndemnifyOpponent?: boolean;
-  /**
-   * §2.4.7 handover: the EXACT set of board numbers to score AVE− for this
-   * contestant — the real pair's PRE-ARRIVAL (stand-in-played) boards. Used ONLY
-   * for the arriving half of a stand-by → real-pair handover, where the
-   * contestant's gap boards already carry the STAND-IN's result (so the ordinary
-   * "no result on the row" test cannot find them). When set, the credit pass
-   * awards the contestant AVE− on exactly these boards and does NOT indemnify
-   * the opponent (the opponent already has a real result against the stand-in —
-   * no board was lost to it). Absent for an ordinary withdrawal / empty-late
-   * seat, which locate unplayed boards from the no-result rows.
-   */
-  unplayedBoards?: Set<number>;
 }

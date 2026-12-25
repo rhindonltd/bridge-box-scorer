@@ -19,7 +19,7 @@ import { HALF_MATCH_VP, type VpPool } from "@/model/vp-pool";
  * per pair (a pair's % is measured against the whole field), so two pairs' VPs
  * need not sum to the pool.
  *
- * Transcribed from the EBU tables (see docs/mp-vp-conversion-tables.txt). By
+ * Transcribed from the EBU's published MP-to-VP tables. By
  * decision the full-match columns stop at 20-27 boards (the 28-39 and 40-55
  * columns are dropped) and the UI caps boards/round accordingly, so a half
  * (= floor(boardsPerRound / 2)) never exceeds the 10-13 column either.
