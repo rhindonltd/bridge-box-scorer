@@ -2,7 +2,13 @@ import { z } from "zod";
 
 import { withBasicRoute } from "@/lib/api/basic-route";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
-import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
+import {
+  GameTypes,
+  GameFormats,
+  ScoringTypes,
+  defaultScoringTypeFor,
+  isScoringTypeFor,
+} from "@/model/game-types";
 import { createGame } from "@/services/create-game-service";
 import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
 import { NextResponse } from "next/server";
@@ -40,7 +46,21 @@ export const POST = withBasicRoute(async ({ req, log }) => {
       throw new ClientError("Invalid game details");
     }
 
-    const { game, directorToken } = await createGame(parsed.data, log);
+    // Teams scoring (IMP, BAM, Point-a-Board) cannot score a pairs game, and
+    // matchpoints cannot score a teams game. With no scoring given, the game
+    // gets its type's default, as the create form chooses.
+    const { gameType, eventFormat } = parsed.data;
+    const scoringType =
+      parsed.data.scoringType ?? defaultScoringTypeFor(gameType, eventFormat);
+    if (!isScoringTypeFor(gameType, scoringType)) {
+      throw new ClientError(
+        `A ${gameType === "PAIRS" ? "pairs" : "teams"} game cannot be scored by ${scoringType}`,
+      );
+    }
+    const { game, directorToken } = await createGame(
+      { ...parsed.data, scoringType },
+      log,
+    );
     // The game exists now. Failing to tell the other devices must not report
     // the create as failed: the director would make it again, and their lists
     // refresh on their next load anyway.

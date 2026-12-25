@@ -367,7 +367,7 @@ Invariants:
 
 Gotchas:
 
-- `scoreBoardsToOverall` throws for a scoring type with no `overall` plugin. A Swiss Pairs game whose scoring type is not `MP` or `XIMP` has no VP mode, falls back to board-pooled scoring, and throws.
+- `scoreBoardsToOverall` throws for a scoring type with no `overall` plugin. A pairs game with a teams scoring type (IMP, IMP→VP, BAM, Point-a-Board) would reach it and throw, but no such game can exist: `isScoringTypeFor` in `src/model/game-types.ts` says which scoring each game type may use, and the create and edit APIs refuse anything else.
 - The EBU constants are spread over several files: the AVE percentages and `ARTIFICIAL_IMP_AWARD` are in `@/model/artificial-score`, the half-match fractions and the ±2 per comparison are in `swiss-half-match.ts`, `AVE_PLUS_IMPS = 3` and the 0.4, 0.5 and 0.6 fractions are repeated in `team-match-void-score.ts`, and `NEUTRAL_VP` and `BYE_VP` are in `swiss-vp-overall.ts`. Change them together.
 - The 20-VP pool is hard-coded in `teams-vp-overall.ts` for ordinary matches and in `creditMismatch` for Swiss Pairs.
 - Section scoring with `baseline: false` is for the §3.5 replay only.

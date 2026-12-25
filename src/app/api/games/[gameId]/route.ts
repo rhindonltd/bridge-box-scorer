@@ -14,7 +14,12 @@ import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { failure } from "@/lib/api/failure";
 import { clearSectionMovements } from "@/services/clear-section-movements";
 import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
-import { GameTypes, GameFormats, ScoringTypes } from "@/model/game-types";
+import {
+  GameTypes,
+  GameFormats,
+  ScoringTypes,
+  isScoringTypeFor,
+} from "@/model/game-types";
 import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
 import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";
@@ -89,6 +94,20 @@ export const PATCH = withDirectorEditRoute(
       const current = await findGameById(gameId);
       if (current && changesStructure(current, body)) {
         return failure(STARTED_STRUCTURE_MESSAGE, 409);
+      }
+    }
+    // The game type and scoring as they would be after this change must
+    // suit each other (teams scoring cannot score a pairs game, nor
+    // matchpoints a teams game), so changing only one cannot leave a mismatch.
+    if (body.gameType !== undefined || body.scoringType !== undefined) {
+      const current = await findGameById(gameId);
+      const gameType = body.gameType ?? current?.gameType;
+      const scoringType = body.scoringType ?? current?.scoringType;
+      if (gameType && scoringType && !isScoringTypeFor(gameType, scoringType)) {
+        return failure(
+          `A ${gameType === "PAIRS" ? "pairs" : "teams"} game cannot be scored by ${scoringType}`,
+          400,
+        );
       }
     }
     try {

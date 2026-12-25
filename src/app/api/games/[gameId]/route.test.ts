@@ -131,7 +131,11 @@ describe("PATCH /api/games/[gameId]", () => {
   it("clears each section's movement and its timer when the game type changes", async () => {
     const { gameId, directorToken } = await createTestGame();
     await setSectionMovement(gameId, "A", MITCHELL);
-    const res = await patch(gameId, { gameType: "TEAMS" }, directorToken);
+    const res = await patch(
+      gameId,
+      { gameType: "TEAMS", scoringType: "IMP" },
+      directorToken,
+    );
     expect(res.status).toBe(200);
     expect((await findGameById(gameId))?.gameType).toBe("TEAMS");
     const sections = await findSections(await requireGameDb(gameId));
@@ -143,6 +147,29 @@ describe("PATCH /api/games/[gameId]", () => {
       [`game:${gameId}`, "game:updated"],
     ]);
   });
+
+  it.each([
+    [
+      "the scoring alone",
+      { scoringType: "BAM" },
+      "A pairs game cannot be scored by BAM",
+    ],
+    [
+      "the game type alone",
+      { gameType: "TEAMS" },
+      "A teams game cannot be scored by MP",
+    ],
+  ])(
+    "refuses a change of %s that leaves a game scored the wrong way",
+    async (_, change, error) => {
+      const { gameId, directorToken } = await createTestGame();
+      const before = await findGameById(gameId);
+      const res = await patch(gameId, change, directorToken);
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toEqual({ success: false, error });
+      expect(await findGameById(gameId)).toEqual(before);
+    },
+  );
 
   it("keeps the movement when the game type is set to its current value", async () => {
     const { gameId, directorToken } = await createTestGame();

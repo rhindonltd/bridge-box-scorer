@@ -110,7 +110,7 @@ Seating after pairing:
 
 1. Matches containing a stationary pair are seated first at that pair's home table and direction, with the opponent opposite.
 2. If both pairs of a match are stationary, the match is seated at the first pair's home and `hadStationaryConflict` is set. If a stationary pair's home table is already taken, the match is moved to the free tables and the conflict is flagged.
-3. The remaining matches fill the free tables in ascending table order. Direction follows the NS/EW surplus: the pair with more NS rounds so far sits EW; a tie puts the pair with the lower id NS.
+3. The remaining matches fill the free tables in ascending table order. Direction follows the NS/EW surplus: the pair with more NS rounds so far sits EW; a tie puts the higher-ranked pair NS (pair ids say nothing about rank).
 
 Key types:
 
@@ -379,7 +379,7 @@ A repeat is a match whose unordered key is in `playedOpponents`. The search avoi
 
 ### Direction balance and stationary pairs
 
-- A non-stationary match puts the pair with the larger NS-minus-EW surplus on EW. A tie seats the lower pair id NS.
+- A non-stationary match puts the pair with the larger NS-minus-EW surplus on EW. A tie seats the higher-ranked pair NS (the first of the two in the standings).
 - A stationary pair keeps its home table and direction (`swissPairHomeSeat`). Its drawn opponent sits opposite. The stationary list in force for a round comes from `stationaryPairsForRound` (`@/model/selected-movement`), so an earlier round replays under the list it used.
 - Two stationary pairs drawn together, or a stationary pair whose home table is already taken, set `hadStationaryConflict`. The draw is still returned.
 
