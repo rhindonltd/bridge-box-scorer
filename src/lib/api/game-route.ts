@@ -2,12 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { Logger } from "pino";
 import { Db, getDb } from "@/db/games";
-import {
-  resolveCorrelationId,
-  requestLogger,
-  withCorrelationHeader,
-} from "@/lib/api/correlation";
+import { parseJsonBody, type BodyOptions } from "@/lib/api/body";
 import { failure } from "@/lib/api/failure";
+import { runRoute } from "@/lib/api/route-core";
 
 const boardNumberSchema = z.coerce.number().int().min(1);
 
@@ -31,86 +28,52 @@ export type GameRouteContext<TBody = undefined> = {
   log: Logger;
 };
 
-export type GameRouteOptions<TBody> = {
-  /**
-   * When provided, the wrapper parses the JSON body against this schema and
-   * responds with a uniform 400 "Invalid request" on failure, so routes don't
-   * repeat the safeParse → 400 block. The parsed value is passed to the handler
-   * as `context.body`. A body that isn't valid JSON is validated as an empty
-   * object, so a schema whose fields are all optional accepts it.
-   */
-  bodySchema?: z.ZodType<TBody>;
-};
+/** What a game route's `bodySchema` option accepts (see {@link BodyOptions}). */
+export type GameRouteOptions<TBody> = BodyOptions<TBody>;
 
+/**
+ * Wrapper for routes about one game (`/api/games/[gameId]/...`). Checks the
+ * board number when the route has one (400 when it isn't a positive whole
+ * number), validates the JSON body when the route declared a `bodySchema`
+ * (400 when it is missing, malformed or fails the schema), and opens the
+ * game's database (404 when the game doesn't exist). See {@link runRoute} for
+ * the correlation id and the 500 safety net.
+ */
 export function withGameRoute<TBody = undefined>(
   handler: (context: GameRouteContext<TBody>) => Promise<NextResponse>,
   options: GameRouteOptions<TBody> = {},
 ) {
-  return async (req: Request, { params }: { params: Promise<RouteParams> }) => {
-    const correlationId = resolveCorrelationId(req);
-    const log = requestLogger(correlationId);
+  return (req: Request, { params }: { params: Promise<RouteParams> }) => {
     let gameId: string | undefined;
-    try {
-      const resolved = await params;
-      gameId = resolved.gameId;
-      const { boardNumber, seat, section } = resolved;
-
-      let parsedBoardNumber: number | null = null;
-      if (boardNumber !== undefined) {
-        const result = boardNumberSchema.safeParse(boardNumber);
-        if (!result.success) {
-          return withCorrelationHeader(
-            failure("Invalid board number"),
-            correlationId,
-          );
+    return runRoute(
+      req,
+      "game",
+      async (log) => {
+        const resolved = await params;
+        gameId = resolved.gameId;
+        const { boardNumber, seat, section } = resolved;
+        let parsedBoardNumber: number | null = null;
+        if (boardNumber !== undefined) {
+          const result = boardNumberSchema.safeParse(boardNumber);
+          if (!result.success) return failure("Invalid board number");
+          parsedBoardNumber = result.data;
         }
-        parsedBoardNumber = result.data;
-      }
-
-      let body = undefined as TBody;
-      if (options.bodySchema) {
-        const parsed = options.bodySchema.safeParse(
-          await req.json().catch(() => ({})),
-        );
-        if (!parsed.success) {
-          return withCorrelationHeader(
-            failure("Invalid request"),
-            correlationId,
-          );
-        }
-        body = parsed.data;
-      }
-
-      const db = await getDb(gameId);
-
-      if (!db) {
-        return withCorrelationHeader(
-          failure("Game not found", 404),
-          correlationId,
-        );
-      }
-
-      const res = await handler({
-        req,
-        gameId,
-        boardNumber: parsedBoardNumber,
-        seat: seat ?? null,
-        section: section ?? null,
-        db,
-        body,
-        log,
-      });
-      return withCorrelationHeader(res, correlationId);
-    } catch (error) {
-      log.error(
-        { err: error, gameId, method: req.method },
-        "Unhandled error in game route",
-      );
-
-      return withCorrelationHeader(
-        failure("Internal server error", 500),
-        correlationId,
-      );
-    }
+        const parsed = await parseJsonBody(req, options);
+        if (!parsed.ok) return parsed.response;
+        const db = getDb(gameId);
+        if (!db) return failure("Game not found", 404);
+        return handler({
+          req,
+          gameId,
+          boardNumber: parsedBoardNumber,
+          seat: seat ?? null,
+          section: section ?? null,
+          db,
+          body: parsed.body,
+          log,
+        });
+      },
+      () => ({ gameId }),
+    );
   };
 }

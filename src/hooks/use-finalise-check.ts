@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketEvent } from "@/hooks/use-socket-event";
+import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
 import { SocketEvents } from "@/socket/socket-events";
 import type { FinaliseCheckResult } from "@/model/finalise-validator";
 
@@ -24,10 +24,11 @@ export function useFinaliseCheck(gameId: string) {
     void globalMutate(key);
   }, [key]);
 
-  useSocketEvent(SocketEvents.GAME_UPDATED, revalidate, [key]);
-  useSocketEvent(SocketEvents.BOARD_CONFIRMED, revalidate, [key]);
-  useSocketEvent(SocketEvents.BOARD_RESULT_UPDATED, revalidate, [key]);
-  useSocketEvent(SocketEvents.CONNECT, revalidate, [key]);
+  useSocketRevalidate(key, [
+    SocketEvents.GAME_UPDATED,
+    SocketEvents.BOARD_CONFIRMED,
+    SocketEvents.BOARD_RESULT_UPDATED,
+  ]);
 
   return {
     canFinalise: data?.canFinalise ?? false,

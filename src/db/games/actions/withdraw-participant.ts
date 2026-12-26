@@ -65,7 +65,7 @@ export async function withdrawParticipant(
   seat: string,
   change: StandingChange,
 ): Promise<boolean> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
 
   if (!db) {
     return false;

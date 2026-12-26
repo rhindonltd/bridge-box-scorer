@@ -52,7 +52,7 @@ export function registerHandoverSameDeviceHandler(socket: Socket, io: Server) {
 
         if (!(await assertPlayer(gameId, seat, token, ack))) return;
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) {
           throw new HandlerError("Game not found");
         }

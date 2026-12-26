@@ -34,7 +34,7 @@ describe("swiss:requestDrawStatus", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(validateDirectorToken).mockReturnValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(readSwissDrawStatus).mockResolvedValue([status]);
   });
 
@@ -56,7 +56,7 @@ describe("swiss:requestDrawStatus", () => {
   });
 
   it("answers with no statuses when the game's database is gone", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
     expect(await request(payload)).toEqual({
       success: true,
       data: { statuses: [] },

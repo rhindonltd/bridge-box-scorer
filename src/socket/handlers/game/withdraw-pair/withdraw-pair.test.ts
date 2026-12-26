@@ -54,7 +54,7 @@ describe("registerWithdrawPairHandler", () => {
       eventFormat: "STANDARD",
     } as never);
     vi.mocked(isGameStarted).mockResolvedValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockReturnValue({} as never);
     vi.mocked(resolvePlayState).mockResolvedValue({
       assignmentId: "A1NS",
       side: "NS",
@@ -172,7 +172,7 @@ describe("registerWithdrawPairHandler", () => {
     expect(recordWithdrawal).not.toHaveBeenCalled();
   });
   it("fails when the game database cannot be opened", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as never);
+    vi.mocked(getDb).mockReturnValue(undefined as never);
     const { fn } = handlerFor();
     const cb = vi.fn();
     await fn(payload, cb);

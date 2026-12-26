@@ -6,7 +6,7 @@ import { getDb } from "@/db/game-index";
 export async function createBridgeGame(
   data: NewBridgeGame,
 ): Promise<BridgeGame> {
-  const db = await getDb();
+  const db = getDb();
   const result = await db.insert(games).values(data).returning();
   return result[0];
 }

@@ -29,7 +29,7 @@ export function gameDbFile(gameId: string): string | null {
   return path.join(gamesDir(), `${gameId}.db`);
 }
 
-export async function createDb(gameId: string): Promise<Db> {
+export function createDb(gameId: string): Db {
   const dbFile = gameDbFile(gameId);
   if (!dbFile)
     throw new Error(`Not a valid game id: ${JSON.stringify(gameId)}`);
@@ -58,8 +58,8 @@ export async function createDb(gameId: string): Promise<Db> {
  * Every action/query that needs a game db uses this so the null-guard lives in
  * one place instead of being repeated at each call site.
  */
-export async function requireGameDb(gameId: string): Promise<Db> {
-  const db = await getDb(gameId);
+export function requireGameDb(gameId: string): Db {
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }
@@ -78,7 +78,7 @@ export function closeDb(gameId: string): void {
   if (dbFile) closeDatabase(dbFile);
 }
 
-export async function getDb(gameId: string): Promise<Db | null> {
+export function getDb(gameId: string): Db | null {
   const cached = dbInstances.get(gameId);
   if (cached?.$client.open) return cached;
 

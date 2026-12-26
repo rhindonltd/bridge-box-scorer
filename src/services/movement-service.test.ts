@@ -74,7 +74,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -127,7 +127,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -142,7 +142,7 @@ describe("movement-service", () => {
           from: vi.fn().mockResolvedValue([]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -176,7 +176,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -204,7 +204,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -258,7 +258,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -304,7 +304,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -331,7 +331,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -385,7 +385,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -413,7 +413,7 @@ describe("movement-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 
@@ -461,7 +461,7 @@ describe("movement-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb, "A");
 
@@ -481,7 +481,7 @@ describe("movement-service", () => {
       const mockDb = {
         select: vi.fn().mockReturnValue({ from }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       const result = await getMovementWithProgress(mockDb);
 

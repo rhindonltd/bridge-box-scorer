@@ -4,8 +4,8 @@ vi.mock("@/db/games", () => {
   const getDb = vi.fn();
   return {
     getDb,
-    requireGameDb: vi.fn(async (gameId: string) => {
-      const db = await getDb(gameId);
+    requireGameDb: vi.fn((gameId: string) => {
+      const db = getDb(gameId);
       if (!db) throw new Error("Game db does not exist");
       return db;
     }),
@@ -41,21 +41,21 @@ describe("findTimerState", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
     await expect(findTimerState("g1", "A")).rejects.toThrow(
       "Game db does not exist",
     );
   });
 
   it("parses and returns the single matching row's timer state", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([{ key: "timer:A", value: JSON.stringify(timer(1)) }]),
     );
     await expect(findTimerState("g1", "A")).resolves.toEqual(timer(1));
   });
 
   it("returns null when no timer row exists for the section", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]));
+    vi.mocked(getDb).mockReturnValue(stubDb([]));
     await expect(findTimerState("g1", "A")).resolves.toBeNull();
   });
 });
@@ -66,14 +66,14 @@ describe("findAllTimerStates", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
     await expect(findAllTimerStates("g1")).rejects.toThrow(
       "Game db does not exist",
     );
   });
 
   it("keys each section's parsed timer state by its section letter", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([
         { key: "timer:A", value: JSON.stringify(timer(1)) },
         { key: "timer:B", value: JSON.stringify(timer(2)) },

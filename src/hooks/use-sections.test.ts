@@ -9,10 +9,13 @@ vi.mock("swr", () => ({
 }));
 
 const registered: { event: string; handler: () => void }[] = [];
-vi.mock("@/hooks/use-socket-event", () => ({
-  useSocketEvent: (event: string, handler: () => void) => {
-    registered.push({ event, handler });
-  },
+vi.mock("@/lib/client/socket", () => ({
+  getSocket: () => ({
+    on: (event: string, handler: () => void) => {
+      registered.push({ event, handler });
+    },
+    off: () => {},
+  }),
 }));
 
 vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));

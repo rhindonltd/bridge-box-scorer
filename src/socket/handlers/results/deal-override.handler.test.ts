@@ -67,7 +67,7 @@ describe("registerDealOverrideHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(assertDirector).mockReturnValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
   });
 
   it("registers the handler on DEAL_OVERRIDE", () => {
@@ -126,7 +126,7 @@ describe("registerDealOverrideHandler", () => {
   });
 
   it("acks a failure when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerDealOverrideHandler(socket, {} as never);
 

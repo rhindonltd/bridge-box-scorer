@@ -11,7 +11,7 @@ export async function findBoardSubmissions(
   table: number,
   round: number,
 ): Promise<BoardSubmission[]> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   return db
     .select()

@@ -249,10 +249,9 @@ async function resolveWithinRound(
     (b) => b.status == null || !FINALISED_STATUSES.has(b.status),
   );
 
-  // No unconfirmed board → the round is complete (defensive: the caller only
-  // reaches here for a round findCurrentRoundIndex deemed incomplete, so there
-  // is always an unconfirmed board; this guards the empty-round edge).
-  /* v8 ignore next 3 */
+  // No unconfirmed board → the round is complete.
+  /* v8 ignore next 3 -- unreachable: the caller only gets here for a round
+     findCurrentRoundIndex deemed incomplete, so a board is always unconfirmed */
   if (!firstUnconfirmed) {
     return { at: "roundComplete" };
   }

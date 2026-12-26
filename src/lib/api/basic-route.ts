@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Logger } from "pino";
 import { parseJsonBody, type BodyOptions } from "@/lib/api/body";
-import {
-  resolveCorrelationId,
-  requestLogger,
-  withCorrelationHeader,
-} from "@/lib/api/correlation";
-import { failure } from "@/lib/api/failure";
+import { runRoute } from "@/lib/api/route-core";
 
 export type BasicRouteContext<TParams = unknown, TBody = undefined> = {
   req: NextRequest;
@@ -29,8 +24,7 @@ export type BasicRouteContext<TParams = unknown, TBody = undefined> = {
 
 /**
  * Route wrapper for endpoints that don't require a game or admin context.
- * Provides a uniform try/catch → 500 envelope so handlers can throw on
- * infrastructure failures without leaking stack traces.
+ * See {@link runRoute} for the correlation id and the 500 safety net.
  *
  * Works for both static and dynamic routes: Next.js passes `{ params }` as the
  * second argument for dynamic segments, which the wrapper awaits and forwards
@@ -38,9 +32,6 @@ export type BasicRouteContext<TParams = unknown, TBody = undefined> = {
  *
  * Pass `bodySchema` to have the JSON body validated before the handler runs
  * (400 when it is missing, malformed or fails the schema).
- *
- * Correlation: reads or mints an `x-correlation-id`, binds it to `ctx.log`, and
- * echoes it on every response.
  */
 export function withBasicRoute<TParams = unknown, TBody = undefined>(
   handler: (
@@ -48,27 +39,11 @@ export function withBasicRoute<TParams = unknown, TBody = undefined>(
   ) => Promise<NextResponse>,
   options: BodyOptions<TBody> = {},
 ) {
-  return async (req: NextRequest, routeArg?: { params: Promise<TParams> }) => {
-    const correlationId = resolveCorrelationId(req);
-    const log = requestLogger(correlationId);
-    try {
+  return (req: NextRequest, routeArg?: { params: Promise<TParams> }) =>
+    runRoute(req, "basic", async (log) => {
       const params = (await routeArg?.params) as TParams;
       const parsed = await parseJsonBody(req, options);
-      if (!parsed.ok) {
-        return withCorrelationHeader(parsed.response, correlationId);
-      }
-      const res = await handler({ req, params, body: parsed.body, log });
-      return withCorrelationHeader(res, correlationId);
-    } catch (error) {
-      log.error(
-        { err: error, method: req.method, path: req.nextUrl?.pathname },
-        "Unhandled error in basic route",
-      );
-
-      return withCorrelationHeader(
-        failure("Internal server error", 500),
-        correlationId,
-      );
-    }
-  };
+      if (!parsed.ok) return parsed.response;
+      return handler({ req, params, body: parsed.body, log });
+    });
 }

@@ -95,7 +95,7 @@ describe("schedule-service", () => {
   describe("getPlayerSchedule (PAIRS)", () => {
     it("returns null when the seat is not occupied", async () => {
       const db = mockDbFromSteps([{ kind: "get", value: undefined }]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A99NS");
 
@@ -163,7 +163,7 @@ describe("schedule-service", () => {
           ],
         },
       ]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1NS");
 
@@ -349,7 +349,7 @@ describe("schedule-service", () => {
         },
         { kind: "from", value: [{ roundNumber: 1 }, { roundNumber: 2 }] },
       ]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1NS");
 
@@ -522,7 +522,7 @@ describe("schedule-service", () => {
         { kind: "from", value: [] },
         { kind: "from", value: [{ roundNumber: 1 }] },
       ]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1EW");
 
@@ -567,7 +567,7 @@ describe("schedule-service", () => {
         },
         { kind: "from", value: [{ roundNumber: 1 }] },
       ]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1NS");
 
@@ -585,7 +585,7 @@ describe("schedule-service", () => {
         { kind: "from", value: [] },
         { kind: "from", value: [] },
       ]);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1NS");
 
@@ -672,7 +672,7 @@ describe("schedule-service", () => {
         },
       ];
       const db = makeDb("A1NS", rows);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1NS");
       const round = result!.rounds[0];
@@ -727,7 +727,7 @@ describe("schedule-service", () => {
         },
       ];
       const db = makeDb("A2NS", rows);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A2NS");
       const round = result!.rounds[0];
@@ -777,7 +777,7 @@ describe("schedule-service", () => {
         },
       ];
       const db = makeDb("A1EW", rows);
-      vi.mocked(getPairsDb).mockResolvedValue(db as any);
+      vi.mocked(getPairsDb).mockReturnValue(db as any);
 
       const result = await getSchedule(db, "A1EW");
       const round = result!.rounds[0];

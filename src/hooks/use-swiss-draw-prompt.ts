@@ -41,13 +41,12 @@ export function useSwissDrawPrompt(gameId: string): {
   useEffect(() => {
     refresh();
   }, [refresh]);
-  useSocketEvent(SocketEvents.CONNECT, refresh, [refresh]);
+  useSocketEvent(SocketEvents.CONNECT, refresh);
   useSocketEvent<SwissDrawStatusPayload>(
     SocketEvents.SWISS_DRAW_STATUS,
     (payload) => {
       if (payload.gameId === gameId) setStatuses(payload.statuses);
     },
-    [gameId],
   );
 
   const markHandled = useCallback(

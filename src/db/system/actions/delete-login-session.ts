@@ -9,6 +9,6 @@ import { getDb } from "@/db/system";
  * that has been cleared client-side can no longer be reused against the server.
  */
 export async function deleteLoginSession(token: string): Promise<void> {
-  const db = await getDb();
+  const db = getDb();
   await db.delete(loginSessions).where(eq(loginSessions.token, token));
 }

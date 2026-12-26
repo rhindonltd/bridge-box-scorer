@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { callDirector } from "@/lib/client/game";
+import { callDirector } from "@/lib/client/seats";
 import { primeChime } from "@/lib/client/chime";
 import { useSocketEvent } from "@/hooks/use-socket-event";
 import { SocketEvents } from "@/socket/socket-events";
@@ -58,7 +58,7 @@ export function useCallDirector(gameId: string, seat: string) {
     },
     [gameId, seat],
   );
-  useSocketEvent(SocketEvents.DIRECTOR_CALL_ANSWERED, onAnswered, [onAnswered]);
+  useSocketEvent(SocketEvents.DIRECTOR_CALL_ANSWERED, onAnswered);
 
   return { state, open, close, confirm };
 }

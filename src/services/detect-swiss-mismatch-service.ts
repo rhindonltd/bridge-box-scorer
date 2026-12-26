@@ -1,4 +1,6 @@
 import { getDb, type Db } from "@/db/games";
+import { highestRoundInSection } from "@/db/games/queries/boards";
+import { findSectionMatches } from "@/db/games/queries/matches";
 import { SectionLetter } from "@/model/participants";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import {
@@ -11,9 +13,6 @@ import {
 } from "@/services/leaderboard-service";
 import { getSwissBoardHistory } from "@/db/games/queries/swiss-board-history";
 import { getSwissCommittedRound } from "@/db/games/queries/swiss-committed-seating";
-import { boards } from "@/db/games/tables/boards";
-import { matches } from "@/db/games/tables/matches";
-import { eq } from "drizzle-orm";
 import {
   decodeStandingsOrder,
   decodeVpById,
@@ -57,18 +56,7 @@ async function readRuledMismatches(
   section: SectionLetter,
   idOf: (participant: string) => number | null,
 ): Promise<RuledMismatch[]> {
-  const rows = await db
-    .select({
-      roundNumber: matches.roundNumber,
-      home: matches.home,
-      opponent: matches.opponent,
-      boardStart: matches.boardStart,
-      boardEnd: matches.boardEnd,
-      ruling: matches.ruling,
-    })
-    .from(matches)
-    .where(eq(matches.section, section));
-  return ruledMismatches(rows, idOf);
+  return ruledMismatches(await findSectionMatches(db, section), idOf);
 }
 
 /**
@@ -80,7 +68,7 @@ export async function detectSectionMismatches(
   gameId: string,
   section: SectionLetter,
 ): Promise<SectionMismatchCandidate[]> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) throw new Error("Game db does not exist");
 
   const selected = await getSectionMovement(db, section);
@@ -152,7 +140,7 @@ async function detectTeamsSectionMismatches(
   section: SectionLetter,
   swissTeams: { teams: number; boardsPerRound: number },
 ): Promise<SectionMismatchCandidate[]> {
-  const highestRound = await highestTeamsRound(db, section);
+  const highestRound = await highestRoundInSection(db, section);
   if (highestRound < 2) return [];
 
   const nowSections = await computeSectionLeaderboards(db, gameId);
@@ -189,18 +177,4 @@ async function detectTeamsSectionMismatches(
     vpByTeam,
     ruled,
   );
-}
-
-/** The highest round materialized in a teams section (0 when none). */
-async function highestTeamsRound(
-  db: Db,
-  section: SectionLetter,
-): Promise<number> {
-  const rows = await db
-    .select({ roundNumber: boards.roundNumber })
-    .from(boards)
-    .where(eq(boards.section, section));
-  let highest = 0;
-  for (const r of rows) highest = Math.max(highest, r.roundNumber);
-  return highest;
 }

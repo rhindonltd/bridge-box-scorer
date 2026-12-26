@@ -94,7 +94,7 @@ describe("board-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       // Keyed by the board id (anchor) carried on ns/ew.
       mockLookupFromMap(
@@ -159,7 +159,7 @@ describe("board-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockLookupFromMap(new Map());
 
@@ -187,7 +187,7 @@ describe("board-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockLookupFromMap(new Map());
 
@@ -219,7 +219,7 @@ describe("board-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockLookupFromMap(
         new Map([
@@ -288,7 +288,7 @@ describe("board-service", () => {
           }),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
       mockLookupFromMap(new Map());
 
       const result = await getBoardInstances(mockDb, 3);

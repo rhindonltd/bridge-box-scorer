@@ -1,4 +1,5 @@
 import "server-only";
+import { findOccupiedSeats } from "@/db/games/queries/seat-occupancy";
 
 import { getDb, type Db } from "@/db/games";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
@@ -91,15 +92,7 @@ async function seatedPairIdsForSection(
   section: SectionLetter,
   tables: number,
 ): Promise<Set<SwissPairId>> {
-  const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
-  const rows = await db
-    .select({ seat: seatOccupancy.seat })
-    .from(seatOccupancy);
-  return seatedSwissPairIds(
-    rows.map((r) => r.seat),
-    section,
-    tables,
-  );
+  return seatedSwissPairIds(await findOccupiedSeats(db), section, tables);
 }
 
 /**
@@ -146,7 +139,7 @@ async function resolveDrawContext(
   gameId: string,
   section: SectionLetter,
 ): Promise<DrawContext | { reason: DrawSwissRejection }> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }

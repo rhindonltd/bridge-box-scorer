@@ -3,7 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockGenerate = vi.fn();
-vi.mock("@/lib/client/game", () => ({
+vi.mock("@/lib/client/seats", () => ({
   generateSeatTransferCode: (...args: unknown[]) => mockGenerate(...args),
 }));
 

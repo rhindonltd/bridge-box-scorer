@@ -78,7 +78,7 @@ describe("registerCancelBoardHandler", () => {
 
   it("writes the director's adjusted score with CANCELLED status and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const emit = vi.fn();
@@ -119,7 +119,7 @@ describe("registerCancelBoardHandler", () => {
 
   it("writes an arbitrary fault split (e.g. A60/40) with CANCELLED status", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     registerCancelBoardHandler(socket, {} as any);
@@ -179,7 +179,7 @@ describe("registerCancelBoardHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
 
     const socket = createMockSocket();
     registerCancelBoardHandler(socket, {} as any);

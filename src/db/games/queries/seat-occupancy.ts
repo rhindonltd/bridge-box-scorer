@@ -1,10 +1,40 @@
+import { eq } from "drizzle-orm";
 import { Db } from "@/db/games";
+import type { PairSeat } from "@/model/participants";
+import { players } from "@/db/games/tables/players";
 import { seatOccupancy, SeatOccupancy } from "@/db/games/tables/seat-occupancy";
 import { splitSeatSecondaryOccupants } from "@/modules/rulings";
 
 /** Read every occupancy row in the game. */
 export async function readSeatOccupancies(db: Db): Promise<SeatOccupancy[]> {
   return db.select().from(seatOccupancy);
+}
+
+/** Every seat that has an occupancy (a pair seated there). */
+export async function findOccupiedSeats(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ seat: seatOccupancy.seat })
+    .from(seatOccupancy);
+  return rows.map((r) => r.seat);
+}
+
+/**
+ * The board id (anchor) a seat's pair plays under, or null when the seat is
+ * empty. Falls back to the seat itself when the anchor has not been stamped:
+ * the id equals the seat for direction-qualified movements, and a game may
+ * not have been started yet.
+ */
+export async function findSeatAnchorId(
+  db: Db,
+  seat: PairSeat,
+): Promise<string | null> {
+  const row = await db
+    .select({ seat: seatOccupancy.seat, anchorId: seatOccupancy.anchorId })
+    .from(seatOccupancy)
+    .where(eq(seatOccupancy.seat, seat))
+    .get();
+  if (row == null) return null;
+  return row.anchorId ?? row.seat;
 }
 
 /**
@@ -66,7 +96,6 @@ export async function findNonPrimaryOccupantPairs(
   if (nonPrimary.length === 0) return [];
 
   // Resolve player rows for the non-anchor occupants.
-  const { players } = await import("@/db/games/tables/players");
   const playerRows = await db.select().from(players);
   const byId = new Map(playerRows.map((p) => [p.id, p]));
 

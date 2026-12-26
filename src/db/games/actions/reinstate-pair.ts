@@ -34,7 +34,7 @@ export async function reinstatePair(
   seat: PairSeat,
   secretKey: string,
 ): Promise<ReinstateResult> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const occupancies = await db
     .select()

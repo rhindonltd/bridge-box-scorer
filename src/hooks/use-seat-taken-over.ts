@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSocket } from "@/lib/client/socket";
-import { watchSeat } from "@/lib/client/game";
+import { watchSeat } from "@/lib/client/seats";
 import { useSocketEvent } from "@/hooks/use-socket-event";
 import { SocketEvents } from "@/socket/socket-events";
 import type { SocketEventMap } from "@/socket/socket-event-map";
@@ -28,9 +28,7 @@ export function useSeatTakenOver(gameId: string, seat: string): boolean {
     },
     [gameId, seat],
   );
-  useSocketEvent(SocketEvents.SEAT_TAKEN_OVER, onSeatTakenOver, [
-    onSeatTakenOver,
-  ]);
+  useSocketEvent(SocketEvents.SEAT_TAKEN_OVER, onSeatTakenOver);
 
   useEffect(() => {
     const socket = getSocket();

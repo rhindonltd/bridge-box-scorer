@@ -18,7 +18,7 @@ export async function clearSectionMovements(
 ): Promise<{ section: string; previous: SelectedMovement }[]> {
   const cleared: { section: string; previous: SelectedMovement }[] = [];
   for (const { section, selectedMovement } of await findSections(
-    await requireGameDb(gameId),
+    requireGameDb(gameId),
   )) {
     const previous = parseSelectedMovement(selectedMovement);
     if (previous == null) continue;

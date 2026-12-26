@@ -11,7 +11,7 @@ export async function findJoinableGames(): Promise<BridgeGame[]> {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
-  const db = await getDb();
+  const db = getDb();
 
   const candidates = await db
     .select()

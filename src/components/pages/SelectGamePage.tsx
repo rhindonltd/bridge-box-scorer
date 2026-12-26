@@ -36,14 +36,10 @@ export default function SelectGamePage({ headerTitle, onGameSelected }: Props) {
     };
   }, [mutate]);
 
-  useSocketSWRSync(
-    SocketEvents.JOINABLE_GAMES,
-    (p) => ({
-      key: swrKeys.joinableGames(),
-      data: p.joinableGames,
-    }),
-    [],
-  );
+  useSocketSWRSync(SocketEvents.JOINABLE_GAMES, (p) => ({
+    key: swrKeys.joinableGames(),
+    data: p.joinableGames,
+  }));
 
   return (
     <SelectGame

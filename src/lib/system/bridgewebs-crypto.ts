@@ -2,8 +2,8 @@ import "server-only";
 
 import crypto from "crypto";
 import fs from "fs";
-import path from "path";
 import { bridgewebsKeyFilePath } from "@/lib/system/bridgewebs-key-file";
+import { writeFileAtomic } from "@/lib/system/atomic-write";
 
 /**
  * Symmetric encryption for the stored BridgeWebs password.
@@ -26,9 +26,8 @@ const IV_BYTES = 12; // GCM standard nonce length
 
 /**
  * Load the encryption key from the key file, generating and persisting a new
- * random key on first use. The write is atomic (temp sibling + fsync + rename
- * in the same directory) so a concurrent reader never observes a half-written
- * key file, matching the appliance's other on-disk secret writes.
+ * random key on first use. The write is atomic ({@link writeFileAtomic}) so a
+ * concurrent reader never sees a half-written key file.
  */
 function loadOrCreateKey(): Buffer {
   const keyPath = bridgewebsKeyFilePath();
@@ -46,31 +45,7 @@ function loadOrCreateKey(): Buffer {
   }
 
   const key = crypto.randomBytes(KEY_BYTES);
-  const dir = path.dirname(keyPath);
-  const tmpPath = path.join(
-    dir,
-    `.${path.basename(keyPath)}.${process.pid}.${Date.now()}.tmp`,
-  );
-
-  const fd = fs.openSync(tmpPath, "w", 0o600);
-  try {
-    fs.writeFileSync(fd, key.toString("base64"));
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-
-  try {
-    fs.renameSync(tmpPath, keyPath);
-  } catch (err) {
-    try {
-      fs.unlinkSync(tmpPath);
-    } catch {
-      // best-effort cleanup; surface the original rename error
-    }
-    throw err;
-  }
-
+  writeFileAtomic(keyPath, key.toString("base64"));
   return key;
 }
 

@@ -1,7 +1,7 @@
-import { BridgeGame } from "@/db/game-index/schema";
+import type { BridgeGame } from "@/db/game-index/schema";
 import { Db } from "@/db/games";
 import { getAllDealHands } from "@/db/games/queries/get-deal";
-import { Club } from "@/db/system/schema";
+import type { Club } from "@/db/system/schema";
 import { generatePbn } from "@/modules/interchange";
 
 /**

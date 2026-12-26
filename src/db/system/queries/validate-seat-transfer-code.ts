@@ -51,7 +51,7 @@ export type InspectSeatTransferResult =
 export async function inspectSeatTransferCode(
   code: string,
 ): Promise<InspectSeatTransferResult> {
-  const db = await getDb();
+  const db = getDb();
 
   const record = await db
     .select()
@@ -95,7 +95,7 @@ export async function validateAndClaimSeatTransferCode(
   code: string,
   realPair?: ClaimSeatTransferRealPair,
 ): Promise<ClaimSeatTransferResult> {
-  const db = await getDb();
+  const db = getDb();
 
   const record = await db
     .select()

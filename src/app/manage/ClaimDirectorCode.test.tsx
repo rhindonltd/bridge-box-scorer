@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const mockClaimDirectorCode = vi.fn();
-vi.mock("@/lib/client/game", () => ({
+vi.mock("@/lib/client/director-access", () => ({
   claimDirectorCode: (...args: unknown[]) => mockClaimDirectorCode(...args),
 }));
 

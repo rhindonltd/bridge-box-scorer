@@ -1,11 +1,11 @@
 import "server-only";
 
 import { getDb } from "@/db/system";
-import { loginSessions, settings } from "@/db/system/schema";
+import { settings } from "@/db/system/schema";
 import bcrypt from "bcrypt";
-import { eq } from "drizzle-orm";
 import { findSetting } from "@/db/system/queries/settings";
 import { touchLoginSession } from "@/db/system/actions/touch-login-session";
+import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { isSessionExpired, needsTouch } from "@/model/session-policy";
 import { logger } from "@/lib/log";
 
@@ -25,7 +25,7 @@ export async function adminKeyExists(): Promise<boolean> {
 export async function setAdminKey(key: string): Promise<void> {
   const hash = await bcrypt.hash(key, BCRYPT_ROUNDS);
 
-  const db = await getDb();
+  const db = getDb();
   await db
     .insert(settings)
     .values({
@@ -51,17 +51,9 @@ export async function verifyAdminKey(key: string): Promise<boolean> {
  * session. A session idle past the admin limit (see `model/session-policy`) is
  * refused; each valid use restarts the idle clock.
  */
-export async function validateAdminToken(
-  token: string | undefined | null,
-): Promise<boolean> {
+export function validateAdminToken(token: string | undefined | null): boolean {
   if (!token) return false;
-  const db = await getDb();
-  const rows = await db
-    .select()
-    .from(loginSessions)
-    .where(eq(loginSessions.token, token))
-    .limit(1);
-  const session = rows[0];
+  const session = findLoginSession(token);
   if (session?.role !== "ADMIN") return false;
   if (isSessionExpired(session)) return false;
   if (needsTouch(session)) {

@@ -4,7 +4,7 @@ import { getDb } from "@/db/system";
 import { Setting, settings } from "@/db/system/schema";
 
 export async function updateSetting(item: Setting) {
-  const db = await getDb();
+  const db = getDb();
   await db
     .insert(settings)
     .values(item)

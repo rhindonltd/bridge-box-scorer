@@ -78,7 +78,7 @@ describe("registerRemoveTeamsBoardHandler", () => {
 
   it("writes the removal token with REMOVED_TEAMS status and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const emit = vi.fn();
@@ -118,7 +118,7 @@ describe("registerRemoveTeamsBoardHandler", () => {
 
   it("encodes each fault into its token", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
     const socket = createMockSocket();
     registerRemoveTeamsBoardHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];
@@ -156,7 +156,7 @@ describe("registerRemoveTeamsBoardHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerRemoveTeamsBoardHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];

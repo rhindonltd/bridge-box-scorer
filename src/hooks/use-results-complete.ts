@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback } from "react";
-import useSWR, { mutate as globalMutate } from "swr";
+import useSWR from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketEvent } from "@/hooks/use-socket-event";
+import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
 import { SocketEvents } from "@/socket/socket-events";
 import type { ResultsSummary } from "@/db/games/queries/get-results-summary";
 
@@ -26,12 +25,7 @@ export function useResultsComplete(gameId: string) {
     directorFetcher(gameId),
   );
 
-  const revalidate = useCallback(() => {
-    void globalMutate(key);
-  }, [key]);
-
-  useSocketEvent(SocketEvents.GAME_UPDATED, revalidate, [key]);
-  useSocketEvent(SocketEvents.CONNECT, revalidate, [key]);
+  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
 
   return {
     allResultsIn: data?.allResultsIn ?? false,

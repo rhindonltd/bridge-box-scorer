@@ -2,7 +2,13 @@
 
 import { useRequiredGame } from "@/context/GameContext";
 import { TimerProvider, useTimerContext } from "@/context/TimerContext";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { TimerConfigView } from "./TimerConfigView";
 import { TimerLiveView } from "./TimerLiveView";
 import { TimerStatus } from "./timer-view-types";
@@ -16,10 +22,6 @@ import { emitWithAck } from "@/lib/client/socket";
 import { getDirectorToken } from "@/lib/client/director-token";
 import { SocketEvents } from "@/socket/socket-events";
 import { saveTimerConfig } from "@/lib/client/timer";
-
-// Re-exported for existing consumers/tests; the implementations now live with
-// the shared config-state hook.
-export { resumeAtToMs, msToLabel } from "./use-timer-config-state";
 
 /**
  * How long to wait after the last config edit before auto-saving. A burst of
@@ -108,6 +110,15 @@ function TimerConfigContainer({
     );
   }, [game.gameId]);
 
+  // Queue the latest values and (re)start the debounce window. An effect
+  // event, so the effect below runs only when the settings change (`emitKey`)
+  // while still saving the section and fields current at that moment.
+  const queueSave = useEffectEvent(() => {
+    pendingRef.current = { section, fields: emitConfigFields };
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(flushSave, AUTOSAVE_DEBOUNCE_MS);
+  });
+
   useEffect(() => {
     if (emitKey == null) return;
     // First observed value for this section is the seed; don't echo it back.
@@ -120,13 +131,7 @@ function TimerConfigContainer({
        theoretical duplicate emit. */
     if (emitKey === lastEmitted.current) return;
     lastEmitted.current = emitKey;
-
-    // Queue the latest values and (re)start the debounce window.
-    pendingRef.current = { section, fields: emitConfigFields };
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(flushSave, AUTOSAVE_DEBOUNCE_MS);
-    // emitConfigFields is captured via emitKey; other deps are stable per mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    queueSave();
   }, [emitKey]);
 
   // Flush any pending save on unmount (covers section switches, which remount

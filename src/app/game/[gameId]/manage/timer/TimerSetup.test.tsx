@@ -73,12 +73,8 @@ vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections, isLoading: false }),
 }));
 
-import {
-  TimerSetup,
-  TimerManager,
-  msToLabel,
-  resumeAtToMs,
-} from "./TimerSetup";
+import { TimerSetup, TimerManager } from "./TimerSetup";
+import { msToLabel, resumeAtToMs } from "./timer-format";
 
 describe("TimerSetup (config screen)", () => {
   beforeEach(() => {

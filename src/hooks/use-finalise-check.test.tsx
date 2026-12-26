@@ -4,10 +4,13 @@ import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
 
 const handlers: Record<string, () => void> = {};
-vi.mock("@/hooks/use-socket-event", () => ({
-  useSocketEvent: (event: string, handler: () => void) => {
-    handlers[event] = handler;
-  },
+vi.mock("@/lib/client/socket", () => ({
+  getSocket: () => ({
+    on: (event: string, handler: () => void) => {
+      handlers[event] = handler;
+    },
+    off: () => {},
+  }),
 }));
 const globalMutateSpy = vi.hoisted(() => vi.fn());
 vi.mock("swr", async (importOriginal) => {

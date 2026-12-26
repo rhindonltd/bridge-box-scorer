@@ -392,7 +392,7 @@ describe("materializeSwissTeamsRound", () => {
   ];
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
 
     await expect(
       materializeSwissTeamsRound("missing", "A", 1, 3, 5, matches),
@@ -401,7 +401,7 @@ describe("materializeSwissTeamsRound", () => {
 
   it("is a no-op when the round already has boards", async () => {
     const { db, transaction } = stubDb([{ n: 1 }]);
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const result = await materializeSwissTeamsRound(
       "g1",
@@ -418,7 +418,7 @@ describe("materializeSwissTeamsRound", () => {
 
   it("writes the round's rows inside a transaction", async () => {
     const { db, insert, values, run, transaction } = stubDb([]);
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const result = await materializeSwissTeamsRound(
       "g1",
@@ -438,7 +438,7 @@ describe("materializeSwissTeamsRound", () => {
 
   it("runs the transaction but inserts nothing when there are no rows to write", async () => {
     const { db, insert, transaction } = stubDb([]);
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     // Empty matches on a later round -> no board or assignment rows, so both
     // insert guards inside the transaction take the false branch.

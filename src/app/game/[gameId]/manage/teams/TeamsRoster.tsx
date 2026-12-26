@@ -44,7 +44,7 @@ export function TeamsRoster({ gameId }: { gameId: string }) {
     sections.map((s) => [s.section, s.label]),
   );
 
-  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS], [rosterKey]);
+  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS]);
 
   if (isLoading) {
     return <FullScreenSpinner />;

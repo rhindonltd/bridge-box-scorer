@@ -78,7 +78,7 @@ describe("registerTravellerOverrideHandler", () => {
 
   it("writes the override and broadcasts on success", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const emit = vi.fn();
@@ -147,7 +147,7 @@ describe("registerTravellerOverrideHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
 
     const socket = createMockSocket();
     registerTravellerOverrideHandler(socket, {} as any);

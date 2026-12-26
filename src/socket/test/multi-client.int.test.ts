@@ -60,7 +60,7 @@ vi.mock("@/modules/movement-catalog/storage/db/queries/get-movement", () => ({
 }));
 
 vi.mock("@/db/games", () => ({
-  getDb: vi.fn(async () => ({
+  getDb: vi.fn(() => ({
     transaction: vi.fn(async (fn: any) =>
       fn({ insert: vi.fn(() => ({ values: vi.fn() })) }),
     ),

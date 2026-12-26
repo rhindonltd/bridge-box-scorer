@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockLeaveTable = vi.fn();
-vi.mock("@/lib/client/game", () => ({
+vi.mock("@/lib/client/seats", () => ({
   leaveTable: (...args: unknown[]) => mockLeaveTable(...args),
 }));
 

@@ -28,7 +28,7 @@ export async function rotateParticipantSecret(
   seat: string,
   secret: string,
 ): Promise<boolean> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
 
   if (!db) {
     return false;

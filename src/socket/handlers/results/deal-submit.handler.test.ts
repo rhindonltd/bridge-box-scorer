@@ -68,7 +68,7 @@ describe("registerDealSubmitHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(assertPlayer).mockResolvedValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
   });
 
   it("registers the handler on DEAL_SUBMIT", () => {
@@ -156,7 +156,7 @@ describe("registerDealSubmitHandler", () => {
   });
 
   it("errors when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
     const socket = createMockSocket();
     registerDealSubmitHandler(socket, {} as never);
 

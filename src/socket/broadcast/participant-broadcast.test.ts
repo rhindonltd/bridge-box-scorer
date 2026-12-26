@@ -29,7 +29,7 @@ function fakeIo() {
 describe("broadcastParticipants", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetDb.mockResolvedValue({});
+    mockGetDb.mockReturnValue({});
     mockFindPairs.mockResolvedValue([{ initialSeat: "A1NS" }]);
   });
 
@@ -67,7 +67,7 @@ describe("broadcastParticipants", () => {
 
   it("no-ops when the game db is missing", async () => {
     const { io, emits } = fakeIo();
-    mockGetDb.mockResolvedValue(null);
+    mockGetDb.mockReturnValue(null);
 
     await broadcastParticipants("g1", io as never);
 

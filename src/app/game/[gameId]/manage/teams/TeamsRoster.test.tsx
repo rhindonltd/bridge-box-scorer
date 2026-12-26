@@ -88,7 +88,6 @@ describe("TeamsRoster", () => {
     expect(mockRevalidate).toHaveBeenCalledWith(
       "teams-roster:g1",
       expect.any(Array),
-      ["teams-roster:g1"],
     );
   });
   it("backs out by popping history", () => {

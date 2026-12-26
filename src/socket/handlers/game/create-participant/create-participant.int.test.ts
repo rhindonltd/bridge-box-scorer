@@ -52,7 +52,7 @@ describe("registerCreateParticipantHandler (integration)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
 
     // A valid layout by default so seat A1NS passes the range guard; a test
     // that needs an out-of-range seat overrides this.
@@ -212,7 +212,7 @@ describe("registerCreateParticipantHandler (integration)", () => {
 
   it("returns success: false with the db-missing error when getDb resolves null", async () => {
     // getDb resolves null, so creation never runs.
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const response = await new Promise<any>((resolve) => {

@@ -15,7 +15,7 @@ export async function updateTimerState(
   section: SectionLetter,
   timerState: TimerState,
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db
     .insert(metadata)

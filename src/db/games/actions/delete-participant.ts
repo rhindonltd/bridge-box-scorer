@@ -13,7 +13,7 @@ import { PairSeat } from "@/model/participants";
  * players behind without their seat.
  */
 export async function deleteParticipant(gameId: string, seat: PairSeat) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
   db.transaction((tx) => {
     const occupancy = tx
       .select()

@@ -27,7 +27,7 @@ export async function pushSwissDrawStatus(
   if (!io.sockets.adapter.rooms.get(room)?.size) return;
   const game = await findGameById(gameId);
   if (game?.eventFormat !== "SWISS") return;
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) return;
   const payload: SwissDrawStatusPayload = {
     gameId,

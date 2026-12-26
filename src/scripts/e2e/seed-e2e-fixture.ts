@@ -44,10 +44,9 @@
  * live, so `--play all` on those still only fills round 1.
  */
 
+import { FIXTURES, type FixtureKey } from "@/scripts/e2e/fixtures";
 import {
-  FIXTURES,
   seedGame,
-  type FixtureKey,
   type ScenarioInput,
   type SeedGameOptions,
   type SeedGameResult,

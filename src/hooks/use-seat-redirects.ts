@@ -49,9 +49,7 @@ export function useSeatRenumberedRedirect(gameId: string, seat: string): void {
     [gameId, seat, router],
   );
 
-  useSocketEvent(SocketEvents.SEAT_RENUMBERED, onSeatRenumbered, [
-    onSeatRenumbered,
-  ]);
+  useSocketEvent(SocketEvents.SEAT_RENUMBERED, onSeatRenumbered);
 }
 
 export function useSeatEvictedRedirect(gameId: string, seat: string): void {
@@ -66,5 +64,5 @@ export function useSeatEvictedRedirect(gameId: string, seat: string): void {
     [gameId, seat, router],
   );
 
-  useSocketEvent(SocketEvents.SEAT_EVICTED, onSeatEvicted, [onSeatEvicted]);
+  useSocketEvent(SocketEvents.SEAT_EVICTED, onSeatEvicted);
 }

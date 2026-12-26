@@ -63,7 +63,7 @@ export function registerWithdrawPairHandler(socket: Socket, io: Server) {
           );
         }
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) throw new HandlerError("Game not found");
 
         // Withdraw from the round this pair is on now.

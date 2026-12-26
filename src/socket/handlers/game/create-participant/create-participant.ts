@@ -44,7 +44,7 @@ export function registerCreateParticipantHandler(socket: Socket, io: Server) {
       handler: async ({ payload, ack }) => {
         const { gameId, newParticipant, teamName } = payload;
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
 
         if (!db) {
           throw new Error("Game db does not exist");

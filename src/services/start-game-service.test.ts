@@ -330,6 +330,14 @@ describe("resolveSectionStart", () => {
     // The anchor's table hosts two half entries (both halves, two opponents).
     const anchorTable = result.movement!.find((t) => t.rounds.length === 2);
     expect(anchorTable).toBeDefined();
+    const [firstHalf, secondHalf] = anchorTable!.rounds;
+    const inFirst = [firstHalf.ns, firstHalf.ew];
+    const inSecond = [secondHalf.ns, secondHalf.ew];
+    // Exactly one pair (the anchor) plays both halves; its opponent changes.
+    const anchors = inFirst.filter((p) => inSecond.includes(p));
+    expect(anchors).toHaveLength(1);
+    const opponents = [...inFirst, ...inSecond].filter((p) => p !== anchors[0]);
+    expect(new Set(opponents).size).toBe(2);
   });
 
   it("blocks an odd Swiss Pairs HALF_MATCHES field too small to form a group (< 2 tables)", async () => {

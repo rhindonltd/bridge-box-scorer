@@ -37,7 +37,7 @@ describe("pushSwissDrawStatus", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(findGameById).mockResolvedValue({ eventFormat: "SWISS" } as any);
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(readSwissDrawStatus).mockResolvedValue([status]);
   });
 
@@ -69,7 +69,7 @@ describe("pushSwissDrawStatus", () => {
   });
 
   it("sends nothing when the game's database is gone", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
     const { io } = makeIo(1);
     await pushSwissDrawStatus(io, "g1");
     expect(io.to).not.toHaveBeenCalled();

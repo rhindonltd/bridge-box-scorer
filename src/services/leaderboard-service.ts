@@ -1,8 +1,10 @@
 import "server-only";
 
 import { Db } from "@/db/games";
-import { boards, Board } from "@/db/games/tables/boards";
-import { matches, type Match } from "@/db/games/tables/matches";
+import type { Board } from "@/db/games/tables/boards";
+import { findAllBoards } from "@/db/games/queries/boards";
+import type { Match } from "@/db/games/tables/matches";
+import { findAllMatches } from "@/db/games/queries/matches";
 import { findPairs } from "@/db/games/queries/find-pairs";
 import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
 import { readAbsences } from "@/db/games/queries/absences";
@@ -105,10 +107,8 @@ export async function readScoringInputs(
 
   const [rawBoardRows, matchRows, pairs, teams, lateSeats, occupancies] =
     await Promise.all([
-      db.select().from(boards) as Promise<Board[]>,
-      needsMatches
-        ? (db.select().from(matches) as Promise<Match[]>)
-        : Promise.resolve([] as Match[]),
+      findAllBoards(db),
+      needsMatches ? findAllMatches(db) : Promise.resolve([] as Match[]),
       findPairs(db),
       needsTeams ? findTeams(db) : Promise.resolve([] as AssignedTeam[]),
       readExpectedLateSeats(db),

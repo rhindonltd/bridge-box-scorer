@@ -20,7 +20,7 @@ export async function findTimerState(
   gameId: string,
   section: SectionLetter,
 ): Promise<TimerState | null> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const timers = await db
     .select()
@@ -37,7 +37,7 @@ export async function findTimerState(
 export async function findAllTimerStates(
   gameId: string,
 ): Promise<Map<SectionLetter, TimerState>> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const rows = await db
     .select()

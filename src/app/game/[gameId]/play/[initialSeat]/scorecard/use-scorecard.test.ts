@@ -9,7 +9,6 @@ type Config = {
   params: Record<string, unknown>;
   apply: (payload: PairScorecard | null) => void;
   onRequestError?: () => void;
-  deps: unknown[];
 };
 
 const captured = vi.hoisted(() => ({ config: null as unknown }));
@@ -43,7 +42,6 @@ describe("useScorecard", () => {
       syncEvent: SocketEvents.SCORECARD_SYNC,
       leaveEvent: SocketEvents.LEAVE_SCORECARD,
       params: { gameId: "g1", seat: "A1NS" },
-      deps: ["g1", "A1NS"],
     });
     expect(result.current).toEqual({ card: null, loading: true });
   });

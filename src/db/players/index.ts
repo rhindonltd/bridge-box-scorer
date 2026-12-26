@@ -9,7 +9,7 @@ import { dataDir } from "@/lib/config";
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 
-export async function getDb() {
+export function getDb() {
   // Reuse this bundle's wrapper only while the shared connection is open.
   if (dbInstance?.$client.open) return dbInstance;
 

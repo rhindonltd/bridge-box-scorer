@@ -32,7 +32,7 @@ export function registerDrawStatusRequestHandler(socket: Socket, io: Server) {
       if (!validateDirectorToken(directorToken, gameId)) {
         throw new HandlerError("Unauthorized");
       }
-      const db = await getDb(gameId);
+      const db = getDb(gameId);
       ack({
         success: true,
         data: { statuses: db ? await readSwissDrawStatus(db) : [] },

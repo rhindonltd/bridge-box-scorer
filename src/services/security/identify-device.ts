@@ -49,7 +49,7 @@ async function resolveSeat(held: HeldSeat): Promise<SeatedAs | null> {
   if (!game || game.finalisedAt || !(await isGameStarted(held.gameId))) {
     return null;
   }
-  const db = await getDb(held.gameId);
+  const db = getDb(held.gameId);
   /* v8 ignore next -- a started game always has its database */
   if (!db) return null;
 

@@ -38,7 +38,7 @@ function ctx(params: Record<string, string | undefined>) {
 describe("withGameRoute", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue(fakeDb);
+    vi.mocked(getDb).mockReturnValue(fakeDb);
   });
 
   it("loads the db and forwards a parsed context to the handler", async () => {
@@ -90,7 +90,7 @@ describe("withGameRoute", () => {
   });
 
   it("returns 404 when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const handler = vi.fn();
 
     const res = await withGameRoute(handler)(req(), ctx({ gameId: "ghost" }));
@@ -104,7 +104,9 @@ describe("withGameRoute", () => {
   });
 
   it("returns 500 when resolving params/db throws", async () => {
-    vi.mocked(getDb).mockRejectedValue(new Error("db error"));
+    vi.mocked(getDb).mockImplementation(() => {
+      throw new Error("db error");
+    });
 
     const res = await withGameRoute(async () =>
       NextResponse.json({ ok: true }),
@@ -145,7 +147,7 @@ describe("withGameRoute", () => {
       expect(handler).not.toHaveBeenCalled();
     });
 
-    it("treats unparseable JSON as an empty object", async () => {
+    it("returns 400 for a body that is not JSON", async () => {
       const res = await withGameRoute<{ n: number }>(vi.fn(), {
         bodySchema: schema,
       })(

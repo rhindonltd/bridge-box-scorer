@@ -44,7 +44,7 @@ describe("game:callDirector", () => {
     vi.mocked(findGameById).mockResolvedValue({
       eventName: "Monday Pairs",
     } as never);
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockReturnValue({} as never);
     vi.mocked(locateCaller).mockResolvedValue({
       table: table as never,
       players: "Mary Smith & John Jones",
@@ -88,7 +88,7 @@ describe("game:callDirector", () => {
       error: "Game not found",
     });
     vi.mocked(findGameById).mockResolvedValue({ eventName: "x" } as never);
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
     expect((await call({})).cb).toHaveBeenCalledWith({
       success: false,
       error: "Game not found",

@@ -21,7 +21,7 @@ describe("withAdminRoute", () => {
   });
 
   it("invokes the handler when the admin token is valid", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
+    vi.mocked(validateAdminToken).mockReturnValue(true);
     const handler = vi.fn(async () => NextResponse.json({ ok: true }));
 
     const res = await withAdminRoute(handler)(makeReq("good-token"));
@@ -32,7 +32,7 @@ describe("withAdminRoute", () => {
   });
 
   it("returns 401 when the admin token is invalid", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
+    vi.mocked(validateAdminToken).mockReturnValue(false);
     const handler = vi.fn();
 
     const res = await withAdminRoute(handler)(makeReq("bad"));
@@ -46,7 +46,9 @@ describe("withAdminRoute", () => {
   });
 
   it("returns 500 when validation throws", async () => {
-    vi.mocked(validateAdminToken).mockRejectedValue(new Error("db down"));
+    vi.mocked(validateAdminToken).mockImplementation(() => {
+      throw new Error("db down");
+    });
 
     const res = await withAdminRoute(async () =>
       NextResponse.json({ ok: true }),
@@ -65,7 +67,7 @@ describe("withAdminRoute bodySchema", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(validateAdminToken).mockResolvedValue(true);
+    vi.mocked(validateAdminToken).mockReturnValue(true);
   });
 
   it("hands the handler the parsed body", async () => {
@@ -90,7 +92,7 @@ describe("withAdminRoute bodySchema", () => {
   });
 
   it("answers 401, not 400, to an unauthorised caller with a bad body", async () => {
-    vi.mocked(validateAdminToken).mockResolvedValue(false);
+    vi.mocked(validateAdminToken).mockReturnValue(false);
     const res = await withAdminRoute(vi.fn(), { bodySchema: schema })(
       reqWithBody("{not json"),
     );

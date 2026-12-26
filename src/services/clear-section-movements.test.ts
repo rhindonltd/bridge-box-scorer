@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/db/games", () => ({ requireGameDb: vi.fn(async () => "db") }));
+vi.mock("@/db/games", () => ({ requireGameDb: vi.fn(() => "db") }));
 vi.mock("@/db/games/queries/find-sections", () => ({
   findSections: vi.fn(async () => [
     {

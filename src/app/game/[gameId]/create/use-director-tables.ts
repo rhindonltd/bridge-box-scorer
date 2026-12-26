@@ -38,14 +38,10 @@ export function useDirectorTables(
     pairsFetcher,
   );
 
-  useSocketSWRSync(
-    SocketEvents.PARTICIPANTS,
-    (p) => ({
-      key: swrKeys.pairs(gameId),
-      data: p.participants,
-    }),
-    [gameId],
-  );
+  useSocketSWRSync(SocketEvents.PARTICIPANTS, (p) => ({
+    key: swrKeys.pairs(gameId),
+    data: p.participants,
+  }));
 
   // Stationary pair positions and board placement (round-1 boards, copy,
   // share/relay). Both are empty until a movement is chosen and loaded, and

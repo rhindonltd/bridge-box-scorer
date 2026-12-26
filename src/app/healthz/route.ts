@@ -46,14 +46,14 @@ export async function GET() {
   }
 
   try {
-    probe(await getPlayersDb());
+    probe(getPlayersDb());
   } catch (err) {
     logger.error({ err, db: "players" }, "healthz probe failed");
     checks.players = "error";
   }
 
   try {
-    probe(await getSystemDb());
+    probe(getSystemDb());
   } catch (err) {
     logger.error({ err, db: "system" }, "healthz probe failed");
     checks.system = "error";

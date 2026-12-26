@@ -9,7 +9,7 @@ import { generateShortCode, CODE_TTL_MS } from "@/db/system/short-code";
  * Code expires after 5 minutes.
  */
 export async function createShareCode(gameId: string): Promise<string> {
-  const db = await getDb();
+  const db = getDb();
 
   const code = generateShortCode();
   const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString();

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/common/Spinner";
-import { generateSeatTransferCode } from "@/lib/client/game";
+import { generateSeatTransferCode } from "@/lib/client/seats";
 
 interface Props {
   gameId: string;

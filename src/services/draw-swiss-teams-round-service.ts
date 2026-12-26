@@ -1,4 +1,5 @@
 import "server-only";
+import { findSectionMatches } from "@/db/games/queries/matches";
 
 import { getDb, type Db } from "@/db/games";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
@@ -87,12 +88,7 @@ async function getSwissTeamsHistory(
   db: Db,
   section: SectionLetter,
 ): Promise<SwissTeamsHistory> {
-  const { matches } = await import("@/db/games/tables/matches");
-  const { eq } = await import("drizzle-orm");
-
-  return swissTeamsHistory(
-    await db.select().from(matches).where(eq(matches.section, section)),
-  );
+  return swissTeamsHistory(await findSectionMatches(db, section));
 }
 
 /**
@@ -152,7 +148,7 @@ async function resolveTeamsDrawContext(
   gameId: string,
   section: SectionLetter,
 ): Promise<TeamsDrawContext | { reason: DrawSwissTeamsRejection }> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }

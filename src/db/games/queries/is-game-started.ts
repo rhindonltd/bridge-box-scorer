@@ -11,7 +11,7 @@ import { boards } from "@/db/games/tables/boards";
  * Returns false when the per-game database does not exist yet.
  */
 export async function isGameStarted(gameId: string): Promise<boolean> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
 
   if (!db) {
     return false;

@@ -64,7 +64,7 @@ function makeIo(emitFn = vi.fn()) {
 describe("registerCreateParticipantHandler (unit)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(isGameStarted).mockResolvedValue(false);
     // Default: no one seated yet, so no national-id clash.
     vi.mocked(findSeatedNationalIds).mockResolvedValue(new Set());

@@ -38,7 +38,7 @@ export async function recordWithdrawal(
   seat: PairSeat,
   fromRound: number,
 ): Promise<RecordWithdrawalResult> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const occupancies = await db
     .select()

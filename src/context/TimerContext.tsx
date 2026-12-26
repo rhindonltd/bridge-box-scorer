@@ -79,7 +79,6 @@ export function TimerProvider({
       offsetRef.current = serverNow - Date.now();
     },
     extraListeners: [[SocketEvents.TIMER_CLEARED, handleCleared]],
-    deps: [gameId, section],
   });
 
   return (

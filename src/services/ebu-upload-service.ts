@@ -1,6 +1,6 @@
 import "server-only";
 
-import { BridgeGame } from "@/db/game-index/schema";
+import type { BridgeGame } from "@/db/game-index/schema";
 import { Db } from "@/db/games";
 import { TournamentLevel } from "@/model/game-types";
 import { findClub } from "@/db/system/queries/find-club";

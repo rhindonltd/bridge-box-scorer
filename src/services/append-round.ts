@@ -1,13 +1,10 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
+import { hasBoardsInRound } from "@/db/games/queries/boards";
 import type { MovementPlan } from "@/model/movement-plan";
 import type { SectionLetter } from "@/model/participants";
-import {
-  buildSectionRows,
-  insertSectionDrafts,
-} from "@/services/materialize-movement";
+import { buildSectionRows } from "@/services/materialize-movement";
+import { insertSectionDrafts } from "@/db/games/actions/insert-section-drafts";
 
 /**
  * Append one round's boards to a section, in one transaction, unless that round
@@ -24,18 +21,11 @@ export async function appendRoundIfAbsent(
   roundNumber: number,
   buildMovement: () => MovementPlan,
 ): Promise<{ written: boolean }> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }
-  const existing = await db
-    .select({ n: boards.boardNumber })
-    .from(boards)
-    .where(
-      and(eq(boards.section, section), eq(boards.roundNumber, roundNumber)),
-    )
-    .limit(1);
-  if (existing.length > 0) {
+  if (await hasBoardsInRound(db, section, roundNumber)) {
     return { written: false };
   }
   const { boardRows, matchRows, anchors } = buildSectionRows(

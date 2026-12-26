@@ -194,9 +194,9 @@ function roundOneHalfMatch(
     stationary,
   });
 
-  // drawSwissRound always sets `halfMatch` for an odd HALF_MATCHES field of
-  // >= 3 pairs (the start check rejects a smaller one).
-  /* v8 ignore next 3 */
+  /* v8 ignore next 3 -- unreachable: drawSwissRound always sets halfMatch for
+     an odd HALF_MATCHES field of 3 or more pairs (the start check rejects a
+     smaller one) */
   if (draw.halfMatch == null) {
     throw new Error(
       "Expected a half-match group for a round-1 HALF_MATCHES odd field",

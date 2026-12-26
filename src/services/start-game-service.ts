@@ -1,7 +1,7 @@
 import "server-only";
+import { hasAnyBoards } from "@/db/games/queries/boards";
 
 import { Db, getDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
 import { findPairs } from "@/db/games/queries/find-pairs";
 import { findSections } from "@/db/games/queries/find-sections";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
@@ -24,8 +24,8 @@ import { MovementPlan } from "@/model/movement-plan";
 import {
   materializeSections,
   sectionParticipantId,
-  type SeatAnchor,
 } from "@/services/materialize-movement";
+import type { SeatAnchor } from "@/db/games/actions/insert-section-drafts";
 import {
   planMovement,
   type MovementDescription,
@@ -371,17 +371,13 @@ export async function checkStart(
 export async function startGame(
   gameId: string,
 ): Promise<StartValidationResult> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }
 
   // Guard against double materialization.
-  const existing = await db
-    .select({ n: boards.boardNumber })
-    .from(boards)
-    .limit(1);
-  if (existing.length > 0) {
+  if (await hasAnyBoards(db)) {
     return {
       canStart: false,
       sitOutSeat: null,

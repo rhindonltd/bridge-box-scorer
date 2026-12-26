@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { mutate as globalMutate } from "swr";
 import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
@@ -17,53 +17,50 @@ export interface RevalidateTrigger {
 }
 
 /**
- * Revalidate an SWR key in response to socket events. This is the companion to
- * `useSocketSWRSync` for the common "mutate-to-revalidate" case: several
- * providers hand-rolled `socket.on(GAME_UPDATED, () => globalMutate(key));
- * socket.on(CONNECT, …); return off/off`. This hook owns that wiring.
+ * Revalidate an SWR key in response to socket events: the "mutate to
+ * revalidate" companion to `useSocketSWRSync`, for screens that refetch
+ * rather than merge the pushed payload.
  *
- * A reconnect (`CONNECT`) always revalidates — reconnecting clients may have
- * missed updates while offline — so callers list only their domain events.
+ * A reconnect (`CONNECT`) always revalidates, since a device may have missed
+ * updates while offline, so callers list only their domain events.
  *
  * `triggers` may be event-name strings (revalidate unconditionally) or
  * {@link RevalidateTrigger} objects (revalidate only when `when` returns true).
+ * The latest `key` and `when` predicates are always used, so the listeners
+ * only re-subscribe when the list of event names changes.
  */
 export function useSocketRevalidate(
   key: string,
   triggers: (string | RevalidateTrigger)[],
-  deps: unknown[] = [],
 ): void {
+  const eventsKey = triggers
+    .map((t) => (typeof t === "string" ? t : t.event))
+    .join("\n");
+
+  const revalidate = useEffectEvent(() => {
+    void globalMutate(key);
+  });
+  const onTrigger = useEffectEvent((index: number, payload: unknown) => {
+    const trigger = triggers[index];
+    const when = typeof trigger === "string" ? undefined : trigger.when;
+    if (!when || when(payload)) revalidate();
+  });
+
   useEffect(() => {
     const socket = getSocket();
-    const revalidate = () => {
-      void globalMutate(key);
-    };
-
-    const normalised: RevalidateTrigger[] = triggers.map((t) =>
-      typeof t === "string" ? { event: t } : t,
-    );
-
-    const handlers = normalised.map(
-      ({ event, when }): [string, (p: unknown) => void] => {
-        const handler = (payload: unknown) => {
-          if (!when || when(payload)) revalidate();
-        };
-        return [event, handler];
-      },
-    );
-
-    for (const [event, handler] of handlers) {
-      socket.on(event, handler);
-    }
-    socket.on(SocketEvents.CONNECT, revalidate);
-
+    const handlers = eventsKey
+      .split("\n")
+      .filter(Boolean)
+      .map((event, index): [string, (payload: unknown) => void] => [
+        event,
+        (payload) => onTrigger(index, payload),
+      ]);
+    const onReconnect = () => revalidate();
+    for (const [event, handler] of handlers) socket.on(event, handler);
+    socket.on(SocketEvents.CONNECT, onReconnect);
     return () => {
-      for (const [event, handler] of handlers) {
-        socket.off(event, handler);
-      }
-      socket.off(SocketEvents.CONNECT, revalidate);
+      for (const [event, handler] of handlers) socket.off(event, handler);
+      socket.off(SocketEvents.CONNECT, onReconnect);
     };
-    // The caller owns the dependency list, so the rule cannot check it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [eventsKey]);
 }

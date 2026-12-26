@@ -72,10 +72,8 @@ export function GameProvider({
   // (no revalidation), the same shared socket→SWR wiring the other contexts use.
   // A payload without a game is ignored: writing `undefined` would drop the
   // cache back to the stale `initialGame` snapshot.
-  useSocketSWRSync(
-    SocketEvents.GAME_UPDATED,
-    (payload) => (payload?.game ? { key, data: payload.game } : null),
-    [key],
+  useSocketSWRSync(SocketEvents.GAME_UPDATED, (payload) =>
+    payload?.game ? { key, data: payload.game } : null,
   );
 
   // The director deleted this game: clear it from the cache (no revalidation —
@@ -90,7 +88,6 @@ export function GameProvider({
     // game's `initialGame` snapshot straight back on screen. (The sync hook
     // always mutates without revalidation.)
     () => ({ key, data: null }),
-    [key],
   );
 
   return (

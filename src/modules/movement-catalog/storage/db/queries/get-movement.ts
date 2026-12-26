@@ -42,7 +42,7 @@ export type PairMovement = {
 async function getPairMovementTableSpecsForMovementSpecId(
   movementSpecId: number,
 ): Promise<PairMovementTableSpec[]> {
-  const db = await getDb();
+  const db = getDb();
   return db
     .select()
     .from(pairmovementtablespec)
@@ -53,7 +53,7 @@ async function getPairMovementTableSpecsForMovementSpecId(
 async function getPairMovementRoundSpecsForMovementSpecTableId(
   movementTableSpecId: number,
 ): Promise<PairMovementRoundSpec[]> {
-  const db = await getDb();
+  const db = getDb();
   return db
     .select()
     .from(pairmovementroundspec)

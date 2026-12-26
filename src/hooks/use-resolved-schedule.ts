@@ -40,7 +40,7 @@ export function useResolvedSchedule(
     mutate: refreshResolved,
   } = useSWR<ResolvedPlayState>(key, fetcher, PLAY_STATE_SWR_OPTIONS);
 
-  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED], [key]);
+  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
 
   const schedule = useMemo<Schedule | null>(
     () =>

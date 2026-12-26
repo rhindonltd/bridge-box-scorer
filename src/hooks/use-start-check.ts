@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketEvent } from "@/hooks/use-socket-event";
+import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
 import { SocketEvents } from "@/socket/socket-events";
 import type { StartValidationResult } from "@/modules/seating";
 
@@ -26,8 +26,7 @@ export function useStartCheck(gameId: string) {
     void globalMutate(key);
   }, [key]);
 
-  useSocketEvent(SocketEvents.GAME_UPDATED, revalidate, [key]);
-  useSocketEvent(SocketEvents.CONNECT, revalidate, [key]);
+  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
 
   return {
     canStart: data?.canStart ?? false,

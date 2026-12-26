@@ -34,6 +34,14 @@ export type Rank = (typeof Ranks)[number];
 export type Suit = (typeof Suits)[number];
 export type Card = `${Suit}${Rank}`;
 
+/** The card a suit and rank make, or null until both have been chosen. */
+export function cardOf(
+  suit: Suit | null | undefined,
+  rank: Rank | null | undefined,
+): Card | null {
+  return suit && rank ? `${suit}${rank}` : null;
+}
+
 // Helper functions
 export function parseCard(code: string): { rank: Rank; suit: Suit } {
   if (!isCard(code)) {

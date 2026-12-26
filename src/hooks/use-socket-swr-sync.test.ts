@@ -83,19 +83,20 @@ describe("useSocketSWRSync", () => {
     expect(mockMutate).not.toHaveBeenCalled();
   });
 
-  it("re-subscribes when deps change", () => {
-    const handler = vi.fn().mockReturnValue(null);
-
+  it("calls the latest handler without re-subscribing", () => {
+    const first = vi.fn().mockReturnValue(null);
+    const second = vi.fn().mockReturnValue(null);
     const { rerender } = renderHook(
-      ({ dep }) => useSocketSWRSync("game:participants", handler, [dep]),
-      { initialProps: { dep: "a" } },
+      ({ handler }) => useSocketSWRSync("game:participants", handler),
+      { initialProps: { handler: first } },
     );
 
+    rerender({ handler: second });
+    mockOn.mock.calls[0][1]({ participants: [] });
+
     expect(mockOn).toHaveBeenCalledTimes(1);
-
-    rerender({ dep: "b" });
-
-    expect(mockOff).toHaveBeenCalledTimes(1);
-    expect(mockOn).toHaveBeenCalledTimes(2);
+    expect(mockOff).not.toHaveBeenCalled();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { ContractCode, buildContractCode } from "@/model/contract";
-import { Card } from "@/model/common";
+import { cardOf, type Card } from "@/model/common";
 import { SpecialBoardOutcome } from "@/model/result";
 
 import { StepBoard } from "@/components/contract-wizard/StepBoard";
@@ -92,8 +92,7 @@ export function ContractWizard({
        always has level, suit and declarer set, so the false branch is dead. */
     if (level && suit && declarer !== null) {
       const contract = buildContractCode(level, suit, dbl, declarer);
-      const lead: Card | null =
-        leadSuit && leadRank ? (`${leadSuit}${leadRank}` as Card) : null;
+      const lead = cardOf(leadSuit, leadRank);
 
       onComplete({
         board: selectedBoard,

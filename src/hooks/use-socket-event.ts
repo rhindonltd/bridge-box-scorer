@@ -1,20 +1,22 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { getSocket } from "@/lib/client/socket";
 
+/**
+ * Run `handler` whenever the socket receives `event`, while the component is
+ * mounted. The handler always sees the latest props and state, so the listener
+ * only re-subscribes when `event` itself changes.
+ */
 export function useSocketEvent<T>(
   event: string,
   handler: (payload: T) => void,
-  deps: unknown[] = [],
 ) {
+  const onEvent = useEffectEvent((payload: T) => handler(payload));
   useEffect(() => {
     const socket = getSocket();
-
-    socket.on(event, handler);
-
+    const listener = (payload: T) => onEvent(payload);
+    socket.on(event, listener);
     return () => {
-      socket.off(event, handler);
+      socket.off(event, listener);
     };
-    // The caller owns the dependency list, so the rule cannot check it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [event]);
 }

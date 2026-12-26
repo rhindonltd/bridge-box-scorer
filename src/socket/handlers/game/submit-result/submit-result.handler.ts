@@ -70,7 +70,7 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
         // board / submission lookup so sections sharing a table number don't
         // collide.
         const { section } = parseSeat(seat as PairSeat);
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) {
           throw new HandlerError("Game not found");
         }

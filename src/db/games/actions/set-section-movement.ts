@@ -17,7 +17,7 @@ export async function setSectionMovement(
   section: string,
   selected: SelectedMovement | null,
 ): Promise<void> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const existing = await db
     .select()

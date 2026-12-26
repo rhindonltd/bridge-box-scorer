@@ -54,7 +54,7 @@ export async function broadcastLeaderboardChanged(
     return;
   }
 
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     return;
   }
@@ -176,7 +176,7 @@ export async function broadcastResultsChanged(
     return;
   }
 
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) {
     return;
   }

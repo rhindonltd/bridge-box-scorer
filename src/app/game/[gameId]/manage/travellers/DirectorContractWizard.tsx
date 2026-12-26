@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ContractCode, buildContractCode } from "@/model/contract";
-import { Card } from "@/model/common";
+import { cardOf, type Card } from "@/model/common";
 import { PlayedContractCode, SpecialBoardOutcome } from "@/model/result";
 import {
   useContractEntry,
@@ -226,8 +226,7 @@ export function DirectorContractWizard({
     /* v8 ignore next -- unreachable: confirm requires a complete contract */
     if (level && suit && declarer !== null) {
       const contractCode = buildContractCode(level, suit, dbl, declarer);
-      const lead: Card | null =
-        leadSuit && leadRank ? (`${leadSuit}${leadRank}` as Card) : null;
+      const lead = cardOf(leadSuit, leadRank);
 
       const numericResult = resultMode === "down" ? -resultValue : resultValue;
       onComplete({
@@ -237,40 +236,6 @@ export function DirectorContractWizard({
         lead,
       });
     }
-  };
-
-  const onAdjustedScoreSubmit = (nsPercent: number, ewPercent: number) => {
-    onComplete({ type: "adjusted", nsPercent, ewPercent });
-  };
-
-  const onWeightedScoreSubmit = (
-    components: { contract: PlayedContractCode; weight: number }[],
-  ) => {
-    onComplete({ type: "weighted", components });
-  };
-
-  const onCancelSubmit = (nsPercent: number, ewPercent: number) => {
-    onComplete({ type: "cancel", nsPercent, ewPercent });
-  };
-
-  const onTeamsRemovalSubmit = (fault: TeamsRemovalFault) => {
-    onComplete({ type: "removeTeams", fault });
-  };
-
-  const onVoidMatchSubmit = (cause: VoidCause) => {
-    onComplete({ type: "voidMatch", cause });
-  };
-
-  const onVoidPairsSubmit = (cause: PairsVoidCause) => {
-    onComplete({ type: "voidPairs", cause });
-  };
-
-  const onMismatchSubmit = (ruling: {
-    side: MismatchSide;
-    direction: MismatchDirection;
-    fault: MismatchFault;
-  }) => {
-    onComplete({ type: "mismatch", ...ruling });
   };
 
   // --- Hub routing: entering the contract branch clears any stale state so a
@@ -366,30 +331,55 @@ export function DirectorContractWizard({
           />
         );
       case "adjusted":
-        return <StepAdjustedScore onSubmit={onAdjustedScoreSubmit} />;
+        return (
+          <StepAdjustedScore
+            onSubmit={(nsPercent, ewPercent) =>
+              onComplete({ type: "adjusted", nsPercent, ewPercent })
+            }
+          />
+        );
       case "weighted":
-        return <StepWeightedScore onSubmit={onWeightedScoreSubmit} />;
+        return (
+          <StepWeightedScore
+            onSubmit={(components) =>
+              onComplete({ type: "weighted", components })
+            }
+          />
+        );
       case "cancel":
-        return <StepAdjustedScore onSubmit={onCancelSubmit} />;
+        return (
+          <StepAdjustedScore
+            onSubmit={(nsPercent, ewPercent) =>
+              onComplete({ type: "cancel", nsPercent, ewPercent })
+            }
+          />
+        );
       case "teamsRemoval":
         return (
           <StepTeamsRemoval
-            onSubmit={onTeamsRemovalSubmit}
+            onSubmit={(fault) => onComplete({ type: "removeTeams", fault })}
             boardComparison={boardComparison}
           />
         );
       case "voidTeams":
         return (
           <StepVoidMatch
-            onSubmit={onVoidMatchSubmit}
+            onSubmit={(cause) => onComplete({ type: "voidMatch", cause })}
             boardComparison={boardComparison}
           />
         );
       case "voidPairs":
-        return <StepPairsVoid onSubmit={onVoidPairsSubmit} />;
+        return (
+          <StepPairsVoid
+            onSubmit={(cause) => onComplete({ type: "voidPairs", cause })}
+          />
+        );
       case "mismatch":
         return (
-          <StepMismatch teams={teamsMismatch} onSubmit={onMismatchSubmit} />
+          <StepMismatch
+            teams={teamsMismatch}
+            onSubmit={(ruling) => onComplete({ type: "mismatch", ...ruling })}
+          />
         );
     }
   };

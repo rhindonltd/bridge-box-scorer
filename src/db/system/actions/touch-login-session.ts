@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { loginSessions } from "@/db/system/schema";
-import { getSystemDb } from "@/db/system/queries/find-login-session";
+import { getDb } from "@/db/system";
 
 /**
  * Records that a session was just used, restarting its idle clock.
@@ -9,7 +9,7 @@ import { getSystemDb } from "@/db/system/queries/find-login-session";
  * middleware, which cannot await.
  */
 export function touchLoginSession(token: string, now: Date = new Date()): void {
-  getSystemDb()
+  getDb()
     .update(loginSessions)
     .set({ lastUsedAt: now.toISOString() })
     .where(eq(loginSessions.token, token))

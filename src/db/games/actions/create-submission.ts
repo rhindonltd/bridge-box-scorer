@@ -8,7 +8,7 @@ export async function createBoardSubmission(
   gameId: string,
   boardSubmission: NewBoardSubmission,
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db
     .insert(boardSubmissions)

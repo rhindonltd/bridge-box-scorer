@@ -74,7 +74,7 @@ function assignmentsFor(seats: string[]): { seat: string }[] {
 
 /** Seed a Swiss section + fully-scored round-1 history so a draw proceeds. */
 function seedDrawable(over: { stationaryPairs?: number[] } = {}) {
-  vi.mocked(getDb).mockResolvedValue(
+  vi.mocked(getDb).mockReturnValue(
     stubDb(
       [{ status: "CONFIRMED" }, { status: "OVERRIDDEN" }],
       // A full even field: all four positions are seated.
@@ -105,7 +105,7 @@ function seedDrawable(over: { stationaryPairs?: number[] } = {}) {
  * the next round is 2.
  */
 function seedHalfMatch() {
-  vi.mocked(getDb).mockResolvedValue(
+  vi.mocked(getDb).mockReturnValue(
     stubDb(
       [{ status: "CONFIRMED" }],
       // An ODD field: only three positions seated (A2EW is the phantom).
@@ -144,7 +144,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as never);
+    vi.mocked(getDb).mockReturnValue(undefined as never);
 
     await expect(previewNextSwissRound("g1", "A")).rejects.toThrow(
       "Game db does not exist",
@@ -152,7 +152,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("rejects a non-Swiss section (no movement selected)", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as never);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as never);
     vi.mocked(getSectionMovement).mockResolvedValue(null as never);
 
     await expect(previewNextSwissRound("g1", "A")).resolves.toEqual({
@@ -162,7 +162,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("rejects a section whose movement is not SWISS", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as never);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as never);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "MITCHELL",
     } as never);
@@ -174,7 +174,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("rejects when every round has already been drawn (event complete)", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as never);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as never);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "SWISS",
       swiss: { tables: 2, rounds: 2, boardsPerRound: 2 },
@@ -188,7 +188,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("rejects when the current round is not fully scored", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([{ status: "NOT_PLAYED" }]) as never,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -204,9 +204,7 @@ describe("previewNextSwissRound", () => {
   });
 
   it("treats a round with only sit-out boards as incomplete", async () => {
-    vi.mocked(getDb).mockResolvedValue(
-      stubDb([{ status: "SIT_OUT" }]) as never,
-    );
+    vi.mocked(getDb).mockReturnValue(stubDb([{ status: "SIT_OUT" }]) as never);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "SWISS",
       swiss: { tables: 2, rounds: 4, boardsPerRound: 2 },
@@ -247,7 +245,7 @@ describe("previewNextSwissRound", () => {
   it("ranks purely from the append loop when the leaderboard has no line for this section", async () => {
     // All four positions seated: the append loop builds the full even field
     // since this section has no leaderboard lines.
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([], assignmentsFor(["A1NS", "A2NS", "A1EW", "A2EW"])) as never,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -300,7 +298,7 @@ describe("previewNextSwissRound", () => {
   });
   it("ignores unseated, malformed and other-section occupancy rows", async () => {
     seedDrawable();
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([{ status: "CONFIRMED" }], [
         { seat: null },
         { seat: "not-a-seat" },
@@ -445,7 +443,7 @@ describe("commitNextSwissRound", () => {
   });
 
   it("propagates a precondition rejection (e.g. round incomplete)", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([{ status: "NOT_PLAYED" }]) as never,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -530,7 +528,7 @@ describe("commitNextSwissRound", () => {
   describe("a seven-pair field (four tables)", () => {
     function seedSeven() {
       seedHalfMatch();
-      vi.mocked(getDb).mockResolvedValue(
+      vi.mocked(getDb).mockReturnValue(
         stubDb(
           [{ status: "CONFIRMED" }],
           assignmentsFor([

@@ -67,7 +67,7 @@ export function registerDealSubmitHandler(socket: Socket, io: Server) {
           throw new HandlerError("That is not a complete deal");
         }
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) {
           throw new HandlerError("Game not found");
         }

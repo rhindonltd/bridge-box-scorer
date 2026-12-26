@@ -11,7 +11,7 @@ import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
  *  - seedAdminKey (generates + persists a random key and writes the label file
  *    when absent, no-ops when a key already exists);
  *  - the "no stored hash -> false" early return in verifyAdminKey;
- *  - the synchronous getSystemDb helper behind findLoginSession, including its
+ *  - the synchronous system getDb behind findLoginSession, including its
  *    "data dir missing -> mkdir" branch.
  */
 describe("system db: coverage gaps", () => {
@@ -60,7 +60,7 @@ describe("system db: coverage gaps", () => {
     expect(await verifyAdminKey("anything")).toBe(false);
   });
 
-  it("findLoginSession reads a session through the synchronous getSystemDb", async () => {
+  it("findLoginSession reads a session through the synchronous system getDb", async () => {
     const { createLoginSession } =
       await import("@/db/system/actions/create-login-session");
     const { findLoginSession } =
@@ -76,8 +76,8 @@ describe("system db: coverage gaps", () => {
     expect(findLoginSession("missing")).toBeNull();
   });
 
-  it("getSystemDb falls back to the built-in data dir when DATABASE_URL is unset", async () => {
-    // Exercise the `?? "<default>"` branch in getSystemDb. The default is a
+  it("the system getDb falls back to the built-in data dir when DATABASE_URL is unset", async () => {
+    // Exercise the `?? "<default>"` branch in the system getDb. The default is a
     // real production path, so stub fs + the sqlite driver so nothing touches
     // disk and the query resolves to no session.
     delete process.env.DATABASE_URL;
@@ -111,8 +111,8 @@ describe("system db: coverage gaps", () => {
     vi.doUnmock("drizzle-orm/better-sqlite3");
   });
 
-  it("getSystemDb creates the data dir when it does not exist", async () => {
-    // Point DATABASE_URL at a not-yet-created directory so getSystemDb takes
+  it("the system getDb creates the data dir when it does not exist", async () => {
+    // Point DATABASE_URL at a not-yet-created directory so the system getDb takes
     // its `!existsSync -> mkdir` branch, then confirm the dir was created.
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), "bbs-sys-mkdir-"));
     const dataDir = path.join(parent, "nested-system");
@@ -123,7 +123,7 @@ describe("system db: coverage gaps", () => {
       expect(fs.existsSync(dataDir)).toBe(false);
       const { findLoginSession } =
         await import("@/db/system/queries/find-login-session");
-      // No session table row yet (fresh, unmigrated file) — but the getSystemDb
+      // No session table row yet (fresh, unmigrated file) — but the getDb
       // path (dir creation + drizzle open) still runs. Querying an unmigrated
       // db throws, so we only assert the directory was created.
       expect(() => findLoginSession("tok")).toThrow();

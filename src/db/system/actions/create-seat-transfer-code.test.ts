@@ -4,7 +4,7 @@ const insertValues = vi.fn();
 const mockDb = {
   insert: () => ({ values: (v: unknown) => insertValues(v) }),
 };
-vi.mock("@/db/system", () => ({ getDb: () => Promise.resolve(mockDb) }));
+vi.mock("@/db/system", () => ({ getDb: () => mockDb }));
 
 import { createSeatTransferCode } from "./create-seat-transfer-code";
 

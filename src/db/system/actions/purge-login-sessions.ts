@@ -12,7 +12,7 @@ import { expiryCutoffs } from "@/model/session-policy";
 export async function purgeExpiredLoginSessions(
   now: number = Date.now(),
 ): Promise<number> {
-  const db = await getDb();
+  const db = getDb();
   const cutoff = expiryCutoffs(now);
   // A row with neither timestamp is never deleted: it has no age to judge.
   const lastActive = sql`coalesce(${loginSessions.lastUsedAt}, ${loginSessions.createdAt})`;
@@ -37,7 +37,7 @@ export async function purgeExpiredLoginSessions(
 export async function deleteDirectorSessionsForGame(
   gameId: string,
 ): Promise<number> {
-  const db = await getDb();
+  const db = getDb();
   return db
     .delete(loginSessions)
     .where(

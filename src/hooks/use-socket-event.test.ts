@@ -18,49 +18,55 @@ describe("useSocketEvent", () => {
   });
 
   it("subscribes to the socket event on mount", () => {
-    const handler = vi.fn();
+    renderHook(() => useSocketEvent("test-event", vi.fn()));
 
-    renderHook(() => useSocketEvent("test-event", handler));
-
-    expect(mockOn).toHaveBeenCalledWith("test-event", handler);
+    expect(mockOn).toHaveBeenCalledWith("test-event", expect.any(Function));
   });
 
-  it("unsubscribes from the socket event on unmount", () => {
-    const handler = vi.fn();
-
-    const { unmount } = renderHook(() => useSocketEvent("test-event", handler));
+  it("unsubscribes the same listener on unmount", () => {
+    const { unmount } = renderHook(() => useSocketEvent("test-event", vi.fn()));
+    const listener = mockOn.mock.calls[0][1];
 
     unmount();
 
-    expect(mockOff).toHaveBeenCalledWith("test-event", handler);
+    expect(mockOff).toHaveBeenCalledWith("test-event", listener);
   });
 
-  it("invokes handler when event fires", () => {
+  it("invokes the handler when the event fires", () => {
     const handler = vi.fn();
 
     renderHook(() => useSocketEvent("data-event", handler));
-
-    // Simulate the socket firing the event by calling the registered handler
-    const registeredHandler = mockOn.mock.calls[0][1];
-    registeredHandler({ foo: "bar" });
+    mockOn.mock.calls[0][1]({ foo: "bar" });
 
     expect(handler).toHaveBeenCalledWith({ foo: "bar" });
   });
 
-  it("re-subscribes when deps change", () => {
-    const handler = vi.fn();
-
+  it("calls the latest handler without re-subscribing", () => {
+    const first = vi.fn();
+    const second = vi.fn();
     const { rerender } = renderHook(
-      ({ dep }) => useSocketEvent("evt", handler, [dep]),
-      { initialProps: { dep: 1 } },
+      ({ handler }) => useSocketEvent("evt", handler),
+      { initialProps: { handler: first } },
     );
 
+    rerender({ handler: second });
+    mockOn.mock.calls[0][1]("payload");
+
     expect(mockOn).toHaveBeenCalledTimes(1);
+    expect(mockOff).not.toHaveBeenCalled();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith("payload");
+  });
 
-    rerender({ dep: 2 });
+  it("moves the subscription when the event name changes", () => {
+    const { rerender } = renderHook(
+      ({ event }) => useSocketEvent(event, vi.fn()),
+      { initialProps: { event: "a" } },
+    );
 
-    // Should have unsubscribed from the old and resubscribed
-    expect(mockOff).toHaveBeenCalledTimes(1);
-    expect(mockOn).toHaveBeenCalledTimes(2);
+    rerender({ event: "b" });
+
+    expect(mockOff).toHaveBeenCalledWith("a", expect.any(Function));
+    expect(mockOn).toHaveBeenLastCalledWith("b", expect.any(Function));
   });
 });

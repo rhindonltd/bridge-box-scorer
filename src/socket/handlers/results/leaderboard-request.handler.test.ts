@@ -26,7 +26,7 @@ function handlerFor(socket: any, event: string) {
 describe("registerLeaderboardRequestHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildLeaderboardPayload).mockResolvedValue({
       leaderboard: { type: "MP" },
       sections: [],
@@ -62,7 +62,7 @@ describe("registerLeaderboardRequestHandler", () => {
   });
 
   it("acks null data when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerLeaderboardRequestHandler(socket, {} as any);
 

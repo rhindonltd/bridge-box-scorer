@@ -2,12 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Logger } from "pino";
 import { validateAdminToken } from "@/db/system/queries/admin-key";
 import { parseJsonBody, type BodyOptions } from "@/lib/api/body";
-import {
-  resolveCorrelationId,
-  requestLogger,
-  withCorrelationHeader,
-} from "@/lib/api/correlation";
 import { failure } from "@/lib/api/failure";
+import { runRoute } from "@/lib/api/route-core";
 
 export type AdminRouteContext<TBody = undefined> = {
   req: NextRequest;
@@ -22,46 +18,22 @@ export type AdminRouteContext<TBody = undefined> = {
  * the `x-admin-token` header (minted by the admin-key verify endpoint). The
  * admin key itself is never sent on these calls — only the session token.
  * Pass `bodySchema` to have the JSON body validated (400 on failure) once the
- * caller is authorised.
- *
- * Correlation: reads or mints an `x-correlation-id`, binds it to `ctx.log`, and
- * echoes it on every response.
+ * caller is authorised. See {@link runRoute} for the correlation id and the
+ * 500 safety net.
  */
 export function withAdminRoute<TBody = undefined>(
   handler: (context: AdminRouteContext<TBody>) => Promise<NextResponse>,
   options: BodyOptions<TBody> = {},
 ) {
-  return async (req: NextRequest) => {
-    const correlationId = resolveCorrelationId(req);
-    const log = requestLogger(correlationId);
-    try {
-      const token = req.headers.get("x-admin-token");
-
-      if (!(await validateAdminToken(token))) {
-        return withCorrelationHeader(
-          failure("Unauthorized", 401),
-          correlationId,
-        );
+  return (req: NextRequest) =>
+    runRoute(req, "admin", async (log) => {
+      if (!validateAdminToken(req.headers.get("x-admin-token"))) {
+        return failure("Unauthorized", 401);
       }
-
       // Parsed after the auth check, so an unauthorised request gets 401 even
       // with a bad body.
       const parsed = await parseJsonBody(req, options);
-      if (!parsed.ok) {
-        return withCorrelationHeader(parsed.response, correlationId);
-      }
-      const res = await handler({ req, body: parsed.body, log });
-      return withCorrelationHeader(res, correlationId);
-    } catch (error) {
-      log.error(
-        { err: error, method: req.method, path: req.nextUrl?.pathname },
-        "Unhandled error in admin route",
-      );
-
-      return withCorrelationHeader(
-        failure("Internal server error", 500),
-        correlationId,
-      );
-    }
-  };
+      if (!parsed.ok) return parsed.response;
+      return handler({ req, body: parsed.body, log });
+    });
 }

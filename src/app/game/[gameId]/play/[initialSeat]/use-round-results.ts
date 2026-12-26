@@ -45,10 +45,6 @@ export function useRoundResults(
     null,
   );
 
-  // A stable key so the effect only re-runs when the actual board set changes,
-  // not on every render's fresh array identity.
-  const boardsKey = boardNumbers.join(",");
-
   useFeatureSnapshot<RoundResultsSnapshot, RoundResultsSync>({
     requestEvent: SocketEvents.REQUEST_STATE_ROUND_RESULTS,
     syncEvent: SocketEvents.ROUND_RESULTS_SYNC,
@@ -76,7 +72,6 @@ export function useRoundResults(
       });
     },
     onRequestError: () => setByBoard(new Map()),
-    deps: [gameId, boardsKey],
   });
 
   return byBoard;

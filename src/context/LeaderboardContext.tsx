@@ -64,7 +64,6 @@ export function LeaderboardProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     },
     onRequestError: () => setIsLoading(false),
-    deps: [gameId],
   });
 
   return (

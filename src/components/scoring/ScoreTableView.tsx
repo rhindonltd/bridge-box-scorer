@@ -59,10 +59,8 @@ function columnAligns(table: ScoreTable): ColumnAlign[] {
 
 /** Split an array into `count` roughly-equal, order-preserving chunks. */
 function splitIntoChunks<T>(items: T[], count: number): T[][] {
-  // Defensive: the only caller (the multi-column render path) guards with
-  // `splitColumns <= 1` and returns early before ever calling this, so
-  // `count <= 1` here is unreachable in practice.
-  /* v8 ignore next */
+  /* v8 ignore next -- unreachable: the only caller (the multi-column render
+     path) returns early for `splitColumns <= 1`, so count is always above 1 */
   if (count <= 1) return [items];
   const perChunk = Math.ceil(items.length / count);
   const chunks: T[][] = [];
