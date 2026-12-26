@@ -6,7 +6,7 @@ import {
 import { describe, it, expect } from "vitest";
 import { getDb } from "@/db/games";
 import { matches } from "@/db/games/tables/matches";
-import { createBoard } from "@/db/games/actions/create-board";
+import { createBoard } from "@/db/test/create-board";
 import { GET } from "./route";
 
 function get(gameId: string, query = "") {

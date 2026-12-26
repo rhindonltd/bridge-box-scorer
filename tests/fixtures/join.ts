@@ -1,5 +1,5 @@
 import { Page, expect } from "@playwright/test";
-import { E2E_PLAYERS } from "../../src/scripts/e2e-seed/e2e-players";
+import { E2E_PLAYERS } from "../../src/scripts/e2e/e2e-players";
 
 /**
  * Pure-UI seating helper. Drives the player-facing join flow at
@@ -32,7 +32,7 @@ export const SEEDED_EBU = {
 /**
  * An ordered pool of distinct EBU numbers, all resolvable via
  * `/api/players/search?q=<ebu>`: exactly the directory the E2E prepare step
- * loads (`src/scripts/e2e-seed/e2e-players.ts`), so the two can never drift. A
+ * loads (`src/scripts/e2e/e2e-players.ts`), so the two can never drift. A
  * player may only be seated once per game, so multi-seat fields draw a UNIQUE
  * pair per seat from this pool (24 players = 12 pairs).
  */
@@ -60,7 +60,7 @@ function assignDistinctPairs(
       `Need ${lastPlayerIndex + 1} distinct players (offset ${pairOffset} + ` +
         `${seats.length} seats), but the seeded pool only has ` +
         `${SEEDED_EBU_POOL.length}. Add more players to E2E_PLAYERS ` +
-        `(src/scripts/e2e-seed/e2e-players.ts).`,
+        `(src/scripts/e2e/e2e-players.ts).`,
     );
   }
   const assignment: Record<string, [string, string]> = {};

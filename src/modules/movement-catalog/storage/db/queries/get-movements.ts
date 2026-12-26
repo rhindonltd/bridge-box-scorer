@@ -12,7 +12,7 @@ import { eq, inArray } from "drizzle-orm";
 export async function getPairMovementSpecsForTables(
   tables: number,
 ): Promise<PairMovementSpec[]> {
-  const db = await getDb();
+  const db = getDb();
   return db
     .select()
     .from(pairmovementspec)
@@ -23,7 +23,7 @@ export async function getPairMovementSpecsForTables(
 export async function getTeamMovementSpecsForTables(
   tables: number,
 ): Promise<TeamMovementSpec[]> {
-  const db = await getDb();
+  const db = getDb();
   return db
     .select()
     .from(teammovementspec)
@@ -45,7 +45,7 @@ export async function getTeamMovementRooms(
   movementIds: number[],
 ): Promise<TeamMovementRoomRow[]> {
   if (movementIds.length === 0) return [];
-  const db = await getDb();
+  const db = getDb();
   return db
     .select({
       movementId: teammovementtablespec.movementId,

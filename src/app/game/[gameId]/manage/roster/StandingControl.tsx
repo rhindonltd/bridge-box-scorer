@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { StandingForm } from "@/components/tables/StandingForm";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage } from "@/lib/client/error-message";
 import type { StandingChange } from "@/lib/client/standings";
 import type { RosterStatus } from "@/db/games/queries/find-game-roster";
 

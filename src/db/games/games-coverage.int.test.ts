@@ -142,7 +142,7 @@ describe("games db: coverage gaps", () => {
   describe("`if (!db) throw` guards on actions and queries", () => {
     it("createParticipant throws for a missing game db", async () => {
       const { createParticipant } =
-        await import("@/db/games/actions/create-participant");
+        await import("@/db/test/create-participant");
       await expect(
         createParticipant(missingGameId, {
           initialSeat: "A1NS",
@@ -154,7 +154,7 @@ describe("games db: coverage gaps", () => {
     });
 
     it("createBoard throws for a missing game db", async () => {
-      const { createBoard } = await import("@/db/games/actions/create-board");
+      const { createBoard } = await import("@/db/test/create-board");
       await expect(
         createBoard(missingGameId, {
           section: "A",
@@ -169,7 +169,7 @@ describe("games db: coverage gaps", () => {
 
     it("createParticipant throws for a missing game db", async () => {
       const { createParticipant } =
-        await import("@/db/games/actions/create-participant");
+        await import("@/db/test/create-participant");
       await expect(
         createParticipant(missingGameId, {
           initialSeat: "A1NS",
@@ -181,7 +181,7 @@ describe("games db: coverage gaps", () => {
     });
 
     it("createPlayer throws for a missing game db", async () => {
-      const { createPlayer } = await import("@/db/games/actions/create-player");
+      const { createPlayer } = await import("@/db/test/create-player");
       await expect(
         createPlayer(missingGameId, { firstName: "A", lastName: "B" }),
       ).rejects.toThrow(/Game db does not exist/);

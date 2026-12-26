@@ -74,7 +74,7 @@ describe("registerSetSeatsSwappedHandler", () => {
 
   it("sets only the seatsSwapped flag and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const io = {} as any;
@@ -91,7 +91,7 @@ describe("registerSetSeatsSwappedHandler", () => {
 
   it("clears the flag when swapped is false", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     registerSetSeatsSwappedHandler(socket, {} as any);
@@ -104,7 +104,7 @@ describe("registerSetSeatsSwappedHandler", () => {
 
   it("scopes the write to the payload's section", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     registerSetSeatsSwappedHandler(socket, {} as any);
@@ -145,7 +145,7 @@ describe("registerSetSeatsSwappedHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
 
     const socket = createMockSocket();
     registerSetSeatsSwappedHandler(socket, {} as any);

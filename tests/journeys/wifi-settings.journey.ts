@@ -25,7 +25,7 @@ import { newParticipant } from "./support";
  * scans automatically when it opens and offers a "Rescan" action; the scan is
  * still admin-gated at the API. The real scan/test cycles (real association
  * against a live network) need a real `nmcli`/WiFi host and are verified
- * manually — see tests/E2E-COVERAGE-AUDIT.md.
+ * manually — see the WiFi checks in docs/e2e/06-settings.md.
  */
 
 function hasNmcli(): boolean {

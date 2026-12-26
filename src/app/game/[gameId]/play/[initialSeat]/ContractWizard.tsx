@@ -1,7 +1,7 @@
 "use client";
 
 import { ContractCode, buildContractCode } from "@/model/contract";
-import { Card } from "@/model/common";
+import { cardOf, type Card } from "@/model/common";
 import { SpecialBoardOutcome } from "@/model/result";
 
 import { StepBoard } from "@/components/contract-wizard/StepBoard";
@@ -12,7 +12,7 @@ import { StepOpeningLead } from "@/components/contract-wizard/StepOpeningLead";
 import { StepResult } from "@/components/contract-wizard/StepResult";
 import { WizardShell } from "@/components/contract-wizard/WizardShell";
 import type { ContractEntryInitial } from "@/hooks/use-contract-entry";
-import { useBoardFlow } from "@/hooks/board-flow";
+import { useBoardFlow } from "@/hooks/use-board-flow";
 import { BoardDropDown } from "@/components/contract-wizard/BoardDropDown";
 
 interface Props {
@@ -92,8 +92,7 @@ export function ContractWizard({
        always has level, suit and declarer set, so the false branch is dead. */
     if (level && suit && declarer !== null) {
       const contract = buildContractCode(level, suit, dbl, declarer);
-      const lead: Card | null =
-        leadSuit && leadRank ? (`${leadSuit}${leadRank}` as Card) : null;
+      const lead = cardOf(leadSuit, leadRank);
 
       onComplete({
         board: selectedBoard,

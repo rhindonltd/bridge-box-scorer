@@ -1,4 +1,7 @@
-import { BoardSubmission, boardSubmissions } from "../tables/submissions";
+import {
+  BoardSubmission,
+  boardSubmissions,
+} from "@/db/games/tables/submissions";
 import { requireGameDb } from "@/db/games";
 import { and, eq } from "drizzle-orm";
 
@@ -8,7 +11,7 @@ export async function findBoardSubmissions(
   table: number,
   round: number,
 ): Promise<BoardSubmission[]> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   return db
     .select()

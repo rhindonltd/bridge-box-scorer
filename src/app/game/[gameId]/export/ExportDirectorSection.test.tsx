@@ -26,7 +26,7 @@ vi.mock("swr", () => ({
         : { configured: ebuConfigured },
   }),
 }));
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: {
     bridgewebs: () => "/api/system/bridgewebs",

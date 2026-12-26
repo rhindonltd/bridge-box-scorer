@@ -73,9 +73,8 @@ export async function setUpAccessDatabases(): Promise<{ cleanUp: () => void }> {
     (await migrate(path.join(gamesDir, `${id}.db`), "./drizzle/games")).close();
   }
 
-  const { createPlayer } = await import("@/db/games/actions/create-player");
-  const { createParticipant } =
-    await import("@/db/games/actions/create-participant");
+  const { createPlayer } = await import("@/db/test/create-player");
+  const { createParticipant } = await import("@/db/test/create-participant");
   for (const { seat, token } of Object.values(SEATS)) {
     const p1 = await createPlayer(GAME, { firstName: "Ann", lastName: seat });
     const p2 = await createPlayer(GAME, { firstName: "Bob", lastName: seat });

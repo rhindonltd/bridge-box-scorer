@@ -20,7 +20,7 @@ describe("findGameRoster (design §11)", () => {
 
   it("lists each seat with its status, attention-needing first", async () => {
     const db = (await harness.getDb()) as Db;
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     const { players } = await import("@/db/games/tables/players");
     const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
     const { expectedLateSeats } =

@@ -14,7 +14,7 @@ import {
   type TeamMatchRow,
   type TeamMatchStructureRow,
 } from "./team-match";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 import type { BoardOutcome } from "@/model/score";
 
 // The structure readers now consume the first-class `matches` rows. These unit

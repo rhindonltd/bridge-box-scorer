@@ -13,7 +13,7 @@ import { getResultsSummary } from "@/db/games/queries/get-results-summary";
  * from the joinable list, while not-yet-started games stay joinable.
  */
 export async function isGameCompleted(gameId: string): Promise<boolean> {
-  const gameDb = await getGameDb(gameId);
+  const gameDb = getGameDb(gameId);
   if (!gameDb) {
     return false;
   }

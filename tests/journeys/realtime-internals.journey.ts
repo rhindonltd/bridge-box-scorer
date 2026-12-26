@@ -22,7 +22,7 @@ import { closeSeatDevices, setUpStartedTwoTableGame } from "./support";
  *
  * The socket→SWR bridge (`useSocketSWRSync`) itself is a client-only React hook
  * with no server-observable behaviour of its own; it is unit-tested at
- * `src/hooks/socket-swr-sync.test.ts`. Its live effect (a pushed event updating
+ * `src/hooks/use-socket-swr-sync.test.ts`. Its live effect (a pushed event updating
  * the SWR cache) is already exercised end to end by the seating-detail and
  * traveller journeys, so it is not re-driven here.
  */

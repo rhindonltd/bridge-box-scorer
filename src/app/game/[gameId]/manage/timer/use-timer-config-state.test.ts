@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-import { useTimerConfigState, msToResumeAt } from "./use-timer-config-state";
+import { useTimerConfigState } from "./use-timer-config-state";
+import { msToResumeAt } from "./timer-format";
 import type { TimerState } from "@/modules/timer/timer-state";
 
 function seedState(overrides: Partial<TimerState> = {}): TimerState {

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: vi.fn(() => "tok"),
 }));
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { emitWithAck } from "@/lib/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { setParticipantStanding, setSeatExpectedLate } from "./standings";
 

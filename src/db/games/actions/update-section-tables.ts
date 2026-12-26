@@ -17,7 +17,7 @@ export async function updateSectionTables(
   section: string,
   tables: number,
 ): Promise<void> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const existing = await db
     .select()

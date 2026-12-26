@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
   default: (...args: unknown[]) => mockUseSWR(...args),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 // Stub the presentational view; expose props via data attributes / handlers.
 vi.mock("@/app/game/[gameId]/join/PlayerSearchView", () => ({

@@ -232,7 +232,7 @@ rounds, boards per round, boards per set, and a short note of pros and cons.
 
 Tap the card whose session length and board count suit your event to open its
 details — the full round-by-round and table-by-table breakdown of who plays
-whom on which boards. If it's the one you want, tap **Select Movement** to lock
+whom on which boards. If it's the one you want, tap **Select** to lock
 it in for the section; otherwise tap back to return to the list and compare
 another.
 
@@ -243,7 +243,7 @@ your table count (one table per team), **grouped by how many boards each team
 plays**. Each card shows the movement name, the number of rounds, boards per
 round and the number of boards in play. Tap a card to see its round-by-round
 and table-by-table breakdown — each table shows its home team (North/South)
-and the visiting team (East/West) by number — then tap **Select Movement**.
+and the visiting team (East/West) by number — then tap **Select**.
 
 A team is the two pairs you seat at one table. The North/South pair stays at
 that table all session; the East/West pair moves each round to play another
@@ -911,16 +911,14 @@ are listed.
 
 Anyone can open it, including players, and download:
 
-- **Download USEBIO**: the results as a standard **USEBIO XML** file, to send
-  to the EBU or import into a scoring program.
 - **Download PBN**: the deals entered for the boards (see
   [Entering the deals](#entering-the-deals)), as a PBN file.
 
-Both need the club name and EBU number set in **Settings → EBU**. On a
-director's device the page warns you if they are missing.
-
 On a director's device the page also shows:
 
+- **Download USEBIO**: the results as a standard **USEBIO XML** file, to send
+  to the EBU or import into a scoring program. Only the director can download
+  it, because it contains every player's EBU number.
 - **Tournament Level**: the EBU tournament level of the event, which sets how
   the EBU charges it and which Master Points and NGS updates it awards. The
   USEBIO file and the uploads use the level saved here.
@@ -933,6 +931,9 @@ On a director's device the page also shows:
 - **Reopen game**: undo finalising. After a confirmation the game returns to
   Manage Games and can be changed again. It leaves Export Game until you
   finalise it again.
+
+Both downloads need the club name and EBU number set in **Settings → EBU**. On
+a director's device the page warns you if they are missing.
 
 The USEBIO file (which is also what goes to BridgeWebs and the EBU) matches the
 kind of event you ran: an ordinary pairs game exports as a pairs event, while

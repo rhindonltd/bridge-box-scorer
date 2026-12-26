@@ -18,7 +18,7 @@ const mockSet = vi.fn(() => ({ where: mockWhere }));
 const mockUpdate = vi.fn(() => ({ set: mockSet }));
 
 vi.mock("@/db/games", () => ({
-  getDb: vi.fn(async () => ({ update: mockUpdate })),
+  getDb: vi.fn(() => ({ update: mockUpdate })),
 }));
 
 vi.mock("@/db/games/tables/boards", () => ({
@@ -63,7 +63,7 @@ describe("registerTravellerOverrideHandler (integration)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockWhere.mockResolvedValue({ changes: 1 });
-    vi.mocked(getDb).mockResolvedValue({ update: mockUpdate } as any);
+    vi.mocked(getDb).mockReturnValue({ update: mockUpdate } as any);
     vi.mocked(findLoginSession).mockReturnValue({
       token: "tok",
       role: "DIRECTOR",
@@ -146,7 +146,7 @@ describe("registerTravellerOverrideHandler (integration)", () => {
   });
 
   it("returns an error when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
 
     const { client, close } = await createSocketTestServer((io) => {
       io.on("connection", (socket: Socket) => {

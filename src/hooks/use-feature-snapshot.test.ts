@@ -6,7 +6,7 @@ const mockOff = vi.fn();
 const mockEmitWithAck = vi.fn();
 const mockEmitEvent = vi.fn();
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({ on: mockOn, off: mockOff }),
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
   emitEvent: (...args: unknown[]) => mockEmitEvent(...args),
@@ -23,7 +23,6 @@ function baseConfig(over: Record<string, unknown> = {}) {
     params: { gameId: "g1" },
     apply: vi.fn(),
     onRequestError: vi.fn(),
-    deps: ["g1"],
     ...over,
   };
 }
@@ -102,11 +101,14 @@ describe("useFeatureSnapshot", () => {
       unmount = r.unmount;
     });
 
-    expect(mockOn).toHaveBeenCalledWith("feature:cleared", extra);
+    // The listener forwards to the caller's (latest) handler.
+    const listener = handlerFor("feature:cleared");
+    listener("payload");
+    expect(extra).toHaveBeenCalledWith("payload");
 
     act(() => unmount());
 
-    expect(mockOff).toHaveBeenCalledWith("feature:cleared", extra);
+    expect(mockOff).toHaveBeenCalledWith("feature:cleared", listener);
     expect(mockEmitEvent).toHaveBeenCalledWith("feature:leave", {
       gameId: "g1",
     });
@@ -157,5 +159,47 @@ describe("useFeatureSnapshot", () => {
 
     expect(apply).not.toHaveBeenCalled();
     expect(onRequestError).not.toHaveBeenCalled();
+  });
+
+  it("leaves the old room and requests the new one when the params change", async () => {
+    let rerender!: (props: { gameId: string }) => void;
+    await act(async () => {
+      const r = renderHook(
+        ({ gameId }) => useFeatureSnapshot(baseConfig({ params: { gameId } })),
+        { initialProps: { gameId: "g1" } },
+      );
+      rerender = r.rerender;
+    });
+
+    await act(async () => rerender({ gameId: "g2" }));
+
+    expect(mockEmitEvent).toHaveBeenCalledWith("feature:leave", {
+      gameId: "g1",
+    });
+    expect(mockEmitWithAck).toHaveBeenLastCalledWith("feature:requestState", {
+      gameId: "g2",
+    });
+  });
+
+  it("uses the latest apply without re-joining the room", async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    let rerender!: (props?: { apply: typeof first }) => void;
+    await act(async () => {
+      const r = renderHook(
+        ({ apply }) => useFeatureSnapshot(baseConfig({ apply })),
+        { initialProps: { apply: first } },
+      );
+      rerender = r.rerender;
+    });
+    first.mockClear();
+
+    await act(async () => rerender({ apply: second }));
+    handlerFor("feature:sync")({ fresh: true });
+
+    expect(mockEmitWithAck).toHaveBeenCalledTimes(1);
+    expect(mockEmitEvent).not.toHaveBeenCalled();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith({ fresh: true });
   });
 });

@@ -126,11 +126,14 @@ test.describe("Sections setup", () => {
       const cardA = page.getByTestId("movement-card").first();
       await expect(cardA).toBeVisible({ timeout: 15000 });
       await cardA.click();
-      const confirmA = page.getByRole("button", { name: "Select Movement" });
+      const confirmA = page.getByRole("button", {
+        name: "Select",
+        exact: true,
+      });
       await expect(confirmA).toBeEnabled({ timeout: 15000 });
       await confirmA.click();
       await expect(
-        page.getByRole("button", { name: /Select Movement|Selecting/ }),
+        page.getByRole("button", { name: /^(Select|Selecting…)$/ }),
       ).toHaveCount(0, { timeout: 15000 });
 
       // Switch to section B and confirm its own recommendations are offered.

@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/client/swiss", () => ({
   requestSwissDrawStatus: mocks.request,
 }));
-vi.mock("@/hooks/socket-event", () => ({
+vi.mock("@/hooks/use-socket-event", () => ({
   useSocketEvent: (event: string, handler: (payload: unknown) => void) => {
     mocks.handlers.set(event, handler);
   },

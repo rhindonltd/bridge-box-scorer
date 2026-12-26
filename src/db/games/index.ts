@@ -1,10 +1,12 @@
 import "server-only";
 
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
 import { closeDatabase, openDatabase } from "@/db/open-database";
+import { resolveMigrationsFolder } from "@/db/resolve-migrations-folder";
 import { gamesDir } from "@/lib/config";
 import { isSafeGameId } from "@/model/game-id";
 
@@ -27,7 +29,7 @@ export function gameDbFile(gameId: string): string | null {
   return path.join(gamesDir(), `${gameId}.db`);
 }
 
-export async function createDb(gameId: string): Promise<Db> {
+export function createDb(gameId: string): Db {
   const dbFile = gameDbFile(gameId);
   if (!dbFile)
     throw new Error(`Not a valid game id: ${JSON.stringify(gameId)}`);
@@ -56,8 +58,8 @@ export async function createDb(gameId: string): Promise<Db> {
  * Every action/query that needs a game db uses this so the null-guard lives in
  * one place instead of being repeated at each call site.
  */
-export async function requireGameDb(gameId: string): Promise<Db> {
-  const db = await getDb(gameId);
+export function requireGameDb(gameId: string): Db {
+  const db = getDb(gameId);
   if (!db) {
     throw new Error("Game db does not exist");
   }
@@ -76,7 +78,7 @@ export function closeDb(gameId: string): void {
   if (dbFile) closeDatabase(dbFile);
 }
 
-export async function getDb(gameId: string): Promise<Db | null> {
+export function getDb(gameId: string): Db | null {
   const cached = dbInstances.get(gameId);
   if (cached?.$client.open) return cached;
 
@@ -93,6 +95,11 @@ export async function getDb(gameId: string): Promise<Db | null> {
     return null;
   }
   const dbInstance = drizzle(openDatabase(dbFile), { schema });
+  // A game created by an earlier release may predate migrations added since.
+  // Bring it up to date before anything queries it. Migrations that have
+  // already run are skipped, so this costs one small read per opened game.
+  // On failure the wrapper is not cached, so the next call tries again.
+  migrate(dbInstance, { migrationsFolder: resolveMigrationsFolder("games") });
   dbInstances.set(gameId, dbInstance);
 
   return dbInstance;

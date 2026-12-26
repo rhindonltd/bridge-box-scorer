@@ -14,9 +14,9 @@ import { createContext, useContext, ReactNode, useMemo } from "react";
 import useSWR from "swr";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { PLAY_STATE_SWR_OPTIONS } from "@/hooks/play-state-swr";
+import { PLAY_STATE_SWR_OPTIONS } from "@/swr/play-state-options";
 
 /**
  * This seated pair's own identity, independent of any round: the two players
@@ -123,28 +123,23 @@ export function AssignmentProvider({
    * server also scopes the emit to the section room, so this is a
    * belt-and-braces guard).
    */
-  useSocketRevalidate(
-    key,
-    [
-      SocketEvents.GAME_UPDATED,
-      {
-        event: SocketEvents.SECTION_UPDATED,
-        when: (payload) => {
-          const section = (payload as { section?: string } | undefined)
-            ?.section;
-          return !section || section === mySection;
-        },
+  useSocketRevalidate(key, [
+    SocketEvents.GAME_UPDATED,
+    {
+      event: SocketEvents.SECTION_UPDATED,
+      when: (payload) => {
+        const section = (payload as { section?: string } | undefined)?.section;
+        return !section || section === mySection;
       },
-    ],
-    [key, mySection],
-  );
+    },
+  ]);
 
   /*
    * The participant list changes when players seat/leave/are evicted (broadcast
    * as PARTICIPANTS). Revalidate the pair list then (and on reconnect) so this
    * seat's own pair stays current.
    */
-  useSocketRevalidate(pairsKey, [SocketEvents.PARTICIPANTS], [pairsKey]);
+  useSocketRevalidate(pairsKey, [SocketEvents.PARTICIPANTS]);
 
   const assignment = useMemo<Assignment | null>(() => {
     if (!data?.assignmentId) {

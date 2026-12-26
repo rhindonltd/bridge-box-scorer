@@ -27,7 +27,7 @@ Import only from `@/modules/seating` ([`index.ts`](./index.ts)). It is browser-s
 Callers outside the module:
 
 - [`src/services/start-game-service.ts`](../../services/start-game-service.ts) imports all six functions.
-- [`src/hooks/start-check.ts`](../../hooks/start-check.ts) uses `StartValidationResult` as the type of the start-check response.
+- [`src/hooks/use-start-check.ts`](../../hooks/use-start-check.ts) uses `StartValidationResult` as the type of the start-check response.
 - [`src/app/game/[gameId]/create/StartGameScreen.tsx`](../../app/game/[gameId]/create/StartGameScreen.tsx) uses `StartProblem` to group problems by `section`.
 
 The service exposes two entry functions, `checkStart(gameId, db)` (read-only, used by the start-check endpoint) and `startGame(gameId)` (checks, then writes). Both call the same `resolveAllSections`, so the Start button and the real start cannot disagree.

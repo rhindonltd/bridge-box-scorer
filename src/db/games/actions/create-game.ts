@@ -18,11 +18,11 @@ import { removeGameDb } from "@/db/games/actions/remove-game-db";
  * @param tables  Initial table count for the default section (defaults to 1).
  */
 export async function createGameDb(gameId: string, tables = 1) {
-  if (await getDb(gameId)) {
+  if (getDb(gameId)) {
     throw new Error("Database already exists");
   }
 
-  const db = await createDb(gameId);
+  const db = createDb(gameId);
   try {
     migrate(db, {
       migrationsFolder: resolveMigrationsFolder("games"),

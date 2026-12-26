@@ -1,13 +1,13 @@
 import "server-only";
 
-import { BridgeGame } from "@/db/game-index/schema";
+import type { BridgeGame } from "@/db/game-index/schema";
+import { findAllPlayers } from "@/db/games/queries/players";
 import { Db } from "@/db/games";
 import {
   readSeatOccupancies,
   findNonPrimaryOccupantPairs,
 } from "@/db/games/queries/seat-occupancy";
-import { players } from "@/db/games/tables/players";
-import { Club } from "@/db/system/schema";
+import type { Club } from "@/db/system/schema";
 import {
   scoreEvent,
   scoringNeedsTeams,
@@ -126,7 +126,7 @@ function fieldOf(
 async function readTeamOccupancies(db: Db): Promise<TeamOccupancy[]> {
   const [occupancies, playerRows] = await Promise.all([
     readSeatOccupancies(db),
-    db.select().from(players),
+    findAllPlayers(db),
   ]);
   const playerById = new Map(playerRows.map((p) => [p.id, p]));
 

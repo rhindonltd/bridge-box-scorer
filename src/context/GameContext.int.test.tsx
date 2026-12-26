@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 // test can deliver the server's events. The socket sync writes to SWR's
 // default cache, as in the app, so each test uses its own game id.
 const handlers = new Map<string, (payload: unknown) => void>();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({
     on: (event: string, fn: (payload: unknown) => void) =>
       handlers.set(event, fn),

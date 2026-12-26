@@ -4,12 +4,12 @@ import { SocketEvents } from "@/socket/socket-events";
 
 const mockOn = vi.fn();
 const mockOff = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({ on: mockOn, off: mockOff }),
 }));
 
 const mockFetcher = vi.fn();
-vi.mock("@/lib/fetcher", () => ({
+vi.mock("@/lib/client/fetcher", () => ({
   fetcher: (...args: unknown[]) => mockFetcher(...args),
 }));
 
@@ -18,12 +18,12 @@ vi.mock("@/context/GameContext", () => ({
 }));
 
 const mockUseSections = vi.fn();
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: (...args: unknown[]) => mockUseSections(...args),
 }));
 
 const mockUseResultsComplete = vi.fn(() => ({ allResultsIn: false }));
-vi.mock("@/hooks/results-complete", () => ({
+vi.mock("@/hooks/use-results-complete", () => ({
   useResultsComplete: () => mockUseResultsComplete(),
 }));
 

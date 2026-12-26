@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage } from "@/lib/client/error-message";
 
 /**
  * A button that asks for confirmation, runs an async action, and shows its

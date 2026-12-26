@@ -68,7 +68,7 @@ function makeIo(roomSizes: Record<string, number>) {
 describe("broadcastResultsChanged", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildLeaderboards).mockResolvedValue({
       leaderboard: { type: "MP" },
       sections: [],
@@ -134,7 +134,7 @@ describe("broadcastResultsChanged", () => {
   });
 
   it("no-ops when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const io = makeIo({ [Rooms.leaderboard("g1")]: 1 });
 
     await broadcastResultsChanged(io, "g1", 3);
@@ -183,7 +183,7 @@ describe("broadcastResultsChanged", () => {
 describe("broadcastLeaderboardChanged", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildLeaderboards).mockResolvedValue({
       leaderboard: { type: "MP" },
       sections: [],
@@ -205,7 +205,7 @@ describe("broadcastLeaderboardChanged", () => {
     expect(io._emit).not.toHaveBeenCalled();
   });
   it("no-ops when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const io = makeIo({ [Rooms.leaderboard("g1")]: 1 });
     await broadcastLeaderboardChanged(io, "g1");
     expect(buildLeaderboards).not.toHaveBeenCalled();
@@ -216,7 +216,7 @@ describe("broadcastLeaderboardChanged", () => {
 describe("scorecard pushes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildPairScorecard).mockImplementation(
       async (_db, _gameId, seat) => ({ pairId: seat }) as any,
     );

@@ -2,13 +2,13 @@ import "server-only";
 
 import { requireGameDb } from "@/db/games";
 import { boardSubmissions } from "@/db/games/tables/submissions";
-import { NewBoardSubmission } from "../tables/submissions";
+import { NewBoardSubmission } from "@/db/games/tables/submissions";
 
 export async function createBoardSubmission(
   gameId: string,
   boardSubmission: NewBoardSubmission,
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db
     .insert(boardSubmissions)

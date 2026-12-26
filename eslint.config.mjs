@@ -21,8 +21,13 @@ const IO_AND_FRAMEWORKS = [
   "server-only",
 ];
 
-// Unit and integration tests, exempt from the module boundary rules.
-const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.int.test.{ts,tsx}"];
+// Unit and integration tests, and the database seed helpers and fixtures they
+// share (src/db/test), exempt from the module boundary rules.
+const TEST_FILES = [
+  "**/*.test.{ts,tsx}",
+  "**/*.int.test.{ts,tsx}",
+  "src/db/test/**/*.ts",
+];
 
 /**
  * Boundary rule for one pure module (src/modules/README.md): no framework
@@ -130,6 +135,15 @@ const NO_UPWARD_IMPORTS = {
     "services, lib and db may not import the socket layer, hooks, contexts, components or app code (only @/socket/socket-events and @/socket/socket-response). Take a callback from the caller instead.",
 };
 
+// Services decide what to do; the queries and writes they use live in db/.
+// Row types (`import type`) are fine.
+const SERVICES_NO_QUERIES = {
+  group: ["drizzle-orm", "drizzle-orm/*", "@/db/*/tables/*", "@/db/*/schema"],
+  allowTypeImports: true,
+  message:
+    "Services reach the database through the queries and actions in src/db/, not drizzle-orm or the table definitions. Row types are fine with `import type`.",
+};
+
 const eslintConfig = defineConfig([
   globalIgnores([
     "**/node_modules/**",
@@ -152,11 +166,12 @@ const eslintConfig = defineConfig([
   ...nextTs,
   ...storybook.configs["flat/recommended"],
 
-  // ✅ TEMP FIX for ESLint 10 + eslint-plugin-react crash
+  // eslint-plugin-react crashes under ESLint 10 when it detects the React
+  // version itself, so name the version explicitly.
   {
     settings: {
       react: {
-        version: "19", // or "detect" → but detect is what breaks
+        version: "19",
       },
     },
   },
@@ -388,6 +403,18 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         { patterns: [MODULE_ENTRY_ONLY, NO_UPWARD_IMPORTS] },
+      ],
+    },
+  },
+  {
+    files: ["src/services/**/*.{ts,tsx}"],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [MODULE_ENTRY_ONLY, NO_UPWARD_IMPORTS, SERVICES_NO_QUERIES],
+        },
       ],
     },
   },

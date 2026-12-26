@@ -159,7 +159,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
 
     await expect(previewNextSwissTeamsRound("g1", "A")).rejects.toThrow(
       "Game db does not exist",
@@ -167,7 +167,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("rejects a non-Swiss-Teams section (no movement)", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as any);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as any);
     vi.mocked(getSectionMovement).mockResolvedValue(null as any);
 
     await expect(previewNextSwissTeamsRound("g1", "A")).resolves.toEqual({
@@ -177,7 +177,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("rejects a section whose movement is not SWISS_TEAMS", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as any);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as any);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "MITCHELL",
     } as any);
@@ -189,7 +189,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("rejects a triple field too small to form a three-way (< 3 teams)", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as any);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as any);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "SWISS_TEAMS",
       swissTeams: {
@@ -207,7 +207,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("rejects once every round has been drawn (event complete)", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([teamsMatch(2, 1, 2)]) as any);
+    vi.mocked(getDb).mockReturnValue(stubDb([teamsMatch(2, 1, 2)]) as any);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "SWISS_TEAMS",
       swissTeams: { teams: 4, rounds: 2, boardsPerRound: 3 },
@@ -220,7 +220,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("rejects while the current round is not fully scored", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "NOT_PLAYED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -235,7 +235,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("computes the next round's matches WITHOUT writing anything", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [teamsMatch(1, 1, 2)],
         [{ status: "CONFIRMED" }, { status: "OVERRIDDEN" }],
@@ -275,7 +275,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("previews an odd (BYE) round, reporting the bye team", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [teamsMatch(1, 1, 2), byeMatch(1, 5)],
         [{ status: "CONFIRMED" }, { status: "SIT_OUT" }],
@@ -302,7 +302,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("previews an odd (TRIPLE) round, reporting the triple", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [teamsMatch(1, 1, 2), ...tripleMatches(1, 3, 4, 5)],
         [{ status: "CONFIRMED" }],
@@ -332,7 +332,7 @@ describe("previewNextSwissTeamsRound", () => {
   });
 
   it("ranks purely from the append loop when the leaderboard has no line for this section", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as any);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as any);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "SWISS_TEAMS",
       swissTeams: { teams: 4, rounds: 4, boardsPerRound: 3 },
@@ -353,7 +353,7 @@ describe("previewNextSwissTeamsRound", () => {
     // A/B/C) plus a normal 1 v 2. Drawing round 2 (another SHORT) must pick a
     // triple that AVOIDS repeating all three of 3,4,5 — so it includes team 1
     // or 2 rather than re-tripling {3,4,5}.
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [teamsMatch(1, 1, 2), ...tripleMatches(1, 3, 4, 5)],
         [{ status: "CONFIRMED" }],
@@ -387,7 +387,7 @@ describe("previewNextSwissTeamsRound", () => {
     // 4·NS v 5 on B, 5·NS v 3 on C) + a normal 1 v 2. The plan makes rounds 1
     // and 2 a single long triple (group 1), so drawing round 2 must reuse
     // {3,4,5} as slot 2 rather than choosing a new three-way.
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [teamsMatch(1, 1, 2), ...tripleMatches(1, 3, 4, 5, "LONG")],
         [{ status: "CONFIRMED" }],
@@ -425,7 +425,7 @@ describe("previewNextSwissTeamsRound", () => {
     });
   });
   it("ignores history rows whose seats cannot be parsed", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [
           teamsMatch(1, 1, 2),
@@ -444,7 +444,7 @@ describe("previewNextSwissTeamsRound", () => {
     expect(result.ok).toBe(true);
   });
   it("defaults the total VP when a leaderboard line omits it", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "CONFIRMED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -465,7 +465,7 @@ describe("previewNextSwissTeamsRound", () => {
     expect(result.standings[0]).toMatchObject({ id: 1, total: 0, rank: 1 });
   });
   it("labels standings with the derived team names", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "CONFIRMED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -483,7 +483,7 @@ describe("previewNextSwissTeamsRound", () => {
     expect(result.standings.find((e) => e.id === 2)!.name).toBe("Team 2");
   });
   it("skips duplicate leaderboard lines and unparseable triple seats", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [
           teamsMatch(1, 1, 2),
@@ -521,7 +521,7 @@ describe("previewNextSwissTeamsRound", () => {
     expect(result.standings.filter((e) => e.id === 1)).toHaveLength(1);
   });
   it("sorts the rounds of a LONG triple spanning two rounds", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb(
         [
           teamsMatch(1, 1, 2),
@@ -568,7 +568,7 @@ describe("previewNextSwissTeamsRound", () => {
       },
     };
     it("draws a fresh triple when there is no previous round", async () => {
-      vi.mocked(getDb).mockResolvedValue(stubDb([]) as any);
+      vi.mocked(getDb).mockReturnValue(stubDb([]) as any);
       vi.mocked(getSectionMovement).mockResolvedValue(longPlan as any);
       rankTeams(5);
       const result = await previewNextSwissTeamsRound("g1", "A");
@@ -577,7 +577,7 @@ describe("previewNextSwissTeamsRound", () => {
       expect(result.triple).toMatchObject({ kind: "LONG", slot: 1 });
     });
     it("draws a fresh triple when the first slot cannot be recovered", async () => {
-      vi.mocked(getDb).mockResolvedValue(
+      vi.mocked(getDb).mockReturnValue(
         stubDb(
           [teamsMatch(1, 1, 2), teamsMatch(1, 3, 4)],
           [{ status: "CONFIRMED" }],
@@ -600,7 +600,7 @@ describe("commitNextSwissTeamsRound", () => {
 
   /** Seed a drawable 4-team round-1-complete section. */
   function seedDrawable() {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "CONFIRMED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -662,7 +662,7 @@ describe("commitNextSwissTeamsRound", () => {
   });
 
   it("propagates a precondition rejection (e.g. round incomplete)", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "NOT_PLAYED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -683,7 +683,7 @@ describe("commitNextSwissTeamsRound", () => {
   });
 
   it("accepts a valid bye round (odd field)", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "CONFIRMED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({
@@ -717,7 +717,7 @@ describe("commitNextSwissTeamsRound", () => {
     );
   });
   it("accepts a valid triple round (odd field)", async () => {
-    vi.mocked(getDb).mockResolvedValue(
+    vi.mocked(getDb).mockReturnValue(
       stubDb([teamsMatch(1, 1, 2)], [{ status: "CONFIRMED" }]) as any,
     );
     vi.mocked(getSectionMovement).mockResolvedValue({

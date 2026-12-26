@@ -14,7 +14,12 @@ import {
   teamOpponentKey,
   type SwissTeamsRound,
 } from "@/modules/swiss";
-import Button from "@/components/common/Button";
+import {
+  DrawCard,
+  DrawChip,
+  DrawReviewLayout,
+  useSwapPicker,
+} from "./SwissDrawReview";
 
 /**
  * Format a Swiss Teams VP total. The EBU discrete scale credits whole-integer
@@ -69,8 +74,10 @@ export function SwissTeamsDrawPreview({
     byeTeamId: preview.byeTeamId,
     triple: preview.triple ? { ...preview.triple } : null,
   });
-  // The team the director has picked as the first half of a swap, or null.
-  const [selected, setSelected] = useState<TeamId | null>(null);
+  // Tap two teams to swap their places this round.
+  const { selected, pick } = useSwapPicker<TeamId>((first, second) =>
+    setRound((r) => swapTeams(r, first, second)),
+  );
 
   // Resolve team id -> display name from the preview's named seating (the
   // initial draw), which covers every team in the field.
@@ -111,213 +118,123 @@ export function SwissTeamsDrawPreview({
     [advisories.repeats],
   );
 
-  function pick(teamId: TeamId) {
-    if (selected == null) {
-      setSelected(teamId);
-      return;
-    }
-    if (selected === teamId) {
-      setSelected(null);
-      return;
-    }
-    // Second pick: swap the two teams' places in the round.
-    setRound((r) => swapTeams(r, selected, teamId));
-    setSelected(null);
-  }
+  const chip = (teamId: TeamId) => (
+    <TeamChip
+      key={teamId}
+      teamId={teamId}
+      name={teamName(teamId)}
+      total={totalFor(teamId)}
+      selected={selected === teamId}
+      onClick={() => pick(teamId)}
+    />
+  );
 
   return (
-    <div
-      className="flex h-full min-h-0 flex-col"
-      data-testid="swiss-teams-draw-preview"
+    <DrawReviewLayout
+      testId="swiss-teams-draw-preview"
+      roundNumber={preview.roundNumber}
+      intro={
+        <>
+          Review the team matches for round {preview.roundNumber}. Tap two teams
+          to swap their places
+          {round.byeTeamId != null
+            ? " (including the team sitting out)"
+            : round.triple != null
+              ? " (including the three-way)"
+              : ""}
+          . Each match is played in two rooms — the away pairs travel to their
+          opponents. Each team shows its current total (the order the draw ranks
+          on). Nothing is saved until you tap OK.
+        </>
+      }
+      advisories={
+        advisories.hadUnavoidableRepeat
+          ? "A match repeats an earlier-round opponent. You can swap teams to avoid it or accept it as shown."
+          : null
+      }
+      error={error}
+      committing={committing}
+      confirmDisabled={advisories.structuralError}
+      onCancel={onCancel}
+      onConfirm={() => onConfirm(round.matches, round.byeTeamId, round.triple)}
     >
-      <div className="shrink-0 border-b border-gray-200 bg-gray-100 px-4 py-3 text-center font-semibold text-gray-800">
-        Round {preview.roundNumber} — review draw
-      </div>
+      {round.matches.map((m) => (
+        <DrawCard
+          key={`${m.a}-${m.b}`}
+          testId="teams-match"
+          title={
+            <>
+              Tables {m.a} &amp; {m.b}
+            </>
+          }
+          problem={
+            repeatKeys.has(teamOpponentKey(m.a, m.b))
+              ? "Repeat — check this match"
+              : null
+          }
+        >
+          {chip(m.a)}
+          {chip(m.b)}
+        </DrawCard>
+      ))}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-4">
-          <p className="mb-3 text-sm text-gray-600">
-            Review the team matches for round {preview.roundNumber}. Tap two
-            teams to swap their places
-            {round.byeTeamId != null
-              ? " (including the team sitting out)"
-              : round.triple != null
-                ? " (including the three-way)"
-                : ""}
-            . Each match is played in two rooms — the away pairs travel to their
-            opponents. Each team shows its current total (the order the draw
-            ranks on). Nothing is saved until you tap OK.
-          </p>
-
-          {advisories.hadUnavoidableRepeat && (
-            <div
-              className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"
-              role="status"
-              data-testid="draw-advisories"
-            >
-              A match repeats an earlier-round opponent. You can swap teams to
-              avoid it or accept it as shown.
-            </div>
-          )}
-
-          <div className="flex flex-col gap-3">
-            {round.matches.map((m) => {
-              const isRepeat = repeatKeys.has(teamOpponentKey(m.a, m.b));
-              return (
-                <div
-                  key={`${m.a}-${m.b}`}
-                  data-testid="teams-match"
-                  data-problem={isRepeat ? "true" : undefined}
-                  className={`rounded-xl border bg-white p-3 shadow-sm ${
-                    isRepeat
-                      ? "border-amber-400 ring-2 ring-amber-400"
-                      : "border-gray-200"
-                  }`}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-gray-500">
-                      Tables {m.a} &amp; {m.b}
-                    </span>
-                    {isRepeat && (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-950">
-                        Repeat — check this match
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <TeamChip
-                      teamId={m.a}
-                      name={teamName(m.a)}
-                      total={totalFor(m.a)}
-                      selected={selected === m.a}
-                      onClick={() => pick(m.a)}
-                    />
-                    <TeamChip
-                      teamId={m.b}
-                      name={teamName(m.b)}
-                      total={totalFor(m.b)}
-                      selected={selected === m.b}
-                      onClick={() => pick(m.b)}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-
-            {round.triple && (
-              <div
-                className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
-                data-testid="teams-triple"
-              >
-                <div className="mb-1 text-sm font-semibold text-gray-500">
-                  {round.triple.kind === "LONG"
-                    ? "Three-way (long triple — over two rounds)"
-                    : "Three-way (short triple)"}
-                </div>
-                <p className="mb-2 text-xs text-gray-500">
-                  Three teams play a round-robin of three head-to-head
-                  comparisons
-                  {round.triple.kind === "LONG"
-                    ? " on full boards, spread across this round and the next."
-                    : ", each on its own board set within this round."}{" "}
-                  Tap a team to swap it.
-                </p>
-                <div className="flex flex-col gap-2">
-                  {(
-                    [
-                      [round.triple.a, round.triple.b],
-                      [round.triple.b, round.triple.c],
-                      [round.triple.a, round.triple.c],
-                    ] as [TeamId, TeamId][]
-                  ).map(([x, y]) => (
-                    <div
-                      key={`${x}-${y}`}
-                      data-testid="teams-triple-comparison"
-                      className="grid grid-cols-2 gap-2"
-                    >
-                      <TeamChip
-                        teamId={x}
-                        name={teamName(x)}
-                        total={totalFor(x)}
-                        selected={selected === x}
-                        onClick={() => pick(x)}
-                      />
-                      <TeamChip
-                        teamId={y}
-                        name={teamName(y)}
-                        total={totalFor(y)}
-                        selected={selected === y}
-                        onClick={() => pick(y)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {round.byeTeamId != null && (
-              <div
-                className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3"
-                data-testid="teams-bye"
-              >
-                <div className="mb-1 text-sm font-semibold text-gray-500">
-                  Sitting out (bye)
-                </div>
-                <TeamChip
-                  teamId={round.byeTeamId}
-                  name={teamName(round.byeTeamId)}
-                  total={totalFor(round.byeTeamId)}
-                  selected={selected === round.byeTeamId}
-                  onClick={() => pick(round.byeTeamId!)}
-                />
-              </div>
-            )}
+      {round.triple && (
+        <div
+          className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+          data-testid="teams-triple"
+        >
+          <div className="mb-1 text-sm font-semibold text-gray-500">
+            {round.triple.kind === "LONG"
+              ? "Three-way (long triple — over two rounds)"
+              : "Three-way (short triple)"}
           </div>
-
-          {error && (
-            <p
-              className="mt-3 text-sm font-medium text-red-700"
-              role="alert"
-              data-testid="draw-error"
-            >
-              {error}
-            </p>
-          )}
+          <p className="mb-2 text-xs text-gray-500">
+            Three teams play a round-robin of three head-to-head comparisons
+            {round.triple.kind === "LONG"
+              ? " on full boards, spread across this round and the next."
+              : ", each on its own board set within this round."}{" "}
+            Tap a team to swap it.
+          </p>
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                [round.triple.a, round.triple.b],
+                [round.triple.b, round.triple.c],
+                [round.triple.a, round.triple.c],
+              ] as [TeamId, TeamId][]
+            ).map(([x, y]) => (
+              <div
+                key={`${x}-${y}`}
+                data-testid="teams-triple-comparison"
+                className="grid grid-cols-2 gap-2"
+              >
+                {chip(x)}
+                {chip(y)}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="shrink-0 border-t border-gray-200 p-2">
-        <div className="mx-auto flex w-full max-w-2xl gap-3">
-          <Button
-            variant="secondary"
-            onClick={onCancel}
-            disabled={committing}
-            data-testid="draw-cancel"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() =>
-              onConfirm(round.matches, round.byeTeamId, round.triple)
-            }
-            disabled={committing || advisories.structuralError}
-            data-testid="draw-confirm"
-          >
-            {committing ? "Saving…" : "OK"}
-          </Button>
+      {round.byeTeamId != null && (
+        <div
+          className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3"
+          data-testid="teams-bye"
+        >
+          <div className="mb-1 text-sm font-semibold text-gray-500">
+            Sitting out (bye)
+          </div>
+          {chip(round.byeTeamId)}
         </div>
-      </div>
-    </div>
+      )}
+    </DrawReviewLayout>
   );
 }
 
 /**
- * A tappable team container, mirroring the Swiss Pairs preview's pair card: a
- * header band with the team's home table ("Table N") and its running VP total,
- * then the team name in the body. A team's stable id is its home table number,
- * so the band doubles as the table label. Tapping selects it for a swap;
- * tapping a second team swaps their places. The total is omitted when the team
- * has no leaderboard line yet.
+ * A team in the draw: its home table ("Table N", which is also its stable id)
+ * and running VP total in the band, its name below. The total is omitted when
+ * the team has no leaderboard line yet.
  */
 function TeamChip({
   teamId,
@@ -332,32 +249,14 @@ function TeamChip({
   selected: boolean;
   onClick: () => void;
 }) {
-  const base =
-    "relative overflow-hidden rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
-  const stateClasses = selected
-    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-400"
-    : "border-gray-200 bg-gray-50 hover:bg-gray-100";
   return (
-    <button
-      type="button"
+    <DrawChip
+      heading={<>Table {teamId}</>}
+      total={total == null ? null : formatVp(total)}
+      selected={selected}
       onClick={onClick}
-      aria-pressed={selected}
-      className={`${base} ${stateClasses}`}
     >
-      {/* Header band: the team's home table + running total, on a darker grey. */}
-      <div className="flex items-baseline justify-between gap-2 bg-gray-200 px-2 py-1">
-        <span className="text-xs font-semibold text-gray-600">
-          Table {teamId}
-        </span>
-        {total != null && (
-          <span className="text-xs font-medium text-gray-600 tabular-nums">
-            {formatVp(total)} VP
-          </span>
-        )}
-      </div>
-      <div className="px-2 py-1.5">
-        <span className="text-sm font-semibold text-gray-800">{name}</span>
-      </div>
-    </button>
+      <span className="text-sm font-semibold text-gray-800">{name}</span>
+    </DrawChip>
   );
 }

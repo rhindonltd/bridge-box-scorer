@@ -12,12 +12,12 @@ vi.mock("swr", () => ({
 const socketOn = vi.fn();
 const socketOff = vi.fn();
 const socketEmit = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({ on: socketOn, off: socketOff, emit: socketEmit }),
 }));
 
 const mockFetcher = vi.fn();
-vi.mock("@/lib/fetcher", () => ({
+vi.mock("@/lib/client/fetcher", () => ({
   fetcher: (...args: unknown[]) => mockFetcher(...args),
   unwrapFetcher:
     (key: string) =>

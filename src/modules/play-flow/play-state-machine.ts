@@ -172,9 +172,8 @@ export function playStateFromResolved(resolved: ResolvedPlayState): PlayState {
       switch (position.at) {
         case "waitingConfirmation": {
           const boardIndex = round.boards.indexOf(position.boardNumber);
-          // Defensive: a board the schedule doesn't list → fall back to the
-          // round entry rather than a bad index.
-          /* v8 ignore next */
+          /* v8 ignore next -- defensive: the server only reports boards the
+             schedule lists; otherwise fall back to the round entry */
           if (boardIndex === -1) return { state: "roundInfo", roundIndex };
           return {
             state: "waiting",
@@ -187,7 +186,7 @@ export function playStateFromResolved(resolved: ResolvedPlayState): PlayState {
 
         case "mismatch": {
           const boardIndex = round.boards.indexOf(position.boardNumber);
-          /* v8 ignore next */
+          /* v8 ignore next -- defensive: as for waitingConfirmation above */
           if (boardIndex === -1) return { state: "roundInfo", roundIndex };
           return {
             state: "mismatch",

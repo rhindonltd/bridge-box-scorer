@@ -17,9 +17,9 @@ export DATABASE_GAMES_URL="$DATA_DIR/games"
 
 cd "$REPO_ROOT"
 echo "Preparing a throwaway data directory at $DATA_DIR ..."
-if ! npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e-prepare.ts >/dev/null 2>&1; then
+if ! npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e/e2e-prepare.ts >/dev/null 2>&1; then
   echo "Could not prepare the data directory. Run it by hand to see why:"
-  echo "  DATABASE_URL=$DATA_DIR DATABASE_GAMES_URL=$DATA_DIR/games npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e-prepare.ts"
+  echo "  DATABASE_URL=$DATA_DIR DATABASE_GAMES_URL=$DATA_DIR/games npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e/e2e-prepare.ts"
   exit 2
 fi
 

@@ -147,7 +147,7 @@ describe("leaderboard-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb);
 
       mockScoreBoard({
         pluginId: "MP",
@@ -230,7 +230,7 @@ describe("leaderboard-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockOverallPlugin({
         type: "PAIR_MP",
@@ -253,7 +253,7 @@ describe("leaderboard-service", () => {
           from: vi.fn().mockResolvedValue([]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb);
 
       // No scored boards → the aggregator returns an empty field.
       mockOverallPlugin({
@@ -302,7 +302,7 @@ describe("leaderboard-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockScoreBoard({
         pluginId: "MP",
@@ -365,7 +365,7 @@ describe("leaderboard-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockScoreBoard({
         pluginId: "XIMP",
@@ -411,7 +411,7 @@ describe("leaderboard-service", () => {
           ]),
         }),
       } as unknown as Db;
-      vi.mocked(getPairsDb).mockResolvedValue(mockDb as any);
+      vi.mocked(getPairsDb).mockReturnValue(mockDb as any);
 
       mockScoreBoard({
         pluginId: "XIMP",
@@ -456,6 +456,12 @@ describe("computeSectionLeaderboards", () => {
     });
   });
 
+  it("refuses to score a game that is missing from the game index", async () => {
+    vi.mocked(findGameById).mockResolvedValue(null);
+    await expect(
+      computeSectionLeaderboards({} as never, "gone-game"),
+    ).rejects.toThrow("Game gone-game is not in the game index");
+  });
   it("computes one leaderboard per section, sorted ascending", async () => {
     // Section B rows come first to prove the ascending sort of the result.
     const mockDb = {

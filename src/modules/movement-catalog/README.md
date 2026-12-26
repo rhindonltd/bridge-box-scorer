@@ -28,21 +28,21 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 
 ### Who calls it
 
-| Caller                                                                                                                     | Uses                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/api/movements/pairs/[tables]/route.ts`                                                                            | `listPairMovements`                                                                             |
-| `src/app/api/movements/teams/[tables]/route.ts`                                                                            | `listTeamMovements`                                                                             |
-| `src/app/api/movements/detail/[movementId]/route.ts`                                                                       | `getMovementDetail`                                                                             |
-| `src/app/api/movements/teams/detail/[movementId]/route.ts`                                                                 | `getTeamMovementDetail`                                                                         |
-| `src/app/api/games/[gameId]/sections/[section]/movement/route.ts`                                                          | `movementProblem`, to refuse an impossible selection when it is chosen                          |
-| `src/services/start-game-service.ts`                                                                                       | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
-| `src/services/schedule-service.ts`                                                                                         | `declaredScoreBreakRounds`                                                                      |
-| `components/manage/sections/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`       | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
-| `components/manage/sections/TeamsMovementPicker.tsx`                                                                       | `teamsMovementOptions`, `TeamsMovementOption`, `TeamsMovementRef`                               |
-| `components/manage/sections/MovementPreviewDialog.tsx`                                                                     | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
-| `components/movement/*`, `hooks/movement-round-info.ts`, `hooks/stationary-pairs.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
-| `lib/client/sections.ts`, `hooks/selected-movement-name.ts`                                                                | the spec types (`MitchellMovementSpec`, `AmericanWhistTeamsSpec`, …)                            |
-| `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e-prepare.ts`, `e2e-seed/seed-game.ts`                                   | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
+| Caller                                                                                                                                | Uses                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/app/api/movements/pairs/[tables]/route.ts`                                                                                       | `listPairMovements`                                                                             |
+| `src/app/api/movements/teams/[tables]/route.ts`                                                                                       | `listTeamMovements`                                                                             |
+| `src/app/api/movements/detail/[movementId]/route.ts`                                                                                  | `getMovementDetail`                                                                             |
+| `src/app/api/movements/teams/detail/[movementId]/route.ts`                                                                            | `getTeamMovementDetail`                                                                         |
+| `src/app/api/games/[gameId]/sections/[section]/movement/route.ts`                                                                     | `movementProblem`, to refuse an impossible selection when it is chosen                          |
+| `src/services/start-game-service.ts`                                                                                                  | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
+| `src/services/schedule-service.ts`                                                                                                    | `declaredScoreBreakRounds`                                                                      |
+| `components/manage/sections/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`                  | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
+| `components/manage/sections/TeamsMovementPicker.tsx`                                                                                  | `teamsMovementOptions`, `TeamsMovementOption`, `TeamsMovementRef`                               |
+| `components/manage/sections/MovementPreviewDialog.tsx`                                                                                | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
+| `components/movement/*`, `hooks/use-movement-round-info.ts`, `hooks/use-movement-resolution.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
+| `lib/client/sections.ts`, `hooks/use-selected-movement-name.ts`                                                                       | the spec types (`MitchellMovementSpec`, `AmericanWhistTeamsSpec`, …)                            |
+| `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e/e2e-prepare.ts`, `e2e/seed-game.ts`                                               | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
 
 ### What goes in and out
 
@@ -337,7 +337,7 @@ Schema ([`storage/db/schema.ts`](storage/db/schema.ts)). Pairs and teams have pa
 
 For a teams movement, `tables` is the team count, and `ns` and `ew` hold the home team number and the visiting team number.
 
-Queries ([`storage/db/queries/`](storage/db/queries)): `getPairMovementSpecsForTables`, `getTeamMovementSpecsForTables`, `getTeamMovementRooms(movementIds)` (one join query for many movements), `getPairMovementSpecById`, `getTeamMovementSpecById`, `getPairMovement(id)`. `getPairMovement` orders tables by table number and rounds by round number in SQL, and the teams path sorts its rooms the same way in `storedTeamsTablesById`: callers rely on that order (for example `alignSpecMissingPair` lines rounds up by position). Actions ([`storage/db/actions/`](storage/db/actions)): `createPairMovementSpec`, `createTeamMovementSpec`, the matching `…TableSpec` and `…RoundSpec` creators, and `refreshCatalog`.
+Queries ([`storage/db/queries/`](storage/db/queries)): `getPairMovementSpecsForTables`, `getTeamMovementSpecsForTables`, `getTeamMovementRooms(movementIds)` (one join query for many movements), `getPairMovementSpecById`, `getTeamMovementSpecById`, `getPairMovement(id)`. `getPairMovement` orders tables by table number and rounds by round number in SQL, and the teams path sorts its rooms the same way in `storedTeamsTablesById`: callers rely on that order (for example `alignSpecMissingPair` lines rounds up by position). Actions ([`storage/db/actions/`](storage/db/actions)): `refreshCatalog`. The tests seed single rows with `createPairMovementSpec`, `createTeamMovementSpec` and the matching `…TableSpec` and `…RoundSpec` creators, which live with the other test helpers in `src/db/test/`.
 
 ### Movement library files
 
@@ -375,7 +375,7 @@ Recommendations match on `(name, tables, rounds)` rather than the id.
 | `npm run generate_movements_migration`                           | `drizzle-kit generate` with `drizzle.config.movements.ts`, after a change to `schema.ts`. Output goes to `drizzle/movements`.                                                             |
 | `npm run run_movements_migration`                                | `drizzle-kit migrate` with the same config.                                                                                                                                               |
 
-`runCatalogMigrations` uses `migrationsFolder: "./drizzle/movements"`, relative to the working directory, so run it from the repository root. `src/scripts/e2e-prepare.ts` also calls `runCatalogMigrations` and `refreshCatalog` to fill the throwaway end-to-end data directory.
+`runCatalogMigrations` uses `migrationsFolder: "./drizzle/movements"`, relative to the working directory, so run it from the repository root. `src/scripts/e2e/e2e-prepare.ts` also calls `runCatalogMigrations` and `refreshCatalog` to fill the throwaway end-to-end data directory.
 
 ### I/O boundary
 

@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
   }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { club: () => "/api/system/club" },
@@ -37,6 +37,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
+import { setDirectorToken } from "@/lib/client/director-token";
 import { DownloadUsebioPage } from "./DownloadUsebioPage";
 
 const CONFIGURED_CLUB = { name: "Fetched Club", clubNumber: "999" };
@@ -137,7 +138,9 @@ describe("DownloadUsebioPage", () => {
     expect(onUsebioDownloaded).not.toHaveBeenCalled();
   });
 
-  it("downloads the USEBIO file with no director token on success", async () => {
+  it("downloads the USEBIO file with this device's director token on success", async () => {
+    localStorage.clear();
+    setDirectorToken("g1", "dir-1");
     const blob = new Blob(["<xml/>"], { type: "application/xml" });
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -161,16 +164,20 @@ describe("DownloadUsebioPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download USEBIO" }));
 
     await waitFor(() => expect(onUsebioDownloaded).toHaveBeenCalled());
-    // Only the USEBIO GET is made, with no token or query string.
+    // Only the USEBIO GET is made, carrying the director token.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio", {
       method: "GET",
+      headers: { "x-director-token": "dir-1" },
     });
     expect(clickSpy).toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   });
 
   it("falls back to a default filename when none is supplied", async () => {
+    // A device with no director token still sends the header, empty, and the
+    // server refuses it.
+    localStorage.clear();
     const blob = new Blob(["<xml/>"], { type: "application/xml" });
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -191,6 +198,7 @@ describe("DownloadUsebioPage", () => {
     await waitFor(() => expect(onUsebioDownloaded).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/usebio", {
       method: "GET",
+      headers: { "x-director-token": "" },
     });
     expect(clickSpy).toHaveBeenCalled();
   });

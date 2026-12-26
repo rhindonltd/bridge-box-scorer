@@ -30,7 +30,7 @@ const mockUpdate = vi.fn(() => ({
 }));
 
 vi.mock("@/db/games", () => ({
-  getDb: vi.fn(async () => ({ update: mockUpdate })),
+  getDb: vi.fn(() => ({ update: mockUpdate })),
 }));
 
 // Every pair here plays from its seat's direction.
@@ -134,7 +134,7 @@ describe("registerSubmitResultHandler (integration)", () => {
     vi.mocked(assertPlayer).mockResolvedValue(true);
     // Restore the default db (mockResolvedValue overrides in some tests persist
     // across cases since clearAllMocks does not reset implementations).
-    vi.mocked(getDb).mockResolvedValue({ update: mockUpdate } as any);
+    vi.mocked(getDb).mockReturnValue({ update: mockUpdate } as any);
     // Restore the default playable-board status (some tests override it).
     vi.mocked(getBoardState).mockResolvedValue({
       status: "NOT_PLAYED",
@@ -609,7 +609,7 @@ describe("registerSubmitResultHandler (integration)", () => {
   });
 
   it("refuses a submission when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
     const { client, close } = await createSocketTestServer((io) => {
       io.on("connection", (socket: Socket) => {
         registerJoinGameHandler(socket, io);

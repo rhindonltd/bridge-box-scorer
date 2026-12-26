@@ -8,7 +8,7 @@ import { SocketEvents } from "@/socket/socket-events";
 const mockDb = {};
 
 vi.mock("@/db/games", () => ({
-  getDb: vi.fn(async () => mockDb),
+  getDb: vi.fn(() => mockDb),
 }));
 
 // The handler reads the target board's status and ruling; default to a board
@@ -165,7 +165,7 @@ describe("registerSubmitResultHandler", () => {
   }
 
   it("refuses when the game no longer exists", async () => {
-    vi.mocked(getDb).mockResolvedValueOnce(null as never);
+    vi.mocked(getDb).mockReturnValueOnce(null as never);
     const { cb } = await submit();
     expect(cb).toHaveBeenCalledWith({
       success: false,

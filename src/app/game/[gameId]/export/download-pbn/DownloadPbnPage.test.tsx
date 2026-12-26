@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
   }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { club: () => "/api/system/club" },
@@ -151,6 +151,7 @@ describe("DownloadPbnPage", () => {
     // Downloads are open: a plain GET with no director token.
     expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn", {
       method: "GET",
+      headers: {},
     });
     expect(clickSpy).toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
@@ -175,6 +176,7 @@ describe("DownloadPbnPage", () => {
     await waitFor(() => expect(onPbnDownloaded).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/games/g1/pbn", {
       method: "GET",
+      headers: {},
     });
     expect(clickSpy).toHaveBeenCalled();
   });

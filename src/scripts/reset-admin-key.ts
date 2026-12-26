@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
  * key. Not part of the shipped app.
  */
 async function main() {
-  const db = await getDb();
+  const db = getDb();
   await db.delete(settings).where(eq(settings.settingKey, "admin_key_hash"));
   console.log("RESET_OK: cleared admin_key_hash");
   process.exit(0);

@@ -39,7 +39,7 @@ export async function createPairWithPlayers(
     teamName?: string | null;
   },
 ): Promise<{ ok: true } | { ok: false; error: "SEAT_TAKEN" }> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   // A team name only applies to the home (NS) pair; trim and drop when blank so
   // the read-time surname fallback stays in effect.

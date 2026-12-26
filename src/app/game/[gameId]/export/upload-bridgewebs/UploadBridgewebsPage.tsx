@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { BridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";

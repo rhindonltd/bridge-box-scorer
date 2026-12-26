@@ -1,5 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.{mjs,cjs}", "src/scripts/**/*.ts", "test/stubs/*.ts"],
+  "entry": [
+    "scripts/*.{mjs,cjs}",
+    "src/scripts/**/*.ts",
+    "scripts/server-only-stub.ts"
+  ],
   "ignore": ["website/**"]
 }

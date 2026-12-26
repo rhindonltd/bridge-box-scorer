@@ -25,7 +25,7 @@ export async function createSeatTransferCode(
   seat: string,
   kind: SeatTransferKind = "CHANGE_DEVICE",
 ): Promise<string> {
-  const db = await getDb();
+  const db = getDb();
 
   const code = generateShortCode();
   const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString();

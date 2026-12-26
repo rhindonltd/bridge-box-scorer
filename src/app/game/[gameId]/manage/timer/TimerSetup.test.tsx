@@ -30,11 +30,11 @@ vi.mock("@/context/TimerContext", () => ({
 // Timer controls emit via emitWithAck (awaiting the server's ack). Resolve it so
 // runControl's `.catch` never fires in tests.
 const mockEmitWithAck = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => "token",
 }));
 
@@ -69,16 +69,12 @@ type MockSection = {
 let mockSections: MockSection[] = [
   { section: "A", label: "A", selectedMovement: mitchellMovement },
 ];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections, isLoading: false }),
 }));
 
-import {
-  TimerSetup,
-  TimerManager,
-  msToLabel,
-  resumeAtToMs,
-} from "./TimerSetup";
+import { TimerSetup, TimerManager } from "./TimerSetup";
+import { msToLabel, resumeAtToMs } from "./timer-format";
 
 describe("TimerSetup (config screen)", () => {
   beforeEach(() => {

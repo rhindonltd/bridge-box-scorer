@@ -2,17 +2,17 @@
 
 import { useParams } from "next/navigation";
 import { useRequiredGame } from "@/context/GameContext";
-import { usePlayFlow } from "@/hooks/play-flow";
+import { usePlayFlow } from "@/hooks/use-play-flow";
 import { Seat } from "@/model/participants";
 import { FullScreenSpinner } from "@/components/common/Spinner";
 import { WaitingToStartPage } from "@/app/game/[gameId]/play/[initialSeat]/WaitingToStartPage";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
 import { PlayStateRouter } from "@/app/game/[gameId]/play/[initialSeat]/PlayStateRouter";
-import { useSeatTakenOver } from "@/hooks/seat-taken-over";
+import { useSeatTakenOver } from "@/hooks/use-seat-taken-over";
 import {
   useSeatEvictedRedirect,
   useSeatRenumberedRedirect,
-} from "@/hooks/seat-redirects";
+} from "@/hooks/use-seat-redirects";
 
 /**
  * Live play container for a seated player. Resolves the seat and game, drives

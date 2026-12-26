@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRequiredGame } from "@/context/GameContext";
-import { clearDirectorToken } from "@/lib/director-token";
+import { clearDirectorToken } from "@/lib/client/director-token";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import Button from "@/components/common/Button";

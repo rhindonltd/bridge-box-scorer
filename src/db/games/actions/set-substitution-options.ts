@@ -55,7 +55,7 @@ export async function setSubstitutionOptions(
   seat: string,
   options: SubstitutionOptions,
 ): Promise<boolean> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) return false;
 
   const rows = await db

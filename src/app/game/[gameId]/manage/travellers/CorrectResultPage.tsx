@@ -5,10 +5,10 @@ import useSWR from "swr";
 import { Spinner } from "@/components/common/Spinner";
 import { useRequiredGame } from "@/context/GameContext";
 import { TravellerProvider } from "@/context/TravellerContext";
-import { getDirectorToken } from "@/lib/director-token";
-import { errorMessage } from "@/lib/error-message";
-import { fetcher } from "@/lib/fetcher";
-import { emitWithAck } from "@/lib/socket";
+import { getDirectorToken } from "@/lib/client/director-token";
+import { errorMessage } from "@/lib/client/error-message";
+import { fetcher } from "@/lib/client/fetcher";
+import { emitWithAck } from "@/lib/client/socket";
 import type { BoardInstance } from "@/model/participants";
 import { swrKeys } from "@/swr/swr-keys";
 import { SelectBoardPage } from "@/app/game/[gameId]/manage/travellers/SelectBoardPage";
@@ -79,15 +79,14 @@ export function CorrectResultPage({
 
   /**
    * Send the completed wizard's ruling for the line it was opened on, then
-   * finish, or show the reason and go back to the board picker. The line is
-   * read from the step the wizard was opened on, before the step changes to
-   * "saving".
+   * finish, or show the reason and go back to the board picker. `line` is the
+   * step the wizard was opened on, read before the step changes to "saving".
    */
-  async function handleWizardComplete(data: DirectorWizardResult) {
-    // The wizard only renders in the "enterContract" step; this narrows it.
-    /* v8 ignore next */
-    if (wizardStep.step !== "enterContract") return;
-    const { section, boardNumber, roundNumber, tableNumber } = wizardStep;
+  async function handleWizardComplete(
+    line: Extract<WizardStep, { step: "enterContract" }>,
+    data: DirectorWizardResult,
+  ) {
+    const { section, boardNumber, roundNumber, tableNumber } = line;
     const ruling = directorRulingRequest(data);
 
     setWizardStep({ step: "saving" });
@@ -148,7 +147,7 @@ export function CorrectResultPage({
           leadCardRequired={game.leadCardRequired}
           {...rulingOptions}
           seatsSwapped={wizardStep.seatsSwapped}
-          onComplete={(data) => void handleWizardComplete(data)}
+          onComplete={(data) => void handleWizardComplete(wizardStep, data)}
           onBack={() =>
             setWizardStep({
               step: "viewTraveller",

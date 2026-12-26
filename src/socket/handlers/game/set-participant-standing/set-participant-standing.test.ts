@@ -52,7 +52,7 @@ function handlerFor() {
 describe("registerSetParticipantStandingHandler (unit)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(assertDirector).mockReturnValue(true);
     vi.mocked(withdrawParticipant).mockResolvedValue(true);
   });
@@ -133,7 +133,7 @@ describe("registerSetParticipantStandingHandler (unit)", () => {
     expect(broadcastParticipants).not.toHaveBeenCalled();
   });
   it("fails when the game database cannot be found", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
     const { fn } = handlerFor();
     const cb = vi.fn();
     await fn(

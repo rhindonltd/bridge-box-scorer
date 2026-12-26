@@ -7,14 +7,14 @@ import {
   type StationaryControl,
   type SubstitutionSaveOptions,
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
-import { directorFetcher, unwrapFetcher } from "@/lib/fetcher";
-import { useSections } from "@/hooks/sections";
+import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
+import { useSections } from "@/hooks/use-sections";
 import { setSectionSwissMovement } from "@/lib/client/sections";
 import {
   setAbsenceTreatment,
   setSubstitutionOptions,
   withdrawPairAsDirector,
-} from "@/lib/client/game";
+} from "@/lib/client/participants";
 import {
   setParticipantStanding,
   type StandingChange,
@@ -55,7 +55,7 @@ export function PairsRoster({ gameId }: { gameId: string }) {
   // from a player's phone, a late pair seating, or a handover / reinstate
   // claimed on another device all push PARTICIPANTS. Re-read on those (and on
   // reconnect) so the director's screen never shows a stale status.
-  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS], [rosterKey]);
+  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS]);
 
   // The game row primes the pairs/teams gate on the substitution NGS warning.
   const { data: game } = useSWR<BridgeGame>(

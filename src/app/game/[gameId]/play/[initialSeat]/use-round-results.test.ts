@@ -4,7 +4,7 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 const handlers: Record<string, (...a: any[]) => void> = {};
 const mockEmitWithAck = vi.fn();
 const mockEmitEvent = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({
     on: (e: string, h: any) => {
       handlers[e] = h;

@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const mockSetAdminToken = vi.fn();
-vi.mock("@/lib/director-alerts-seen", () => ({
+vi.mock("@/lib/client/director-alerts-seen", () => ({
   newOwnSignInId: () => "origin-1",
 }));
-vi.mock("@/lib/player-token", () => ({
+vi.mock("@/lib/client/player-token", () => ({
   heldSeats: () => [{ gameId: "g1", seat: "A1NS", token: "seat-tok" }],
 }));
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   setAdminToken: (...args: unknown[]) => mockSetAdminToken(...args),
 }));
 

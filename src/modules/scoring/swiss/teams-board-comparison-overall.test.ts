@@ -5,7 +5,7 @@ import type {
   TeamPabOverallScore,
 } from "@/model/leaderboard";
 import { calculateTeamsBoardComparisonOverall } from "./teams-board-comparison-overall";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 
 // The teams scorers now take `matches` rows as structure; derive them from each
 // scenario's board rows via the test-only helper (the inference the production

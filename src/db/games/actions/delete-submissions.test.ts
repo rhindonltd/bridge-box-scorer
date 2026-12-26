@@ -13,7 +13,7 @@ describe("delete-submissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     where.mockResolvedValue(undefined);
-    vi.mocked(requireGameDb).mockResolvedValue({ delete: del } as never);
+    vi.mocked(requireGameDb).mockReturnValue({ delete: del } as never);
   });
   it("deleteSideSubmission deletes one side's rows for the game", async () => {
     await deleteSideSubmission("g1", "A", 3, 2, "EW");

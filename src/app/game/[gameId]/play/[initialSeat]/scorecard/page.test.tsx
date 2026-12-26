@@ -13,12 +13,12 @@ vi.mock("@/context/GameContext", () => ({
 }));
 
 let mockSections: { section: string }[] = [{ section: "A" }];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections }),
 }));
 
 let mockTakenOver = false;
-vi.mock("@/hooks/seat-taken-over", () => ({
+vi.mock("@/hooks/use-seat-taken-over", () => ({
   useSeatTakenOver: () => mockTakenOver,
 }));
 

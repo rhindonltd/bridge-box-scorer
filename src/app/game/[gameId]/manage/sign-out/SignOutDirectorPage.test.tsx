@@ -34,7 +34,10 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
-import { getDirectorToken, setDirectorToken } from "@/lib/director-token";
+import {
+  getDirectorToken,
+  setDirectorToken,
+} from "@/lib/client/director-token";
 import { SignOutDirectorPage } from "./SignOutDirectorPage";
 
 describe("SignOutDirectorPage", () => {

@@ -1,9 +1,8 @@
 import "server-only";
 
-import { eq, or } from "drizzle-orm";
 import { Db } from "@/db/games";
-import { boards as pairsBoards } from "@/db/games/tables/boards";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { countTotalRounds, findPairBoards } from "@/db/games/queries/boards";
+import { findSeatAnchorId } from "@/db/games/queries/seat-occupancy";
 import { PairSeat } from "@/model/participants";
 import { buildAssignmentPlayerLookup } from "@/db/games/queries/assignment-players";
 import {
@@ -30,7 +29,7 @@ import { sectionOf } from "@/model/participants";
  * matches and declares no score breaks, so none.
  */
 export async function getSchedule(db: Db, seat: string) {
-  const anchorId = await seatAnchorId(db, seat);
+  const anchorId = await findSeatAnchorId(db, seat as PairSeat);
   if (anchorId == null) {
     return null;
   }
@@ -75,41 +74,4 @@ export async function getSchedule(db: Db, seat: string) {
       scoreBreakRounds: scoreBreaks,
     }),
   };
-}
-
-// --- DB reads (kept in a fixed call order the tests rely on) -------------
-
-/**
- * The board id (anchor) for a seat's occupancy, or null when the seat is still
- * empty. Falls back to the seat itself when the anchor has not been stamped
- * (the id equals the seat for direction-qualified movements, and a game may not
- * have been materialised yet).
- */
-async function seatAnchorId(db: Db, seat: string): Promise<string | null> {
-  const row = await db
-    .select({ seat: seatOccupancy.seat, anchorId: seatOccupancy.anchorId })
-    .from(seatOccupancy)
-    .where(eq(seatOccupancy.seat, seat as PairSeat))
-    .get();
-  if (row == null) return null;
-  return row.anchorId ?? row.seat;
-}
-
-/** All board rows in which this pair appears as NS or EW. */
-function findPairBoards(db: Db, assignmentId: string) {
-  return db
-    .select()
-    .from(pairsBoards)
-    .where(
-      or(eq(pairsBoards.ns, assignmentId), eq(pairsBoards.ew, assignmentId)),
-    );
-}
-
-/** Total rounds in the game, from ALL boards (not just this pair's). */
-async function countTotalRounds(db: Db): Promise<number> {
-  const allGameBoards = await db
-    .select({ roundNumber: pairsBoards.roundNumber })
-    .from(pairsBoards);
-  const allRoundNumbers = new Set(allGameBoards.map((b) => b.roundNumber));
-  return allRoundNumbers.size > 0 ? Math.max(...allRoundNumbers) : 0;
 }

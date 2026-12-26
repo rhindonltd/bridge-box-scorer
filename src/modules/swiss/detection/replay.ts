@@ -171,9 +171,8 @@ export function detectSwissPairsMismatches(
       const table = committed.tables.find(
         (t) => t.ns === c.mismatchedPair || t.ew === c.mismatchedPair,
       );
-      // A candidate always comes from a real head-to-head table (half-match
-      // rounds are skipped upstream), so `table` is defined; guard defensively.
-      /* v8 ignore next */
+      /* v8 ignore next -- unreachable: a candidate always comes from a real
+         head-to-head table (half-match rounds are skipped upstream) */
       if (!table) continue;
 
       candidates.push({
@@ -275,7 +274,7 @@ export function detectSwissTeamsMismatches(
         // The mismatched team sits NS at its own home table; the ruling token is
         // home-relative, so `side` is always NS for the acted (home) team.
         const tableNumber = committed.homeTableByTeam.get(c.mismatchedTeam);
-        /* v8 ignore next */
+        /* v8 ignore next -- unreachable: candidates come from committed matches, and both teams of every committed match have a home table */
         if (tableNumber == null) continue;
 
         candidates.push({

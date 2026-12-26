@@ -43,8 +43,9 @@ describe("Head-to-head leaderboard", () => {
     const { describeMovement } =
       await import("@/modules/movement-catalog/server");
     const { planMovement } = await import("@/modules/movement-catalog");
-    const { buildSectionRows, insertSectionDrafts } =
-      await import("./materialize-movement");
+    const { buildSectionRows } = await import("./materialize-movement");
+    const { insertSectionDrafts } =
+      await import("@/db/games/actions/insert-section-drafts");
     const { boards } = await import("@/db/games/tables/boards");
     const { computeLeaderboard } = await import("./leaderboard-service");
 

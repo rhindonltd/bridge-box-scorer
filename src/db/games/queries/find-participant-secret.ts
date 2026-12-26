@@ -29,7 +29,7 @@ export async function findParticipantSecret(
   gameId: string,
   seat: string,
 ): Promise<string | null> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
 
   if (!db) {
     return null;
@@ -62,7 +62,7 @@ export async function findSeatDeviceInfo(
   secretKey: string;
   standing: SeatOccupancy["standing"];
 } | null> {
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) return null;
   const rows = await db
     .select({

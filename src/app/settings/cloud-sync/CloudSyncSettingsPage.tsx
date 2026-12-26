@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Spinner } from "@/components/common/Spinner";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { apiRequest, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import type { CloudSyncStatus } from "@/lib/system/cloud-sync";

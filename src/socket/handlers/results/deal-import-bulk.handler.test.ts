@@ -83,7 +83,7 @@ describe("registerDealImportBulkHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(assertDirector).mockReturnValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(upsertDeals).mockResolvedValue(undefined);
   });
 
@@ -173,7 +173,7 @@ describe("registerDealImportBulkHandler", () => {
   });
 
   it("acks a failure when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const cb = await run(payload([{ boardNumber: 1, deal: validDeal() }]));
 
     expect(cb).toHaveBeenCalledWith({

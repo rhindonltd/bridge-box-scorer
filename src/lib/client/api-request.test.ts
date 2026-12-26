@@ -8,8 +8,8 @@ import {
   saveFile,
   userMessage,
 } from "./api-request";
-import { setDirectorToken } from "../director-token";
-import { getAdminToken, setAdminToken } from "../admin-token";
+import { setDirectorToken } from "./director-token";
+import { getAdminToken, setAdminToken } from "./admin-token";
 
 function respond(status: number, body: unknown) {
   vi.mocked(fetch).mockResolvedValue({
@@ -197,7 +197,24 @@ describe("apiDownload", () => {
         fallbackFilename: "results.pbn",
       }),
     ).resolves.toEqual({ blob, filename: "Monday_Pairs.pbn" });
-    expect(fetch).toHaveBeenCalledWith("/api/games/g1/pbn", { method: "GET" });
+    expect(fetch).toHaveBeenCalledWith("/api/games/g1/pbn", {
+      method: "GET",
+      headers: {},
+    });
+  });
+  it("sends this device's director token for a director-only file", async () => {
+    localStorage.clear();
+    setDirectorToken("g1", "dir-1");
+    file(null);
+    await apiDownload("/api/games/g1/usebio", {
+      asDirectorOf: "g1",
+      errorMessage: "failed",
+      fallbackFilename: "results.xml",
+    });
+    expect(fetch).toHaveBeenCalledWith("/api/games/g1/usebio", {
+      method: "GET",
+      headers: { "x-director-token": "dir-1" },
+    });
   });
 
   it("uses the fallback name when the server gives none", async () => {

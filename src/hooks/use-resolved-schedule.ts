@@ -2,11 +2,14 @@
 
 import { useMemo } from "react";
 import useSWR from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import type { ResolvedPlayState, Schedule } from "@/modules/play-flow";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { isAwaitingAssignment, PLAY_STATE_SWR_OPTIONS } from "./play-state-swr";
+import {
+  isAwaitingAssignment,
+  PLAY_STATE_SWR_OPTIONS,
+} from "@/swr/play-state-options";
 import { useSocketRevalidate } from "./use-socket-revalidate";
 
 /**
@@ -37,7 +40,7 @@ export function useResolvedSchedule(
     mutate: refreshResolved,
   } = useSWR<ResolvedPlayState>(key, fetcher, PLAY_STATE_SWR_OPTIONS);
 
-  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED], [key]);
+  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
 
   const schedule = useMemo<Schedule | null>(
     () =>

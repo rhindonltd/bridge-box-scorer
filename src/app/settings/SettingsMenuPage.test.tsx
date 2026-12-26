@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 // LogoutButton clears the admin token via logoutAdmin; stub it so rendering the
 // menu does not touch real token storage.
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   logoutAdmin: vi.fn().mockResolvedValue(undefined),
 }));
 // LogoutButton navigates home after logging out.

@@ -40,7 +40,7 @@ const mockIo = {} as unknown as Server;
 describe("scorecard request handler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({ db: true } as never);
+    vi.mocked(getDb).mockReturnValue({ db: true } as never);
   });
 
   it("joins the seat's scorecard room and acks its scorecard", async () => {

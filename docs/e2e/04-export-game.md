@@ -55,11 +55,11 @@ for example **A1NS**) on the player device.
 
 **Setup:** the game finalised in section 2.
 
-| Check    | Step                                                            | Expected                                                                                                                               | Actual | Comments |
-| -------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
-| ☐ EXP-5  | On a **player** device: main menu → **Export Game** → the game. | Only finalised games are listed. The page shows **Download USEBIO** and **Download PBN** only: no tournament level, uploads or Reopen. |        |          |
-| ☐ EXP-6  | Player: **Download USEBIO**. Open the file.                     | The USEBIO is non-empty with the event name, the **club details** from [06 — Settings](06-settings.md) `SET-9/10` and the results.     |        |          |
-| ☐ EXP-6a | Player: **Download PBN** on a game where no deals were entered. | The message "No deals entered" and no file.                                                                                            |        |          |
+| Check    | Step                                                            | Expected                                                                                                                            | Actual | Comments |
+| -------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| ☐ EXP-5  | On a **player** device: main menu → **Export Game** → the game. | Only finalised games are listed. The page shows **Download PBN** only: no **Download USEBIO**, tournament level, uploads or Reopen. |        |          |
+| ☐ EXP-6  | Player: open `/game/<gameId>/export/download-usebio` directly.  | The player is turned away: the USEBIO file is for the director only, as it carries players' EBU numbers.                            |        |          |
+| ☐ EXP-6a | Player: **Download PBN** on a game where no deals were entered. | The message "No deals entered" and no file.                                                                                         |        |          |
 
 ---
 

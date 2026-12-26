@@ -218,9 +218,7 @@ describe("games index module", () => {
     const { removeGameDb } = await import("@/db/games/actions/remove-game-db");
 
     expect(await games.getDb("../outside")).toBeNull();
-    await expect(games.createDb("../outside")).rejects.toThrow(
-      "Not a valid game id",
-    );
+    expect(() => games.createDb("../outside")).toThrow("Not a valid game id");
     expect(() => games.closeDb("../outside")).not.toThrow();
     removeGameDb("../outside");
     expect(fs.existsSync(path.join(parent, "outside.db"))).toBe(true);

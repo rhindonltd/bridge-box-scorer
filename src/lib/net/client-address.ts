@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { trustsTestDeviceHeader } from "@/lib/config";
 
 /**
  * The header the custom server (server.ts) stamps on every request with the
@@ -10,12 +11,12 @@ export const CLIENT_ADDRESS_HEADER = "x-bridgebox-client-ip";
 /**
  * TEST ONLY. In the automated end-to-end run every simulated device connects
  * from the same machine, so they would all share one address. When the server
- * is started with {@link TRUST_TEST_DEVICE_ENV} set, a device can name itself
- * with this header instead. A real Bridge Box never sets that variable, so the
+ * is started with `BRIDGEBOX_TRUST_TEST_DEVICE_HEADER` set (see
+ * `trustsTestDeviceHeader` in `@/lib/config`), a device can name itself with
+ * this header instead. A real Bridge Box never sets that variable, so the
  * header is ignored there.
  */
 export const TEST_DEVICE_HEADER = "x-bridgebox-test-device";
-export const TRUST_TEST_DEVICE_ENV = "BRIDGEBOX_TRUST_TEST_DEVICE_HEADER";
 
 type Headers = Record<string, string | string[] | undefined>;
 
@@ -37,9 +38,9 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
 export function resolveClientAddress(
   remoteAddress: string | undefined,
   headers: Headers,
-  env: Record<string, string | undefined> = process.env,
+  trustTestDevice: boolean = trustsTestDeviceHeader(),
 ): string {
-  if (env[TRUST_TEST_DEVICE_ENV] === "1") {
+  if (trustTestDevice) {
     const testDevice = firstHeader(headers[TEST_DEVICE_HEADER]);
     return testDevice ? `test:${testDevice}` : `test:${randomUUID()}`;
   }

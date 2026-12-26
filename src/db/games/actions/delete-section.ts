@@ -14,7 +14,7 @@ export async function deleteSection(
   gameId: string,
   section: string,
 ): Promise<void> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const existing = await db
     .select()

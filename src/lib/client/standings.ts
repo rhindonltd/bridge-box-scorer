@@ -1,5 +1,5 @@
-import { getDirectorToken } from "@/lib/director-token";
-import { emitWithAck } from "@/lib/socket";
+import { getDirectorToken } from "@/lib/client/director-token";
+import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 
 /**

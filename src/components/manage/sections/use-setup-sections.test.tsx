@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 let mockSections: { section: string; label: string; tables: number }[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections, isLoading: false }),
 }));
 
@@ -16,7 +16,7 @@ vi.mock("@/lib/client/sections", () => ({
 }));
 
 const mockReportError = vi.fn();
-vi.mock("@/lib/report-error", () => ({
+vi.mock("@/lib/client/report-error", () => ({
   reportError: (...a: unknown[]) => mockReportError(...a),
 }));
 

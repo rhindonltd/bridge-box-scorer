@@ -3,6 +3,7 @@ import "server-only";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { SYSTEM_COMMAND_TIMEOUT_MS } from "@/lib/net/timeouts";
+import { execErrorDetail } from "@/lib/system/exec-error";
 
 const execFileAsync = promisify(execFile);
 
@@ -71,23 +72,13 @@ export async function runWifiCtl(
     );
     return stdout;
   } catch (err) {
-    const e = err as {
-      stdout?: string | Buffer;
-      stderr?: string | Buffer;
-      code?: number;
-      message?: string;
-    };
-    const stdout = e.stdout?.toString() ?? "";
-    const stderr =
-      typeof e.stderr === "string"
-        ? e.stderr
-        : (e.stderr?.toString() ?? e.message ?? "");
+    const { stdout, stderr, code } = execErrorDetail(err);
 
     // The helper may report "busy" on either stream depending on how it exits.
     if (stdout.includes(BUSY_MARKER) || stderr.includes(BUSY_MARKER)) {
       throw new WifiCtlBusyError();
     }
 
-    throw new WifiCtlError(verb, stderr, e.code ?? null);
+    throw new WifiCtlError(verb, stderr, code);
   }
 }

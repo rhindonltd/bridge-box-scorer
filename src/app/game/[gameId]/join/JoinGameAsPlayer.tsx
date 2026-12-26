@@ -4,8 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useRequiredGame } from "@/context/GameContext";
 import { SelectSeatPage } from "@/app/game/[gameId]/join/SelectSeatPage";
-import { getPlayerToken, clearPlayerToken } from "@/lib/player-token";
-import { verifySeatHeld } from "@/lib/client/game";
+import { getPlayerToken, clearPlayerToken } from "@/lib/client/player-token";
+import { verifySeatHeld } from "@/lib/client/seats";
 import { FullScreenSpinner } from "@/components/common/Spinner";
 
 // The stored token never changes while this screen is mounted (only this

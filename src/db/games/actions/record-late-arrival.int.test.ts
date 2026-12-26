@@ -24,7 +24,7 @@ describe("recordLateArrival (design §11)", () => {
    */
   async function setup(treatment: "AVERAGE" | "REMOVED" | null = null) {
     const db = (await harness.getDb()) as Db;
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     const { expectedLateSeats } =
       await import("@/db/games/tables/expected-late-seats");
     const { players } = await import("@/db/games/tables/players");

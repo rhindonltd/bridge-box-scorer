@@ -10,7 +10,6 @@ import {
   sectionParticipantId,
   materializePairLikeMovement,
   materializeSections,
-  resolveMatchIds,
 } from "./materialize-movement";
 import { planMovement } from "@/modules/movement-catalog";
 import { describeMovement } from "@/modules/movement-catalog/server";
@@ -204,32 +203,9 @@ describe("buildSectionRows", () => {
   });
 });
 
-describe("resolveMatchIds", () => {
-  const matchDraft = { tempKey: "m1", section: "A", roundNumber: 1 };
-  const boardDraft = { matchTempKey: "m1", boardNumber: 1 };
-  it("swaps each board's temp match key for the inserted match id", () => {
-    const insertMatch = vi.fn(() => 42);
-    const rows = resolveMatchIds(
-      [matchDraft] as never,
-      [boardDraft] as never,
-      insertMatch,
-    );
-    expect(rows).toEqual([{ boardNumber: 1, matchId: 42 }]);
-    expect(insertMatch).toHaveBeenCalledWith({ section: "A", roundNumber: 1 });
-  });
-  it("throws for a board whose match was never inserted", () => {
-    expect(() =>
-      resolveMatchIds(
-        [matchDraft] as never,
-        [{ ...boardDraft, matchTempKey: "other" }] as never,
-        () => 1,
-      ),
-    ).toThrow("No match row for board key other");
-  });
-});
 describe("materializePairLikeMovement", () => {
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
 
     const movement: MovementPlan = [
       {
@@ -249,7 +225,7 @@ describe("materializePairLikeMovement", () => {
     const insert = vi.fn();
     const tx = { insert };
     const transaction = vi.fn((cb: (tx: unknown) => void) => cb(tx));
-    vi.mocked(getDb).mockResolvedValue({ transaction } as any);
+    vi.mocked(getDb).mockReturnValue({ transaction } as any);
 
     // Empty movement -> buildSectionRows returns empty arrays, so both the
     // boardRows and assignmentRows `if (... > 0)` guards take the false branch.
@@ -262,7 +238,7 @@ describe("materializePairLikeMovement", () => {
 
 describe("materializeSections", () => {
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
 
     const movement: MovementPlan = [
       {
@@ -282,7 +258,7 @@ describe("materializeSections", () => {
     const insert = vi.fn();
     const tx = { insert };
     const transaction = vi.fn((cb: (tx: unknown) => void) => cb(tx));
-    vi.mocked(getDb).mockResolvedValue({ transaction } as any);
+    vi.mocked(getDb).mockReturnValue({ transaction } as any);
 
     // No sections -> both aggregated arrays stay empty, taking the false
     // branch of both insert guards inside the transaction.

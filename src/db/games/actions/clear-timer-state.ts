@@ -19,7 +19,7 @@ export async function clearTimerState(
   gameId: string,
   section: SectionLetter,
 ): Promise<void> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db.delete(metadata).where(eq(metadata.key, timerKey(section)));
 }

@@ -6,7 +6,7 @@ import {
 import { describe, it, expect } from "vitest";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { POST } from "./route";
 
 function signOut(gameId: string, token?: string) {

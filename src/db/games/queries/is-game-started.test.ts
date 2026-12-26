@@ -24,17 +24,17 @@ describe("isGameStarted", () => {
   });
 
   it("returns false when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
     await expect(isGameStarted("g1")).resolves.toBe(false);
   });
 
   it("returns false when no boards have been materialized", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([]) as never);
+    vi.mocked(getDb).mockReturnValue(stubDb([]) as never);
     await expect(isGameStarted("g1")).resolves.toBe(false);
   });
 
   it("returns true once at least one board exists", async () => {
-    vi.mocked(getDb).mockResolvedValue(stubDb([{ n: 1 }]) as never);
+    vi.mocked(getDb).mockReturnValue(stubDb([{ n: 1 }]) as never);
     await expect(isGameStarted("g1")).resolves.toBe(true);
   });
 });

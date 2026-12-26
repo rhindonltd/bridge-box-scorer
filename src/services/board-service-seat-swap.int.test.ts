@@ -35,7 +35,7 @@ describe("board-service — played-reversed boards", () => {
     async function seed(seatsSwapped: boolean) {
       const db = (await harness.getDb()) as Db;
       seedFixtureMatch(db);
-      const { createBoard } = await import("@/db/games/actions/create-board");
+      const { createBoard } = await import("@/db/test/create-board");
       await createBoard(
         harness.gameId,
         makeBoard({

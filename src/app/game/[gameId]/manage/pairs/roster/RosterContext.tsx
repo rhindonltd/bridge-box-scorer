@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useContext } from "react";
 import type { StandingChange } from "@/lib/client/standings";
-import type { OccupantEligibilityInput } from "@/lib/client/game";
+import type { OccupantEligibilityInput } from "@/lib/client/participants";
 import type { AbsenceTreatment } from "@/model/absence";
 import type { RosterEntry } from "@/db/games/queries/find-game-roster";
 

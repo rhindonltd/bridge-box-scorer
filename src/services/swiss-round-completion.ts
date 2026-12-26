@@ -1,9 +1,7 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
 import { type Db } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { matches } from "@/db/games/tables/matches";
+import { findRoundStatusesWithRulings } from "@/db/games/queries/boards";
 import { type SectionLetter } from "@/model/participants";
 import { isSwissRoundFinal, type RoundCompletionPolicy } from "@/modules/swiss";
 
@@ -19,12 +17,6 @@ export async function isSwissRoundComplete(
   roundNumber: number,
   policy: RoundCompletionPolicy,
 ): Promise<boolean> {
-  const rows = await db
-    .select({ status: boards.status, ruling: matches.ruling })
-    .from(boards)
-    .innerJoin(matches, eq(boards.matchId, matches.id))
-    .where(
-      and(eq(boards.section, section), eq(boards.roundNumber, roundNumber)),
-    );
+  const rows = await findRoundStatusesWithRulings(db, section, roundNumber);
   return isSwissRoundFinal(rows, policy);
 }

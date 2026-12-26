@@ -69,7 +69,7 @@ export async function splitSection(
   gameId: string,
   input: SplitSectionInput,
 ): Promise<SeatMove[]> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const existing = await db.select().from(sections);
 

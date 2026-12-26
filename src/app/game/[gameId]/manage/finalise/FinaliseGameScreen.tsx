@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { GameCheckStatus } from "@/components/game/GameCheckStatus";
 import { useRequiredGame } from "@/context/GameContext";
-import { useFinaliseCheck } from "@/hooks/finalise-check";
-import { useSections } from "@/hooks/sections";
+import { useFinaliseCheck } from "@/hooks/use-finalise-check";
+import { useSections } from "@/hooks/use-sections";
 import { finaliseGame } from "@/lib/client/game";
-import { errorMessage } from "@/lib/error-message";
-import { clearNavIntent, setNavIntent } from "@/lib/nav-intent";
+import { errorMessage } from "@/lib/client/error-message";
+import { clearNavIntent, setNavIntent } from "@/lib/client/nav-intent";
 import type { FinaliseProblem } from "@/model/finalise-validator";
 
 /** Group problems by their section, preserving first-seen order. */

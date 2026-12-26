@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
   }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { bridgewebs: () => "/api/system/bridgewebs" },
@@ -21,7 +21,7 @@ vi.mock("@/context/GameContext", () => ({
 }));
 
 const mockGetDirectorToken = vi.fn(() => "director-tok" as string | null);
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => mockGetDirectorToken(),
 }));
 

@@ -90,7 +90,7 @@ describe("registerVoidPairsMatchHandler", () => {
 
   it("writes the void token with VOID_PAIR status and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const io = {} as any;
@@ -131,7 +131,7 @@ describe("registerVoidPairsMatchHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerVoidPairsMatchHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];

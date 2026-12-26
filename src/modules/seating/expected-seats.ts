@@ -104,11 +104,9 @@ function pairMovementToTables(movement: MovementPlan): {
       table: table.tableNumber,
       rounds: table.rounds.map((round) => ({
         round: round.roundNumber,
-        // Layout rounds always carry a valid inclusive board range (Mitchell
-        // uses boardsForSet, stored specs and Swiss round 1 a set range, all
-        // with a positive boardsPerRound), so boardEnd is never below boardStart;
-        // the `: []` arm is defensive only.
-        /* v8 ignore next 3 */
+        /* v8 ignore next 3 -- defensive: every layout round has a valid
+           range (Mitchell, stored specs and Swiss round 1 all use a positive
+           boardsPerRound), so boardEnd is never below boardStart */
         boards:
           round.boardEnd >= round.boardStart
             ? rangeInclusive(round.boardStart, round.boardEnd)

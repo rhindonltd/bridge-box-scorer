@@ -92,7 +92,7 @@ describe("registerMarkMismatchHandler", () => {
 
   it("writes the mismatch token to matchRuling with MISMATCH status and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const io = {} as any;
@@ -135,7 +135,7 @@ describe("registerMarkMismatchHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerMarkMismatchHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];
@@ -154,7 +154,7 @@ describe("registerMarkMismatchHandler", () => {
         throw new Error("db write failed");
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
     const socket = createMockSocket();
     registerMarkMismatchHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];

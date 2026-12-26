@@ -1,5 +1,8 @@
 import type { Absences } from "@/model/absence";
-import type { EventClassification } from "@/model/event-format";
+import {
+  isTeamsScoringFormat,
+  type EventClassification,
+} from "@/model/event-format";
 import type { MatchRow, ResultRow } from "@/model/result-row";
 import type { RuledEvent } from "@/model/ruled-event";
 import type { OccupancyRecord } from "@/model/standings";
@@ -42,12 +45,7 @@ export interface RulingsInput<R extends ResultRow, M extends MatchRow> {
 
 /** Whether the event is scored as teams (rows keep their table-encoded ids). */
 function isTeamsFormat(classification: EventClassification): boolean {
-  return (
-    classification.format === "TEAMS_VP" ||
-    classification.format === "TEAMS_IMP_AGG" ||
-    classification.format === "TEAMS_BAM" ||
-    classification.format === "TEAMS_PAB"
-  );
+  return isTeamsScoringFormat(classification.format);
 }
 
 /**

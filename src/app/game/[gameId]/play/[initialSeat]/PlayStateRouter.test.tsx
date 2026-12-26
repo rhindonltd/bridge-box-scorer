@@ -269,7 +269,7 @@ const mockBuildCode = vi.fn();
 vi.mock("@/model/contract", () => ({
   parseContract: (...a: unknown[]) => mockParseContract(...a),
 }));
-vi.mock("@/lib/build-played-contract-code", () => ({
+vi.mock("@/model/build-played-contract-code", () => ({
   buildPlayedContractCode: (...a: unknown[]) => mockBuildCode(...a),
 }));
 

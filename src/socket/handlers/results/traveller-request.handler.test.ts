@@ -26,7 +26,7 @@ function handlerFor(socket: any, event: string) {
 describe("registerTravellerRequestHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildTravellerPayload).mockResolvedValue({
       instances: [{ boardNumber: 3 }],
     } as any);
@@ -62,7 +62,7 @@ describe("registerTravellerRequestHandler", () => {
   });
 
   it("acks null data when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerTravellerRequestHandler(socket, {} as any);
 

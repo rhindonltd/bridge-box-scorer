@@ -125,7 +125,7 @@ vi.mock("@/lib/client/standings", () => ({
 let syncSelector:
   ((p: { participants: Pair[] }) => { key: string; data: Pair[] }) | null =
   null;
-vi.mock("@/hooks/socket-swr-sync", () => ({
+vi.mock("@/hooks/use-socket-swr-sync", () => ({
   useSocketSWRSync: (
     _event: unknown,
     selector: (p: { participants: Pair[] }) => {
@@ -161,13 +161,13 @@ vi.mock("@/components/manage/sections/use-setup-sections", () => ({
   }),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => "token",
 }));
 
 // `directorFetcher` and `unwrapFetcher` are rebuilt on the mocked `fetcher`, so
 // tests drive every read through it by URL.
-vi.mock("@/lib/fetcher", () => {
+vi.mock("@/lib/client/fetcher", () => {
   const fetcher = vi.fn();
   return {
     fetcher,
@@ -201,7 +201,7 @@ vi.mock("@/lib/client/game", () => ({
 }));
 
 const mockReportError = vi.fn();
-vi.mock("@/lib/report-error", () => ({
+vi.mock("@/lib/client/report-error", () => ({
   reportError: (...args: unknown[]) => mockReportError(...args),
 }));
 
@@ -227,7 +227,7 @@ let mockPlacement = new Map<
   }
 >();
 let mockMovementTables = 0;
-vi.mock("@/hooks/stationary-pairs", () => ({
+vi.mock("@/hooks/use-movement-resolution", () => ({
   useMovementResolution: () => ({
     stationary: mockStationary,
     placement: mockPlacement,
@@ -235,7 +235,7 @@ vi.mock("@/hooks/stationary-pairs", () => ({
   }),
 }));
 
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { setSeatExpectedLate } from "@/lib/client/standings";
 import { ShowTablesPage } from "./ShowTablesPage";
 

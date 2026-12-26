@@ -49,7 +49,7 @@ export function registerSetSeatExpectedLateHandler(socket: Socket, io: Server) {
           throw new HandlerError("Invalid seat");
         }
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) {
           throw new HandlerError("Game not found");
         }

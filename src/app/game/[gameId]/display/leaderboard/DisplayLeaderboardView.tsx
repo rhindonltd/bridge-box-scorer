@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useEffectEvent,
+} from "react";
 import { Spinner } from "@/components/common/Spinner";
 import { Leaderboard } from "@/components/leaderboard/Leaderboard";
 import type {
@@ -180,7 +187,7 @@ export function DisplayLeaderboardView({
   const scrollRef = useAutoScroll({
     dwellMs,
     onReadyToAdvance: rotating ? advanceView : undefined,
-    deps: [view, rowCount, splitColumns, rotating],
+    restartKey: `${view}|${rowCount}|${splitColumns}|${rotating}`,
   });
 
   if (isLoading) {
@@ -329,7 +336,7 @@ function useTwoColumns(enoughRows: boolean): boolean {
 function useAutoScroll({
   dwellMs,
   onReadyToAdvance,
-  deps,
+  restartKey,
 }: {
   /** Minimum time to stay on this view before it may advance. */
   dwellMs: number;
@@ -339,16 +346,15 @@ function useAutoScroll({
    * disable rotation (a single view just loops in place).
    */
   onReadyToAdvance?: () => void;
-  /** Restart the animation when any of these change. */
-  deps: unknown[];
+  /**
+   * Restart the animation from the top when this changes: a different view,
+   * row count, column layout or rotation setting.
+   */
+  restartKey: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-
-  // Keep the latest callback without restarting the animation each render.
-  const advanceRef = useRef(onReadyToAdvance);
-  useEffect(() => {
-    advanceRef.current = onReadyToAdvance;
-  }, [onReadyToAdvance]);
+  // The latest callback, without restarting the animation each render.
+  const advance = useEffectEvent(() => onReadyToAdvance?.());
 
   useEffect(() => {
     const el = ref.current;
@@ -370,7 +376,7 @@ function useAutoScroll({
     const tryAdvance = () => {
       if (!advanced) {
         advanced = true;
-        advanceRef.current?.();
+        advance();
       }
     };
 
@@ -448,10 +454,7 @@ function useAutoScroll({
       cancelAnimationFrame(raf);
       clearTimeout(dwellTimer);
     };
-    // The caller owns the dependency list, so the rule cannot check it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-
+  }, [restartKey, dwellMs]);
   return ref;
 }
 

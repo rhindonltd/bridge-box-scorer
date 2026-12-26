@@ -75,7 +75,7 @@ export function registerSetParticipantStandingHandler(
 
         if (!assertDirector(directorToken, gameId, ack)) return;
 
-        const db = await getDb(gameId);
+        const db = getDb(gameId);
         if (!db) {
           throw new HandlerError("Game not found");
         }

@@ -175,7 +175,7 @@ export default defineConfig({
    */
   webServer: {
     command:
-      "npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e-prepare.ts && " +
+      "npx tsx --require ./scripts/allow-server-only.cjs src/scripts/e2e/e2e-prepare.ts && " +
       "node -r ./scripts/allow-server-only.cjs dist/server.js",
     url: `${E2E_BASE_URL}/healthz`,
     reuseExistingServer: !!process.env.E2E_REUSE_SERVER,

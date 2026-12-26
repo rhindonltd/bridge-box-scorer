@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getDb } from "@/db/game-index";
-import { BridgeGame } from "../schema";
+import { BridgeGame } from "@/db/game-index/schema";
 
 export async function findGameById(gameId: string): Promise<BridgeGame | null> {
   const db = getDb();

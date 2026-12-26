@@ -6,7 +6,7 @@ import { SocketEvents } from "@/socket/socket-events";
 // Capture each useSocketEvent(event, handler) registration so a test can fire
 // the handler for a given event, standing in for a server push.
 const handlers = new Map<string, (payload: unknown) => void>();
-vi.mock("@/hooks/socket-event", () => ({
+vi.mock("@/hooks/use-socket-event", () => ({
   useSocketEvent: (event: string, handler: (payload: unknown) => void) => {
     handlers.set(event, handler);
   },
@@ -37,11 +37,11 @@ let mockFlow: Record<string, unknown> = {
   schedule: null,
   playState: {},
 };
-vi.mock("@/hooks/play-flow", () => ({
+vi.mock("@/hooks/use-play-flow", () => ({
   usePlayFlow: () => mockFlow,
 }));
 let mockTakenOver = false;
-vi.mock("@/hooks/seat-taken-over", () => ({
+vi.mock("@/hooks/use-seat-taken-over", () => ({
   useSeatTakenOver: () => mockTakenOver,
 }));
 vi.mock("@/components/common/Spinner", () => ({
@@ -60,7 +60,7 @@ vi.mock("@/app/game/[gameId]/play/[initialSeat]/PlayStateRouter", () => ({
 
 const mockGetPlayerToken = vi.fn();
 const mockSetPlayerToken = vi.fn();
-vi.mock("@/lib/player-token", () => ({
+vi.mock("@/lib/client/player-token", () => ({
   getPlayerToken: (...a: unknown[]) => mockGetPlayerToken(...a),
   setPlayerToken: (...a: unknown[]) => mockSetPlayerToken(...a),
 }));

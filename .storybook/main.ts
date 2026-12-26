@@ -21,7 +21,7 @@ const config: StorybookConfig = {
     viteConfig.resolve ??= {};
     viteConfig.resolve.alias = {
       ...viteConfig.resolve.alias,
-      "server-only": path.resolve(dirname, "../test/stubs/server-only.ts"),
+      "server-only": path.resolve(dirname, "../scripts/server-only-stub.ts"),
     };
     return viteConfig;
   },

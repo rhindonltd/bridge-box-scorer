@@ -13,7 +13,11 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      // 👇 ADD THIS BLOCK
+      // Use a tsconfig that omits the Next.js TS plugin, which requires the
+      // TypeScript compiler API that TypeScript 7 no longer ships.
+      typecheck: {
+        tsconfig: "./tsconfig.vitest.json",
+      },
       coverage: {
         provider: "v8",
         reporter: ["text", "html", "lcov"],
@@ -69,7 +73,6 @@ export default mergeConfig(
           "src/lib/system/nmcli.ts",
           "src/lib/system/wifi-ctl.ts",
           "src/lib/system/wifi-config.ts",
-          "src/lib/wifi-recovery.ts",
           // Next.js client navigation side-effect wiring (subscribes to route
           // changes to maintain the in-app history stack); has no logic to
           // unit-test and only runs under a live router.

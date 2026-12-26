@@ -19,9 +19,8 @@ describe("seatSideAtBoard", () => {
   });
 
   async function seatPair(seat: string) {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
     const p1 = await createPlayer(harness.gameId, {
       firstName: "Alice",
       lastName: "Adams",

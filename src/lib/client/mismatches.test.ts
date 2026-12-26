@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: vi.fn(() => "tok"),
 }));
 
-import { getDirectorToken } from "@/lib/director-token";
+import { getDirectorToken } from "@/lib/client/director-token";
 import { fetchMismatchCandidates } from "./mismatches";
 
 describe("fetchMismatchCandidates", () => {

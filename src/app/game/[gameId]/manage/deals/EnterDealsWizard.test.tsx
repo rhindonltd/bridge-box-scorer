@@ -9,7 +9,7 @@ vi.mock("swr", () => ({
   default: () => ({ data: swrState.data, isLoading: swrState.isLoading }),
 }));
 
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { boards: (id: string) => `/api/games/${id}/boards` },
 }));
@@ -18,11 +18,11 @@ vi.mock("@/context/GameContext", () => ({
   useRequiredGame: () => ({ game: { gameId: "g1" } }),
 }));
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => "dir-tok",
 }));
 

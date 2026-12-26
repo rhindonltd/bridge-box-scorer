@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SwissVpBoardRow } from "./swiss-vp-overall";
 import { calculateTeamsVpOverall as calculateTeamsVpOverallImpl } from "./teams-vp-overall";
-import { teamMatchStructureFromRows } from "./team-match-test-structure";
+import { teamMatchStructureFromRows } from "./team-match.test-helpers";
 
 // The teams scorers now take the first-class `matches` rows as structure. These
 // unit tests derive them from each scenario's board rows via the test-only

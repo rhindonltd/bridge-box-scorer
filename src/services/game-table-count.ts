@@ -11,7 +11,7 @@ import { updateTableCount } from "@/db/game-index/actions/update-table-count";
  * splitting a section.
  */
 export async function syncGameTableCount(gameId: string): Promise<void> {
-  const sections = await findSections(await requireGameDb(gameId));
+  const sections = await findSections(requireGameDb(gameId));
   await updateTableCount(
     gameId,
     sections.reduce((total, section) => total + section.tables, 0),

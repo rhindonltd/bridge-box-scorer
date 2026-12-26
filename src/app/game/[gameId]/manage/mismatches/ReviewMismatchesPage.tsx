@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import { fetchMismatchCandidates } from "@/lib/client/mismatches";
 import type { SectionMismatchCandidate } from "@/modules/swiss";
-import { emitWithAck } from "@/lib/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
-import { getDirectorToken } from "@/lib/director-token";
+import { getDirectorToken } from "@/lib/client/director-token";
 import type { MismatchFault } from "@/model/swiss-mismatch";
 
 /**
@@ -48,12 +48,13 @@ export function ReviewMismatchesPage({ gameId }: { gameId: string }) {
   // so no state is set synchronously during the effect body.
   const sectionLetters = sections.map((s) => s.section).join(",");
   useEffect(() => {
-    if (sectionsLoading || sections.length === 0) return;
+    const letters = sectionLetters.split(",").filter(Boolean);
+    if (sectionsLoading || letters.length === 0) return;
     let active = true;
     void (async () => {
       try {
         const perSection = await Promise.all(
-          sections.map((s) => fetchMismatchCandidates(gameId, s.section)),
+          letters.map((letter) => fetchMismatchCandidates(gameId, letter)),
         );
         if (!active) return;
         setCandidates(perSection.flat());
@@ -69,8 +70,6 @@ export function ReviewMismatchesPage({ gameId }: { gameId: string }) {
     return () => {
       active = false;
     };
-    // `sectionLetters` is the stable identity of the section set.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, sectionsLoading, sectionLetters]);
 
   async function apply(c: SectionMismatchCandidate, fault: MismatchFault) {

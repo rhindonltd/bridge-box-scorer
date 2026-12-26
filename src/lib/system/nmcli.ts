@@ -3,6 +3,7 @@ import "server-only";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { SYSTEM_COMMAND_TIMEOUT_MS } from "@/lib/net/timeouts";
+import { execErrorDetail } from "@/lib/system/exec-error";
 
 const execFileAsync = promisify(execFile);
 
@@ -43,15 +44,7 @@ export async function runNmcli(args: string[]): Promise<string> {
     });
     return stdout;
   } catch (err) {
-    const e = err as {
-      stderr?: string | Buffer;
-      code?: number;
-      message?: string;
-    };
-    const stderr =
-      typeof e.stderr === "string"
-        ? e.stderr
-        : (e.stderr?.toString() ?? e.message ?? "");
-    throw new NmcliError(args, stderr, e.code ?? null);
+    const { stderr, code } = execErrorDetail(err);
+    throw new NmcliError(args, stderr, code);
   }
 }

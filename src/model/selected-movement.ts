@@ -543,124 +543,89 @@ export function boardsPerRoundOf(
 }
 
 /**
- * Structural equality for two (possibly null) selected movements. Used to
- * decide whether a movement selection actually changed — e.g. so a no-op
- * re-selection doesn't needlessly clear the section's derived timer.
+ * The values that define a movement's round structure, with absent optional
+ * fields replaced by their defaults (no arrow switch, flags off, a bye for an
+ * odd field, no per-round plan). Two selections with the same identity lay out
+ * the same rounds.
  *
- * Both are null: equal. One null: not equal. SPEC compares id + boards per
- * round; MITCHELL compares the defining spec fields (and normalises the
- * optional variant flags so an absent flag equals an explicit false).
+ * A Swiss Pairs selection's stationary pairs are deliberately left out: they
+ * don't change the round structure the timer is derived from, so marking a
+ * pair stationary (even mid-event) must not count as a new movement and wipe a
+ * running timer.
+ */
+function movementIdentity(m: SelectedMovement): unknown[] {
+  switch (m.source) {
+    case "SPEC":
+    case "TEAMS_SPEC":
+      return [m.source, m.specId, m.boardsPerRound];
+    case "MITCHELL": {
+      const x = m.mitchell;
+      return [
+        m.source,
+        x.tables,
+        x.rounds,
+        x.boardsPerRound,
+        x.arrowSwitchRounds ?? 0,
+        !!x.skip,
+        !!x.shareAndRelay,
+        !!x.hesitation,
+        !!x.web,
+        !!x.americanWhist,
+      ];
+    }
+    case "SWISS": {
+      const x = m.swiss;
+      return [
+        m.source,
+        x.tables,
+        x.rounds,
+        x.boardsPerRound,
+        x.oddHandling ?? "BYE",
+        x.oddRoundPlan ?? null,
+      ];
+    }
+    case "SWISS_TEAMS": {
+      const x = m.swissTeams;
+      return [
+        m.source,
+        x.teams,
+        x.rounds,
+        x.boardsPerRound,
+        x.oddHandling ?? "BYE",
+        x.oddRoundPlan ?? null,
+      ];
+    }
+    case "AMERICAN_WHIST_TEAMS":
+      return [
+        m.source,
+        m.americanWhistTeams.teams,
+        m.americanWhistTeams.boardsPerRound,
+      ];
+    case "CIRCULATION_TEAMS":
+      return [m.source, m.circulationTeams.boardsPerRound];
+    case "THURNER_TEAMS":
+      return [m.source, m.thurnerTeams.teams, m.thurnerTeams.boardsPerRound];
+    case "STAGGER_TEAMS":
+      return [m.source, m.staggerTeams.teams, m.staggerTeams.boardsPerRound];
+    case "HEAD_TO_HEAD_TEAMS":
+      return [m.source, m.headToHeadTeams.boardsPerRound];
+  }
+}
+
+/**
+ * Whether two (possibly null) selected movements lay out the same rounds (see
+ * {@link movementIdentity}). Used to decide whether a selection actually
+ * changed, so a no-op re-selection doesn't clear the section's timer. Two
+ * nulls are equal; a null and a movement are not.
  */
 export function selectedMovementsEqual(
   a: SelectedMovement | null,
   b: SelectedMovement | null,
 ): boolean {
   if (a === null || b === null) return a === b;
-  if (a.source !== b.source) return false;
-
-  // Sources are known-equal here. Switch over the (finite) source union with a
-  // case per variant, each returning. TypeScript sees the switch as exhaustive
-  // (`a.source` is narrowed to `never` after the last case), so no fallthrough
-  // return is needed — there is simply no unreachable line to test. Adding a
-  // new source without a case becomes a compile error ("not all code paths
-  // return a value").
-  switch (a.source) {
-    case "SPEC": {
-      const y = b as Extract<SelectedMovement, { source: "SPEC" }>;
-      return a.specId === y.specId && a.boardsPerRound === y.boardsPerRound;
-    }
-    case "TEAMS_SPEC": {
-      const y = b as Extract<SelectedMovement, { source: "TEAMS_SPEC" }>;
-      return a.specId === y.specId && a.boardsPerRound === y.boardsPerRound;
-    }
-    case "MITCHELL": {
-      const x = a.mitchell;
-      const y = (b as Extract<SelectedMovement, { source: "MITCHELL" }>)
-        .mitchell;
-      return (
-        x.tables === y.tables &&
-        x.rounds === y.rounds &&
-        x.boardsPerRound === y.boardsPerRound &&
-        (x.arrowSwitchRounds ?? 0) === (y.arrowSwitchRounds ?? 0) &&
-        !!x.skip === !!y.skip &&
-        !!x.shareAndRelay === !!y.shareAndRelay &&
-        !!x.hesitation === !!y.hesitation &&
-        !!x.web === !!y.web &&
-        !!x.americanWhist === !!y.americanWhist
-      );
-    }
-    case "SWISS": {
-      const x = a.swiss;
-      const y = (b as Extract<SelectedMovement, { source: "SWISS" }>).swiss;
-      const samePlan =
-        JSON.stringify(x.oddRoundPlan ?? null) ===
-        JSON.stringify(y.oddRoundPlan ?? null);
-      return (
-        x.tables === y.tables &&
-        x.rounds === y.rounds &&
-        x.boardsPerRound === y.boardsPerRound &&
-        // Absent oddHandling means the default "BYE".
-        (x.oddHandling ?? "BYE") === (y.oddHandling ?? "BYE") &&
-        // The stationary list is deliberately NOT compared: it doesn't change
-        // the round structure the timer is derived from, so marking a pair
-        // stationary (even mid-event) must not count as a new movement and wipe
-        // a running timer.
-        samePlan
-      );
-    }
-    case "SWISS_TEAMS": {
-      const y = (b as Extract<SelectedMovement, { source: "SWISS_TEAMS" }>)
-        .swissTeams;
-      return (
-        a.swissTeams.teams === y.teams &&
-        a.swissTeams.rounds === y.rounds &&
-        a.swissTeams.boardsPerRound === y.boardsPerRound &&
-        // Absent oddHandling means the default "BYE".
-        (a.swissTeams.oddHandling ?? "BYE") === (y.oddHandling ?? "BYE") &&
-        // The per-round triple plan (absent === none); structural JSON compare
-        // since entries are a mix of string literals and {kind,group} objects.
-        JSON.stringify(a.swissTeams.oddRoundPlan ?? null) ===
-          JSON.stringify(y.oddRoundPlan ?? null)
-      );
-    }
-    case "AMERICAN_WHIST_TEAMS": {
-      const y = (
-        b as Extract<SelectedMovement, { source: "AMERICAN_WHIST_TEAMS" }>
-      ).americanWhistTeams;
-      return (
-        a.americanWhistTeams.teams === y.teams &&
-        a.americanWhistTeams.boardsPerRound === y.boardsPerRound
-      );
-    }
-    case "CIRCULATION_TEAMS": {
-      const y = (
-        b as Extract<SelectedMovement, { source: "CIRCULATION_TEAMS" }>
-      ).circulationTeams;
-      return a.circulationTeams.boardsPerRound === y.boardsPerRound;
-    }
-    case "THURNER_TEAMS": {
-      const y = (b as Extract<SelectedMovement, { source: "THURNER_TEAMS" }>)
-        .thurnerTeams;
-      return (
-        a.thurnerTeams.teams === y.teams &&
-        a.thurnerTeams.boardsPerRound === y.boardsPerRound
-      );
-    }
-    case "STAGGER_TEAMS": {
-      const y = (b as Extract<SelectedMovement, { source: "STAGGER_TEAMS" }>)
-        .staggerTeams;
-      return (
-        a.staggerTeams.teams === y.teams &&
-        a.staggerTeams.boardsPerRound === y.boardsPerRound
-      );
-    }
-    case "HEAD_TO_HEAD_TEAMS": {
-      const y = (
-        b as Extract<SelectedMovement, { source: "HEAD_TO_HEAD_TEAMS" }>
-      ).headToHeadTeams;
-      return a.headToHeadTeams.boardsPerRound === y.boardsPerRound;
-    }
-  }
+  return (
+    JSON.stringify(movementIdentity(a)) === JSON.stringify(movementIdentity(b))
+  );
 }
 
 /**

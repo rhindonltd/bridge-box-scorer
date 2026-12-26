@@ -1,12 +1,14 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
 import { Db } from "@/db/games";
-import { boards as pairsBoards } from "@/db/games/tables/boards";
-import { matches } from "@/db/games/tables/matches";
+import {
+  findBoardCopies,
+  findTeamTravellerRows,
+} from "@/db/games/queries/boards";
+import { findTeamsMatchesByIds } from "@/db/games/queries/matches";
 import { buildPerBoardPlayerLookup } from "@/db/games/queries/assignment-players";
 import { findTeams } from "@/db/games/queries/find-teams";
-import { teamRoomsImps, type TeamMatchRow } from "@/modules/scoring";
+import { teamRoomsImps } from "@/modules/scoring";
 import { parseSeat } from "@/model/participants";
 import type { TeamTravellerMatch } from "@/model/participants";
 import { readAbsences } from "@/db/games/queries/absences";
@@ -27,17 +29,7 @@ export async function getBoardInstances(
   options: { section?: string } = {},
 ) {
   const { section } = options;
-  const rows = await db
-    .select()
-    .from(pairsBoards)
-    .where(
-      section === undefined
-        ? eq(pairsBoards.boardNumber, boardNumber)
-        : and(
-            eq(pairsBoards.boardNumber, boardNumber),
-            eq(pairsBoards.section, section),
-          ),
-    );
+  const rows = await findBoardCopies(db, boardNumber, section);
   const instances = ruledBoardInstances(rows, await readAbsences(db));
 
   // Resolve names PER BOARD (keyed by the board id on `b.ns`/`b.ew`, matching
@@ -95,39 +87,13 @@ export async function buildTeamTravellerMatches(
 ): Promise<TeamTravellerMatch[]> {
   // The board's rows (any room), used both to find the match ids this board
   // belongs to and to read each room's score for the margin.
-  const rows = (await db
-    .select({
-      section: pairsBoards.section,
-      roundNumber: pairsBoards.roundNumber,
-      tableNumber: pairsBoards.tableNumber,
-      boardNumber: pairsBoards.boardNumber,
-      ns: pairsBoards.ns,
-      ew: pairsBoards.ew,
-      confirmedResult: pairsBoards.confirmedResult,
-      directorOverrideResult: pairsBoards.directorOverrideResult,
-      status: pairsBoards.status,
-      matchId: pairsBoards.matchId,
-      seatsSwapped: pairsBoards.seatsSwapped,
-    })
-    .from(pairsBoards)
-    .where(eq(pairsBoards.boardNumber, boardNumber))) as (TeamMatchRow & {
-    matchId: number;
-    seatsSwapped: boolean;
-  })[];
+  const rows = await findTeamTravellerRows(db, boardNumber);
 
   if (rows.length === 0) return [];
 
   // The teams-scored matches this board belongs to (one head-to-head each).
   const matchIds = [...new Set(rows.map((r) => r.matchId))];
-  const matchRows = await db
-    .select()
-    .from(matches)
-    .where(
-      and(
-        inArray(matches.id, matchIds),
-        inArray(matches.kind, ["TEAMS", "TRIPLE"]),
-      ),
-    );
+  const matchRows = await findTeamsMatchesByIds(db, matchIds);
 
   if (matchRows.length === 0) return [];
 

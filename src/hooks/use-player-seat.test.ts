@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 import { usePlayerSeat } from "./use-player-seat";
-import { setPlayerToken } from "@/lib/player-token";
+import { setPlayerToken } from "@/lib/client/player-token";
 
 describe("usePlayerSeat", () => {
   beforeEach(() => {

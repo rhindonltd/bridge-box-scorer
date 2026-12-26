@@ -198,7 +198,7 @@ describe("startGame (multi-section)", () => {
   });
 
   it("materializes every section once when all are valid", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([
       section("A", 5),
       section("B", 3),
@@ -220,7 +220,7 @@ describe("startGame (multi-section)", () => {
   });
 
   it("does not materialize when one section is invalid", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([
       section("A", 5),
       section("B", 3),
@@ -240,7 +240,7 @@ describe("startGame (multi-section)", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(undefined as any);
+    vi.mocked(getDb).mockReturnValue(undefined as any);
 
     await expect(startGame("missing-game")).rejects.toThrow(
       "Game db does not exist",
@@ -249,7 +249,7 @@ describe("startGame (multi-section)", () => {
   });
 
   it("does not materialize when the game was already started", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockStartedDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockStartedDb() as any);
     vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(mitchell(5));
     vi.mocked(findPairs).mockResolvedValue(seatedPairs(5, "A") as any);
@@ -268,7 +268,7 @@ describe("startGame (Swiss)", () => {
   });
 
   it("materializes only round 1 as a positional layout", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     // 2 Swiss tables => 4 pairs seated positionally (A1NS/A1EW/A2NS/A2EW).
     vi.mocked(findSections).mockResolvedValue([section("A", 2)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(swiss(2, 5, 3));
@@ -312,7 +312,7 @@ describe("startGame (Swiss)", () => {
   });
 
   it("applies a round-1 bye when the field is odd", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     // 2 tables but one seat empty (A2EW) => 3 pairs => a bye.
     vi.mocked(findSections).mockResolvedValue([section("A", 2)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(swiss(2, 5, 3));
@@ -348,7 +348,7 @@ describe("startGame (American Whist teams)", () => {
   });
 
   it("materializes the WHOLE fixed schedule (every round) up front", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     // 5 teams => 5 tables fully seated (both pairs at each table).
     const teams = 5;
     vi.mocked(findSections).mockResolvedValue([section("A", teams)] as any);
@@ -386,7 +386,7 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
   });
 
   it("starts a short field when the empty seats are marked expected-late", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(mitchell(5));
     // TWO pairs missing — normally MULTIPLE_EMPTY_POSITIONS...
@@ -405,7 +405,7 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
   });
 
   it("materialises a marked-late seat as a PLAYABLE real seat, not a sit-out", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(mitchell(5));
     vi.mocked(findPairs).mockResolvedValue(
@@ -439,7 +439,7 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
   ])(
     "starts %s with a seat marked expected-late, keeping that seat playable",
     async (_label, tables, movement) => {
-      vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+      vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
       vi.mocked(findSections).mockResolvedValue([section("A", tables)] as any);
       vi.mocked(getSectionMovement).mockResolvedValue(movement);
       // One pair short: A3EW is empty and marked late.
@@ -470,7 +470,7 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
   it("sits the empty seat's pair out of an arrow-switch Mitchell", async () => {
     // Arrow switching numbers the pairs 1..5 (NS) and 6..10 (EW), so the
     // sit-out must be found by who sits at the empty seat, not by its name.
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue({
       source: "MITCHELL" as const,
@@ -511,7 +511,7 @@ describe("startGame (§2.4.7 expected-late seats)", () => {
   });
 
   it("still blocks when a second gap is left UNMARKED", async () => {
-    vi.mocked(getDb).mockResolvedValue(mockEmptyDb() as any);
+    vi.mocked(getDb).mockReturnValue(mockEmptyDb() as any);
     vi.mocked(findSections).mockResolvedValue([section("A", 5)] as any);
     vi.mocked(getSectionMovement).mockResolvedValue(mitchell(5));
     // A3EW + A5EW missing; only A3EW marked late → A5EW is a second gap... but

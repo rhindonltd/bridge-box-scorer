@@ -4,11 +4,11 @@ import { createContext, useContext, ReactNode, useEffect } from "react";
 
 import useSWR, { KeyedMutator } from "swr";
 import type { BridgeGame } from "@/db/game-index/schema";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { unwrapFetcher } from "@/lib/fetcher";
-import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
+import { unwrapFetcher } from "@/lib/client/fetcher";
+import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
 
 interface GameContextValue {
   game: BridgeGame | null;
@@ -72,10 +72,8 @@ export function GameProvider({
   // (no revalidation), the same shared socket→SWR wiring the other contexts use.
   // A payload without a game is ignored: writing `undefined` would drop the
   // cache back to the stale `initialGame` snapshot.
-  useSocketSWRSync(
-    SocketEvents.GAME_UPDATED,
-    (payload) => (payload?.game ? { key, data: payload.game } : null),
-    [key],
+  useSocketSWRSync(SocketEvents.GAME_UPDATED, (payload) =>
+    payload?.game ? { key, data: payload.game } : null,
   );
 
   // The director deleted this game: clear it from the cache (no revalidation —
@@ -90,7 +88,6 @@ export function GameProvider({
     // game's `initialGame` snapshot straight back on screen. (The sync hook
     // always mutates without revalidation.)
     () => ({ key, data: null }),
-    [key],
   );
 
   return (

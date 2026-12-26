@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 
 const mockClaim = vi.fn();
 const mockInspect = vi.fn();
-vi.mock("@/lib/client/game", () => ({
+vi.mock("@/lib/client/seats", () => ({
   claimSeatTransfer: (...args: unknown[]) => mockClaim(...args),
   inspectSeatTransfer: (...args: unknown[]) => mockInspect(...args),
 }));

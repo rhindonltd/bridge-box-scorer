@@ -2,11 +2,10 @@ import {
   apiRequest,
   broadcasts,
   clearBroadcasts,
-  createTestGame,
+  startTestGame,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { setAdminKey, validateAdminToken } from "@/db/system/queries/admin-key";
-import { seatPair } from "@/db/test/route-fixture";
 import { resetSignInAttempts } from "@/lib/security/sign-in-attempts";
 import { CLIENT_ADDRESS_HEADER } from "@/lib/net/client-address";
 import { SocketEvents } from "@/socket/socket-events";
@@ -99,16 +98,22 @@ describe("POST /api/system/admin-key/verify", () => {
     expect((await post({ key: KEY }, device)).status).toBe(200);
   });
   it("names the seat the device holds in the alert", async () => {
-    const { gameId } = await createTestGame();
-    const { seat, token } = await seatPair(gameId, "A1NS");
-    clearBroadcasts();
+    // A seat is only named in a game that is under way.
+    const { gameId, tokens } = await startTestGame();
     const res = await post({
       key: KEY,
-      seats: [{ gameId, seat, token }],
+      seats: [{ gameId, seat: "A1NS", token: tokens.A1NS }],
       originId: "o-2",
     });
     expect(res.status).toBe(200);
-    const payload = alerts()[0].payload as { seatedAs?: unknown };
-    expect(payload.seatedAs).toBeTruthy();
+    expect(alerts()[0].payload).toMatchObject({
+      seatedAs: [
+        {
+          eventName: "Test Pairs",
+          seatLabel: "Table 1 NS",
+          players: "Ann A1NS & Bob A1NS",
+        },
+      ],
+    });
   });
 });

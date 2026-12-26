@@ -37,7 +37,7 @@ export function registerCallDirectorHandler(socket: Socket, io: Server) {
       if (!(await assertPlayer(gameId, seat, token, ack))) return;
 
       const game = await findGameById(gameId);
-      const db = await getDb(gameId);
+      const db = getDb(gameId);
       if (!game || !db) throw new HandlerError("Game not found");
 
       const { table, players } = await locateCaller(db, gameId, seat);

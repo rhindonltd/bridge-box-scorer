@@ -1,5 +1,6 @@
-import { validateDirectorToken } from "@/services/security/director-token";
 import { NextResponse } from "next/server";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
+import { parseJsonBody } from "@/lib/api/body";
 import { finalisedGuard } from "@/lib/api/finalised-guard";
 import {
   GameRouteContext,
@@ -8,41 +9,27 @@ import {
 } from "@/lib/api/game-route";
 import { failure } from "@/lib/api/failure";
 
+/**
+ * {@link withGameRoute} for routes only the game's director may call. The
+ * director token comes from the `x-director-token` header: the one source for
+ * every method, so GET downloads (which can't carry a body) and DELETEs need no
+ * body just to carry it.
+ *
+ * The body is parsed AFTER the director check (not by withGameRoute), so an
+ * unauthorised request gets 401 even with a bad body.
+ */
 export function withDirectorRoute<TBody = undefined>(
   handler: (context: GameRouteContext<TBody>) => Promise<NextResponse>,
   options: GameRouteOptions<TBody> = {},
 ) {
-  // Body parsing happens AFTER the director-auth check below, not in
-  // withGameRoute, so an unauthorized request still gets 401 even with a bad
-  // body. withGameRoute therefore never sees the bodySchema.
-  const { bodySchema } = options;
-
   return withGameRoute<TBody>(async (context) => {
-    // Director-authed HTTP routes take the token from the `x-director-token`
-    // header. This is the single supported source: it works uniformly for GET
-    // downloads (e.g. USEBIO, which can't carry a request body) and mutating
-    // calls (e.g. DELETE), so routes don't need a body just to carry the token.
     const directorToken = context.req.headers.get("x-director-token");
-
     if (!validateDirectorToken(directorToken, context.gameId)) {
       return failure("Unauthorized", 401);
     }
-
-    // Parse the body once here (post-auth) so routes drop the repeated
-    // safeParse → 400 block. A non-JSON body is treated as an empty object,
-    // matching the previous per-route `.catch(() => ({}))` behaviour.
-    let body = context.body;
-    if (bodySchema) {
-      const parsed = bodySchema.safeParse(
-        await context.req.json().catch(() => ({})),
-      );
-      if (!parsed.success) {
-        return failure("Invalid request");
-      }
-      body = parsed.data;
-    }
-
-    return handler({ ...context, body });
+    const parsed = await parseJsonBody(context.req, options);
+    if (!parsed.ok) return parsed.response;
+    return handler({ ...context, body: parsed.body });
   });
 }
 

@@ -7,7 +7,7 @@ import {
   useLeaderboardContext,
 } from "@/context/LeaderboardContext";
 import { useRequiredGame } from "@/context/GameContext";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import {
   DisplayLeaderboardView,
   type LeaderboardScoringMode,

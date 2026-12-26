@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import {
   CatalogMovementSummary,
   RecommendedMovement,
@@ -16,7 +16,7 @@ import {
   setSectionSwissMovement,
   setSectionSwissTeamsMovement,
 } from "@/lib/client/sections";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage } from "@/lib/client/error-message";
 import {
   groupByBoardsPerPair,
   movementMatchesSelection,
@@ -82,7 +82,7 @@ interface Props {
  * Per-section movement picker. The director browses the curated recommendations
  * for the section's table count (grouped by how many boards a pair plays), then
  * clicks one to open a popup showing its full table/round breakdown. From that
- * popup they either Close (dismiss without changing anything) or Select Movement
+ * popup they either Close (dismiss without changing anything) or Select
  * — which persists it via SET_SECTION_MOVEMENT. Clicking a card only previews;
  * nothing is committed until the confirm button.
  */
@@ -122,7 +122,7 @@ export function SectionMovementPicker({
   );
 
   // The movement being previewed in the popup. Selecting a card sets this; it
-  // is only persisted once the director confirms with "Select Movement".
+  // is only persisted once the director confirms with "Select".
   const [preview, setPreview] = useState<RecommendedMovement | null>(null);
   const [saving, setSaving] = useState(false);
 

@@ -1,3 +1,6 @@
+// The Vite settings shared by Storybook (whose Vite builder loads this file)
+// and Vitest (vitest.config.mts merges its test projects and coverage on top).
+// Keep test-only settings in vitest.config.mts so Storybook never sees them.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,17 +20,10 @@ export default defineConfig({
       // modules guard themselves with `import "server-only"`, so alias it to a
       // no-op stub for test/story rendering. The guard still protects real
       // client bundles built by Next.js (which does not use this alias).
-      "server-only": path.resolve(dirname, "./test/stubs/server-only.ts"),
+      "server-only": path.resolve(dirname, "./scripts/server-only-stub.ts"),
     },
   },
   css: {
     postcss: path.resolve(dirname, "./postcss.config.mjs"),
-  },
-  test: {
-    // Use a tsconfig that omits the Next.js TS plugin, which requires the
-    // TypeScript compiler API that TypeScript 7 no longer ships.
-    typecheck: {
-      tsconfig: "./tsconfig.vitest.json",
-    },
   },
 });

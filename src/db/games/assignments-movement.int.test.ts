@@ -53,9 +53,8 @@ describe("games db: movement, occupancy", () => {
   });
 
   it("reports the highest occupied table within a section only", async () => {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
     const { highestOccupiedTableInSection } =
       await import("@/db/games/queries/highest-occupied-table");
     const db = (await harness.getDb()) as Db;

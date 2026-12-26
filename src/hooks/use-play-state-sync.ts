@@ -1,7 +1,7 @@
 "use client";
 
 import { Dispatch, SetStateAction, useEffect, useRef } from "react";
-import { getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/client/socket";
 import {
   playStateFromResolved,
   type PlayState,

@@ -2,18 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 
-import { useSectionSelection } from "@/hooks/section-selection";
+import { useSectionSelection } from "@/hooks/use-section-selection";
 import { nextSectionLetter } from "@/model/section-letter";
 import {
   createSection,
   renameSection,
   splitSection,
 } from "@/lib/client/sections";
-import { ClientSection } from "@/hooks/sections";
+import { ClientSection } from "@/hooks/use-sections";
 import { SectionPills } from "./SectionPills";
 import { SectionModal, SectionModalResult } from "./SectionModal";
 
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@/lib/client/report-error";
 
 /** Table count a newly added section starts with. */
 const DEFAULT_SECTION_TABLES = 5;

@@ -4,7 +4,7 @@ import { findSections } from "@/db/games/queries/find-sections";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { parseSeat } from "@/model/participants";
-import { validatePlayerToken } from "@/services/security/player-token";
+import { validatePlayerToken } from "@/services/security/validate-player-token";
 
 /** A seat a device says it holds: the seat's own secret proves it. */
 export interface HeldSeat {
@@ -49,7 +49,7 @@ async function resolveSeat(held: HeldSeat): Promise<SeatedAs | null> {
   if (!game || game.finalisedAt || !(await isGameStarted(held.gameId))) {
     return null;
   }
-  const db = await getDb(held.gameId);
+  const db = getDb(held.gameId);
   /* v8 ignore next -- a started game always has its database */
   if (!db) return null;
 

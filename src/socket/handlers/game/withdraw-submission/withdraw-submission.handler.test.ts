@@ -55,7 +55,7 @@ describe("registerWithdrawSubmissionHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(assertPlayer).mockResolvedValue(true);
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockReturnValue({} as never);
     vi.mocked(getBoardState).mockResolvedValue({
       status: "PENDING_CONFIRMATION",
       directorOverrideResult: null,
@@ -99,7 +99,7 @@ describe("registerWithdrawSubmissionHandler", () => {
   });
 
   it("reports an error when the game no longer exists", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
     const socket = makeSocket();
     registerWithdrawSubmissionHandler(socket, makeIo());
     const cb = vi.fn();

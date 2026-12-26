@@ -11,7 +11,7 @@ import { SocketEvents } from "@/socket/socket-events";
 // registerResultsHandlers only wires three sub-registrars; mock the DB/service
 // deps they reach so we can prove each event is registered without a real db.
 vi.mock("@/db/games", () => ({
-  getDb: vi.fn(async () => ({})),
+  getDb: vi.fn(() => ({})),
 }));
 
 vi.mock("@/services/leaderboard-service", () => ({

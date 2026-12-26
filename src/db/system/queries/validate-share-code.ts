@@ -15,7 +15,7 @@ export type ValidateResult =
 export async function validateAndClaimShareCode(
   code: string,
 ): Promise<ValidateResult> {
-  const db = await getDb();
+  const db = getDb();
 
   const record = await db
     .select()

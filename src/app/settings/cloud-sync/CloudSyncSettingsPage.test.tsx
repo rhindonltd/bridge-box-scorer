@@ -10,7 +10,7 @@ vi.mock("swr", () => ({
     mutate: mockMutate,
   }),
 }));
-vi.mock("@/lib/fetcher", () => ({ fetcher: vi.fn() }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: {
     cloudSyncStatus: () => "/api/system/cloud-sync/status",
@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
 
 const mockGetAdminToken = vi.fn();
 const mockClearAdminToken = vi.fn();
-vi.mock("@/lib/admin-token", () => ({
+vi.mock("@/lib/client/admin-token", () => ({
   getAdminToken: () => mockGetAdminToken(),
   clearAdminToken: () => mockClearAdminToken(),
 }));

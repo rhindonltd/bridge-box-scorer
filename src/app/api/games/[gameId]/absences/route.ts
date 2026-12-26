@@ -7,11 +7,12 @@ import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
 import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
 import { failure } from "@/lib/api/failure";
+import { usesPairsAbsenceRules } from "@/model/event-format";
 
 /** Late arrivals / withdrawals apply to board-pooled PAIRS events (design §11). */
 async function isPairsAbsenceGame(gameId: string): Promise<boolean> {
   const game = await findGameById(gameId);
-  return game?.gameType === "PAIRS" && game.eventFormat !== "SWISS";
+  return !!game && usesPairsAbsenceRules(game);
 }
 
 const patchSchema = z.object({

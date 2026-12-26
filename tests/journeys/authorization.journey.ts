@@ -323,10 +323,11 @@ async function assertDirectorAndAdminRoutes(
   );
   expect(validBadToken.status()).toBe(401);
 
-  // The USEBIO / PBN downloads are open to anyone, but only once the director
-  // has finalised the game: before that they are refused (403), token or not.
+  // The USEBIO download is director-only (it carries players' EBU numbers):
+  // no token -> 401. The PBN download is open to anyone, but only once the
+  // director has finalised the game: before that it is refused (403).
   const usebioNoToken = await request.get(`/api/games/${gameId}/usebio`);
-  expect(usebioNoToken.status()).toBe(403);
+  expect(usebioNoToken.status()).toBe(401);
   const pbnNoToken = await request.get(`/api/games/${gameId}/pbn`);
   expect(pbnNoToken.status()).toBe(403);
   // Finalising is director-only: no token and a bogus token -> 401.

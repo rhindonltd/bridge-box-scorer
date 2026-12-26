@@ -33,7 +33,6 @@ export function useScorecard(
     params: { gameId, seat },
     apply: (payload) => setState({ loaded: true, card: payload ?? null }),
     onRequestError: () => setState({ loaded: true, card: null }),
-    deps: [gameId, seat],
   });
 
   return { card: state.card, loading: !state.loaded };

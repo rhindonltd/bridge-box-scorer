@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { Club } from "@/db/system/schema";
-import { fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/client/fetcher";
 import { apiDownload, saveFile, userMessage } from "@/lib/client/api-request";
 import { swrKeys } from "@/swr/swr-keys";
 import Button from "@/components/common/Button";
@@ -50,11 +50,12 @@ export function DownloadUsebioPage({
     setError(null);
 
     try {
-      // Fetch the USEBIO file and trigger download via blob URL. Downloads are
-      // open to anyone once the director has finalised the game; the file uses
-      // the tournament level the director saved on the game.
+      // Fetch the USEBIO file and trigger download via blob URL. Only the
+      // director may download it (it carries players' EBU numbers); the file
+      // uses the tournament level the director saved on the game.
       saveFile(
         await apiDownload(`/api/games/${game.gameId}/usebio`, {
+          asDirectorOf: game.gameId,
           errorMessage: "Failed to generate USEBIO file",
           fallbackFilename: "results.xml",
         }),

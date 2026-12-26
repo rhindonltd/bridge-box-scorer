@@ -7,7 +7,7 @@ const sectionsMock = vi.hoisted(() => ({
   sections: [] as { section: string }[],
   combinedRanking: false,
 }));
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: sectionsMock.sections }),
 }));
 vi.mock("@/context/GameContext", () => {

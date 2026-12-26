@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   isDirectorFor,
   verifyDirectorTokenWithServer,
-} from "@/lib/director-token";
+} from "@/lib/client/director-token";
 import { ClaimDirectorCode } from "@/app/manage/ClaimDirectorCode";
 import ManageSelectGamePage from "@/app/manage/ManageSelectGamePage";
 

@@ -3,11 +3,11 @@
 import { useParams, useRouter } from "next/navigation";
 import { ChangeDevicePage } from "@/app/game/[gameId]/play/[initialSeat]/change-device/ChangeDevicePage";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
-import { useSeatTakenOver } from "@/hooks/seat-taken-over";
+import { useSeatTakenOver } from "@/hooks/use-seat-taken-over";
 import {
   useSeatEvictedRedirect,
   useSeatRenumberedRedirect,
-} from "@/hooks/seat-redirects";
+} from "@/hooks/use-seat-redirects";
 
 /**
  * Change-device route: available any time — before the game starts (from the

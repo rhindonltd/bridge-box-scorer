@@ -27,7 +27,7 @@ describe("movements db: team specs and schema references", () => {
 
   it("creates a team movement spec and reads it by id (null when missing)", async () => {
     const { createTeamMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { getTeamMovementSpecById } =
       await import("./queries/get-movement-spec");
 
@@ -47,11 +47,11 @@ describe("movements db: team specs and schema references", () => {
 
   it("lists a team count's movements and reads their rooms", async () => {
     const { createTeamMovementSpec } =
-      await import("./actions/create-movement-spec");
+      await import("@/db/test/create-movement-spec");
     const { createTeamMovementTableSpec } =
-      await import("./actions/create-movement-table-spec");
+      await import("@/db/test/create-movement-table-spec");
     const { createTeamMovementRoundSpec } =
-      await import("./actions/create-movement-round-spec");
+      await import("@/db/test/create-movement-round-spec");
     const { getTeamMovementRooms, getTeamMovementSpecsForTables } =
       await import("./queries/get-movements");
 

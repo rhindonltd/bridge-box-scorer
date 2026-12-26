@@ -93,7 +93,11 @@ test.describe("Finalise Game and Export Game", () => {
         (await request.get(`/api/games/${game.gameId}/pbn`)).status(),
       ).toBe(403);
       expect(
-        (await request.get(`/api/games/${game.gameId}/usebio`)).status(),
+        (
+          await request.get(`/api/games/${game.gameId}/usebio`, {
+            headers: { "x-director-token": game.directorToken },
+          })
+        ).status(),
       ).toBe(403);
     } finally {
       await closeDevices(page);
@@ -137,13 +141,14 @@ test.describe("Finalise Game and Export Game", () => {
       await player.getByText(eventName).click();
       await player.waitForURL(new RegExp(`/game/${game.gameId}/export$`));
 
-      // The player can download, but sees no director controls.
-      await expect(
-        player.getByRole("button", { name: "Download USEBIO" }),
-      ).toBeVisible({ timeout: 15000 });
+      // The player can download the PBN file, but is not offered the USEBIO
+      // file (it carries players' EBU numbers) and sees no director controls.
       await expect(
         player.getByRole("button", { name: "Download PBN" }),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15000 });
+      await expect(
+        player.getByRole("button", { name: "Download USEBIO" }),
+      ).toHaveCount(0);
       await expect(
         player.getByRole("button", { name: "Reopen game" }),
       ).toHaveCount(0);
@@ -151,20 +156,24 @@ test.describe("Finalise Game and Export Game", () => {
         player.getByRole("button", { name: "Submit to EBU" }),
       ).toHaveCount(0);
 
-      // The player downloads the USEBIO file without being a director.
-      await player.getByRole("button", { name: "Download USEBIO" }).click();
+      // The player downloads the PBN file without being a director.
+      await player.getByRole("button", { name: "Download PBN" }).click();
       await player.waitForURL(
-        new RegExp(`/game/${game.gameId}/export/download-usebio$`),
+        new RegExp(`/game/${game.gameId}/export/download-pbn$`),
       );
       const downloadPromise = player.waitForEvent("download", {
         timeout: 15000,
       });
-      await player.getByRole("button", { name: "Download USEBIO" }).click();
+      await player.getByRole("button", { name: "Download PBN" }).click();
       const download = await downloadPromise;
-      expect(download.suggestedFilename()).toMatch(/\.xml$/);
+      expect(download.suggestedFilename()).toMatch(/\.pbn$/);
 
-      // The uploads and Reopen are refused for anyone without the director
-      // token, and the game refuses changes while it is finalised.
+      // The USEBIO download, the uploads and Reopen are refused for anyone
+      // without the director token, and the game refuses changes while it is
+      // finalised.
+      expect(
+        (await request.get(`/api/games/${game.gameId}/usebio`)).status(),
+      ).toBe(401);
       expect(
         (await request.post(`/api/games/${game.gameId}/ebu/upload`)).status(),
       ).toBe(401);
@@ -198,7 +207,11 @@ test.describe("Finalise Game and Export Game", () => {
         timeout: 15000,
       });
       expect(
-        (await request.get(`/api/games/${game.gameId}/usebio`)).status(),
+        (
+          await request.get(`/api/games/${game.gameId}/usebio`, {
+            headers: { "x-director-token": game.directorToken },
+          })
+        ).status(),
       ).toBe(403);
       const editAgain = await request.patch(`/api/games/${game.gameId}`, {
         headers: { "x-director-token": game.directorToken },

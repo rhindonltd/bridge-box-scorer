@@ -67,7 +67,7 @@ export async function handoverSeat(
     teamsGame?: boolean;
   },
 ): Promise<HandoverResult> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
   const seat = data.seat;
 
   // The seat's current occupancies, and the players who have sat it (to

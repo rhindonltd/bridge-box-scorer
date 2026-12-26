@@ -31,9 +31,8 @@ describe("getOutstandingBoards", () => {
     first1: string,
     first2: string,
   ): Promise<void> {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
     const p1 = await createPlayer(harness.gameId, {
       firstName: first1,
       lastName: "North",
@@ -52,7 +51,7 @@ describe("getOutstandingBoards", () => {
   }
 
   async function seedBoards(rows: NewBoard[]) {
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     for (const row of rows) await createBoard(harness.gameId, row);
   }
 

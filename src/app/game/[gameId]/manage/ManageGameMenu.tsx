@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { ManageGameMenuPage } from "@/app/game/[gameId]/manage/ManageGameMenuPage";
-import { useGameStarted } from "@/hooks/game-started";
-import { unwrapFetcher } from "@/lib/fetcher";
+import { useGameStarted } from "@/hooks/use-game-started";
+import { unwrapFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import type { BridgeGame } from "@/db/game-index/schema";
 

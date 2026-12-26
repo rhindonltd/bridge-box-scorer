@@ -1,5 +1,5 @@
 import type { BridgeGame } from "@/db/game-index/schema";
-import { buildPlayedContractCode } from "@/lib/build-played-contract-code";
+import { buildPlayedContractCode } from "@/model/build-played-contract-code";
 import { buildAdjustedScore, buildWeightedScore } from "@/model/adjusted-score";
 import { parseContract } from "@/model/contract";
 import { SocketEvents } from "@/socket/socket-events";

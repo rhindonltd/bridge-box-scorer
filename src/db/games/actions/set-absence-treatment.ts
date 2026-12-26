@@ -18,7 +18,7 @@ export async function setAbsenceTreatment(
   seat: string,
   treatment: AbsenceTreatment,
 ): Promise<boolean> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const updated = await db
     .update(seatOccupancy)

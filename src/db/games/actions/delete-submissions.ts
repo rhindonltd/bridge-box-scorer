@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireGameDb } from "@/db/games";
 import { and, eq } from "drizzle-orm";
-import { boardSubmissions } from "../tables/submissions";
+import { boardSubmissions } from "@/db/games/tables/submissions";
 
 /**
  * Deletes one side's pending submission for a table/round (the other side's is
@@ -16,7 +16,7 @@ export async function deleteSideSubmission(
   round: number,
   side: "NS" | "EW",
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db
     .delete(boardSubmissions)
@@ -39,7 +39,7 @@ export async function deleteBoardSubmissions(
   table: number,
   round: number,
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   await db
     .delete(boardSubmissions)
@@ -66,7 +66,7 @@ export async function deleteSubmissionsForBoard(
     boardNumber: number;
   },
 ) {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
   await db
     .delete(boardSubmissions)
     .where(

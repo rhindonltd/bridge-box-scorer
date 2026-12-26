@@ -8,7 +8,7 @@ vi.mock("@/context/GameContext", () => ({
 let mockSections: { section: string; label: string }[] = [
   { section: "A", label: "A" },
 ];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections, isLoading: false }),
 }));
 

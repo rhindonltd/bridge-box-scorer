@@ -24,9 +24,8 @@ describe("findParticipantSecret", () => {
   });
 
   async function seatPair(seat: string, secretKey: string) {
-    const { createPlayer } = await import("@/db/games/actions/create-player");
-    const { createParticipant } =
-      await import("@/db/games/actions/create-participant");
+    const { createPlayer } = await import("@/db/test/create-player");
+    const { createParticipant } = await import("@/db/test/create-participant");
 
     const p1 = await createPlayer(harness.gameId, {
       firstName: "Alice",
@@ -82,7 +81,7 @@ describe("findParticipantSecret", () => {
     // authenticate at the same instant; auth must resolve to the real pair.
     const { getDb } = await import("@/db/games");
     const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
-    const { createPlayer } = await import("@/db/games/actions/create-player");
+    const { createPlayer } = await import("@/db/test/create-player");
     const db = await getDb(harness.gameId);
     if (!db) throw new Error("expected game db");
 
@@ -133,7 +132,7 @@ describe("findParticipantSecret", () => {
       const db = (await harness.getDb()) as import("@/db/games").Db;
       const { seatOccupancy } =
         await import("@/db/games/tables/seat-occupancy");
-      const { createPlayer } = await import("@/db/games/actions/create-player");
+      const { createPlayer } = await import("@/db/test/create-player");
       const mk = async (n: string) =>
         (await createPlayer(harness.gameId, { firstName: n, lastName: "X" }))
           .id;

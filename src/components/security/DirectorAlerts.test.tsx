@@ -16,26 +16,26 @@ const socket = {
   off: vi.fn(),
 };
 const mockEmitWithAck = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => socket,
   emitWithAck: (...a: unknown[]) => mockEmitWithAck(...a),
 }));
 
 let tokens: { gameId: string; directorToken: string }[] = [];
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   DIRECTOR_TOKENS_CHANGED: "test:tokens-changed",
   heldDirectorTokens: () => tokens,
   getDirectorToken: (gameId: string) => `tok-${gameId}`,
 }));
 const mockPlayChime = vi.fn();
-vi.mock("@/lib/chime", () => ({
+vi.mock("@/lib/client/chime", () => ({
   playChime: () => mockPlayChime(),
   primeChime: vi.fn(),
 }));
 
 const hidden = new Set<string>();
 const mockMarkAlertSeen = vi.fn((id: string) => hidden.add(id));
-vi.mock("@/lib/director-alerts-seen", () => ({
+vi.mock("@/lib/client/director-alerts-seen", () => ({
   isAlertHidden: (a: { id: string }) => hidden.has(a.id),
   markAlertSeen: (id: string) => mockMarkAlertSeen(id),
 }));

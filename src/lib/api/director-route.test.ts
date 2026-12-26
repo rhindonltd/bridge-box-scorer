@@ -9,12 +9,12 @@ vi.mock("@/db/games", () => ({
 vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
   isGameFinalised: vi.fn(),
 }));
-vi.mock("@/services/security/director-token", () => ({
+vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { isGameFinalised } from "@/db/game-index/queries/is-game-finalised";
 import { withDirectorEditRoute, withDirectorRoute } from "./director-route";
 import type { GameRouteContext } from "@/lib/api/game-route";
@@ -41,7 +41,7 @@ function ctx(params: Record<string, string | undefined>) {
 describe("withDirectorRoute", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue(fakeDb);
+    vi.mocked(getDb).mockReturnValue(fakeDb);
     vi.mocked(validateDirectorToken).mockReturnValue(true);
   });
 
@@ -94,7 +94,7 @@ describe("withDirectorRoute", () => {
   });
 
   it("returns 404 (from the underlying game route) when the game is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
 
     const res = await withDirectorRoute(async () => NextResponse.json({}))(
       makeReq("tok"),
@@ -132,7 +132,7 @@ describe("withDirectorRoute", () => {
       expect(handler).not.toHaveBeenCalled();
     });
 
-    it("treats a non-JSON body as an empty object (then fails validation)", async () => {
+    it("returns 400 for a body that is not JSON", async () => {
       const res = await withDirectorRoute(vi.fn(), { bodySchema: schema })(
         bodyReq(async () => {
           throw new Error("not json");
@@ -157,7 +157,7 @@ describe("withDirectorRoute", () => {
 describe("withDirectorEditRoute", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue(fakeDb);
+    vi.mocked(getDb).mockReturnValue(fakeDb);
     vi.mocked(validateDirectorToken).mockReturnValue(true);
     vi.mocked(isGameFinalised).mockResolvedValue(false);
   });

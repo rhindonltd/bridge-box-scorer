@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/lib/socket", () => ({ getSocket: vi.fn() }));
+vi.mock("@/lib/client/socket", () => ({ getSocket: vi.fn() }));
 
 import { seatSection } from "./use-board-result-events";
 

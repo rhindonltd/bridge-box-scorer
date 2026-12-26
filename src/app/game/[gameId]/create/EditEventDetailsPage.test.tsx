@@ -16,7 +16,7 @@ const mockMutateGame = vi.fn();
 let mockGame: Record<string, unknown>;
 // The sections' movements, as the Movement step chose them.
 let mockSections: { section: string; selectedMovement: unknown }[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections }),
 }));
 vi.mock("@/context/GameContext", () => ({

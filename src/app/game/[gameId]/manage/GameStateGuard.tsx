@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { Spinner } from "@/components/common/Spinner";
 import { useRouter } from "next/navigation";
-import { takeNavIntent } from "@/lib/nav-intent";
+import { takeNavIntent } from "@/lib/client/nav-intent";
 
 interface Props {
   /**

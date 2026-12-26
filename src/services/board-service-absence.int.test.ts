@@ -24,7 +24,7 @@ describe("getBoardInstances — absent rows", () => {
 
   async function seedWithdrawal(treatment: "AVERAGE" | "REMOVED") {
     const db = (await harness.getDb()) as Db;
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     const { players } = await import("@/db/games/tables/players");
     const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
     const p1 = db
@@ -91,7 +91,7 @@ describe("getBoardInstances — absent rows", () => {
    */
   async function seedEmptyLateSeat(treatment: "AVERAGE" | "REMOVED") {
     const db = (await harness.getDb()) as Db;
-    const { createBoard } = await import("@/db/games/actions/create-board");
+    const { createBoard } = await import("@/db/test/create-board");
     const { expectedLateSeats } =
       await import("@/db/games/tables/expected-late-seats");
     db.insert(expectedLateSeats).values({ seat: "A1EW", treatment }).run();

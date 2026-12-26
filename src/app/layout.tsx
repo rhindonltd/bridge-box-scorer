@@ -3,13 +3,14 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { AppNavigationTracker } from "@/components/layout/AppNavigationTracker";
 import { DirectorAlerts } from "@/components/security/DirectorAlerts";
+import { resolveLocale } from "@/i18n/locale";
 
 // Inter, self-hosted (SIL OFL, see src/app/fonts/OFL.txt). Served from the repo
 // via next/font/local rather than next/font/google so `next build` makes no
 // network calls — the appliance builds on-device with no internet. These are
 // the Inter *variable* woff2 files (weight axis 100-900), which cover every
-// weight the UI uses (400/500/600/700). The `--font-sans` CSS variable wiring
-// is unchanged, so rendering is identical to the previous Google-hosted setup.
+// weight the UI uses (400/500/600/700), exposed as the `--font-sans` CSS
+// variable.
 const inter = localFont({
   src: [
     {
@@ -44,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang={resolveLocale()} className={inter.variable}>
       <body className="bg-gray-100 overflow-hidden">
         <AppNavigationTracker />
         <div className="mx-auto max-w-2xl h-dvh bg-white flex flex-col overflow-hidden">

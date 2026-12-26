@@ -1,7 +1,7 @@
 import React from "react";
 import CardTable from "@/components/common/CardTable";
 import type { Player } from "@/db/games/tables/players";
-import { formatBoardRange } from "@/lib/board-range-formatter";
+import { formatBoardRange } from "@/model/board-range-formatter";
 import type { ScheduleHalfMatch } from "@/modules/play-flow";
 
 type SeatPlayers = {

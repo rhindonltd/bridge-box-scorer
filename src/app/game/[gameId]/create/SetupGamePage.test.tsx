@@ -22,7 +22,7 @@ const mockGoTo = vi.fn((next: string) => {
   currentStep = next;
 });
 let currentStep = "tables";
-vi.mock("@/hooks/flow", () => ({
+vi.mock("@/hooks/use-flow", () => ({
   createFlow: () => ({}),
   useFlow: () => ({ step: currentStep, goTo: mockGoTo }),
 }));

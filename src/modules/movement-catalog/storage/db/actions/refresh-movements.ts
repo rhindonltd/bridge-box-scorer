@@ -60,7 +60,7 @@ export async function refreshCatalog(): Promise<{
   pairs: number;
   teams: number;
 }> {
-  const db = await getDb();
+  const db = getDb();
   const pairMovements = generatePairsMovements();
   const teamMovements = generateTeamsMovements();
 

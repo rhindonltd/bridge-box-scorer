@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { claimDirectorCode } from "@/lib/client/game";
+import { claimDirectorCode } from "@/lib/client/director-access";
 import { ClaimDirectorCodeView } from "@/app/manage/ClaimDirectorCodeView";
 
 interface Props {

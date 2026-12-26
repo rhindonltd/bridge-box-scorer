@@ -7,7 +7,7 @@ const mockEmit = vi.fn();
 const mockEmitWithAck = vi.fn();
 const mockEmitEvent = vi.fn();
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   getSocket: () => ({ on: mockOn, off: mockOff, emit: mockEmit }),
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
   emitEvent: (...args: unknown[]) => mockEmitEvent(...args),

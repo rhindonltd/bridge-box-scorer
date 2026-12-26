@@ -2,18 +2,18 @@ import { NextResponse } from "next/server";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findClub } from "@/db/system/queries/find-club";
 import { generateUsebio } from "@/services/usebio-service";
-import { withGameRoute } from "@/lib/api/game-route";
+import { withDirectorRoute } from "@/lib/api/director-route";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { failure } from "@/lib/api/failure";
 
 /**
- * GET /api/games/[gameId]/usebio — download this game's USEBIO XML. Open to
- * anyone (players included) once the director has finalised the game; 403
- * before that. The EBU tournament level (which fixes the masterpoint/charge
- * EVENT fields) is the one SAVED on the game: only a director can change it,
- * and downloading never writes anything.
+ * GET /api/games/[gameId]/usebio — download this game's USEBIO XML.
+ * Director-only, because the file carries every player's EBU number, which is
+ * never shown to players. Available once the game is finalised (403 before).
+ * The EBU tournament level (which fixes the masterpoint/charge EVENT fields)
+ * is the one saved on the game, and downloading never writes anything.
  */
-export const GET = withGameRoute(async ({ db, gameId }) => {
+export const GET = withDirectorRoute(async ({ db, gameId }) => {
   const game = await findGameById(gameId);
   if (!game) {
     return failure("Game not found.", 404);

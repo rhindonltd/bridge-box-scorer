@@ -26,7 +26,7 @@ function handlerFor(socket: any, event: string) {
 describe("registerRoundResultsRequestHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(getBoardInstances).mockImplementation(
       async (_db: unknown, boardNumber: number) =>
         [{ boardNumber, tableNumber: 1 }] as any,
@@ -72,7 +72,7 @@ describe("registerRoundResultsRequestHandler", () => {
   });
 
   it("joins the room and acks null when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerRoundResultsRequestHandler(socket, {} as any);
 

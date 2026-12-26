@@ -98,7 +98,7 @@ function Stat({ label, value }: StatProps) {
   return (
     <div className="px-2 py-2">
       <div className="text-base font-semibold text-gray-900">{value}</div>
-      <div className="text-[11px] leading-tight text-gray-500">{label}</div>
+      <div className="text-[11px] leading-tight text-gray-600">{label}</div>
     </div>
   );
 }

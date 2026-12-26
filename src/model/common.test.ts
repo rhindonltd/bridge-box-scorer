@@ -1,3 +1,4 @@
+import { cardOf } from "./common";
 import { describe, it, expect } from "vitest";
 import {
   Directions,
@@ -75,5 +76,18 @@ describe("common model", () => {
       expect(() => parseCard("")).toThrow("Invalid card: ");
       expect(() => parseCard("S1")).toThrow("Invalid card: S1");
     });
+  });
+});
+
+describe("cardOf", () => {
+  it("makes the card from a suit and rank", () => {
+    expect(cardOf("S", "A")).toBe("SA");
+    expect(cardOf("H", "T")).toBe("HT");
+  });
+
+  it("is null until both are chosen", () => {
+    expect(cardOf("S", null)).toBeNull();
+    expect(cardOf(null, "A")).toBeNull();
+    expect(cardOf(undefined, undefined)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { validateDirectorToken } from "@/services/security/director-token";
+import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { getDb } from "@/db/games";
 import { readSwissDrawStatus } from "@/services/swiss-draw-status-service";
 import type { SwissDrawStatus } from "@/model/swiss-draw-status";
@@ -32,7 +32,7 @@ export function registerDrawStatusRequestHandler(socket: Socket, io: Server) {
       if (!validateDirectorToken(directorToken, gameId)) {
         throw new HandlerError("Unauthorized");
       }
-      const db = await getDb(gameId);
+      const db = getDb(gameId);
       ack({
         success: true,
         data: { statuses: db ? await readSwissDrawStatus(db) : [] },

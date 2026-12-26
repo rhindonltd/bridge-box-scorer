@@ -36,7 +36,7 @@ describe("registerTravellerRequestHandler (integration)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(getBoardInstances).mockResolvedValue([
       { boardNumber: 7, roundNumber: 1, tableNumber: 2 },
     ] as any);
@@ -132,7 +132,7 @@ describe("registerTravellerRequestHandler (integration)", () => {
   });
 
   it("returns null on the ack when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
 
     const { client, close } = await createSocketTestServer((server) => {
       server.on("connection", (socket: Socket) => {

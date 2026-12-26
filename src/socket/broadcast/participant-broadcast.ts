@@ -24,7 +24,7 @@ export async function broadcastParticipants(
 ): Promise<void> {
   if (!io) return;
 
-  const db = await getDb(gameId);
+  const db = getDb(gameId);
   if (!db) return;
 
   io.to(Rooms.game(gameId)).emit(SocketEvents.PARTICIPANTS, {

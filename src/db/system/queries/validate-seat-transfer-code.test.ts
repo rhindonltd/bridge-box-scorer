@@ -27,7 +27,7 @@ const mockDb = {
     },
   }),
 };
-vi.mock("@/db/system", () => ({ getDb: () => Promise.resolve(mockDb) }));
+vi.mock("@/db/system", () => ({ getDb: () => mockDb }));
 
 vi.mock("@/db/games/actions/rotate-participant-secret", () => ({
   rotateParticipantSecret: vi.fn(),

@@ -1,7 +1,6 @@
 import "server-only";
-import { eq, max } from "drizzle-orm";
 import { type Db } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
+import { highestRoundInSection } from "@/db/games/queries/boards";
 import { findSections } from "@/db/games/queries/find-sections";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import type { SectionLetter } from "@/model/participants";
@@ -32,11 +31,8 @@ export async function readSwissDrawStatus(db: Db): Promise<SwissDrawStatus[]> {
             }
           : null;
     if (!swiss) continue;
-    const [{ round }] = await db
-      .select({ round: max(boards.roundNumber) })
-      .from(boards)
-      .where(eq(boards.section, section));
-    if (!round) continue;
+    const round = await highestRoundInSection(db, section);
+    if (round === 0) continue;
     const gate = await nextSwissDrawRound(round, swiss.totalRounds, {
       isRoundComplete: (r) =>
         isSwissRoundComplete(db, section, r, swiss.policy),

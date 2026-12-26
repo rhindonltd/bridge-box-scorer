@@ -1,8 +1,7 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
 import { Db } from "@/db/games";
-import { boards as pairsBoards } from "@/db/games/tables/boards";
+import { findSectionBoards } from "@/db/games/queries/boards";
 import { isBoardEntered } from "@/modules/play-flow";
 
 /**
@@ -15,12 +14,7 @@ import { isBoardEntered } from "@/modules/play-flow";
  *   different sections that share a table number.
  */
 export async function getMovementWithProgress(db: Db, section?: string) {
-  const allRows = section
-    ? await db
-        .select()
-        .from(pairsBoards)
-        .where(eq(pairsBoards.section, section))
-    : await db.select().from(pairsBoards);
+  const allRows = await findSectionBoards(db, section);
 
   // SIT_OUT boards are not played at their table that round; exclude them so
   // they don't inflate board ranges, totals, or trigger false gaps.

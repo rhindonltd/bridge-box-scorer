@@ -1,40 +1,46 @@
+// Tests for the browser's calls to the server in game.ts, seats.ts,
+// director-access.ts and participants.ts (they were one file until split by area).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createGame,
+  updateCombinedRanking,
+  updateEventDetails,
+  finaliseGame,
+  reopenGame,
+  saveTournamentLevel,
+} from "./game";
+import {
   createParticipant,
   leaveTable,
   generateSeatTransferCode,
   claimSeatTransfer,
   inspectSeatTransfer,
   handoverSameDevice,
-  generateShareCode,
-  updateCombinedRanking,
-  setSubstitutionOptions,
   withdrawPair,
-  setAbsenceTreatment,
-  withdrawPairAsDirector,
-  updateEventDetails,
   verifySeatHeld,
   watchSeat,
   callDirector,
-  finaliseGame,
-  reopenGame,
-  saveTournamentLevel,
-} from "./game";
+} from "./seats";
+import { generateShareCode } from "./director-access";
+import {
+  setSubstitutionOptions,
+  setAbsenceTreatment,
+  withdrawPairAsDirector,
+} from "./participants";
 import { SocketEvents } from "@/socket/socket-events";
 
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: vi.fn(),
 }));
 
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   setDirectorToken: vi.fn(),
   getDirectorToken: vi.fn(() => "stored-token"),
   clearDirectorToken: vi.fn(),
   isDirectorFor: vi.fn(),
 }));
 
-vi.mock("../player-token", () => ({
+vi.mock("./player-token", () => ({
   setPlayerToken: vi.fn(),
   getPlayerToken: vi.fn(() => ({
     startingPosition: "A1NS",
@@ -43,17 +49,20 @@ vi.mock("../player-token", () => ({
   clearPlayerToken: vi.fn(),
   heldSeats: vi.fn(() => [{ gameId: "g1", seat: "A1NS", token: "seat-tok" }]),
 }));
-vi.mock("@/lib/director-alerts-seen", () => ({
+vi.mock("@/lib/client/director-alerts-seen", () => ({
   newOwnSignInId: vi.fn(() => "origin-1"),
 }));
 
-import { emitWithAck } from "@/lib/socket";
-import { setDirectorToken, getDirectorToken } from "@/lib/director-token";
+import { emitWithAck } from "@/lib/client/socket";
+import {
+  setDirectorToken,
+  getDirectorToken,
+} from "@/lib/client/director-token";
 import {
   setPlayerToken,
   getPlayerToken,
   clearPlayerToken,
-} from "../player-token";
+} from "./player-token";
 
 const mockEmitWithAck = vi.mocked(emitWithAck);
 
@@ -152,7 +161,7 @@ describe("game client", () => {
         }),
       });
       vi.stubGlobal("fetch", fetchMock);
-      const { claimDirectorCode } = await import("./game");
+      const { claimDirectorCode } = await import("./director-access");
       const gameId = await claimDirectorCode("Admin-Key", "g9");
       expect(fetchMock).toHaveBeenCalledWith(
         "/api/director-codes/claim",
@@ -178,7 +187,7 @@ describe("game client", () => {
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      const { claimDirectorCode } = await import("./game");
+      const { claimDirectorCode } = await import("./director-access");
       await expect(claimDirectorCode("OLDCOD", "g1")).rejects.toThrow(
         "Code has expired",
       );
@@ -479,7 +488,7 @@ describe("game client", () => {
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      const { claimDirectorCode } = await import("./game");
+      const { claimDirectorCode } = await import("./director-access");
       await expect(claimDirectorCode("ABC123", "g1")).rejects.toThrow(
         "Failed to claim code",
       );

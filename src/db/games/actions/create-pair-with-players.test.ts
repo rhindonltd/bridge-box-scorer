@@ -4,8 +4,8 @@ vi.mock("@/db/games", () => {
   const getDb = vi.fn();
   return {
     getDb,
-    requireGameDb: vi.fn(async (gameId: string) => {
-      const db = await getDb(gameId);
+    requireGameDb: vi.fn((gameId: string) => {
+      const db = getDb(gameId);
       if (!db) throw new Error("Game db does not exist");
       return db;
     }),
@@ -61,7 +61,7 @@ describe("createPairWithPlayers", () => {
   });
 
   it("throws when the game db does not exist", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
 
     await expect(
       createPairWithPlayers("g1", {
@@ -75,7 +75,7 @@ describe("createPairWithPlayers", () => {
 
   it("inserts two players and an occupancy, and upserts a team for a named NS pair", async () => {
     const { db, inserts, transaction } = stubDb();
-    vi.mocked(getDb).mockResolvedValue(db as never);
+    vi.mocked(getDb).mockReturnValue(db as never);
 
     await createPairWithPlayers("g1", {
       initialSeat: "A1NS",
@@ -94,7 +94,7 @@ describe("createPairWithPlayers", () => {
 
   it("writes no team row when the NS pair's name is blank", async () => {
     const { db, inserts } = stubDb();
-    vi.mocked(getDb).mockResolvedValue(db as never);
+    vi.mocked(getDb).mockReturnValue(db as never);
 
     await createPairWithPlayers("g1", {
       initialSeat: "A1NS",
@@ -109,7 +109,7 @@ describe("createPairWithPlayers", () => {
 
   it("ignores a team name passed for a non-NS (EW) seat", async () => {
     const { db, inserts } = stubDb();
-    vi.mocked(getDb).mockResolvedValue(db as never);
+    vi.mocked(getDb).mockReturnValue(db as never);
 
     await createPairWithPlayers("g1", {
       initialSeat: "A1EW",

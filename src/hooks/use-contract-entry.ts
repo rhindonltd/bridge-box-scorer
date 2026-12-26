@@ -27,7 +27,7 @@ export interface ContractEntryInitial {
 
 /**
  * The contract-entry sub-flow shared by the player board wizard
- * ({@link import("./board-flow").useBoardFlow}) and the director correction
+ * ({@link import("./use-board-flow").useBoardFlow}) and the director correction
  * wizard (`DirectorContractWizard`): the Level → Suit → Declarer → (Opening
  * Lead) → Result → Confirm run that assembles a played contract.
  *

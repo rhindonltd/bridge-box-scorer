@@ -4,11 +4,31 @@ import { useEffect, useMemo, useState } from "react";
 import { TimerState, computePlayEndByRound } from "@/modules/timer";
 import { TimerConfig } from "./timer-view-types";
 import { formatDuration } from "./timer-format";
+import {
+  formFromTimerState,
+  playSecondsForMode,
+  splitMinutesSeconds,
+  type TimingMode,
+} from "./timer-form";
 import { useBreakEditor } from "./use-break-editor";
 
-// Re-exported for existing consumers/tests that import these from the hook
-// module. The implementations now live in the framework-free `timer-format`.
-export { msToLabel, msToResumeAt, resumeAtToMs } from "./timer-format";
+/**
+ * The current time, updated every second, for the session preview (when the
+ * session would end if started now). Starts at 0 and is set straight after
+ * mount, so server and first client render agree.
+ */
+function useSecondTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const seed = setTimeout(() => setTick(Date.now()), 0);
+    const id = setInterval(() => setTick(Date.now()), 1000);
+    return () => {
+      clearTimeout(seed);
+      clearInterval(id);
+    };
+  }, []);
+  return tick;
+}
 
 /**
  * Owns the editable timer configuration (durations, timing mode, breaks,
@@ -30,16 +50,7 @@ export function useTimerConfigState(
    */
   derived?: { boardsPerRound: number; totalRounds: number },
 ) {
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const seed = setTimeout(() => setTick(Date.now()), 0);
-    const id = setInterval(() => setTick(Date.now()), 1000);
-    return () => {
-      clearTimeout(seed);
-      clearInterval(id);
-    };
-  }, []);
+  const tick = useSecondTick();
 
   const [boardsPerRound, setBoardsPerRound] = useState(3);
   const [totalRounds, setTotalRounds] = useState(8);
@@ -51,9 +62,7 @@ export function useTimerConfigState(
   const [playSeconds, setPlaySeconds] = useState(30);
   const [moveMinutes, setMoveMinutes] = useState(1);
   const [moveSeconds, setMoveSeconds] = useState(30);
-  const [timingMode, setTimingMode] = useState<"perRound" | "perBoard">(
-    "perBoard",
-  );
+  const [timingMode, setTimingMode] = useState<TimingMode>("perBoard");
   const [warningSeconds, setWarningSeconds] = useState(60);
   const [adjustApplyToFuture, setAdjustApplyToFuture] = useState(false);
 
@@ -87,26 +96,13 @@ export function useTimerConfigState(
       setBoardsPerRound(seedFrom.boardsPerRound);
       setTotalRounds(seedFrom.totalRounds);
     }
-    // Restore the timing mode the director chose (absent → per-round, for
-    // states persisted before the mode was tracked).
-    const seededMode = seedFrom.timingMode ?? "perRound";
-    setTimingMode(seededMode);
-
-    // `playDuration` is always the effective per-round total. The form presents
-    // play per-board when the director chose that mode, so divide the stored
-    // total back down by the section's boards-per-round to recover what they
-    // originally entered. Derived boards-per-round (from the selected movement)
-    // wins over any persisted value, so prefer it when reversing.
-    const seededBoardsPerRound =
-      derived?.boardsPerRound ?? seedFrom.boardsPerRound;
-    const seededPlaySeconds =
-      seededMode === "perBoard" && seededBoardsPerRound > 0
-        ? Math.round(seedFrom.playDuration / seededBoardsPerRound)
-        : seedFrom.playDuration;
-    setPlayMinutes(Math.floor(seededPlaySeconds / 60));
-    setPlaySeconds(seededPlaySeconds % 60);
-    setMoveMinutes(Math.floor(seedFrom.moveDuration / 60));
-    setMoveSeconds(seedFrom.moveDuration % 60);
+    // The section's boards/round (from its movement) wins over the saved one.
+    const form = formFromTimerState(seedFrom, derived?.boardsPerRound);
+    setTimingMode(form.timingMode);
+    setPlayMinutes(form.play.minutes);
+    setPlaySeconds(form.play.seconds);
+    setMoveMinutes(form.move.minutes);
+    setMoveSeconds(form.move.seconds);
     if (seedFrom.warningSeconds != null) {
       setWarningSeconds(seedFrom.warningSeconds);
     }
@@ -204,21 +200,18 @@ export function useTimerConfigState(
         setMoveSeconds(value as number);
         break;
       case "timingMode": {
-        const nextMode = value as "perRound" | "perBoard";
-        // The entered Play Duration is interpreted in the current mode, so
-        // flipping the mode must re-scale it by boards-per-round to keep the
-        // actual per-round play time the same: a per-round total splits down to
-        // a per-board figure (÷ boards/round), and a per-board figure scales up
-        // to the per-round total (× boards/round). Guard against a zero
-        // boards/round (no movement resolved yet) so we never divide by zero.
-        if (nextMode !== timingMode && boardsPerRound > 0) {
-          const converted =
-            nextMode === "perBoard"
-              ? Math.round(enteredPlaySeconds / boardsPerRound)
-              : enteredPlaySeconds * boardsPerRound;
-          setPlayMinutes(Math.floor(converted / 60));
-          setPlaySeconds(converted % 60);
-        }
+        // Keep the actual play time per round the same in the new mode.
+        const nextMode = value as TimingMode;
+        const play = splitMinutesSeconds(
+          playSecondsForMode(
+            enteredPlaySeconds,
+            timingMode,
+            nextMode,
+            boardsPerRound,
+          ),
+        );
+        setPlayMinutes(play.minutes);
+        setPlaySeconds(play.seconds);
         setTimingMode(nextMode);
         break;
       }

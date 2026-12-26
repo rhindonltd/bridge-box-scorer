@@ -5,7 +5,7 @@ import { sql, inArray } from "drizzle-orm";
 type DB = Awaited<ReturnType<typeof getDb>>;
 
 export async function syncPlayers(playersData: Player[]) {
-  const db = await getDb();
+  const db = getDb();
 
   await upsertPlayers(playersData, db);
   await deleteMissingPlayers(playersData, db);

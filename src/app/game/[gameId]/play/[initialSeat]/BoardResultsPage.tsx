@@ -8,7 +8,7 @@ import { PluginViewSwitcher } from "@/components/scoring/PluginViewSwitcher";
 import { ScoreTableView } from "@/components/scoring/ScoreTableView";
 import { Deal } from "@/model/common";
 import { useRequiredGame } from "@/context/GameContext";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 
 interface Props {
   board: number;

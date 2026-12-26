@@ -2,7 +2,7 @@
 
 import { useRequiredGame } from "@/context/GameContext";
 import { useTravellerContext } from "@/context/TravellerContext";
-import { useSections } from "@/hooks/sections";
+import { useSections } from "@/hooks/use-sections";
 import type { BoardInstance } from "@/model/participants";
 import { Traveller } from "./Traveller";
 

@@ -21,12 +21,12 @@ let mockCheck: {
   failed?: boolean;
   recheck?: () => void;
 } = { canFinalise: false, problems: [], isLoading: false };
-vi.mock("@/hooks/finalise-check", () => ({
+vi.mock("@/hooks/use-finalise-check", () => ({
   useFinaliseCheck: () => mockCheck,
 }));
 
 let mockSections: { section: string; label: string }[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections }),
 }));
 

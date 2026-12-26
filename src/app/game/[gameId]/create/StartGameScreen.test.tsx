@@ -14,7 +14,7 @@ vi.mock("@/context/GameContext", () => ({
 }));
 
 let mockSections: { section: string; label: string }[] = [];
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: mockSections }),
 }));
 let mockStartCheck: {
@@ -29,7 +29,7 @@ let mockStartCheck: {
   failed?: boolean;
   recheck?: () => void;
 } = { canStart: false, problems: [], sitOutSeat: null };
-vi.mock("@/hooks/start-check", () => ({
+vi.mock("@/hooks/use-start-check", () => ({
   useStartCheck: () => mockStartCheck,
 }));
 

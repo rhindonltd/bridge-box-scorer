@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { PlayManageSwitch } from "./PlayManageSwitch";
-import { setPlayerToken } from "@/lib/player-token";
+import { setPlayerToken } from "@/lib/client/player-token";
 
 describe("PlayManageSwitch", () => {
   beforeEach(() => {

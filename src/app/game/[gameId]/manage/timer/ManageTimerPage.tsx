@@ -1,7 +1,7 @@
 "use client";
 
 import { useRequiredGame } from "@/context/GameContext";
-import { useGameStarted } from "@/hooks/game-started";
+import { useGameStarted } from "@/hooks/use-game-started";
 import { TimerManager } from "./TimerSetup";
 
 /**

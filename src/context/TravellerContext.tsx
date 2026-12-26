@@ -76,7 +76,6 @@ export function TravellerProvider({
         teamMatches: data.teamMatches ?? [],
       });
     },
-    deps: [gameId, boardNumber],
   });
 
   const isForCurrentBoard = loaded?.board === boardNumber;

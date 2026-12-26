@@ -46,7 +46,7 @@ export function registerWithdrawSubmissionHandler(socket: Socket, io: Server) {
       }
 
       const { section } = parseSeat(seat as PairSeat);
-      const db = await getDb(gameId);
+      const db = getDb(gameId);
       if (!db) {
         throw new HandlerError("Game not found");
       }

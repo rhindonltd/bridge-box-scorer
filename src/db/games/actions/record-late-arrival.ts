@@ -31,7 +31,7 @@ export async function recordLateArrival(
   gameId: string,
   seat: PairSeat,
 ): Promise<RecordLateArrivalResult> {
-  const db = await requireGameDb(gameId);
+  const db = requireGameDb(gameId);
 
   const mark = await db
     .select()

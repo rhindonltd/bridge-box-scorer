@@ -102,7 +102,7 @@ to the menu.
 | ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------ | -------- |
 | ☐ SETUP-4  | Open **Movement** (3 tables set).                                                                  | A picker with recommendation cards grouped by "{n} boards". Each card shows rounds, boards per round and boards per set. |        |          |
 | ☐ SETUP-5  | Tap a **Standard Mitchell** card.                                                                  | A preview dialog titled with the movement name, showing the round and table breakdown.                                   |        |          |
-| ☐ SETUP-6  | Tap **Select Movement**.                                                                           | The dialog closes. On **Tables** the section shows "Movement: {name}".                                                   |        |          |
+| ☐ SETUP-6  | Tap **Select**.                                                                                    | The dialog closes. On **Tables** the section shows "Movement: {name}".                                                   |        |          |
 | ☐ SETUP-7  | Back on **Tables**, confirm each table shows its **boards to put out** (for example "Boards 1–3"). | Board guidance appears.                                                                                                  |        |          |
 | ☐ SETUP-7a | Set an **even** table count (for example 4) and open **Movement**.                                 | The cards change to suit the count (for example Howell movements). A Mitchell is only offered for an odd count.          |        |          |
 
@@ -111,11 +111,11 @@ to the menu.
 Create a second game with **Event Type = Teams**. A team is the two pairs at one
 home table, so the table count is the team count.
 
-| Check     | Step                                 | Expected                                                                                                                                             | Actual | Comments |
-| --------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
-| ☐ TMOVE-1 | Set **5** tables, open **Movement**. | Team movement cards for 5 teams, including **American Whist** (offered for an odd team count). Tap one to see its preview, then **Select Movement**. |        |          |
-| ☐ TMOVE-2 | Set **4** tables, open **Movement**. | Cards for 4 teams, including **Circulation**, **Thurner** and **Stagger**.                                                                           |        |          |
-| ☐ TMOVE-3 | Set **2** tables, open **Movement**. | A **Head to Head** card (two teams, one match).                                                                                                      |        |          |
+| Check     | Step                                 | Expected                                                                                                                                    | Actual | Comments |
+| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| ☐ TMOVE-1 | Set **5** tables, open **Movement**. | Team movement cards for 5 teams, including **American Whist** (offered for an odd team count). Tap one to see its preview, then **Select**. |        |          |
+| ☐ TMOVE-2 | Set **4** tables, open **Movement**. | Cards for 4 teams, including **Circulation**, **Thurner** and **Stagger**.                                                                  |        |          |
+| ☐ TMOVE-3 | Set **2** tables, open **Movement**. | A **Head to Head** card (two teams, one match).                                                                                             |        |          |
 
 ### 5b. Swiss setup
 

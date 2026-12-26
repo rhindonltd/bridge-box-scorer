@@ -22,7 +22,7 @@ describe("registerLeaderboardRequestHandler (integration)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as any);
+    vi.mocked(getDb).mockReturnValue({} as any);
     vi.mocked(buildLeaderboards).mockResolvedValue({
       leaderboard: { type: "MP" },
       sections: [],
@@ -116,7 +116,7 @@ describe("registerLeaderboardRequestHandler (integration)", () => {
   });
 
   it("returns null on the ack when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as any);
+    vi.mocked(getDb).mockReturnValue(null as any);
 
     const { client, close } = await createSocketTestServer((server) => {
       server.on("connection", (socket: Socket) => {

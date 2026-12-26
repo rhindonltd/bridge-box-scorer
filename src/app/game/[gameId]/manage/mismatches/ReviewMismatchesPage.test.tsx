@@ -20,7 +20,7 @@ let sectionsState: {
   sections: { section: string; label?: string }[];
   isLoading: boolean;
 };
-vi.mock("@/hooks/sections", () => ({
+vi.mock("@/hooks/use-sections", () => ({
   useSections: () => sectionsState,
 }));
 
@@ -30,10 +30,10 @@ vi.mock("@/lib/client/mismatches", () => ({
 }));
 
 const mockEmit = vi.fn();
-vi.mock("@/lib/socket", () => ({
+vi.mock("@/lib/client/socket", () => ({
   emitWithAck: (...a: unknown[]) => mockEmit(...a),
 }));
-vi.mock("@/lib/director-token", () => ({
+vi.mock("@/lib/client/director-token", () => ({
   getDirectorToken: () => "dir-tok",
 }));
 

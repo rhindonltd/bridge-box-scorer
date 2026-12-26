@@ -17,7 +17,7 @@ vi.mock("swr", () => ({
     return { data: gameData };
   },
 }));
-vi.mock("@/lib/fetcher", () => ({
+vi.mock("@/lib/client/fetcher", () => ({
   fetcher: vi.fn(),
   unwrapFetcher: () => vi.fn(),
 }));
@@ -28,7 +28,7 @@ vi.mock("@/swr/swr-keys", () => ({
 }));
 
 const mockUseGameStarted = vi.fn();
-vi.mock("@/hooks/game-started", () => ({
+vi.mock("@/hooks/use-game-started", () => ({
   useGameStarted: () => mockUseGameStarted(),
 }));
 

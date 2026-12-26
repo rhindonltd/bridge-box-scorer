@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { parseSeat, Seat } from "@/model/participants";
 import { PairDirection } from "@/model/common";
-import { useSections } from "@/hooks/sections";
-import { leaveTable } from "@/lib/client/game";
+import { useSections } from "@/hooks/use-sections";
+import { leaveTable } from "@/lib/client/seats";
 
 interface Props {
   gameId: string;

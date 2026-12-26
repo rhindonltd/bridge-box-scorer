@@ -5,7 +5,7 @@ import { getDb } from "@/db/system";
 export async function createLoginSession(
   data: Omit<LoginSession, "createdAt" | "lastUsedAt">,
 ) {
-  const db = await getDb();
+  const db = getDb();
   const now = new Date().toISOString();
   await db
     .insert(loginSessions)

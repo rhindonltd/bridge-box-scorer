@@ -91,7 +91,7 @@ describe("registerVoidTeamsMatchHandler", () => {
 
   it("writes the void token with VOID_MATCH status and broadcasts", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
 
     const socket = createMockSocket();
     const io = {} as any;
@@ -108,7 +108,7 @@ describe("registerVoidTeamsMatchHandler", () => {
 
   it("encodes a §3.3.9 short-void cause", async () => {
     const db = makeDb();
-    vi.mocked(getDb).mockResolvedValue(db as any);
+    vi.mocked(getDb).mockReturnValue(db as any);
     const socket = createMockSocket();
     registerVoidTeamsMatchHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];
@@ -144,7 +144,7 @@ describe("registerVoidTeamsMatchHandler", () => {
   });
 
   it("does not broadcast when the game db is missing", async () => {
-    vi.mocked(getDb).mockResolvedValue(null);
+    vi.mocked(getDb).mockReturnValue(null);
     const socket = createMockSocket();
     registerVoidTeamsMatchHandler(socket, {} as any);
     const handler = socket.on.mock.calls[0][1];

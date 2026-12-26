@@ -15,14 +15,14 @@ describe("isGameCompleted", () => {
   });
 
   it("returns false when the per-game database does not exist yet", async () => {
-    vi.mocked(getDb).mockResolvedValue(null as never);
+    vi.mocked(getDb).mockReturnValue(null as never);
 
     await expect(isGameCompleted("g1")).resolves.toBe(false);
     expect(getResultsSummary).not.toHaveBeenCalled();
   });
 
   it("is completed when every playable board has a final result", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockReturnValue({} as never);
     vi.mocked(getResultsSummary).mockResolvedValue({
       totalPlayable: 4,
       finalized: 4,
@@ -33,7 +33,7 @@ describe("isGameCompleted", () => {
   });
 
   it("is not completed while some boards still lack a result", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockReturnValue({} as never);
     vi.mocked(getResultsSummary).mockResolvedValue({
       totalPlayable: 4,
       finalized: 2,

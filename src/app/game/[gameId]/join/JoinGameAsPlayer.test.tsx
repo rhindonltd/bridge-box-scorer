@@ -13,13 +13,13 @@ vi.mock("@/context/GameContext", () => ({
 
 const mockGetPlayerToken = vi.fn();
 const mockClearPlayerToken = vi.fn();
-vi.mock("@/lib/player-token", () => ({
+vi.mock("@/lib/client/player-token", () => ({
   getPlayerToken: (...args: unknown[]) => mockGetPlayerToken(...args),
   clearPlayerToken: (...args: unknown[]) => mockClearPlayerToken(...args),
 }));
 
 const mockVerifySeatHeld = vi.fn();
-vi.mock("@/lib/client/game", () => ({
+vi.mock("@/lib/client/seats", () => ({
   verifySeatHeld: (...args: unknown[]) => mockVerifySeatHeld(...args),
 }));
 

@@ -3,11 +3,11 @@
 import { useMemo } from "react";
 import useSWR from "swr";
 import type { DirectorTable } from "@/components/tables/DirectorTableControls";
-import type { ClientSection } from "@/hooks/sections";
-import { useSocketSWRSync } from "@/hooks/socket-swr-sync";
-import { useMovementResolution } from "@/hooks/stationary-pairs";
-import { useSelectedMovementName } from "@/hooks/selected-movement-name";
-import { fetcher } from "@/lib/fetcher";
+import type { ClientSection } from "@/hooks/use-sections";
+import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
+import { useMovementResolution } from "@/hooks/use-movement-resolution";
+import { useSelectedMovementName } from "@/hooks/use-selected-movement-name";
+import { fetcher } from "@/lib/client/fetcher";
 import type { Pair } from "@/model/participants";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
@@ -38,14 +38,10 @@ export function useDirectorTables(
     pairsFetcher,
   );
 
-  useSocketSWRSync(
-    SocketEvents.PARTICIPANTS,
-    (p) => ({
-      key: swrKeys.pairs(gameId),
-      data: p.participants,
-    }),
-    [gameId],
-  );
+  useSocketSWRSync(SocketEvents.PARTICIPANTS, (p) => ({
+    key: swrKeys.pairs(gameId),
+    data: p.participants,
+  }));
 
   // Stationary pair positions and board placement (round-1 boards, copy,
   // share/relay). Both are empty until a movement is chosen and loaded, and

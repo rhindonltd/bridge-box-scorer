@@ -16,7 +16,7 @@ import {
 export async function getPairMovementSpecById(
   id: number,
 ): Promise<PairMovementSpec | null> {
-  const db = await getDb();
+  const db = getDb();
   const rows = await db
     .select()
     .from(pairmovementspec)
@@ -32,7 +32,7 @@ export async function getPairMovementSpecById(
 export async function getTeamMovementSpecById(
   id: number,
 ): Promise<TeamMovementSpec | null> {
-  const db = await getDb();
+  const db = getDb();
   const rows = await db
     .select()
     .from(teammovementspec)
