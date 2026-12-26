@@ -1,14 +1,6 @@
 import { computeImps, prepare } from "@/modules/scoring/traveller/common";
 import { PairLine } from "./common";
-import {
-  artificialImps,
-  artificialPercents,
-  classifyOutcome,
-  componentImps,
-  weightedComponentScores,
-} from "./assigned";
-import { AVE_PERCENT } from "@/model/artificial-score";
-
+import { artificialImps, componentImps, readAssignedOutcome } from "./assigned";
 export type ImpLine = PairLine & {
   score: number | null;
   nsImps: number;
@@ -26,25 +18,17 @@ export function scoreIMP(board: number, lines: PairLine[]): ImpLine[] {
   const prepared = prepare(board, lines);
 
   return prepared.map(({ line, score }) => {
-    const kind = classifyOutcome(line.outcome);
-
-    if (kind === "artificial") {
-      const pct = artificialPercents(line.outcome);
-      /* v8 ignore next -- classifyOutcome==="artificial" guarantees a parse */
-      const { ns, ew } = pct ?? { ns: AVE_PERCENT, ew: AVE_PERCENT };
+    const assigned = readAssignedOutcome(board, line.outcome);
+    if (assigned.kind === "artificial") {
       return {
         ...line,
         score: null,
-        nsImps: artificialImps(ns),
-        ewImps: artificialImps(ew),
+        nsImps: artificialImps(assigned.ns),
+        ewImps: artificialImps(assigned.ew),
       };
     }
-
-    if (kind === "weighted") {
-      const components = weightedComponentScores(board, line.outcome);
-      /* v8 ignore next -- classifyOutcome==="weighted" guarantees a parse */
-      const comps = components ?? [];
-      const nsImps = comps.reduce(
+    if (assigned.kind === "weighted") {
+      const nsImps = assigned.components.reduce(
         (acc, c) => acc + c.weight * componentImps(c.score),
         0,
       );

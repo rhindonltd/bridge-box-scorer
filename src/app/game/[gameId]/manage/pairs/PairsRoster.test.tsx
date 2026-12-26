@@ -33,9 +33,9 @@ const mockSetStanding = vi.fn();
 vi.mock("@/lib/client/standings", () => ({
   setParticipantStanding: (...a: unknown[]) => mockSetStanding(...a),
 }));
-const mockSetSwiss = vi.fn();
+const mockSaveSectionMovement = vi.fn();
 vi.mock("@/lib/client/sections", () => ({
-  setSectionSwissMovement: (...a: unknown[]) => mockSetSwiss(...a),
+  saveSectionMovement: (...a: unknown[]) => mockSaveSectionMovement(...a),
 }));
 vi.mock("@/lib/client/fetcher", () => ({
   directorFetcher: () => vi.fn(),
@@ -104,7 +104,7 @@ describe("PairsRoster", () => {
     mockMutate.mockResolvedValue(undefined);
     mockGlobalMutate.mockResolvedValue(undefined);
     mockSetStanding.mockResolvedValue(undefined);
-    mockSetSwiss.mockResolvedValue(undefined);
+    mockSaveSectionMovement.mockResolvedValue(undefined);
     sectionsData = [];
   });
 
@@ -219,9 +219,12 @@ describe("PairsRoster", () => {
     it("adds the pair to the spec's stationary list and re-reads sections", async () => {
       render(<PairsRoster gameId="g1" />);
       await lastProps.stationary.toggle(entry);
-      expect(mockSetSwiss).toHaveBeenCalledWith("g1", "A", {
-        ...spec,
-        stationaryPairs: [1, 6],
+      expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS",
+        swiss: {
+          ...spec,
+          stationaryPairs: [1, 6],
+        },
       });
       expect(mockGlobalMutate).toHaveBeenCalledWith("sections:g1");
     });
@@ -229,9 +232,12 @@ describe("PairsRoster", () => {
     it("removes a pair that is already stationary", async () => {
       render(<PairsRoster gameId="g1" />);
       await lastProps.stationary.toggle({ seat: "A1NS", anchorId: "A1" });
-      expect(mockSetSwiss).toHaveBeenCalledWith("g1", "A", {
-        ...spec,
-        stationaryPairs: [],
+      expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS",
+        swiss: {
+          ...spec,
+          stationaryPairs: [],
+        },
       });
     });
 
@@ -242,15 +248,18 @@ describe("PairsRoster", () => {
       render(<PairsRoster gameId="g1" />);
       expect(lastProps.stationary.isStationary(entry)).toBe(false);
       await lastProps.stationary.toggle(entry);
-      expect(mockSetSwiss).toHaveBeenCalledWith("g1", "A", {
-        ...spec,
-        stationaryPairs: [6],
+      expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS",
+        swiss: {
+          ...spec,
+          stationaryPairs: [6],
+        },
       });
     });
     it("saves nothing for a pair with no movement id", async () => {
       render(<PairsRoster gameId="g1" />);
       await lastProps.stationary.toggle({ seat: "A1NS" });
-      expect(mockSetSwiss).not.toHaveBeenCalled();
+      expect(mockSaveSectionMovement).not.toHaveBeenCalled();
     });
   });
 });

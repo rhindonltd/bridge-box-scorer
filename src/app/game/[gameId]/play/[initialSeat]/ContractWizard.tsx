@@ -1,7 +1,7 @@
 "use client";
 
-import { ContractCode, buildContractCode } from "@/model/contract";
-import { cardOf, type Card } from "@/model/common";
+import type { ContractCode } from "@/model/contract";
+import type { Card } from "@/model/common";
 import { SpecialBoardOutcome } from "@/model/result";
 
 import { StepBoard } from "@/components/contract-wizard/StepBoard";
@@ -46,8 +46,6 @@ export function ContractWizard({
   const {
     level,
     suit,
-    declarer,
-    dbl,
     leadSuit,
     leadRank,
     step,
@@ -61,6 +59,7 @@ export function ContractWizard({
     onLevelSelected,
     onSuitSelected,
     onDeclarerSelected,
+    playedResult,
   } = useBoardFlow({
     leadCardRequired,
     roundBoards,
@@ -88,19 +87,7 @@ export function ContractWizard({
        board is chosen, so selectedBoard is never null here. */
     if (selectedBoard === null) return;
 
-    /* v8 ignore next -- defensive: at the result step a non-special contract
-       always has level, suit and declarer set, so the false branch is dead. */
-    if (level && suit && declarer !== null) {
-      const contract = buildContractCode(level, suit, dbl, declarer);
-      const lead = cardOf(leadSuit, leadRank);
-
-      onComplete({
-        board: selectedBoard,
-        contract,
-        result: mode === "down" ? -value : value,
-        lead,
-      });
-    }
+    onComplete({ board: selectedBoard, ...playedResult(mode, value) });
   };
 
   // Title shown in the header for the current step. Choosing the level, suit

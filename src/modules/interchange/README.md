@@ -182,7 +182,7 @@ Key types:
 - `UsebioSwissPairsData`: `pairs`, `matches` (each with VP and per-board traveller detail) and `ranking`.
 - `UsebioSwissTeamsData`: `teams`, `matches`, `ranking`, and `matchScoringMethod` (`"VPS"` or `"IMPS"`, default `"VPS"`).
 - `UsebioBoardComparisonTeamsData`: as Swiss Teams plus `scoring: "BAM" | "PAB"`, and board points in place of IMPs.
-- `UsebioPlayer`, `UsebioClub`, `UsebioPair`, `UsebioTeam`, `UsebioTeamPair`, `UsebioTeamTravellerLine`, `UsebioPairPlacing`, `UsebioGameData`: supporting shapes in [`generate-usebio.ts`](usebio/generate-usebio.ts), reachable through the four exported data types.
+- `UsebioPlayer`, `UsebioClub`, `UsebioPair`, `UsebioTeam`, `UsebioTeamPair`, `UsebioTeamTravellerLine`, `UsebioPairPlacing`, `UsebioGameData`: supporting shapes in [`usebio-types.ts`](usebio/usebio-types.ts), reachable through the four exported data types.
 
 Helpers that are not on the entry but are tested and used inside the module:
 
@@ -312,7 +312,8 @@ The caller's roster includes each stand-in pair under its own scored id. In pair
 - [`event-date.ts`](event-date.ts): `eventDateParts`, the year, month and day of the stored event date, shared by the PBN and USEBIO writers.
 - [`pbn/pbn-file.ts`](pbn/pbn-file.ts): `parsePbnFile`, the game scanner (comments, escapes, tag pairs), board number and deal normalisation.
 - [`usebio/index.ts`](usebio/index.ts): the server-side entry.
-- [`usebio/generate-usebio.ts`](usebio/generate-usebio.ts): the input types for each event kind, `generateUsebioXml`, and one writer per kind built on `xmlbuilder2` (prolog, DOCTYPE, EVENT header, sections, participants, boards and matches).
+- [`usebio/usebio-types.ts`](usebio/usebio-types.ts): the input types for each event kind.
+- [`usebio/generate-usebio.ts`](usebio/generate-usebio.ts): `generateUsebioXml` and one writer per kind built on `xmlbuilder2` (prolog, DOCTYPE, EVENT header, sections, participants, boards and matches).
 - [`usebio/assemble-usebio.ts`](usebio/assemble-usebio.ts): `buildUsebioData`, `UsebioSnapshot` and the layout for each format: which pairs and teams are listed, placings, section pair numbers, match and board data.
 - [`usebio/format-contract.ts`](usebio/format-contract.ts): `BoardOutcome` to USEBIO contract, declarer, result and lead text.
 - [`usebio/traveller-line.ts`](usebio/traveller-line.ts): `buildTravellerLine` and `totalTricksFor` for Swiss and teams traveller lines.

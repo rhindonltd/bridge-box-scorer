@@ -7,13 +7,13 @@
  * browser; the PBN half of the module is the browser-safe main entry.
  */
 
-export {
-  generateUsebioXml,
-  type UsebioBoardComparisonTeamsData,
-  type UsebioPairsData,
-  type UsebioSwissPairsData,
-  type UsebioSwissTeamsData,
-} from "./generate-usebio";
+export { generateUsebioXml } from "./generate-usebio";
+export type {
+  UsebioBoardComparisonTeamsData,
+  UsebioPairsData,
+  UsebioSwissPairsData,
+  UsebioSwissTeamsData,
+} from "./usebio-types";
 export { type TeamOccupancy } from "./team-pairing";
 export {
   buildUsebioData,

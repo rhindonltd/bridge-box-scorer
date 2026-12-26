@@ -9,22 +9,10 @@ vi.mock("swr", () => ({
 }));
 vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("@/lib/client/sections", () => ({
-  setSectionTeamsMovementSpec: vi.fn(),
-  setSectionAmericanWhistTeamsMovement: vi.fn(),
-  setSectionCirculationTeamsMovement: vi.fn(),
-  setSectionThurnerTeamsMovement: vi.fn(),
-  setSectionStaggerTeamsMovement: vi.fn(),
-  setSectionHeadToHeadTeamsMovement: vi.fn(),
+  saveSectionMovement: vi.fn(),
 }));
 
-import {
-  setSectionAmericanWhistTeamsMovement,
-  setSectionCirculationTeamsMovement,
-  setSectionThurnerTeamsMovement,
-  setSectionStaggerTeamsMovement,
-  setSectionHeadToHeadTeamsMovement,
-  setSectionTeamsMovementSpec,
-} from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import { TeamsMovementPicker } from "./TeamsMovementPicker";
 import type { SelectedMovement } from "@/model/selected-movement";
 
@@ -87,7 +75,11 @@ describe("TeamsMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Select" }));
     await waitFor(() => expect(onSelected).toHaveBeenCalled());
-    expect(setSectionTeamsMovementSpec).toHaveBeenCalledWith("g1", "A", 3, 8);
+    expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+      source: "TEAMS_SPEC",
+      specId: 3,
+      boardsPerRound: 8,
+    });
   });
 
   it("closes the preview without saving", async () => {
@@ -97,11 +89,11 @@ describe("TeamsMovementPicker", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Select" })).toBeNull(),
     );
-    expect(setSectionTeamsMovementSpec).not.toHaveBeenCalled();
+    expect(saveSectionMovement).not.toHaveBeenCalled();
   });
 
   it("alerts and keeps the preview open when saving fails", async () => {
-    vi.mocked(setSectionTeamsMovementSpec).mockRejectedValue(new Error("nope"));
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce(new Error("nope"));
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
     const onSelected = renderPicker();
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
@@ -112,9 +104,7 @@ describe("TeamsMovementPicker", () => {
   });
 
   it("keeps the preview open while a save is in flight", async () => {
-    vi.mocked(setSectionTeamsMovementSpec).mockReturnValueOnce(
-      new Promise(() => {}),
-    );
+    vi.mocked(saveSectionMovement).mockReturnValueOnce(new Promise(() => {}));
     renderPicker();
     fireEvent.click(screen.getByRole("button", { name: /Stagger/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Select" }));
@@ -191,12 +181,11 @@ describe("TeamsMovementPicker — American Whist", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
     await waitFor(() => expect(onSelected).toHaveBeenCalled());
-    expect(setSectionAmericanWhistTeamsMovement).toHaveBeenCalledWith(
-      "g1",
-      "A",
-      { teams: 3, boardsPerRound: 6 },
-    );
-    expect(setSectionTeamsMovementSpec).not.toHaveBeenCalled();
+    expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+      source: "AMERICAN_WHIST_TEAMS",
+      americanWhistTeams: { teams: 3, boardsPerRound: 6 },
+    });
+    expect(saveSectionMovement).toHaveBeenCalledTimes(1);
   });
   describe("four teams", () => {
     function renderFour(selectedMovement: SelectedMovement | null = null) {
@@ -240,11 +229,10 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
-      expect(setSectionCirculationTeamsMovement).toHaveBeenCalledWith(
-        "g1",
-        "A",
-        { boardsPerRound: 8 },
-      );
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "CIRCULATION_TEAMS",
+        circulationTeams: { boardsPerRound: 8 },
+      });
     });
   });
   describe("eight teams", () => {
@@ -276,9 +264,12 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
-      expect(setSectionThurnerTeamsMovement).toHaveBeenCalledWith("g1", "A", {
-        teams: 8,
-        boardsPerRound: 2,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "THURNER_TEAMS",
+        thurnerTeams: {
+          teams: 8,
+          boardsPerRound: 2,
+        },
       });
     });
   });
@@ -312,9 +303,12 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
-      expect(setSectionStaggerTeamsMovement).toHaveBeenCalledWith("g1", "A", {
-        teams: 10,
-        boardsPerRound: 2,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "STAGGER_TEAMS",
+        staggerTeams: {
+          teams: 10,
+          boardsPerRound: 2,
+        },
       });
     });
   });
@@ -348,11 +342,10 @@ describe("TeamsMovementPicker — American Whist", () => {
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Select" }));
       await waitFor(() => expect(onSelected).toHaveBeenCalled());
-      expect(setSectionHeadToHeadTeamsMovement).toHaveBeenCalledWith(
-        "g1",
-        "A",
-        { boardsPerRound: 6 },
-      );
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "HEAD_TO_HEAD_TEAMS",
+        headToHeadTeams: { boardsPerRound: 6 },
+      });
     });
   });
 });

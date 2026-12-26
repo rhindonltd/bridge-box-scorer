@@ -1,15 +1,10 @@
 "use client";
 
-import { useState, Fragment } from "react";
-import { Menu, Transition } from "@headlessui/react";
+import { useState } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
 import Button from "@/components/common/Button";
-
-export type Network = {
-  ssid: string;
-  signal: number;
-};
-
+import type { Network } from "@/model/network";
+import { NetworkPicker } from "./NetworkPicker";
 export type Props = {
   networks: Network[];
   onTestConnection?: (ssid: string, password: string) => Promise<boolean>; // returns success
@@ -51,18 +46,6 @@ export function WifiSettingsForm({
   const selectedNetwork =
     networks.find((n) => n.ssid === selectedSSID) ??
     (selectedSSID ? { ssid: selectedSSID, signal: 0 } : null);
-
-  const renderSignalBars = (signal: number) => {
-    const bars = [25, 50, 75, 100].map((threshold, i) => (
-      <span
-        key={i}
-        className={`inline-block w-1 h-3 mr-0.5 rounded-sm ${
-          signal >= threshold ? "bg-blue-500" : "bg-gray-300"
-        }`}
-      />
-    ));
-    return <div className="inline-flex ml-2">{bars}</div>;
-  };
 
   const handleTestClick = async () => {
     /* v8 ignore next -- defensive guard: the Test button is disabled without a selected network, so this is unreachable via the UI */
@@ -145,46 +128,11 @@ export function WifiSettingsForm({
               </p>
             )}
 
-            <Menu as="div" className="relative">
-              <Menu.Button className="w-full p-3 border-2 border-gray-300 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                {selectedNetwork ? (
-                  <div className="flex justify-between items-center">
-                    <span>{selectedNetwork.ssid}</span>
-                    {renderSignalBars(selectedNetwork.signal)}
-                  </div>
-                ) : (
-                  "-- Select WiFi --"
-                )}
-              </Menu.Button>
-
-              <Transition
-                as={Fragment}
-                enter="transition ease-out duration-100"
-                enterFrom="transform opacity-0 scale-95"
-                enterTo="transform opacity-100 scale-100"
-                leave="transition ease-in duration-75"
-                leaveFrom="transform opacity-100 scale-100"
-                leaveTo="transform opacity-0 scale-95"
-              >
-                <Menu.Items className="absolute z-10 mt-1 w-full bg-white border-2 border-gray-300 rounded-xl shadow-lg max-h-60 overflow-auto">
-                  {networks.map((network) => (
-                    <Menu.Item key={network.ssid}>
-                      {({ active }) => (
-                        <div
-                          onClick={() => setSelectedSSID(network.ssid)}
-                          className={`flex justify-between items-center px-4 py-2 cursor-pointer ${
-                            active ? "bg-blue-100" : ""
-                          }`}
-                        >
-                          <span>{network.ssid}</span>
-                          {renderSignalBars(network.signal)}
-                        </div>
-                      )}
-                    </Menu.Item>
-                  ))}
-                </Menu.Items>
-              </Transition>
-            </Menu>
+            <NetworkPicker
+              networks={networks}
+              selected={selectedNetwork}
+              onSelect={setSelectedSSID}
+            />
           </div>
 
           <div>

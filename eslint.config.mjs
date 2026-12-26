@@ -438,6 +438,31 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // Readability budget. These are warnings, not errors: they exist to measure
+  // the large files and functions the refactoring plan is working down, and to
+  // stop new ones appearing unnoticed. Tests, stories and e2e tooling are
+  // exempt because long arrange/act/assert bodies are normal there.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      ...TEST_FILES,
+      "**/*.stories.{ts,tsx}",
+      "**/test-helpers.ts",
+      "src/scripts/**",
+    ],
+    rules: {
+      complexity: ["warn", 20],
+      "max-depth": ["warn", 4],
+      "max-lines": [
+        "warn",
+        { max: 500, skipBlankLines: true, skipComments: true },
+      ],
+      "max-lines-per-function": [
+        "warn",
+        { max: 150, skipBlankLines: true, skipComments: true },
+      ],
+    },
+  },
   // Allow `any` in test files, mock factories, storybook decorators, and test helpers
   // where precise typing of mock returns adds no value.
   {

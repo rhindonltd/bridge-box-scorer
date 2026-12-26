@@ -16,6 +16,20 @@ export function eventDay(eventDate: string): string {
   return eventDate.slice(0, 10);
 }
 
+/**
+ * The year, month and day written at the start of a stored event date
+ * (date-only or full ISO), as text. Null when it does not start with
+ * "YYYY-MM-DD". Read from the text so the box's time zone cannot shift the day.
+ */
+export function isoDateParts(
+  eventDate: string,
+): { year: string; month: string; day: string } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(eventDate);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  return { year, month, day };
+}
+
 /** Matches a date-only "YYYY-MM-DD" string. */
 export const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

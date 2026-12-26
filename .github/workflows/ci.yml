@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -41,8 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -53,3 +53,15 @@ jobs:
         env:
           DATABASE_URL: ${{ runner.temp }}/data
           DATABASE_GAMES_URL: ${{ runner.temp }}/data/games
+      # A quick end-to-end check of the built app on every pull request: the
+      # smoke and API-contract specs against a real server and real databases.
+      # The full journeys are too slow for this and run nightly.
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test --project=webkit tests/smoke.spec.ts tests/api-contract.spec.ts
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-smoke
+          path: playwright-report/
+          retention-days: 7

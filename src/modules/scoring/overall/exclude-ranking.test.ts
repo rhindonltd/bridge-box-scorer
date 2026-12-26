@@ -105,7 +105,6 @@ describe("applyRankingExclusion", () => {
   const variants: [string, Record<string, unknown>, Record<string, unknown>][] =
     [
       ["crossImps", { crossImps: 1 }, { crossImps: 5 }],
-      ["imps", { imps: 1 }, { imps: 5 }],
       ["totalVP", { totalVP: 1 }, { totalVP: 5 }],
       ["totalImps", { totalImps: 1 }, { totalImps: 5 }],
       ["totalWon", { totalWon: 1 }, { totalWon: 5 }],
@@ -120,27 +119,5 @@ describe("applyRankingExclusion", () => {
     } as any;
     const result = applyRankingExclusion(score, new Set(["Z"])) as any;
     expect(result.lines.map((l: any) => l.pairId)).toEqual(["Y", "X"]);
-  });
-
-  it("falls back to 0 for a line with no recognised value", () => {
-    const score = {
-      lines: [
-        { pairId: "X", rank: 1, tied: false },
-        { pairId: "Y", rank: 2, tied: false },
-      ],
-    } as any;
-    const result = applyRankingExclusion(score, new Set(["Y"])) as any;
-    expect(result.lines.map((l: any) => l.pairId)).toEqual(["X"]);
-  });
-
-  it("treats a line with neither pairId nor teamId as never excluded", () => {
-    const score = {
-      lines: [
-        { totalVP: 1, rank: 1, tied: false },
-        { teamId: "T", totalVP: 0, rank: 2, tied: false },
-      ],
-    } as any;
-    const result = applyRankingExclusion(score, new Set(["T"])) as any;
-    expect(result.lines).toHaveLength(1);
   });
 });

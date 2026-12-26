@@ -4,14 +4,8 @@ import crypto from "crypto";
 import fs from "fs";
 import { adminKeyExists, setAdminKey } from "@/db/system/queries/admin-key";
 import { adminKeyDataDir, adminKeyFilePath } from "@/db/system/admin-key-file";
+import { READABLE_CHARS } from "@/db/system/short-code";
 import { ADMIN_KEY_LENGTH } from "@/model/admin-key-policy";
-
-/**
- * Alphabet for generated admin keys. Excludes visually ambiguous characters
- * (0/O, 1/I/L) so the key printed on the device label can be typed back without
- * confusion.
- */
-const KEY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 /** Number of characters in a generated admin key, and in any key an owner sets. */
 const KEY_LENGTH = ADMIN_KEY_LENGTH;
@@ -25,7 +19,7 @@ const KEY_LENGTH = ADMIN_KEY_LENGTH;
  * is not guessable by anyone who can observe the appliance's network.
  */
 export function generateAdminKey(): string {
-  const alphabetLength = KEY_ALPHABET.length;
+  const alphabetLength = READABLE_CHARS.length;
   // Largest multiple of alphabetLength that fits in a byte; bytes at or above
   // this are discarded to avoid modulo bias.
   const cutoff = 256 - (256 % alphabetLength);
@@ -34,7 +28,7 @@ export function generateAdminKey(): string {
   while (key.length < KEY_LENGTH) {
     const [byte] = crypto.randomBytes(1);
     if (byte >= cutoff) continue;
-    key += KEY_ALPHABET[byte % alphabetLength];
+    key += READABLE_CHARS[byte % alphabetLength];
   }
 
   return key;

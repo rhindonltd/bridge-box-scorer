@@ -24,13 +24,8 @@ export type {
   TeamsCatalogMovementSummary,
 } from "./catalog-summary";
 
-// Teams movements: the American Whist, Circulation, Thurner and Stagger
-// generators and the options a Teams game can choose (those plus the teams library).
-export { type AmericanWhistTeamsSpec } from "./teams/american-whist-teams/american-whist-teams";
-export { type CirculationTeamsSpec } from "./teams/circulation-teams/circulation-teams";
-export { type ThurnerTeamsSpec } from "./teams/thurner-teams/thurner-teams";
-export { type StaggerTeamsSpec } from "./teams/stagger-teams/stagger-teams";
-export { type HeadToHeadTeamsSpec } from "./teams/head-to-head-teams/head-to-head-teams";
+// Teams movements: the options a Teams game can choose (the generated
+// movements plus the teams library) and the movement each saves as.
 export {
   americanWhistPreview,
   circulationPreview,
@@ -40,6 +35,7 @@ export {
   staggerPreview,
   thurnerPreview,
   teamsMovementOptions,
+  teamsOptionSelection,
   type TeamsMovementOption,
   type TeamsMovementRef,
 } from "./teams/teams-options";

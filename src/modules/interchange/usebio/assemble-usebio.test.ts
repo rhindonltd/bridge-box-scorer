@@ -10,7 +10,7 @@ import type {
   UsebioPairsData,
   UsebioSwissPairsData,
   UsebioSwissTeamsData,
-} from "./generate-usebio";
+} from "./usebio-types";
 import type {
   PairsMatchResult,
   RoomResult,

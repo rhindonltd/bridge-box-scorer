@@ -1,8 +1,9 @@
 import { ARTIFICIAL_IMP_AWARD, AVE_PERCENT } from "@/model/artificial-score";
-import { parseAdjustedScore, parseWeightedScore } from "@/model/adjusted-score";
+import type { WeightedComponent } from "@/model/adjusted-score";
 import { decodeOutcome } from "@/model/outcome";
-import { BoardOutcome } from "@/model/score";
-import { outcomeToScore } from "@/modules/scoring/traveller/common";
+import { parsePlayedContract } from "@/model/result";
+import { getVulnerability } from "@/model/vulnerability";
+import { scoreContract } from "@/modules/scoring/traveller/score";
 import { ImpTable } from "@/modules/scoring/traveller/imp-table";
 
 /**
@@ -107,36 +108,49 @@ export function componentCrossImps(score: number, others: number[]): number {
 }
 
 /* ============================================================
-   WEIGHTED COMPONENT SCORES
+   READING AN ASSIGNED OUTCOME
 ============================================================ */
 
 /**
- * Resolve a weighted assigned outcome into its components' raw scores and
- * weights (as fractions summing to 1). Returns null if the outcome is not a
- * well-formed weighted score. A component whose contract fails to score (should
- * not happen — components are validated played contracts) is dropped.
+ * A line's outcome, read once into what scoring needs. Real played lines carry
+ * no extra data; an artificial adjusted score carries each side's percentage;
+ * a weighted assigned score carries its components as raw scores with weights
+ * (fractions summing to 1).
  */
-export function weightedComponentScores(
-  board: number,
-  outcome: BoardOutcome,
-): { weight: number; score: number }[] | null {
-  const components = parseWeightedScore(outcome);
-  if (!components) return null;
+export type AssignedOutcome =
+  | { kind: "real" }
+  | { kind: "artificial"; ns: number; ew: number }
+  | { kind: "weighted"; components: { weight: number; score: number }[] };
 
-  const resolved: { weight: number; score: number }[] = [];
-  for (const c of components) {
-    const score = outcomeToScore(board, c.contract);
-    /* v8 ignore next -- components are validated PlayedContractCodes, which
-       always score to a number; this guard is defensive only. */
-    if (score === null) continue;
-    resolved.push({ weight: c.weight / 100, score });
-  }
-  return resolved;
+/** The raw score and weight of each weighted component, on this board. */
+function scoreComponents(
+  board: number,
+  components: WeightedComponent[],
+): { weight: number; score: number }[] {
+  const vulnerability = getVulnerability(board);
+  return components.map((c) => ({
+    weight: c.weight / 100,
+    score: scoreContract(parsePlayedContract(c.contract), vulnerability),
+  }));
 }
 
-/** Read the NS/EW percentages of an artificial adjusted outcome. */
-export function artificialPercents(
-  outcome: BoardOutcome,
-): { ns: number; ew: number } | null {
-  return parseAdjustedScore(outcome);
+/**
+ * Decode a line's outcome once, so a caller that needs the percentages or the
+ * weighted components does not classify and then parse it a second time.
+ */
+export function readAssignedOutcome(
+  board: number,
+  outcome: string,
+): AssignedOutcome {
+  const decoded = decodeOutcome(outcome);
+  if (decoded.kind === "adjusted") {
+    return { kind: "artificial", ns: decoded.ns, ew: decoded.ew };
+  }
+  if (decoded.kind === "weighted") {
+    return {
+      kind: "weighted",
+      components: scoreComponents(board, decoded.components),
+    };
+  }
+  return { kind: "real" };
 }

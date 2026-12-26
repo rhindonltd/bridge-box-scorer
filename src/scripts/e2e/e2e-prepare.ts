@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { runMigrations as runGameIndexMigrations } from "@/db/game-index/migrate";
+import { runGameIndexMigrations } from "@/db/game-index/migrate";
 import {
   refreshCatalog,
   runCatalogMigrations,
