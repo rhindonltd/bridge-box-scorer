@@ -1,4 +1,4 @@
-import { runMigrations as runGameIndexMigrations } from "@/db/game-index/migrate";
+import { runGameIndexMigrations } from "@/db/game-index/migrate";
 import { runCatalogMigrations } from "@/modules/movement-catalog/server";
 import { runPlayersMigrations } from "@/db/players/migrate";
 import { runSystemMigrations } from "@/db/system/migrate";

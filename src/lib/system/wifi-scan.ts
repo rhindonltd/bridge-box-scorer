@@ -1,4 +1,5 @@
 import type { Network } from "@/model/network";
+import { splitTerseFields } from "@/lib/system/nmcli-terse";
 
 /**
  * Options for {@link parseWifiScan}.
@@ -38,11 +39,9 @@ export function parseWifiScan(
   for (const line of stdout.split("\n")) {
     if (!line) continue;
 
-    // Only the first two colons are field separators; an SSID can itself
-    // contain colons, but nmcli escapes those as `\:`, so splitting on the
-    // known field layout via a limited split keeps the last two fields intact.
-    const [ssid, , signal] = line.split(":");
-
+    // An SSID can contain colons; nmcli escapes them as `\:`, which
+    // `splitTerseFields` understands.
+    const [ssid, , signal] = splitTerseFields(line);
     if (!ssid) continue;
     if (excludeSSID !== null && ssid === excludeSSID) continue;
     if (seen.has(ssid)) continue;

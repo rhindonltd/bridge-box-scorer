@@ -3,7 +3,7 @@
 import type { ClientSection } from "@/hooks/use-sections";
 import { errorMessage } from "@/lib/client/error-message";
 import { evictParticipant } from "@/lib/client/participants";
-import { setSectionSwissMovement } from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import type { Seat } from "@/model/participants";
 
 /**
@@ -51,9 +51,12 @@ export function useTableSeatActions(
     }
 
     try {
-      await setSectionSwissMovement(gameId, section.section, {
-        ...swissSpec,
-        stationaryPairs: Array.from(current).sort((a, b) => a - b),
+      await saveSectionMovement(gameId, section.section, {
+        source: "SWISS",
+        swiss: {
+          ...swissSpec,
+          stationaryPairs: Array.from(current).sort((a, b) => a - b),
+        },
       });
     } catch (err) {
       alert(errorMessage(err, "Failed to update stationary"));

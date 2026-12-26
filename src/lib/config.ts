@@ -11,7 +11,7 @@
  * and `DATABASE_GAMES_URL` (see `.env`) to keep data inside the project.
  *
  * Two variables are deliberately NOT read here:
- * - `NEXT_PUBLIC_APP_URL` in `lib/socket.ts` and `NEXT_PUBLIC_BRIDGE_LOCALE` in
+ * - `NEXT_PUBLIC_APP_URL` in `lib/client/socket.ts` and `NEXT_PUBLIC_BRIDGE_LOCALE` in
  *   `i18n/locale.ts` reach browser code. Next.js only substitutes a
  *   `NEXT_PUBLIC_*` variable written literally as `process.env.NEXT_PUBLIC_X`, so
  *   they cannot go through a function.

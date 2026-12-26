@@ -1,4 +1,5 @@
 import { withBasicRoute } from "@/lib/api/basic-route";
+import { DATE_ONLY_PATTERN } from "@/model/event-date";
 import { success } from "@/lib/api/success";
 import { getBridgewebsCredentials } from "@/db/system/queries/bridgewebs-credentials";
 import {
@@ -25,8 +26,7 @@ export type BridgewebsEventsResponse = {
  */
 export const GET = withBasicRoute(async ({ req, log }) => {
   const dateParam = req.nextUrl.searchParams.get("date")?.trim() ?? "";
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateParam);
-  if (!match) {
+  if (!DATE_ONLY_PATTERN.test(dateParam)) {
     return failure("A date (YYYY-MM-DD) is required");
   }
 
@@ -36,7 +36,7 @@ export const GET = withBasicRoute(async ({ req, log }) => {
   }
 
   // BridgeWebs expects the date as YYYYMMDD.
-  const date = `${match[1]}${match[2]}${match[3]}`;
+  const date = dateParam.replaceAll("-", "");
 
   try {
     const events = await fetchEventsForDay(

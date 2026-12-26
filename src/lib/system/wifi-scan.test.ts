@@ -11,6 +11,11 @@ describe("parseWifiScan", () => {
     ]);
   });
 
+  it("keeps a colon inside an SSID (nmcli escapes it as \\:)", () => {
+    const stdout = "Cafe\\:Guest:WPA2:60";
+    expect(parseWifiScan(stdout)).toEqual([{ ssid: "Cafe:Guest", signal: 60 }]);
+  });
+
   it("collapses duplicate SSIDs to the first occurrence", () => {
     const stdout = ["HomeNet:WPA2:80", "HomeNet:WPA2:70"].join("\n");
 

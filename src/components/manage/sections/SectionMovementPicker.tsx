@@ -10,12 +10,7 @@ import {
 } from "@/modules/movement-catalog";
 import { RecommendedMovementCard } from "@/app/game/[gameId]/create/RecommendedMovementCard";
 import { SelectedMovement } from "@/model/selected-movement";
-import {
-  setSectionMitchellMovement,
-  setSectionMovementSpec,
-  setSectionSwissMovement,
-  setSectionSwissTeamsMovement,
-} from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import { errorMessage } from "@/lib/client/error-message";
 import {
   groupByBoardsPerPair,
@@ -136,7 +131,10 @@ export function SectionMovementPicker({
   async function handleConfirmSwiss(spec: SwissMovementSpec) {
     setSaving(true);
     try {
-      await setSectionSwissMovement(gameId, section, spec);
+      await saveSectionMovement(gameId, section, {
+        source: "SWISS",
+        swiss: spec,
+      });
       onDone?.();
       onSelected?.();
     } catch (err) {
@@ -149,7 +147,10 @@ export function SectionMovementPicker({
   async function handleConfirmSwissTeams(spec: SwissTeamsMovementSpec) {
     setSaving(true);
     try {
-      await setSectionSwissTeamsMovement(gameId, section, spec);
+      await saveSectionMovement(gameId, section, {
+        source: "SWISS_TEAMS",
+        swissTeams: spec,
+      });
       onDone?.();
       onSelected?.();
     } catch (err) {
@@ -162,20 +163,18 @@ export function SectionMovementPicker({
   async function handleConfirm(movement: RecommendedMovement) {
     setSaving(true);
     try {
-      if (movement.specRef.source === "generated") {
-        await setSectionMitchellMovement(
-          gameId,
-          section,
-          movement.specRef.spec,
-        );
-      } else {
-        await setSectionMovementSpec(
-          gameId,
-          section,
-          movement.specRef.id,
-          movement.boardsPerRound,
-        );
-      }
+      const { specRef } = movement;
+      await saveSectionMovement(
+        gameId,
+        section,
+        specRef.source === "generated"
+          ? { source: "MITCHELL", mitchell: specRef.spec }
+          : {
+              source: "SPEC",
+              specId: specRef.id,
+              boardsPerRound: movement.boardsPerRound,
+            },
+      );
       setPreview(null);
       onDone?.();
       onSelected?.();

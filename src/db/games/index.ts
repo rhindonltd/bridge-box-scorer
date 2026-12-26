@@ -33,11 +33,6 @@ export function createDb(gameId: string): Db {
   const dbFile = gameDbFile(gameId);
   if (!dbFile)
     throw new Error(`Not a valid game id: ${JSON.stringify(gameId)}`);
-  /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
-  if (typeof window !== "undefined") {
-    throw new Error("SQLite can only be used on the server");
-  }
-  /* v8 ignore stop */
 
   const dir = gamesDir();
 
@@ -81,12 +76,6 @@ export function closeDb(gameId: string): void {
 export function getDb(gameId: string): Db | null {
   const cached = dbInstances.get(gameId);
   if (cached?.$client.open) return cached;
-
-  /* v8 ignore start -- server-only guard; window is always undefined under the node test env */
-  if (typeof window !== "undefined") {
-    throw new Error("SQLite can only be used on the server");
-  }
-  /* v8 ignore stop */
 
   // An id that isn't a safe file name names no game.
   const dbFile = gameDbFile(gameId);

@@ -3,13 +3,13 @@ import "server-only";
 import { getDb } from "@/db/game-index";
 import { and, gte, isNull } from "drizzle-orm";
 import { BridgeGame, games } from "@/db/game-index/schema";
+import { localDateOnly } from "@/model/event-date";
 import { isGameCompleted } from "./is-game-completed";
 
 export async function findJoinableGames(): Promise<BridgeGame[]> {
   // eventDate is stored as a date-only string ("YYYY-MM-DD"), so compare
   // against today's local date in the same format.
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = localDateOnly(new Date());
 
   const db = getDb();
 

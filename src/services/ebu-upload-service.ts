@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isoDateParts } from "@/model/event-date";
 import type { BridgeGame } from "@/db/game-index/schema";
 import { Db } from "@/db/games";
 import { TournamentLevel } from "@/model/game-types";
@@ -45,8 +46,8 @@ function usebioFilename(game: BridgeGame): string {
 
 /** Convert an ISO date (`YYYY-MM-DD...`) to the EBU's `YYYYMMDD` form. */
 function toEbuDate(eventDate: string): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(eventDate);
-  return match ? `${match[1]}${match[2]}${match[3]}` : null;
+  const parts = isoDateParts(eventDate);
+  return parts ? `${parts.year}${parts.month}${parts.day}` : null;
 }
 
 /**

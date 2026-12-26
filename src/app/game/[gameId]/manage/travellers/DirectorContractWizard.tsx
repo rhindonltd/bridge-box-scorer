@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { ContractCode, buildContractCode } from "@/model/contract";
-import { cardOf, type Card } from "@/model/common";
+import type { ContractCode } from "@/model/contract";
+import type { Card } from "@/model/common";
 import { PlayedContractCode, SpecialBoardOutcome } from "@/model/result";
 import {
   useContractEntry,
@@ -220,22 +220,10 @@ export function DirectorContractWizard({
       return;
     }
 
-    // The confirm step is only reachable after level, suit and declarer
-    // have all been chosen (or via a special outcome, handled above), so the
-    // "incomplete contract" else path here is defensive and unreachable.
-    /* v8 ignore next -- unreachable: confirm requires a complete contract */
-    if (level && suit && declarer !== null) {
-      const contractCode = buildContractCode(level, suit, dbl, declarer);
-      const lead = cardOf(leadSuit, leadRank);
-
-      const numericResult = resultMode === "down" ? -resultValue : resultValue;
-      onComplete({
-        type: "contract",
-        contract: contractCode,
-        result: numericResult,
-        lead,
-      });
-    }
+    onComplete({
+      type: "contract",
+      ...contract.playedResult(resultMode, resultValue),
+    });
   };
 
   // --- Hub routing: entering the contract branch clears any stale state so a

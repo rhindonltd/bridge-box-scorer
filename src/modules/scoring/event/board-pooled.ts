@@ -24,7 +24,7 @@ import type { ScoringType } from "@/model/game-types";
 import type { SwissVpMode } from "@/model/event-format";
 import type { DetailSink, AdjustedBoardScore } from "./types";
 import { pairsMatchResult, roomOf } from "./detail-records";
-import { groupBy } from "./fields";
+import { groupBy } from "@/model/group-by";
 
 /**
  * Pairs scoring: Swiss Pairs by Victory Points, or board-pooled (each board

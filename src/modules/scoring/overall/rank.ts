@@ -23,8 +23,11 @@ export function rank<T>(
   while (i < sorted.length) {
     const start = i;
     const value = getValue(sorted[i]);
-
-    // Group equal values (within epsilon)
+    // The row that starts a group is always in it. Advancing past it first
+    // means a value that equals nothing (NaN) still makes progress; testing it
+    // against itself instead would loop forever.
+    i++;
+    // Group the following equal values (within epsilon).
     while (
       i < sorted.length &&
       Math.abs(getValue(sorted[i]) - value) < epsilon

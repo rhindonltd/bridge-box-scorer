@@ -48,7 +48,7 @@ This design **replaces** it.
 
 Relevant current code (to be reworked):
 
-- Spec/schema: `swissTeamsSpecSchema` (`src/model/selected-movement.ts`),
+- Spec/schema: `swissTeamsSpecSchema` (`src/model/selected-movement/swiss-teams-spec.ts`),
   `oddHandling: "BYE" | "TRIANGLE"`.
 - Draw engine: `chooseTeamTriangle`, `expandTeamTriangle`, `drawSwissTeamsRound`
   (`src/movement/swiss-teams/swiss-teams-pairing.ts`).
@@ -460,7 +460,7 @@ this step (it is replaced in later steps).
 
 ### Step 1 — Spec/schema: `oddRoundPlan` with grouped LONG
 
-- `swissTeamsSpecSchema` (`src/model/selected-movement.ts`):
+- `swissTeamsSpecSchema` (`src/model/selected-movement/swiss-teams-spec.ts`):
   `oddHandling: "BYE" | "TRIPLE"`; add `oddRoundPlan?: (…)[]` per §3
   (`"BYE" | "SHORT" | { kind: "LONG"; group: number }`), with a `superRefine`
   enforcing: length === rounds; each LONG group id appears in exactly two

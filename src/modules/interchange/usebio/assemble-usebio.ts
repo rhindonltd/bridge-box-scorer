@@ -23,7 +23,7 @@ import type {
   UsebioSwissTeamsData,
   UsebioTeam,
   UsebioTeamTravellerLine,
-} from "./generate-usebio";
+} from "./usebio-types";
 import { buildTravellerLine } from "./traveller-line";
 import {
   buildTeamPairing,

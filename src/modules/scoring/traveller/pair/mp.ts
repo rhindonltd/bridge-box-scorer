@@ -1,14 +1,11 @@
 import { prepare } from "@/modules/scoring/traveller/common";
 import { PairLine } from "./common";
 import {
-  artificialPercents,
   classifyOutcome,
   matchpointsAgainst,
   neuberg,
-  weightedComponentScores,
+  readAssignedOutcome,
 } from "./assigned";
-import { AVE_PERCENT } from "@/model/artificial-score";
-
 export type MatchpointLine = PairLine & {
   score: number | null;
   maxMatchPoints: number;
@@ -36,9 +33,10 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
   const realLines = prepared.filter(
     (p) => p.score !== null && classifyOutcome(p.line.outcome) === "real",
   );
-  const assignedLines = prepared.filter(
-    (p) => classifyOutcome(p.line.outcome) !== "real",
-  );
+  const assignedLines = prepared.flatMap((p) => {
+    const assigned = readAssignedOutcome(board, p.line.outcome);
+    return assigned.kind === "real" ? [] : [{ ...p, assigned }];
+  });
 
   const totalLines = realLines.length + assignedLines.length;
 
@@ -100,13 +98,8 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
 
   // --- Assigned lines ---
   for (const entry of assignedLines) {
-    const outcome = entry.line.outcome;
-    const kind = classifyOutcome(outcome);
-
-    if (kind === "artificial") {
-      const pct = artificialPercents(outcome);
-      /* v8 ignore next -- classifyOutcome==="artificial" guarantees a parse */
-      const { ns, ew } = pct ?? { ns: AVE_PERCENT, ew: AVE_PERCENT };
+    if (entry.assigned.kind === "artificial") {
+      const { ns, ew } = entry.assigned;
       result.push({
         ...entry.line,
         score: null,
@@ -120,10 +113,7 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
     }
 
     // Weighted: average each component's matchpoints vs the real field.
-    const components = weightedComponentScores(board, outcome);
-    /* v8 ignore next -- classifyOutcome==="weighted" guarantees a parse */
-    const comps = components ?? [];
-
+    const { components } = entry.assigned;
     let nsMatchPoints: number;
     if (realLines.length === 0) {
       // No real field to compare against — award the field average.
@@ -132,7 +122,7 @@ export function scoreMP(board: number, lines: PairLine[]): MatchpointLine[] {
       // Each component is matchpointed against ALL real lines as if it were
       // one more result on the board (so the field it was compared in has
       // `realLines.length + 1` results), then Neuberg-scaled to the full field.
-      nsMatchPoints = comps.reduce((acc, c) => {
+      nsMatchPoints = components.reduce((acc, c) => {
         const raw = matchpointsAgainst(c.score, realScores);
         const scaled = neuberg(raw, realLines.length + 1, totalLines);
         return acc + c.weight * scaled;

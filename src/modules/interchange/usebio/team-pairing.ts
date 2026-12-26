@@ -5,7 +5,7 @@ import {
   scoredIdFor,
 } from "@/model/participants";
 import { stripSectionPrefix } from "@/model/pair-label";
-import type { UsebioPlayer, UsebioTeamPair } from "./generate-usebio";
+import type { UsebioPlayer, UsebioTeamPair } from "./usebio-types";
 
 /**
  * A plain, framework-free view of one seat occupancy, as the teams USEBIO

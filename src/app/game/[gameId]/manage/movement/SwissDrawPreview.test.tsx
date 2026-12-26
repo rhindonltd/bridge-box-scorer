@@ -351,7 +351,7 @@ describe("SwissDrawPreview", () => {
       ack.named.halfMatch = null;
       setup(ack);
       expect(screen.getByTestId("draw-half-match")).toHaveTextContent(
-        /Pair & plays the whole round at table 1: Pair & in the first half, then Pair & swaps in/,
+        /Pair 1 plays the whole round at table 1: Pair 4 in the first half, then Pair 6 swaps in/,
       );
     });
   });

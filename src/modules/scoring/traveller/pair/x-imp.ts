@@ -2,13 +2,10 @@ import { computeCrossImps, prepare } from "@/modules/scoring/traveller/common";
 import { PairLine } from "./common";
 import {
   artificialImps,
-  artificialPercents,
   classifyOutcome,
   componentCrossImps,
-  weightedComponentScores,
+  readAssignedOutcome,
 } from "./assigned";
-import { AVE_PERCENT } from "@/model/artificial-score";
-
 export type XimpLine = PairLine & {
   score: number | null;
   nsCrossImps: number;
@@ -35,27 +32,19 @@ export function scoreXIMP(board: number, lines: PairLine[]): XimpLine[] {
     .map((p) => p.score!);
 
   return prepared.map(({ line, score }): XimpLine => {
-    const kind = classifyOutcome(line.outcome);
-
-    if (kind === "artificial") {
-      const pct = artificialPercents(line.outcome);
-      /* v8 ignore next -- classifyOutcome==="artificial" guarantees a parse */
-      const { ns, ew } = pct ?? { ns: AVE_PERCENT, ew: AVE_PERCENT };
+    const assigned = readAssignedOutcome(board, line.outcome);
+    if (assigned.kind === "artificial") {
       return {
         ...line,
         score: null,
-        nsCrossImps: artificialImps(ns),
-        ewCrossImps: artificialImps(ew),
+        nsCrossImps: artificialImps(assigned.ns),
+        ewCrossImps: artificialImps(assigned.ew),
       };
     }
-
-    if (kind === "weighted") {
-      const components = weightedComponentScores(board, line.outcome);
-      /* v8 ignore next -- classifyOutcome==="weighted" guarantees a parse */
-      const comps = components ?? [];
+    if (assigned.kind === "weighted") {
       // Each component is cross-IMPed against the real field (not including
       // itself), then weight-averaged.
-      const nsCrossImps = comps.reduce(
+      const nsCrossImps = assigned.components.reduce(
         (acc, c) => acc + c.weight * componentCrossImps(c.score, realScores),
         0,
       );

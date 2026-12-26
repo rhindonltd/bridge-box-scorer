@@ -1,3 +1,5 @@
+import { isoDateParts } from "@/model/event-date";
+
 /**
  * The year, month and day of a game's date, for the dates the file formats
  * write (`YYYY.MM.DD` in PBN, `DD/MM/YYYY` in USEBIO).
@@ -11,11 +13,8 @@
 export function eventDateParts(
   isoDate: string,
 ): { year: string; month: string; day: string } | null {
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
-  if (dateOnly) {
-    const [, year, month, day] = dateOnly;
-    return { year, month, day };
-  }
+  const fromText = isoDateParts(isoDate);
+  if (fromText) return fromText;
   const d = new Date(isoDate);
   if (isNaN(d.getTime())) return null;
   return {

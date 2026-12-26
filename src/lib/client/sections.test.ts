@@ -12,16 +12,7 @@ import {
   renameSection,
   deleteSection,
   updateSectionTables,
-  setSectionMovementSpec,
-  setSectionTeamsMovementSpec,
-  setSectionAmericanWhistTeamsMovement,
-  setSectionCirculationTeamsMovement,
-  setSectionMitchellMovement,
-  setSectionThurnerTeamsMovement,
-  setSectionStaggerTeamsMovement,
-  setSectionHeadToHeadTeamsMovement,
-  setSectionSwissMovement,
-  setSectionSwissTeamsMovement,
+  saveSectionMovement,
 } from "./sections";
 
 const okResponse = {
@@ -80,94 +71,21 @@ describe("sections client (HTTP)", () => {
     expect(body).toEqual({ tables: 12 });
   });
 
-  it("setSectionAmericanWhistTeamsMovement PUTs the American Whist setup", async () => {
-    await setSectionAmericanWhistTeamsMovement("g1", "A", {
-      teams: 5,
-      boardsPerRound: 4,
-    });
-    const { url, init, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(init.method).toBe("PUT");
-    expect(body).toEqual({
-      americanWhistTeams: { teams: 5, boardsPerRound: 4 },
-    });
-  });
-
-  it("setSectionHeadToHeadTeamsMovement PUTs the head-to-head setup", async () => {
-    await setSectionHeadToHeadTeamsMovement("g1", "A", { boardsPerRound: 12 });
-    const { url, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(body).toEqual({ headToHeadTeams: { boardsPerRound: 12 } });
-  });
-  it("setSectionStaggerTeamsMovement PUTs the Stagger setup", async () => {
-    await setSectionStaggerTeamsMovement("g1", "A", {
-      teams: 6,
-      boardsPerRound: 4,
-    });
-    const { url, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(body).toEqual({ staggerTeams: { teams: 6, boardsPerRound: 4 } });
-  });
-  it("setSectionThurnerTeamsMovement PUTs the Thurner setup", async () => {
-    await setSectionThurnerTeamsMovement("g1", "A", {
-      teams: 6,
-      boardsPerRound: 3,
-    });
-    const { url, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(body).toEqual({ thurnerTeams: { teams: 6, boardsPerRound: 3 } });
-  });
-  it("setSectionCirculationTeamsMovement PUTs the Circulation setup", async () => {
-    await setSectionCirculationTeamsMovement("g1", "A", { boardsPerRound: 8 });
-    const { url, init, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(init.method).toBe("PUT");
-    expect(body).toEqual({ circulationTeams: { boardsPerRound: 8 } });
-  });
-  it("setSectionTeamsMovementSpec PUTs the teams library id + boardsPerRound", async () => {
-    await setSectionTeamsMovementSpec("g1", "A", 7, 4);
-    const { url, init, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(init.method).toBe("PUT");
-    expect(body).toEqual({ teamsSpecId: 7, boardsPerRound: 4 });
-  });
-
-  it("setSectionMovementSpec PUTs /sections/[section]/movement with id + boardsPerRound", async () => {
-    await setSectionMovementSpec("g1", "A", 42, 2);
-    const { url, init, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(init.method).toBe("PUT");
-    expect(body).toEqual({ id: 42, boardsPerRound: 2 });
-  });
-
-  it("setSectionMitchellMovement PUTs /sections/[section]/movement with the mitchell spec", async () => {
-    const mitchell = { tables: 8, rounds: 8, boardsPerRound: 2 };
-    await setSectionMitchellMovement("g1", "A", mitchell);
-    const { body } = lastCall();
-    expect(body).toEqual({ mitchell });
-  });
-
-  it("setSectionSwissMovement PUTs /sections/[section]/movement with the swiss spec", async () => {
-    const swiss = {
-      tables: 6,
-      rounds: 8,
-      boardsPerRound: 3,
-      stationaryPairs: [1, 9],
+  it("saveSectionMovement PUTs the movement to /sections/[section]/movement", async () => {
+    const movement = {
+      source: "MITCHELL" as const,
+      mitchell: { tables: 8, rounds: 8, boardsPerRound: 2 },
     };
-    await setSectionSwissMovement("g1", "A", swiss);
+    await saveSectionMovement("g1", "A", movement);
     const { url, init, body } = lastCall();
     expect(url).toBe("/api/games/g1/sections/A/movement");
     expect(init.method).toBe("PUT");
-    expect(body).toEqual({ swiss });
+    expect(body).toEqual({ movement });
   });
 
-  it("setSectionSwissTeamsMovement PUTs /sections/[section]/movement with the swissTeams spec", async () => {
-    const swissTeams = { teams: 6, rounds: 7, boardsPerRound: 4 };
-    await setSectionSwissTeamsMovement("g1", "A", swissTeams);
-    const { url, init, body } = lastCall();
-    expect(url).toBe("/api/games/g1/sections/A/movement");
-    expect(init.method).toBe("PUT");
-    expect(body).toEqual({ swissTeams });
+  it("saveSectionMovement clears the movement with null", async () => {
+    await saveSectionMovement("g1", "A", null);
+    expect(lastCall().body).toEqual({ movement: null });
   });
 
   it("splitSection POSTs to /sections/split with the input", async () => {

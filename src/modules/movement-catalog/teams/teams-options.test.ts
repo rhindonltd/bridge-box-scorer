@@ -13,6 +13,8 @@ import {
   staggerPreview,
   thurnerOptions,
   thurnerPreview,
+  teamsOptionSelection,
+  type TeamsMovementOption,
 } from "./teams-options";
 
 describe("americanWhistOptions", () => {
@@ -237,5 +239,58 @@ describe("headToHeadPreview and headToHeadSetOut", () => {
       [1, 6],
       [7, 12],
     ]);
+  });
+});
+
+describe("teamsOptionSelection", () => {
+  const option = (ref: TeamsMovementOption["ref"]): TeamsMovementOption => ({
+    name: "Option",
+    rounds: 3,
+    boardsPerRound: 8,
+    boardsPerTeam: 24,
+    boardsInPlay: 24,
+    ref,
+  });
+
+  it.each([
+    [
+      { source: "americanWhist", spec: { teams: 5, boardsPerRound: 4 } },
+      {
+        source: "AMERICAN_WHIST_TEAMS",
+        americanWhistTeams: { teams: 5, boardsPerRound: 4 },
+      },
+    ],
+    [
+      { source: "circulation", spec: { boardsPerRound: 8 } },
+      { source: "CIRCULATION_TEAMS", circulationTeams: { boardsPerRound: 8 } },
+    ],
+    [
+      { source: "thurner", spec: { teams: 8, boardsPerRound: 3 } },
+      {
+        source: "THURNER_TEAMS",
+        thurnerTeams: { teams: 8, boardsPerRound: 3 },
+      },
+    ],
+    [
+      { source: "stagger", spec: { teams: 6, boardsPerRound: 4 } },
+      {
+        source: "STAGGER_TEAMS",
+        staggerTeams: { teams: 6, boardsPerRound: 4 },
+      },
+    ],
+    [
+      { source: "headToHead", spec: { boardsPerRound: 12 } },
+      { source: "HEAD_TO_HEAD_TEAMS", headToHeadTeams: { boardsPerRound: 12 } },
+    ],
+  ] as const)("saves a %o option as its movement", (ref, expected) => {
+    expect(teamsOptionSelection(option(ref))).toEqual(expected);
+  });
+
+  it("saves a library option with the option's boards per round", () => {
+    expect(teamsOptionSelection(option({ source: "library", id: 7 }))).toEqual({
+      source: "TEAMS_SPEC",
+      specId: 7,
+      boardsPerRound: 8,
+    });
   });
 });

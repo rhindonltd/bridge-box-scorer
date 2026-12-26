@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClock } from "@/lib/format-clock";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { TimerStatus } from "./timer-view-types";
 
@@ -20,12 +21,6 @@ export interface TimerLiveViewProps {
    * multi-section games).
    */
   headerSlot?: React.ReactNode;
-}
-
-function formatTime(totalSeconds: number) {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 /**
@@ -183,7 +178,7 @@ export function TimerLiveView({
       </div>
       <div className="flex justify-between mt-3">
         <span className="text-gray-500">Remaining</span>
-        <span className="font-medium">{formatTime(timer.remaining)}</span>
+        <span className="font-medium">{formatClock(timer.remaining)}</span>
       </div>
       <div className="flex justify-between mt-3">
         <span className="text-gray-500">Round</span>

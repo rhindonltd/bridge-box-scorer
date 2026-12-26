@@ -7,14 +7,14 @@ import fs from "node:fs";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 
 /**
- * Fills the system-database coverage gaps left by system.int.test.ts:
+ * The system database behaviour not covered by system.int.test.ts:
  *  - seedAdminKey (generates + persists a random key and writes the label file
  *    when absent, no-ops when a key already exists);
  *  - the "no stored hash -> false" early return in verifyAdminKey;
  *  - the synchronous system getDb behind findLoginSession, including its
  *    "data dir missing -> mkdir" branch.
  */
-describe("system db: coverage gaps", () => {
+describe("system db: admin key and data directory", () => {
   let harness: DbHarness;
 
   beforeEach(async () => {

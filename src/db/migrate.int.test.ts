@@ -21,8 +21,8 @@ describe("database migrate entry points", () => {
     harness = createDbHarness("game-index");
     await harness.setup();
 
-    const { runMigrations } = await import("@/db/game-index/migrate");
-    await expect(runMigrations()).resolves.toBeUndefined();
+    const { runGameIndexMigrations } = await import("@/db/game-index/migrate");
+    await expect(runGameIndexMigrations()).resolves.toBeUndefined();
   });
 
   it("runs the movements migrations against a provisioned db", async () => {

@@ -221,4 +221,18 @@ describe("rank", () => {
       },
     ]);
   });
+
+  it("finishes, without grouping, when a value is not a number", () => {
+    // Regression: a NaN never equals itself, which used to stop the grouping
+    // loop advancing and hang the caller.
+    const result = rank(
+      [
+        { id: "A", score: Number.NaN },
+        { id: "B", score: Number.NaN },
+      ],
+      (x) => x.score,
+    );
+    expect(result.map((r) => r.rank)).toEqual([1, 2]);
+    expect(result.every((r) => !r.tied)).toBe(true);
+  });
 });

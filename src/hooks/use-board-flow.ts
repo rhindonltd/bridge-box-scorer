@@ -104,6 +104,7 @@ export function useBoardFlow({
     handleBack,
     onBoardSelected,
     onLeadComplete: contract.onLeadComplete,
+    playedResult: contract.playedResult,
     setLeadSuit: contract.setLeadSuit,
     setLeadRank: contract.setLeadRank,
     onResultComplete: contract.onResultComplete,
