@@ -341,7 +341,7 @@ The core side is tested elsewhere: `src/services/usebio-service.int.test.ts` run
 
 The coverage gate requires 100% statements, branches, functions and lines (`npm run coverage`). Unreachable defensive branches are marked `/* v8 ignore … -- <reason> */` and each one states why.
 
-Journeys in `tests/journeys/` that exercise the files through the app: `pbn.journey.ts` (PBN download), `deal-entry.journey.ts` (includes the PBN file import), `usebio.journey.ts` (USEBIO download), `finalise-export.journey.ts`, `ebu-upload.journey.ts` and `bridgewebs-upload.journey.ts`. The upload journeys use mocks for the outside services.
+Journeys in `tests/journeys/` that exercise the files through the app: `deal-entry.journey.ts` (includes the PBN file import), `finalise-export.journey.ts` (both downloads), `ebu-upload.journey.ts` and `bridgewebs-upload.journey.ts`. The upload journeys use mocks for the outside services.
 
 ## Changing this module
 

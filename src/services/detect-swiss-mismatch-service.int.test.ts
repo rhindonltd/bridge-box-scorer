@@ -238,6 +238,88 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
       "EW",
     ]);
   });
+  it("a ruling adjusts only the ruled pair's VP for that round (§3.5.2)", async () => {
+    await setup();
+    // The same wrong round-2 draw again; every round-2 match is a 10-10 tie.
+    await setResult(1, 1, "6NTN=");
+    await setResult(1, 2, "3NTN=");
+    await setResult(1, 3, "1NTN=");
+    await materializeRound2([
+      { tableNumber: 1, ns: 1, ew: 3 },
+      { tableNumber: 2, ns: 2, ew: 4 },
+      { tableNumber: 3, ns: 5, ew: 6 },
+    ]);
+    await setResult(2, 1, "3NTN=");
+    await setResult(2, 2, "3NTN=");
+    await setResult(2, 3, "3NTN=");
+    const { detectSectionMismatches } =
+      await import("@/services/detect-swiss-mismatch-service");
+    const { computeSectionLeaderboards } =
+      await import("@/services/leaderboard-service");
+    const { markMismatch } =
+      await import("@/db/games/actions/set-board-result");
+    const { buildMismatch } = await import("@/model/swiss-mismatch");
+    const games = await import("@/db/games");
+    const db = (await games.getDb(gameId))!;
+    /** Each pair's round-2 VP, by pair id. */
+    const roundTwoVp = async () => {
+      const [section] = await computeSectionLeaderboards(db, gameId);
+      const lines = section.overallScore.lines as {
+        pairId: string;
+        vpByRound: Record<number, number>;
+      }[];
+      return Object.fromEntries(lines.map((l) => [l.pairId, l.vpByRound[2]]));
+    };
+    const rule = async (
+      candidate: Awaited<ReturnType<typeof detectSectionMismatches>>[number],
+      fault: "NOT" | "OWN",
+    ) =>
+      markMismatch(
+        db,
+        {
+          section: "A",
+          roundNumber: 2,
+          tableNumber: candidate.tableNumber,
+          boardNumber: candidate.boardNumber,
+        },
+        buildMismatch({
+          side: candidate.side,
+          direction: candidate.direction,
+          fault,
+        }),
+      );
+
+    const candidates = await detectSectionMismatches(gameId, "A");
+    // Pair 3 met a stronger opponent than the corrected draw gives; its
+    // opponent, pair 1, a weaker one.
+    const pair3 = candidates.find((c) => c.mismatchedId === 3)!;
+    const pair1 = candidates.find((c) => c.mismatchedId === 1)!;
+    expect([pair3.direction, pair1.direction]).toEqual(["HIGHER", "LOWER"]);
+
+    // Not its fault: compensated to 5 + 3/4 of its actual 10 VP = 12.5.
+    await rule(pair3, "NOT");
+    expect(await roundTwoVp()).toEqual({
+      A1: 10,
+      A2: 10,
+      A3: 12.5,
+      A4: 10,
+      A5: 10,
+      A6: 10,
+    });
+
+    // Its own fault: docked a quarter of its VP above 5 (8.75), rounded up in
+    // its favour to 9. Pair 3's ruling stands.
+    await rule(pair1, "OWN");
+    expect(await roundTwoVp()).toEqual({
+      A1: 9,
+      A2: 10,
+      A3: 12.5,
+      A4: 10,
+      A5: 10,
+      A6: 10,
+    });
+  });
+
   describe("a stationary pair marked after a round was drawn", () => {
     /**
      * Commit the CORRECT round-2 draw for these round-1 results (1v6, 2v4,

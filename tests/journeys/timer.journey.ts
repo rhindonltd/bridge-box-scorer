@@ -10,11 +10,7 @@ import {
 } from "../fixtures/game-setup";
 import { seatTwoTableField } from "../fixtures/join";
 import { deleteGame } from "../fixtures/delete-game";
-import {
-  newParticipant,
-  setUpStartedTwoSectionGame,
-  pickMovementForSection,
-} from "./support";
+import { newParticipant, pickMovementForSection } from "./support";
 
 /**
  * Session-timer journey (director manage + display, two contexts).
@@ -33,6 +29,14 @@ import {
  * The timer counts down in real time, so we use short durations and assert
  * observable display states (Round label, PAUSED, MM:SS, Move) with generous
  * timeouts rather than exact remaining values.
+ *
+ * What each control does to the clock is checked without a browser: the engine
+ * (adjust, "apply to all subsequent phases", breaks, next / previous phase) in
+ * src/modules/timer/bridge-timer-engine.test.ts; each control's save and
+ * broadcast in src/socket/handlers/timer/*.int.test.ts; promotion at the start
+ * in src/services/timer/promote-timer.int.test.ts; the director's status panel
+ * in TimerLiveView.test.tsx; the display's break screen and section chooser in
+ * DisplayTimerPage.test.tsx and TimerPage.test.tsx.
  */
 
 /**
@@ -61,32 +65,6 @@ async function openTimerDisplay(page: Page, gameId: string): Promise<void> {
   } catch {
     await page.reload();
     await expect(page.getByText("Connecting")).toBeHidden({ timeout: 15000 });
-  }
-}
-
-/**
- * Navigate the director to the live/config timer manager. `startGame` lands on
- * `/manage` and the app may still be settling that navigation, so a plain goto
- * can be "interrupted by another navigation"; wait for the URL to commit.
- */
-async function gotoManageTimer(page: Page, gameId: string): Promise<void> {
-  // `startGame` triggers a client-side redirect to `/manage` that can fire just
-  // after we navigate, interrupting the goto. Let any such redirect settle
-  // first (best-effort — it's a no-op if we're already elsewhere), then go.
-  await page
-    .waitForURL(new RegExp(`/game/${gameId}/manage$`), { timeout: 5000 })
-    .catch(() => {});
-  // Retry the goto once if a late redirect still interrupts the first attempt.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await page.goto(`/game/${gameId}/manage/timer`, { waitUntil: "commit" });
-      await page.waitForLoadState("domcontentloaded");
-      return;
-    } catch (err) {
-      if (attempt === 1) throw err;
-      // A late redirect interrupted it: let that land, then try again.
-      await page.waitForLoadState("domcontentloaded").catch(() => {});
-    }
   }
 }
 
@@ -263,110 +241,6 @@ test.describe("Session timer: autosave, promote-on-start, and live control", () 
       await displayPage.context().close();
     }
   });
-
-  test("adjusting the current phase, and later phases of its type, updates the live timer", async ({
-    browser,
-  }) => {
-    test.setTimeout(120_000);
-    // A long play phase (and relative assertions below) keep this independent
-    // of how long the setup took before the director pauses the clock.
-    const { directorPage, gameId } = await setUpStartedGameWithSavedTimer(
-      browser,
-      `Timer Adjust ${Date.now()}`,
-      { playSeconds: 120, moveSeconds: 10 },
-    );
-    const displayPage = await newParticipant(browser);
-    const clock = displayPage.getByText(/^\d{2}:\d{2}$/);
-    const toSeconds = (mmss: string) => {
-      const [m, s] = mmss.split(":").map(Number);
-      return m * 60 + s;
-    };
-    const toMmss = (total: number) =>
-      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-    try {
-      await openTimerDisplay(displayPage, gameId);
-      await expect(displayPage.getByText("Round 1 of 3")).toBeVisible({
-        timeout: 15000,
-      });
-      await gotoManageTimer(directorPage, gameId);
-      // Pause first so the remaining value is frozen and exact assertions hold.
-      // (Promotion starts the timer running.)
-      await directorPage
-        .getByRole("button", { name: "Pause", exact: true })
-        .click();
-      await expect(displayPage.getByText("PAUSED")).toBeVisible({
-        timeout: 15000,
-      });
-      const frozen = toSeconds(await clock.innerText());
-      // Adjust +1m: the display shows exactly one minute more.
-      await directorPage.getByRole("button", { name: "+1m" }).click();
-      await expect(clock).toHaveText(toMmss(frozen + 60), { timeout: 15000 });
-      // Tick "Apply to all subsequent phases of this type" and take 15s off:
-      // the current phase drops by 15s and every LATER play phase is shortened
-      // by the same 15s (120s -> 105s). The point is round 2's play starts from
-      // the shortened length, NOT the original 02:00.
-      await directorPage
-        .getByRole("checkbox", {
-          name: "Apply to all subsequent phases of this type",
-        })
-        .check();
-      await directorPage.getByRole("button", { name: "\u221215s" }).click();
-      await expect(clock).toHaveText(toMmss(frozen + 45), { timeout: 15000 });
-      // Next: play -> move (Move for Round 2); Next: move -> round 2 play.
-      await directorPage.getByRole("button", { name: "Next phase" }).click();
-      await expect(displayPage.getByText("Move for Round 2")).toBeVisible({
-        timeout: 15000,
-      });
-      await directorPage.getByRole("button", { name: "Next phase" }).click();
-      await expect(displayPage.getByText("Round 2 of 3")).toBeVisible({
-        timeout: 15000,
-      });
-      // Round 2's play is running down from 01:45, so it can't read 02:00 (or
-      // anything over 01:45) unless the change failed to carry forward.
-      await expect(clock).toHaveText(/^(00:[0-5]\d|01:[0-4]\d)$/, {
-        timeout: 15000,
-      });
-    } finally {
-      await deleteGame(directorPage, gameId);
-      await directorPage.context().close();
-      await displayPage.context().close();
-    }
-  });
-  test("a scheduled break shows the break screen on the display", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-
-    const { directorPage, gameId } = await setUpStartedGameWithSavedTimer(
-      browser,
-      `Timer Break ${Date.now()}`,
-      { playSeconds: 20, moveSeconds: 10, breakAfterRound: 1, breakMinutes: 2 },
-    );
-    const displayPage = await newParticipant(browser);
-
-    try {
-      await openTimerDisplay(displayPage, gameId);
-      await expect(displayPage.getByText("Round 1 of 3")).toBeVisible({
-        timeout: 15000,
-      });
-
-      // Advance one phase from round 1's play: the gap after round 1 is the
-      // scheduled break, so the display shows the break screen.
-      await gotoManageTimer(directorPage, gameId);
-      await directorPage.getByRole("button", { name: "Next phase" }).click();
-
-      await expect(displayPage.getByText("Break")).toBeVisible({
-        timeout: 15000,
-      });
-      await expect(displayPage.getByText(/Next round starts at/)).toBeVisible({
-        timeout: 15000,
-      });
-    } finally {
-      await deleteGame(directorPage, gameId);
-      await directorPage.context().close();
-      await displayPage.context().close();
-    }
-  });
 });
 
 test.describe("Timer config screen (pre-start)", () => {
@@ -418,87 +292,6 @@ test.describe("Timer config screen (pre-start)", () => {
   // browser test. It is already covered at the unit level: the validation logic
   // in `src/modules/timer/breaks.test.ts` and the alert rendering in
   // `TimerConfigView.test.tsx` / `TimerLiveView.test.tsx`.
-});
-
-test.describe("Timer live status panel and apply-to-future adjust", () => {
-  test("the live status panel reflects state and apply-to-future carries the adjust forward", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-
-    const { directorPage, gameId } = await setUpStartedGameWithSavedTimer(
-      browser,
-      `Timer Status Panel ${Date.now()}`,
-      { playSeconds: 40, moveSeconds: 10 },
-    );
-
-    try {
-      // startGame lands on /manage; navigate to the timer route waiting for the
-      // URL to commit so a still-settling post-start redirect can't interrupt.
-      await gotoManageTimer(directorPage, gameId);
-
-      // The live status panel shows Status / Remaining / Round labels with
-      // live values. Pause so the values are stable, then read them from the
-      // panel (scoped by its labels).
-      await directorPage
-        .getByRole("button", { name: "Pause", exact: true })
-        .click();
-
-      // Status row reads "paused" once paused (capitalised in the UI, matched
-      // case-insensitively). Use exact label text (the event name also contains
-      // the word "Status").
-      await expect(
-        directorPage.getByText("Status", { exact: true }),
-      ).toBeVisible({ timeout: 15000 });
-      await expect(directorPage.getByText(/^paused$/i)).toBeVisible({
-        timeout: 15000,
-      });
-      // Round row shows the current round (1).
-      await expect(
-        directorPage.getByText("Round", { exact: true }),
-      ).toBeVisible();
-      // Remaining shows a MM:SS value.
-      await expect(
-        directorPage.getByText("Remaining", { exact: true }),
-      ).toBeVisible();
-      await expect(directorPage.getByText(/^\d{2}:\d{2}$/).first()).toBeVisible(
-        { timeout: 15000 },
-      );
-
-      // Tick "Apply to all subsequent phases of this type" then add +1m. With
-      // apply-to-future ON the adjustment carries to LATER play phases too.
-      // Toggle via the wrapping label (clicking the bare checkbox is flaky in
-      // the narrow mobile layout — it can sit just outside the scroll viewport).
-      await directorPage
-        .getByText("Apply to all subsequent phases of this type")
-        .click();
-      await directorPage.getByRole("button", { name: "+1m" }).click();
-
-      // Step forward to round 2's PLAY phase (play -> move -> play). Its base
-      // play duration is well under a minute, so with the +1m applied to future
-      // play phases round 2 now starts at MORE than a minute — assert the
-      // minutes digits are non-zero rather than an exact value (the timer is
-      // running and counting down), proving the adjustment carried forward.
-      await directorPage.getByRole("button", { name: "Next phase" }).click();
-      await directorPage.getByRole("button", { name: "Next phase" }).click();
-
-      const displayPage = await newParticipant(browser);
-      try {
-        await openTimerDisplay(displayPage, gameId);
-        await expect(displayPage.getByText("Round 2 of 3")).toBeVisible({
-          timeout: 15000,
-        });
-        await expect(displayPage.getByText(/^(?!00:)\d{2}:\d{2}$/)).toBeVisible(
-          { timeout: 15000 },
-        );
-      } finally {
-        await displayPage.context().close();
-      }
-    } finally {
-      await deleteGame(directorPage, gameId);
-      await directorPage.context().close();
-    }
-  });
 });
 
 test.describe("Timer config (multi-section): per-section picker & autosave", () => {
@@ -574,45 +367,6 @@ test.describe("Timer config (multi-section): per-section picker & autosave", () 
     } finally {
       await deleteGame(page, gid);
       await page.context().close();
-    }
-  });
-});
-
-test.describe("Timer display (multi-section)", () => {
-  test("multi-section shows a section chooser; single-section skips it", async ({
-    browser,
-  }) => {
-    test.setTimeout(180_000);
-
-    // Multi-section game → the timer display shows the section chooser.
-    const { directorPage, gameId } = await setUpStartedTwoSectionGame(
-      browser,
-      `Timer Sections ${Date.now()}`,
-    );
-    const displayPage = await newParticipant(browser);
-
-    try {
-      await displayPage.goto(`/game/${gameId}/display/timer`);
-      await expect(displayPage.getByText("Choose a section")).toBeVisible({
-        timeout: 15000,
-      });
-      // Choosing a section leaves the chooser and enters that section's timer
-      // view. This game has no configured timer, so the view shows the
-      // "Connecting…" placeholder (proving the chooser resolved to a section).
-      await displayPage
-        .getByRole("button", { name: "A", exact: true })
-        .first()
-        .click();
-      await expect(displayPage.getByText("Choose a section")).toBeHidden({
-        timeout: 15000,
-      });
-      await expect(displayPage.getByText("Connecting")).toBeVisible({
-        timeout: 15000,
-      });
-    } finally {
-      await deleteGame(directorPage, gameId);
-      await directorPage.context().close();
-      await displayPage.context().close();
     }
   });
 });

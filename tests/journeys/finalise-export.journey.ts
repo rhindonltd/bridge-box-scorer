@@ -8,7 +8,6 @@ import {
   type SeedGameResult,
 } from "../fixtures/seeded-game";
 import { finaliseGame } from "../fixtures/game-setup";
-import { fetchAdminToken } from "../fixtures/settings";
 import { gotoStable } from "./support";
 
 /**
@@ -21,8 +20,12 @@ import { gotoStable } from "./support";
  * (players included) can download the results; only a director sees the
  * uploads, the tournament level and Reopen game.
  *
- * Club details are a device setting shared by every journey on the one test
- * server, so the full-cycle test saves them through the admin API.
+ * The E2E box is set up with club details (src/scripts/e2e/e2e-prepare.ts),
+ * which both results files need.
+ *
+ * The download screens' states (club not configured, errors) are checked in
+ * DownloadPbnPage.test.tsx and DownloadUsebioPage.test.tsx, and the files'
+ * content in the pbn and usebio route tests.
  */
 
 /** Seed a game and open a director device on its manage menu. */
@@ -117,13 +120,6 @@ test.describe("Finalise Game and Export Game", () => {
     const playerContext = await newDevice(browser);
     const player = await playerContext.newPage();
     try {
-      const adminToken = await fetchAdminToken(request);
-      const clubRes = await request.post("/api/system/club", {
-        headers: { "x-admin-token": adminToken },
-        data: { name: "E2E Bridge Club", clubNumber: "12345" },
-      });
-      expect(clubRes.ok()).toBe(true);
-
       // Every result is in, so the director can finalise. That returns to the
       // main menu.
       await finaliseGame(director, game.gameId);
@@ -182,6 +178,18 @@ test.describe("Finalise Game and Export Game", () => {
         data: { eventName: "Renamed while finalised" },
       });
       expect(edit.status()).toBe(409);
+
+      // The director downloads the USEBIO file, with the club details shown.
+      await gotoStable(director, `/game/${game.gameId}/export/download-usebio`);
+      await expect(director.getByTestId("usebio-club-name")).toHaveText(
+        "E2E Bridge Club",
+        { timeout: 15000 },
+      );
+      const usebioPromise = director.waitForEvent("download", {
+        timeout: 15000,
+      });
+      await director.getByRole("button", { name: "Download USEBIO" }).click();
+      expect((await usebioPromise).suggestedFilename()).toMatch(/\.xml$/);
 
       // The director's export page shows the director controls.
       await gotoStable(director, `/game/${game.gameId}/export`);

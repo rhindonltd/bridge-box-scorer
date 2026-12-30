@@ -8,7 +8,7 @@ import {
   startBridgewebsMock,
   type BridgewebsMock,
 } from "../fixtures/bridgewebs-mock";
-import { setUpStartedTwoTableGame, expectInlineError } from "./support";
+import { setUpStartedTwoTableGame } from "./support";
 
 /**
  * BridgeWebs upload journey.
@@ -23,6 +23,10 @@ import { setUpStartedTwoTableGame, expectInlineError } from "./support";
  * As a safety net these tests only run when the app is pointed at a LOOPBACK
  * host, so a run against a real/remote BridgeWebs (e.g. an operator-supplied
  * sandbox) skips rather than uploading to it.
+ *
+ * A BridgeWebs-reported failure is checked without a browser: its message in
+ * UploadBridgewebsPage.test.tsx and the server side in the bridgewebs/upload
+ * route test.
  */
 
 /** True when BRIDGEWEBS_API_BASE points at a loopback host (our mock). */
@@ -49,19 +53,6 @@ async function setBridgewebsCredentials(
   const res = await request.post("/api/system/bridgewebs", {
     headers: { "x-admin-token": adminToken },
     data: { club, password },
-  });
-  expect(res.ok()).toBe(true);
-}
-
-async function setClubInfo(
-  request: APIRequestContext,
-  name: string,
-  clubNumber: string,
-): Promise<void> {
-  const adminToken = await fetchAdminToken(request);
-  const res = await request.post("/api/system/club", {
-    headers: { "x-admin-token": adminToken },
-    data: { name, clubNumber },
   });
   expect(res.ok()).toBe(true);
 }
@@ -101,7 +92,6 @@ test.describe("BridgeWebs upload", () => {
       // Prerequisites: club info (for the USEBIO file) + BridgeWebs credentials
       // (so the upload is enabled and routes to our mock), and a finalised game
       // (every result in, then finalised: uploads only open after that).
-      await setClubInfo(request, "E2E Bridge Club", "12345");
       await setBridgewebsCredentials(request, "e2eclub", "secret");
       await confirmEntireGame(request, gameId);
       await finaliseGame(directorPage, gameId);
@@ -135,44 +125,4 @@ test.describe("BridgeWebs upload", () => {
       await Promise.all(Object.values(seats).map((p) => p.context().close()));
     }
   });
-
-  test("a BridgeWebs-reported failure is surfaced inline", async ({
-    browser,
-    request,
-  }) => {
-    test.setTimeout(120_000);
-
-    mock.reset();
-    mock.setReply("failure");
-
-    const { directorPage, gameId, seats } = await setUpStartedTwoTableGame(
-      browser,
-      `BW Upload Fail ${Date.now()}`,
-      { recordOpeningLead: false },
-    );
-
-    try {
-      await setClubInfo(request, "E2E Bridge Club", "12345");
-      await setBridgewebsCredentials(request, "e2eclub", "secret");
-      await confirmEntireGame(request, gameId);
-      await finaliseGame(directorPage, gameId);
-      await directorPage.goto(`/game/${gameId}/export/upload-bridgewebs`);
-      await directorPage
-        .getByRole("button", { name: "Upload to BridgeWebs" })
-        .click();
-      // A non-"Successful" reply renders as an inline error (not a status).
-      await expectInlineError(directorPage, /Upload failed/i);
-    } finally {
-      await deleteGame(directorPage, gameId);
-      await directorPage.context().close();
-      await Promise.all(Object.values(seats).map((p) => p.context().close()));
-    }
-  });
-
-  // The not-configured state (alert + disabled Upload button) is a shared
-  // device-level singleton with no API to clear it (the save route rejects a
-  // blank club code), so it cannot be forced deterministically here. It is
-  // already unit-covered in UploadBridgewebsPage.test.tsx ("disables upload and
-  // points to Settings when not configured"), so it is intentionally not
-  // re-driven as an E2E.
 });

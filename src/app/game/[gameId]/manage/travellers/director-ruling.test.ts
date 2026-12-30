@@ -125,6 +125,21 @@ describe("rulingOptionsFor", () => {
     }
   });
 
+  it("offers the teams rulings and the mismatch, but not the pairs void, for Swiss Teams", () => {
+    expect(
+      rulingOptionsFor({
+        gameType: "TEAMS",
+        eventFormat: "SWISS",
+        scoringType: "IMP_VP",
+      }),
+    ).toEqual({
+      allowTeamsRulings: true,
+      boardComparison: false,
+      allowPairsVoid: false,
+      allowMismatch: true,
+      teamsMismatch: true,
+    });
+  });
   it("offers none of them for an ordinary pairs game", () => {
     expect(
       Object.values(

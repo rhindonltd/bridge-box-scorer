@@ -1,6 +1,7 @@
 name: Nightly
 # The slow suites: every Playwright journey and every Storybook story test.
-# Too slow for each pull request (the journeys alone take about 13 minutes),
+# Too slow for each pull request (the journeys take about 9 minutes on a laptop
+# for both devices, longer on a 2-worker runner),
 # so they run once a night on main, and on demand from the Actions tab.
 on:
   schedule:
@@ -30,8 +31,13 @@ jobs:
         env:
           DATABASE_URL: ${{ runner.temp }}/data
           DATABASE_GAMES_URL: ${{ runner.temp }}/data/games
-      # CI=1 gives the suite one worker and two retries (playwright.config.ts).
-      - run: npx playwright test --project=webkit --project=journeys-phone --project=journeys-tablet
+      # CI=1 gives the suite two workers and two retries (playwright.config.ts).
+      - run: npx playwright test --project=webkit
+      # The journeys: on each device, the box-wide ones one at a time, then the
+      # rest in parallel (scripts/run-journeys.mjs).
+      - run: npm run journey:all
+        # Run the journeys even when a desktop spec above failed.
+        if: ${{ !cancelled() }}
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

@@ -14,9 +14,11 @@ import { finaliseGame } from "../fixtures/game-setup";
  * tests never reach the real EBU. As a safety net they only run when both
  * point at a LOOPBACK host.
  *
- * Tests run in order. EBU details live in the (per-run) device settings and are
- * shared with other journeys, so the "unconfigured" view is produced by
- * intercepting the status read rather than relying on a fresh device.
+ * This is the one run of the whole workflow through the real EBU client. The
+ * other outcomes (not configured, a refused session, advisories, the EBU
+ * unreachable) are checked without a browser: their messages in
+ * UploadEbuPage.test.tsx, the server side in the ebu/upload route test, and
+ * the client's handling of each reply in src/lib/ebu/client.test.ts.
  */
 function loopback(value: string | undefined): boolean {
   if (!value) return false;
@@ -40,15 +42,6 @@ async function saveEbuCredentials(
   const res = await request.post("/api/system/ebu", {
     headers: { "x-admin-token": adminToken },
     data: { ebuNumber, password },
-  });
-  expect(res.ok()).toBe(true);
-}
-
-async function saveClub(request: APIRequestContext) {
-  const adminToken = await fetchAdminToken(request);
-  const res = await request.post("/api/system/club", {
-    headers: { "x-admin-token": adminToken },
-    data: { name: "E2E Bridge Club", clubNumber: "12345" },
   });
   expect(res.ok()).toBe(true);
 }
@@ -91,45 +84,11 @@ test.describe.serial("EBU results submission", () => {
   });
   test.beforeEach(() => mock.reset());
 
-  test("without EBU credentials the page says so and cannot submit", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-    const { director } = await finishedGameOnEbuPage(browser);
-    // Present the device as unconfigured whatever it currently holds (other
-    // journeys save EBU details, and phone and tablet share one server).
-    await director.route("**/api/system/ebu", (route) =>
-      route.request().method() === "GET"
-        ? route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify({
-              success: true,
-              result: { configured: false, ebuNumber: null },
-            }),
-          })
-        : route.continue(),
-    );
-    await director.reload();
-    try {
-      await expect(director.getByText(/EBU is not configured/)).toBeVisible({
-        timeout: 15000,
-      });
-      await expect(
-        director.getByRole("button", { name: "Submit to EBU" }),
-      ).toBeDisabled();
-      expect(mock.calls()).toHaveLength(0);
-    } finally {
-      await closeDevices(director);
-    }
-  });
-
   test("a finished game is parsed, its players checked, and submitted", async ({
     browser,
     request,
   }) => {
     test.setTimeout(90_000);
-    await saveClub(request);
     await saveEbuCredentials(request, "123456", "s3cret");
     const { director } = await finishedGameOnEbuPage(browser);
     try {
@@ -164,68 +123,6 @@ test.describe.serial("EBU results submission", () => {
       const submitted = JSON.stringify(calls[3].data);
       expect(submitted).toContain('"check":"chk-477484"');
       expect(submitted).toContain('"check":"chk-404476"');
-    } finally {
-      await closeDevices(director);
-    }
-  });
-
-  test("a submission the EBU rejects shows the EBU's reason", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-    mock.setMode("rejected");
-    const { director } = await finishedGameOnEbuPage(browser);
-    try {
-      await director.getByRole("button", { name: "Submit to EBU" }).click();
-      await expect(
-        director.getByRole("alert").filter({ hasText: "rejected" }),
-      ).toContainText("Session rejected: duplicate event", { timeout: 20000 });
-      await expect(director.getByRole("status")).toHaveCount(0);
-    } finally {
-      await closeDevices(director);
-    }
-  });
-
-  test("duplicate-date and surname-mismatch notes are shown but do not block", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-    mock.setDuplicates(2);
-    mock.setPlayerMismatch(true);
-    const { director } = await finishedGameOnEbuPage(browser);
-    try {
-      await director.getByRole("button", { name: "Submit to EBU" }).click();
-      await expect(director.getByRole("status")).toContainText(
-        "session E2E-4242",
-        {
-          timeout: 20000,
-        },
-      );
-      await expect(
-        director.getByText(
-          /already has 2 session\(s\) submitted for this date/,
-        ),
-      ).toBeVisible();
-      await expect(
-        director.getByText(/1 player\(s\) have a surname that does not match/),
-      ).toBeVisible();
-    } finally {
-      await closeDevices(director);
-    }
-  });
-
-  test("bad credentials surface as a connection problem, not a success", async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-    mock.setMode("unauthorized");
-    const { director } = await finishedGameOnEbuPage(browser);
-    try {
-      await director.getByRole("button", { name: "Submit to EBU" }).click();
-      await expect(director.getByText(/Could not reach the EBU/)).toBeVisible({
-        timeout: 20000,
-      });
-      await expect(director.getByRole("status")).toHaveCount(0);
     } finally {
       await closeDevices(director);
     }

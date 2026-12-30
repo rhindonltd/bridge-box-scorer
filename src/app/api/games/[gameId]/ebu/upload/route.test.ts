@@ -1,5 +1,6 @@
 import {
   apiRequest,
+  createAdminToken,
   createTestGame,
   finalisedGameWithResult,
   routeParams,
@@ -40,6 +41,7 @@ import {
 } from "@/db/system/actions/save-ebu-credentials";
 
 import { updateTournamentLevel } from "@/db/game-index/actions/update-tournament-level";
+import { POST as saveEbuSettings } from "@/app/api/system/ebu/route";
 import { POST } from "./route";
 
 function upload(gameId: string, token?: string) {
@@ -132,6 +134,44 @@ describe("POST /api/games/[gameId]/ebu/upload", () => {
         ],
       },
     });
+  });
+
+  it("sends what the EBU settings screen saved, keeping the password when only the number changes", async () => {
+    const adminToken = await createAdminToken();
+    const saveSettings = async (ebuNumber: string, password: string) => {
+      const res = await saveEbuSettings(
+        apiRequest("/api/system/ebu", {
+          method: "POST",
+          headers: { "x-admin-token": adminToken },
+          body: { clubName: "Test Bridge Club", ebuNumber, password },
+        }),
+      );
+      expect(res.status).toBe(200);
+    };
+    /** Upload the game and return the login every EBU call used. */
+    const uploadedWith = async () => {
+      vi.mocked(parseUsebio).mockClear();
+      vi.mocked(submitSession).mockClear();
+      expect((await upload(gameId, directorToken)).status).toBe(200);
+      return [
+        vi.mocked(parseUsebio).mock.calls[0][0],
+        vi.mocked(submitSession).mock.calls[0][0],
+      ];
+    };
+    const { gameId, directorToken } = await finalisedGameWithResult();
+
+    await saveSettings("111111", "pw-one");
+    const first = { ebuNumber: "111111", password: "pw-one" };
+    expect(await uploadedWith()).toEqual([first, first]);
+
+    // A blank password on the screen keeps the stored one.
+    await saveSettings("222222", "");
+    const second = { ebuNumber: "222222", password: "pw-one" };
+    expect(await uploadedWith()).toEqual([second, second]);
+
+    await saveSettings("222222", "pw-two");
+    const third = { ebuNumber: "222222", password: "pw-two" };
+    expect(await uploadedWith()).toEqual([third, third]);
   });
 
   it("builds the USEBIO file with the level saved on the game", async () => {
