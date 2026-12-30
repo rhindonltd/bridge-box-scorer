@@ -1,5 +1,32 @@
 import { describe, it, expect } from "vitest";
-import { eventDay, isSelectableEventDate, localDateOnly } from "./event-date";
+import {
+  eventDay,
+  isoDateParts,
+  isSelectableEventDate,
+  localDateOnly,
+} from "./event-date";
+
+describe("isoDateParts", () => {
+  it("reads the parts of a date-only string", () => {
+    expect(isoDateParts("2026-03-07")).toEqual({
+      year: "2026",
+      month: "03",
+      day: "07",
+    });
+  });
+
+  it("reads the date at the start of a full ISO timestamp", () => {
+    expect(isoDateParts("2026-03-07T23:30:00.000Z")).toEqual({
+      year: "2026",
+      month: "03",
+      day: "07",
+    });
+  });
+
+  it("returns null when the text does not start with a date", () => {
+    expect(isoDateParts("7 March 2026")).toBeNull();
+  });
+});
 
 describe("localDateOnly", () => {
   it("formats the local date with zero-padded month and day", () => {

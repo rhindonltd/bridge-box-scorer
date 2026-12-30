@@ -181,13 +181,12 @@ vi.mock("@/lib/client/fetcher", () => {
 
 // Table resize goes through the HTTP sections client.
 const mockUpdateSectionTables = vi.fn().mockResolvedValue(undefined);
-const mockSetSectionSwissMovement = vi.fn().mockResolvedValue(undefined);
+const mockSaveSectionMovement = vi.fn().mockResolvedValue(undefined);
 const mockRenameSection = vi.fn().mockResolvedValue(undefined);
 const mockDeleteSection = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/lib/client/sections", () => ({
   updateSectionTables: (...args: unknown[]) => mockUpdateSectionTables(...args),
-  setSectionSwissMovement: (...args: unknown[]) =>
-    mockSetSectionSwissMovement(...args),
+  saveSectionMovement: (...args: unknown[]) => mockSaveSectionMovement(...args),
   renameSection: (...args: unknown[]) => mockRenameSection(...args),
   deleteSection: (...args: unknown[]) => mockDeleteSection(...args),
 }));
@@ -285,7 +284,7 @@ describe("ShowTablesPage", () => {
     currentSelected = "A";
     currentCombinedRanking = true;
     mockUpdateSectionTables.mockResolvedValue(undefined);
-    mockSetSectionSwissMovement.mockResolvedValue(undefined);
+    mockSaveSectionMovement.mockResolvedValue(undefined);
     mockRenameSection.mockResolvedValue(undefined);
     mockDeleteSection.mockResolvedValue(undefined);
     mockUpdateCombinedRanking.mockResolvedValue(undefined);
@@ -946,9 +945,12 @@ describe("ShowTablesPage", () => {
       await clickStationary("Yes");
 
       await waitFor(() =>
-        expect(mockSetSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
-          tables: 2,
-          stationaryPairs: [1],
+        expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+          source: "SWISS",
+          swiss: {
+            tables: 2,
+            stationaryPairs: [1],
+          },
         }),
       );
     });
@@ -966,9 +968,12 @@ describe("ShowTablesPage", () => {
       await clickStationary("No");
 
       await waitFor(() =>
-        expect(mockSetSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
-          tables: 2,
-          stationaryPairs: [],
+        expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+          source: "SWISS",
+          swiss: {
+            tables: 2,
+            stationaryPairs: [],
+          },
         }),
       );
     });
@@ -978,7 +983,7 @@ describe("ShowTablesPage", () => {
       currentPairs = [pairAt("A1NS")];
       mockMovementTables = 2;
       const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
-      mockSetSectionSwissMovement.mockRejectedValueOnce(new Error("boom"));
+      mockSaveSectionMovement.mockRejectedValueOnce(new Error("boom"));
 
       render(<ShowTablesPage />);
       fireEvent.click(screen.getByRole("button", { name: "Manage table 1" }));
@@ -1009,9 +1014,12 @@ describe("ShowTablesPage", () => {
       await clickStationary("Yes");
 
       await waitFor(() =>
-        expect(mockSetSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
-          tables: 2,
-          stationaryPairs: [1],
+        expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+          source: "SWISS",
+          swiss: {
+            tables: 2,
+            stationaryPairs: [1],
+          },
         }),
       );
     });
@@ -1030,9 +1038,12 @@ describe("ShowTablesPage", () => {
       await clickStationary("Yes");
 
       await waitFor(() =>
-        expect(mockSetSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
-          tables: 2,
-          stationaryPairs: [1, 2, 4],
+        expect(mockSaveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+          source: "SWISS",
+          swiss: {
+            tables: 2,
+            stationaryPairs: [1, 2, 4],
+          },
         }),
       );
     });
@@ -1042,7 +1053,7 @@ describe("ShowTablesPage", () => {
       currentPairs = [pairAt("A1NS")];
       mockMovementTables = 2;
       const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
-      mockSetSectionSwissMovement.mockRejectedValueOnce("nope");
+      mockSaveSectionMovement.mockRejectedValueOnce("nope");
 
       render(<ShowTablesPage />);
       fireEvent.click(screen.getByRole("button", { name: "Manage table 1" }));

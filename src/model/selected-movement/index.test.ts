@@ -8,7 +8,7 @@ import {
   selectedMovementsEqual,
   stationaryPairsForRound,
   withStationaryHistory,
-} from "./selected-movement";
+} from ".";
 import type { MitchellMovementSpec } from "@/modules/movement-catalog/pairs/mitchell/mitchell-utils";
 
 describe("SelectedMovement round-trip", () => {

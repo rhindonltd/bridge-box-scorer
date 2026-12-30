@@ -1,4 +1,5 @@
 import { AssignedPair, AssignedTeam, sectionOf } from "@/model/participants";
+import { groupBy } from "@/model/group-by";
 import type { WithdrawalRecord } from "@/model/standings";
 import type { MatchRow, ResultRow } from "@/model/result-row";
 
@@ -16,24 +17,6 @@ export interface Field {
   pairs: AssignedPair[];
   teams: AssignedTeam[];
   withdrawals: WithdrawalRecord[];
-}
-
-/** Group items by a key, keeping first-seen key order and item order. */
-export function groupBy<T>(
-  items: T[],
-  keyOf: (item: T) => string,
-): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    const group = groups.get(key);
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(key, [item]);
-    }
-  }
-  return groups;
 }
 
 /**

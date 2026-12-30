@@ -1,62 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import type { SwissPreviewAck } from "@/lib/client/swiss";
-import type { NamedSeating } from "@/model/swiss-seating";
-import {
-  evaluateSwissSeating,
-  reassignBye,
-  rehydrateAdvisoryInputs,
-  swapPairs,
-  type SwissPairId,
-  type SwissSeating,
-} from "@/modules/swiss";
-import {
-  DrawCard,
-  DrawChip,
-  DrawReviewLayout,
-  useSwapPicker,
-} from "./SwissDrawReview";
-
-/** The two players of a pair as separate "First Last" lines, from resolved names. */
-function pairNames(
-  players: { firstName: string; lastName: string } | null | undefined,
-  partner: { firstName: string; lastName: string } | null | undefined,
-): [string, string] {
-  const one = players ? `${players.firstName} ${players.lastName}` : "—";
-  const two = partner ? `${partner.firstName} ${partner.lastName}` : "—";
-  return [one, two];
-}
-
-/**
- * Look up a pair's two player names from the resolved names, by stable pair id.
- * Falls back to the raw id if names weren't resolved (e.g. an unseated guest).
- */
-function useNameLookup(named: NamedSeating) {
-  return useMemo(() => {
-    const byPairId = new Map<SwissPairId, [string, string]>();
-    for (const t of named.tables) {
-      byPairId.set(t.nsPairId, pairNames(t.players.N, t.players.S));
-      byPairId.set(t.ewPairId, pairNames(t.players.E, t.players.W));
-    }
-    if (named.bye) {
-      byPairId.set(
-        named.bye.pairId,
-        pairNames(named.bye.players.player1, named.bye.players.player2),
-      );
-    }
-    if (named.halfMatch) {
-      for (const p of [
-        named.halfMatch.anchor,
-        named.halfMatch.halfOneOpponent,
-        named.halfMatch.halfTwoOpponent,
-      ]) {
-        byPairId.set(p.pairId, pairNames(p.players.player1, p.players.player2));
-      }
-    }
-    return byPairId;
-  }, [named]);
-}
+import type { SwissPairId, SwissSeating } from "@/modules/swiss";
+import { DrawCard, DrawChip, DrawReviewLayout } from "./SwissDrawReview";
+import { HalfMatchCard } from "./HalfMatchCard";
+import { SitOutSlot } from "./SitOutSlot";
+import { usePairNames } from "./swiss-draw-names";
+import { useSwissDrawEditing } from "./use-swiss-draw-editing";
 
 export interface SwissDrawPreviewProps {
   preview: SwissPreviewAck;
@@ -91,115 +41,9 @@ export function SwissDrawPreview({
   onConfirm,
   onCancel,
 }: SwissDrawPreviewProps) {
-  const names = useNameLookup(preview.named);
-
-  const [seating, setSeating] = useState<SwissSeating[]>(preview.seating);
-  const [sitOutPairId, setSitOutPairId] = useState<SwissPairId | null>(
-    preview.sitOutPairId,
-  );
-  // Tap two pairs to swap their seats.
-  const picker = useSwapPicker<SwissPairId>((first, second) =>
-    setSeating((s) => swapPairs(s, first, second)),
-  );
-  const { selected } = picker;
-
-  // The event history the advisories are computed against (same as the server).
-  const drawInput = useMemo(
-    () => rehydrateAdvisoryInputs(preview.advisoryInputs),
-    [preview.advisoryInputs],
-  );
-
-  // Re-evaluate advisories on every edit. Pure and identical to the server's
-  // check; drives both the warnings and the per-table highlights.
-  const advisories = useMemo(
-    () => evaluateSwissSeating(seating, sitOutPairId, drawInput),
-    [seating, sitOutPairId, drawInput],
-  );
-
-  // Stationary pairs (kept at a fixed seat all event) cannot be moved by the
-  // director — the draw already honours their home seat, so they are marked and
-  // locked from swaps/bye, exactly as on the table-setup screen.
-  const stationaryPairIds = useMemo(
-    () => new Set(drawInput.stationary.keys()),
-    [drawInput],
-  );
-  const isStationary = (id: SwissPairId) => stationaryPairIds.has(id);
-
-  // Tables the director should check (a repeat pairing or stationary conflict).
-  const problemTables = useMemo(
-    () => new Set(advisories.problemTables),
-    [advisories],
-  );
-
-  const nameLines = (id: SwissPairId): [string, string] =>
-    names.get(id) ?? [`Pair ${id}`, ""];
-
-  // Short "First / First" labels for the half-match sentence (first names only
-  // where available, falling back to the pair id).
-  const shortLabel = (id: SwissPairId): string => {
-    const [a, b] = nameLines(id);
-    const first = (s: string) => s.split(" ")[0] || s;
-    return a && a !== "—" ? `${first(a)} & ${first(b)}` : `Pair ${id}`;
-  };
-  // These are only called while rendering the half-match card, which itself
-  // requires `preview.halfMatch`, so the "" fallbacks are never reached.
-  /* v8 ignore start -- unreachable: only called inside the `preview.halfMatch != null` card */
-  const anchorLabel = () =>
-    preview.halfMatch ? shortLabel(preview.halfMatch.group.anchor) : "";
-  const halfOneLabel = () =>
-    preview.halfMatch
-      ? shortLabel(preview.halfMatch.group.halfOneOpponent)
-      : "";
-  const halfTwoLabel = () =>
-    preview.halfMatch
-      ? shortLabel(preview.halfMatch.group.halfTwoOpponent)
-      : "";
-  /* v8 ignore stop */
-
-  // Running VP total per pair, from the standings the draw ranked on. Shown on
-  // each card so the director sees the field's totals inline (no separate list).
-  const totals = useMemo(() => {
-    const byId = new Map<SwissPairId, number>();
-    for (const s of preview.standings) byId.set(s.id, s.total);
-    return byId;
-  }, [preview.standings]);
-  const totalFor = (id: SwissPairId) => totals.get(id) ?? null;
-
-  function pickPair(pairId: SwissPairId) {
-    // A stationary pair is locked at its seat; it can't take part in a swap.
-    /* v8 ignore next -- unreachable: a stationary pair's chip button is disabled, so it never calls pickPair */
-    if (isStationary(pairId)) return;
-    picker.pick(pairId);
-  }
-
-  function pickBye() {
-    // Only meaningful when there's a sit-out and a pair is selected to swap in.
-    // A stationary pair can't be given the bye (it stays at its home seat).
-    /* v8 ignore start -- unreachable: the bye button only renders when a pair sits out, is disabled until a pair is selected, and a stationary pair can never be selected */
-    if (sitOutPairId == null || selected == null || isStationary(selected)) {
-      return;
-    }
-    /* v8 ignore stop */
-    const result = reassignBye(seating, sitOutPairId, selected);
-    setSeating(result.seating);
-    setSitOutPairId(result.sitOutPairId);
-    picker.clear();
-  }
-
-  const advisoryMessages: string[] = [];
-  if (advisories.hadUnavoidableRepeat) {
-    advisoryMessages.push(
-      "A pairing repeats an earlier-round opponent. You can adjust the seating or accept it.",
-    );
-  }
-  if (advisories.hadStationaryConflict) {
-    advisoryMessages.push(
-      "A stationary pair is not at its home seat, or two stationary pairs meet.",
-    );
-  }
-  if (advisories.byeRepeat) {
-    advisoryMessages.push("The pair sitting out has already had a bye.");
-  }
+  const nameLines = usePairNames(preview.named);
+  const draw = useSwissDrawEditing(preview);
+  const { seating, sitOutPairId, selected, advisoryMessages } = draw;
 
   return (
     <DrawReviewLayout
@@ -232,7 +76,9 @@ export function SwissDrawPreview({
       // ordinary structural check (which expects a complete field) would flag
       // them as missing. The group isn't editable here, so trust the server's
       // draw and don't block on that advisory for a half-match.
-      confirmDisabled={preview.halfMatch == null && advisories.structuralError}
+      confirmDisabled={
+        preview.halfMatch == null && draw.advisories.structuralError
+      }
       onCancel={onCancel}
       onConfirm={() => onConfirm(seating, sitOutPairId, preview.halfMatch)}
     >
@@ -242,7 +88,7 @@ export function SwissDrawPreview({
           testId={`table-card-${table.tableNumber}`}
           title={<>Table {table.tableNumber}</>}
           problem={
-            problemTables.has(table.tableNumber) ? "Check this table" : null
+            draw.isProblemTable(table.tableNumber) ? "Check this table" : null
           }
         >
           {(
@@ -255,104 +101,35 @@ export function SwissDrawPreview({
               key={label}
               label={label}
               names={nameLines(pairId)}
-              total={totalFor(pairId)}
-              stationary={isStationary(pairId)}
+              total={draw.totalFor(pairId)}
+              stationary={draw.isStationary(pairId)}
               selected={selected === pairId}
-              onClick={() => pickPair(pairId)}
+              onClick={() => draw.pickPair(pairId)}
             />
           ))}
         </DrawCard>
       ))}
 
       {sitOutPairId != null && (
-        <button
-          type="button"
-          onClick={pickBye}
-          disabled={selected == null}
-          data-testid="draw-bye"
-          className={`rounded-xl border border-dashed p-3 text-left transition ${
-            selected == null
-              ? "border-gray-200 bg-gray-50"
-              : "border-blue-400 bg-blue-50 hover:bg-blue-100"
-          }`}
-        >
-          <div className="-mx-3 -mt-3 mb-2 flex items-baseline justify-between gap-2 rounded-t-xl bg-gray-200 px-3 py-1.5">
-            <span className="text-xs font-semibold text-gray-600">
-              Sitting out (bye)
-            </span>
-            {totalFor(sitOutPairId) != null && (
-              <span className="text-xs font-medium text-gray-600 tabular-nums">
-                {totalFor(sitOutPairId)!.toFixed(2)} VP
-              </span>
-            )}
-          </div>
-          {nameLines(sitOutPairId).map((n, i) => (
-            <div key={i} className="text-sm text-gray-800">
-              {n}
-            </div>
-          ))}
-          {selected != null && (
-            <div className="mt-1 text-xs text-blue-700">
-              Tap to give the bye to the selected pair
-            </div>
-          )}
-        </button>
+        <SitOutSlot
+          names={nameLines(sitOutPairId)}
+          total={draw.totalFor(sitOutPairId)}
+          onGiveBye={
+            selected != null
+              ? () => draw.giveBye(sitOutPairId, selected)
+              : undefined
+          }
+        />
       )}
 
       {preview.halfMatch != null && (
-        <div
-          data-testid="draw-half-match"
-          className="rounded-xl border border-indigo-300 bg-indigo-50 p-3"
-        >
-          <div className="-mx-3 -mt-3 mb-2 rounded-t-xl bg-indigo-200 px-3 py-1.5">
-            <span className="text-xs font-semibold text-indigo-900">
-              2 half matches — table {preview.halfMatch.anchorTable}
-            </span>
-          </div>
-          <p className="mb-2 text-xs text-indigo-800">
-            {anchorLabel()} plays the whole round at table{" "}
-            {preview.halfMatch.anchorTable}: {halfOneLabel()} in the first half,
-            then {halfTwoLabel()} swaps in for the second half.
-          </p>
-          <div className="flex flex-col gap-1.5">
-            <HalfMatchRow
-              role="Anchor (plays both halves)"
-              names={nameLines(preview.halfMatch.group.anchor)}
-            />
-            <HalfMatchRow
-              role="First half"
-              names={nameLines(preview.halfMatch.group.halfOneOpponent)}
-            />
-            <HalfMatchRow
-              role="Second half"
-              names={nameLines(preview.halfMatch.group.halfTwoOpponent)}
-            />
-          </div>
-        </div>
+        <HalfMatchCard
+          anchorTable={preview.halfMatch.anchorTable}
+          group={preview.halfMatch.group}
+          nameLines={nameLines}
+        />
       )}
     </DrawReviewLayout>
-  );
-}
-
-/** One read-only pair row within the half-match card: a role label + names. */
-function HalfMatchRow({
-  role,
-  names,
-}: {
-  role: string;
-  names: [string, string];
-}) {
-  return (
-    <div className="rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
-        {role}
-      </div>
-      {names.map((n, i) => (
-        <div key={i} className="text-sm text-gray-800">
-          {n}
-        </div>
-      ))}
-    </div>
   );
 }
 

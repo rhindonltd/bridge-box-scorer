@@ -1,6 +1,4 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { createGame } from "../fixtures/game-create";
-import { deleteGame } from "../fixtures/delete-game";
 import { openDirectorTraveller } from "../fixtures/director-override";
 import {
   THREE_TEAM_MATCHES,
@@ -330,33 +328,6 @@ test.describe("Choosing a Teams scoring method when creating a game", () => {
       expect(values.filter((v) => v === "BAM" || v === "PAB")).toHaveLength(1);
     } finally {
       await page.context().close();
-    }
-  });
-
-  test("each method on the form is saved on the game", async ({
-    browser,
-    request,
-  }) => {
-    test.setTimeout(180_000);
-    const probe = await newParticipant(browser);
-    const offered = await teamsScoringOptions(probe).finally(() =>
-      probe.context().close(),
-    );
-    for (const scoring of offered as Array<"IMP" | "IMP_VP" | "BAM" | "PAB">) {
-      const page = await newParticipant(browser);
-      let gameId: string | null = null;
-      try {
-        ({ gameId } = await createGame(page, {
-          eventName: `Teams ${scoring} ${Date.now()}`,
-          recordOpeningLead: false,
-          gameType: "TEAMS",
-          teamsScoring: scoring,
-        }));
-        expect(await scoringTypeOf(request, gameId)).toBe(scoring);
-      } finally {
-        if (gameId) await deleteGame(page, gameId);
-        await page.context().close();
-      }
     }
   });
 });

@@ -7,19 +7,13 @@ import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import {
   teamsMovementOptions,
+  teamsOptionSelection,
   type TeamsCatalogMovementSummary,
   type TeamsMovementOption,
   type TeamsMovementRef,
 } from "@/modules/movement-catalog";
 import type { SelectedMovement } from "@/model/selected-movement";
-import {
-  setSectionAmericanWhistTeamsMovement,
-  setSectionCirculationTeamsMovement,
-  setSectionTeamsMovementSpec,
-  setSectionThurnerTeamsMovement,
-  setSectionStaggerTeamsMovement,
-  setSectionHeadToHeadTeamsMovement,
-} from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import { errorMessage } from "@/lib/client/error-message";
 import { MovementPreviewDialog } from "./MovementPreviewDialog";
 
@@ -70,36 +64,7 @@ export function TeamsMovementPicker({
   async function handleConfirm({ option }: TeamsPreview) {
     setSaving(true);
     try {
-      if (option.ref.source === "americanWhist") {
-        await setSectionAmericanWhistTeamsMovement(
-          gameId,
-          section,
-          option.ref.spec,
-        );
-      } else if (option.ref.source === "circulation") {
-        await setSectionCirculationTeamsMovement(
-          gameId,
-          section,
-          option.ref.spec,
-        );
-      } else if (option.ref.source === "thurner") {
-        await setSectionThurnerTeamsMovement(gameId, section, option.ref.spec);
-      } else if (option.ref.source === "stagger") {
-        await setSectionStaggerTeamsMovement(gameId, section, option.ref.spec);
-      } else if (option.ref.source === "headToHead") {
-        await setSectionHeadToHeadTeamsMovement(
-          gameId,
-          section,
-          option.ref.spec,
-        );
-      } else {
-        await setSectionTeamsMovementSpec(
-          gameId,
-          section,
-          option.ref.id,
-          option.boardsPerRound,
-        );
-      }
+      await saveSectionMovement(gameId, section, teamsOptionSelection(option));
       setPreview(null);
       onSelected();
     } catch (err) {

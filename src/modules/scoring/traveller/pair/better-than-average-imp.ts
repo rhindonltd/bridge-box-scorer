@@ -1,6 +1,5 @@
 import { XimpLine } from "./x-imp";
 import { classifyOutcome } from "./assigned";
-import { parseAdjustedScore } from "@/model/adjusted-score";
 import { ARTIFICIAL_IMP_AWARD } from "@/model/artificial-score";
 
 /**
@@ -148,12 +147,8 @@ function applyBetterThanAverageImp<L extends { outcome?: unknown }>(
       const outcome = line.outcome;
       if (typeof outcome !== "string") return line;
       if (classifyOutcome(outcome) !== "artificial") return line;
-      // parseAdjustedScore confirms the A<ns>/<ew> shape; the per-board scorer
-      // already turned those percentages into the flat ±3/0 we read off the
-      // line, so we only gate on it being a well-formed artificial award.
-      /* v8 ignore next -- unreachable: classifyOutcome === "artificial" guarantees the outcome parses */
-      if (parseAdjustedScore(outcome) == null) return line;
-
+      // The per-board scorer already turned the percentages into the flat
+      // ±3/0 we read off the line, so only the outcome's kind matters here.
       const { ns, ew } = idOf(line);
       const nsOverride = overriddenSideImps(access.getNs(line), avg.get(ns));
       const ewOverride = overriddenSideImps(access.getEw(line), avg.get(ew));

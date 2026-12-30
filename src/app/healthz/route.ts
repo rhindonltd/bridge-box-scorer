@@ -31,34 +31,24 @@ function probe(db: Probeable): void {
   db.get(sql`SELECT 1`);
 }
 
+/** The always-open databases the appliance cannot serve without. */
+const CORE_DATABASES: { name: string; db: () => Probeable }[] = [
+  { name: "game-index", db: getGameIndexDb },
+  { name: "players", db: getPlayersDb },
+  { name: "system", db: getSystemDb },
+];
+
 export async function GET() {
-  const checks: Record<string, "ok" | "error"> = {
-    "game-index": "ok",
-    players: "ok",
-    system: "ok",
-  };
-
-  try {
-    probe(getGameIndexDb());
-  } catch (err) {
-    logger.error({ err, db: "game-index" }, "healthz probe failed");
-    checks["game-index"] = "error";
+  const checks: Record<string, "ok" | "error"> = {};
+  for (const { name, db } of CORE_DATABASES) {
+    try {
+      probe(db());
+      checks[name] = "ok";
+    } catch (err) {
+      logger.error({ err, db: name }, "healthz probe failed");
+      checks[name] = "error";
+    }
   }
-
-  try {
-    probe(getPlayersDb());
-  } catch (err) {
-    logger.error({ err, db: "players" }, "healthz probe failed");
-    checks.players = "error";
-  }
-
-  try {
-    probe(getSystemDb());
-  } catch (err) {
-    logger.error({ err, db: "system" }, "healthz probe failed");
-    checks.system = "error";
-  }
-
   const healthy = Object.values(checks).every((s) => s === "ok");
 
   return NextResponse.json(

@@ -27,12 +27,13 @@ import { PUT } from "./route";
 
 beforeAll(loadMovementCatalog);
 
-function put(gameId: string, body: unknown, token?: string, section = "A") {
+/** PUT `{ movement }` to the section's movement route. */
+function put(gameId: string, movement: unknown, token?: string, section = "A") {
   return PUT(
     apiRequest(`/api/games/${gameId}/sections/${section}/movement`, {
       method: "PUT",
       headers: token ? { "x-director-token": token } : {},
-      body,
+      body: { movement },
     }),
     routeParams({ gameId, section }),
   );
@@ -66,7 +67,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
   it("sets a Mitchell movement and tells the section and the game", async () => {
     const { gameId, directorToken } = await createTestGame();
     const mitchell = { tables: 3, rounds: 3, boardsPerRound: 2 };
-    const res = await put(gameId, { mitchell }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "MITCHELL", mitchell },
+      directorToken,
+    );
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toEqual({ source: "MITCHELL", mitchell });
     // A new movement makes any saved timer stale, so the timer room is reset.
@@ -103,7 +108,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     const { gameId, directorToken } = await createTestGame({
       gameType: "TEAMS",
     });
-    const res = await put(gameId, { [key]: spec }, directorToken);
+    const res = await put(gameId, { source, [key]: spec }, directorToken);
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toEqual({ source, [key]: spec });
   });
@@ -111,7 +116,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
   it("sets a Swiss Pairs movement", async () => {
     const { gameId, directorToken } = await createTestGame();
     const swiss = { tables: 5, rounds: 7, boardsPerRound: 3 };
-    const res = await put(gameId, { swiss }, directorToken);
+    const res = await put(gameId, { source: "SWISS", swiss }, directorToken);
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toEqual({ source: "SWISS", swiss });
   });
@@ -122,7 +127,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     });
     const res = await put(
       gameId,
-      { circulationTeams: { boardsPerRound: 6 } },
+      { source: "CIRCULATION_TEAMS", circulationTeams: { boardsPerRound: 6 } },
       directorToken,
     );
     expect(res.status).toBe(400);
@@ -135,7 +140,10 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     });
     const res = await put(
       gameId,
-      { americanWhistTeams: { teams: 4, boardsPerRound: 4 } },
+      {
+        source: "AMERICAN_WHIST_TEAMS",
+        americanWhistTeams: { teams: 4, boardsPerRound: 4 },
+      },
       directorToken,
     );
     expect(res.status).toBe(400);
@@ -174,7 +182,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       });
       clearBroadcasts();
 
-      const res = await put(gameId, { mitchell }, directorToken);
+      const res = await put(
+        gameId,
+        { source: "MITCHELL", mitchell },
+        directorToken,
+      );
 
       expect(res.status).toBe(400);
       await expect(res.json()).resolves.toEqual({
@@ -199,7 +211,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     "accepts a %s Mitchell on an even number of tables",
     async (_, mitchell) => {
       const { gameId, directorToken } = await createTestGame();
-      const res = await put(gameId, { mitchell }, directorToken);
+      const res = await put(
+        gameId,
+        { source: "MITCHELL", mitchell },
+        directorToken,
+      );
       expect(res.status).toBe(200);
       expect(await movementOf(gameId)).toEqual({
         source: "MITCHELL",
@@ -212,7 +228,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     const { gameId, directorToken } = await createTestGame();
     const res = await put(
       gameId,
-      { id: 999_999, boardsPerRound: 2 },
+      { source: "SPEC", specId: 999_999, boardsPerRound: 2 },
       directorToken,
     );
     expect(res.status).toBe(400);
@@ -225,7 +241,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
 
   it("sets a stored pairs movement from its id and boards per round", async () => {
     const { gameId, directorToken } = await createTestGame();
-    const res = await put(gameId, { id: 12, boardsPerRound: 2 }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "SPEC", specId: 12, boardsPerRound: 2 },
+      directorToken,
+    );
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toEqual({
       source: "SPEC",
@@ -236,11 +256,19 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
 
   it("returns 400 for a stored pairs movement with no boards per round", async () => {
     const { gameId, directorToken } = await createTestGame();
-    const res = await put(gameId, { id: 12 }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "SPEC", specId: 12 },
+      directorToken,
+    );
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({
-      error: "No boards per round specified",
-    });
+    expect(await movementOf(gameId)).toBeNull();
+  });
+
+  it("returns 400 for a movement with an unknown source", async () => {
+    const { gameId, directorToken } = await createTestGame();
+    const res = await put(gameId, { source: "HOWELL" }, directorToken);
+    expect(res.status).toBe(400);
     expect(await movementOf(gameId)).toBeNull();
   });
 
@@ -251,7 +279,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     });
     const res = await put(
       gameId,
-      { teamsSpecId: stored.id, boardsPerRound: 8 },
+      { source: "TEAMS_SPEC", specId: stored.id, boardsPerRound: 8 },
       directorToken,
     );
     expect(res.status).toBe(200);
@@ -268,7 +296,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     });
     const res = await put(
       gameId,
-      { teamsSpecId: 999999, boardsPerRound: 8 },
+      { source: "TEAMS_SPEC", specId: 999999, boardsPerRound: 8 },
       directorToken,
     );
     expect(res.status).toBe(400);
@@ -282,20 +310,21 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     const { gameId, directorToken } = await createTestGame({
       gameType: "TEAMS",
     });
-    const res = await put(gameId, { teamsSpecId: 3 }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "TEAMS_SPEC", specId: 3 },
+      directorToken,
+    );
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({
-      error: "No boards per round specified",
-    });
   });
 
-  it("clears the movement when the body is empty", async () => {
+  it("clears the movement when it is null", async () => {
     const { gameId, directorToken } = await createTestGame();
     await setSectionMovement(gameId, "A", {
       source: "MITCHELL",
       mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
     });
-    const res = await put(gameId, {}, directorToken);
+    const res = await put(gameId, null, directorToken);
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toBeNull();
   });
@@ -311,6 +340,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     const res = await put(
       gameId,
       {
+        source: "MITCHELL",
         mitchell: {
           tables: 4,
           rounds: 4,
@@ -335,7 +365,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     await setSectionMovement(gameId, "A", { source: "MITCHELL", mitchell });
     await updateTimerState(gameId, "A", timerConfig());
     clearBroadcasts();
-    const res = await put(gameId, { mitchell }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "MITCHELL", mitchell },
+      directorToken,
+    );
     expect(res.status).toBe(200);
     expect(await findTimerState(gameId, "A")).not.toBeNull();
     expect(broadcasts().map((b) => b.event)).not.toContain("timer:cleared");
@@ -344,6 +378,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
   it("returns 401 and changes nothing without the game's director token", async () => {
     const { gameId } = await createTestGame();
     const res = await put(gameId, {
+      source: "MITCHELL",
       mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
     });
     expect(res.status).toBe(401);
@@ -355,7 +390,10 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     await finaliseGame(gameId);
     const res = await put(
       gameId,
-      { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+      {
+        source: "MITCHELL",
+        mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+      },
       directorToken,
     );
     expect(res.status).toBe(409);
@@ -369,7 +407,10 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     );
     const res = await put(
       gameId,
-      { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+      {
+        source: "MITCHELL",
+        mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+      },
       directorToken,
     );
     expect(res.status).toBe(500);
@@ -381,7 +422,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
   });
 
   it("returns 404 for a game that does not exist", async () => {
-    const res = await put("no-such-game", {}, "tok");
+    const res = await put("no-such-game", null, "tok");
     expect(res.status).toBe(404);
   });
 
@@ -418,7 +459,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       await drawRoundOne(gameId);
       const res = await put(
         gameId,
-        { swiss: swiss({ stationaryPairs: [2, 4] }) },
+        { source: "SWISS", swiss: swiss({ stationaryPairs: [2, 4] }) },
         directorToken,
       );
       expect(res.status).toBe(200);
@@ -441,6 +482,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       await put(
         gameId,
         {
+          source: "SWISS",
           swiss: swiss({
             stationaryPairs: [2],
             stationaryEarlier: [{ throughRound: 1, pairs: [1, 2, 3] }],
@@ -462,7 +504,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       });
       await put(
         gameId,
-        { swiss: swiss({ stationaryPairs: [1] }) },
+        { source: "SWISS", swiss: swiss({ stationaryPairs: [1] }) },
         directorToken,
       );
       expect(await movementOf(gameId)).toEqual({
@@ -477,7 +519,12 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       apiRequest(`/api/games/${gameId}/sections//movement`, {
         method: "PUT",
         headers: { "x-director-token": directorToken },
-        body: { mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 } },
+        body: {
+          movement: {
+            source: "MITCHELL",
+            mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+          },
+        },
       }),
       routeParams({ gameId }),
     );
@@ -493,7 +540,11 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
       eventFormat: "SWISS",
     });
     const swissTeams = { teams: 6, rounds: 5, boardsPerRound: 7 };
-    const res = await put(gameId, { swissTeams }, directorToken);
+    const res = await put(
+      gameId,
+      { source: "SWISS_TEAMS", swissTeams },
+      directorToken,
+    );
     expect(res.status).toBe(200);
     expect(await movementOf(gameId)).toEqual({
       source: "SWISS_TEAMS",

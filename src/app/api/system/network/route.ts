@@ -1,11 +1,9 @@
-import { exec } from "child_process";
-import { promisify } from "util";
 import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";
 import { isWifiManagementAvailable } from "@/lib/system/wifi-availability";
 import { readSavedSSID } from "@/lib/system/wifi-config";
-
-const execAsync = promisify(exec);
+import { runNmcli } from "@/lib/system/nmcli";
+import { splitTerseFields } from "@/lib/system/nmcli-terse";
 
 /**
  * GET /api/system/network
@@ -30,12 +28,13 @@ export const GET = withBasicRoute(async () => {
     });
   }
 
-  const { stdout } = await execAsync(
-    "nmcli -t -f ACTIVE,SSID dev wifi | egrep '^yes'",
-  );
-
-  const currentSSID = stdout.split(":")[1] || null;
-
+  // One line per access point: `ACTIVE:SSID`. The connected one starts "yes".
+  const output = await runNmcli(["-t", "-f", "ACTIVE,SSID", "dev", "wifi"]);
+  const active = output
+    .split("\n")
+    .map(splitTerseFields)
+    .find(([isActive]) => isActive === "yes");
+  const currentSSID = active?.[1] || null;
   return success({
     wifi: {
       available: true,

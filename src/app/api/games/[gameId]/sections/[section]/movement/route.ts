@@ -7,45 +7,23 @@ import { setSectionMovement } from "@/db/games/actions/set-section-movement";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
 import {
-  SelectedMovement,
+  selectedMovementSchema,
   withStationaryHistory,
 } from "@/model/selected-movement";
 import { getSwissBoardHistory } from "@/db/games/queries/swiss-board-history";
-import {
-  mitchellSpecSchema,
-  swissSpecSchema,
-  swissTeamsSpecSchema,
-  americanWhistTeamsSpecSchema,
-  circulationTeamsSpecSchema,
-  thurnerTeamsSpecSchema,
-  staggerTeamsSpecSchema,
-  headToHeadTeamsSpecSchema,
-} from "@/model/selected-movement";
 import { movementProblem } from "@/modules/movement-catalog/server";
 import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({
-  id: z.number().int().positive().optional(),
-  /** A stored teams movement's id (from the teams library), with boardsPerRound. */
-  teamsSpecId: z.number().int().positive().optional(),
-  boardsPerRound: z.number().int().positive().optional(),
-  mitchell: mitchellSpecSchema.optional(),
-  swiss: swissSpecSchema.optional(),
-  swissTeams: swissTeamsSpecSchema.optional(),
-  americanWhistTeams: americanWhistTeamsSpecSchema.optional(),
-  circulationTeams: circulationTeamsSpecSchema.optional(),
-  thurnerTeams: thurnerTeamsSpecSchema.optional(),
-  staggerTeams: staggerTeamsSpecSchema.optional(),
-  headToHeadTeams: headToHeadTeamsSpecSchema.optional(),
+  /** The section's new movement, or null to clear it. */
+  movement: selectedMovementSchema.nullable(),
 });
 
 /**
- * PUT /api/games/[gameId]/sections/[section]/movement — set (or clear) the
- * section's movement. A `mitchell` spec, a spec `id` + `boardsPerRound`, a
- * teams library `teamsSpecId` + `boardsPerRound`, an `americanWhistTeams`,
- * `circulationTeams`, `thurnerTeams`, `staggerTeams` or `headToHeadTeams` spec, or an empty body (clear) are
- * accepted. On an actual change, the section's timer is
- * cleared (its round structure is derived from the movement).
+ * PUT /api/games/[gameId]/sections/[section]/movement — set the section's
+ * movement to `{ movement }` (any `SelectedMovement`), or clear it with
+ * `{ movement: null }`. On an actual change, the section's timer is cleared
+ * (its round structure is derived from the movement).
  */
 export const PUT = withDirectorEditRoute(
   async ({ gameId, db, section, body }) => {
@@ -53,51 +31,8 @@ export const PUT = withDirectorEditRoute(
       return failure("Invalid request");
     }
 
-    const {
-      id,
-      teamsSpecId,
-      boardsPerRound,
-      mitchell,
-      swiss,
-      swissTeams,
-      americanWhistTeams,
-      circulationTeams,
-      thurnerTeams,
-      staggerTeams,
-      headToHeadTeams,
-    } = body;
+    let selected = body.movement;
 
-    let selected: SelectedMovement | null;
-    if (americanWhistTeams) {
-      selected = { source: "AMERICAN_WHIST_TEAMS", americanWhistTeams };
-    } else if (circulationTeams) {
-      selected = { source: "CIRCULATION_TEAMS", circulationTeams };
-    } else if (thurnerTeams) {
-      selected = { source: "THURNER_TEAMS", thurnerTeams };
-    } else if (staggerTeams) {
-      selected = { source: "STAGGER_TEAMS", staggerTeams };
-    } else if (headToHeadTeams) {
-      selected = { source: "HEAD_TO_HEAD_TEAMS", headToHeadTeams };
-    } else if (swissTeams) {
-      selected = { source: "SWISS_TEAMS", swissTeams };
-    } else if (swiss) {
-      selected = { source: "SWISS", swiss };
-    } else if (mitchell) {
-      selected = { source: "MITCHELL", mitchell };
-    } else if (teamsSpecId != null) {
-      if (boardsPerRound == null) {
-        return failure("No boards per round specified");
-      }
-      selected = { source: "TEAMS_SPEC", specId: teamsSpecId, boardsPerRound };
-    } else if (id != null) {
-      if (boardsPerRound == null) {
-        return failure("No boards per round specified");
-      }
-      selected = { source: "SPEC", specId: id, boardsPerRound };
-    } else {
-      // No movement specified clears the section's selection.
-      selected = null;
-    }
     // Refuse a movement that cannot be played (an unknown stored movement, or a
     // spec its generator rejects) now, rather than at the start.
     const problem = selected && (await movementProblem(selected));

@@ -1,7 +1,7 @@
 import { randomInt } from "crypto";
 
 /** Readable characters: no 0/O or 1/I/L, so a code is easy to read aloud. */
-const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const READABLE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 6;
 
 /**
@@ -16,7 +16,7 @@ const CODE_LENGTH = 6;
 export function generateShortCode(): string {
   let code = "";
   for (let i = 0; i < CODE_LENGTH; i++) {
-    code += CODE_CHARS[randomInt(CODE_CHARS.length)];
+    code += READABLE_CHARS[randomInt(READABLE_CHARS.length)];
   }
   return code;
 }

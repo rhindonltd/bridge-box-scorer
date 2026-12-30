@@ -127,6 +127,17 @@ describe("POST /api/games", () => {
   });
 
   it.each(["IMP", "IMP_VP", "BAM", "PAB"])(
+    "stores a teams game's scoring method (%s)",
+    async (scoringType) => {
+      const res = await post({ ...validBody, gameType: "TEAMS", scoringType });
+      expect(res.status).toBe(201);
+      const { result } = (await res.json()) as Created;
+      expect((await findGameById(result.game.gameId))?.scoringType).toBe(
+        scoringType,
+      );
+    },
+  );
+  it.each(["IMP", "IMP_VP", "BAM", "PAB"])(
     "rejects a pairs game scored by teams scoring (%s)",
     async (scoringType) => {
       const eventName = `Pairs by ${scoringType}`;

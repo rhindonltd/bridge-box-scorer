@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { runMigrations as runGameIndexMigrations } from "@/db/game-index/migrate";
+import { runGameIndexMigrations } from "@/db/game-index/migrate";
 import {
   refreshCatalog,
   runCatalogMigrations,
@@ -25,8 +25,12 @@ import {
 import { runPlayersMigrations } from "@/db/players/migrate";
 import { runSystemMigrations } from "@/db/system/migrate";
 import { seedAdminKey } from "@/db/system/seed-admin-key";
+import { upsertClub } from "@/db/system/actions/upsert-club";
 import { syncPlayers } from "@/db/players/actions/sync-ebu-players";
 import { E2E_PLAYERS } from "@/scripts/e2e/e2e-players";
+
+/** The club the E2E box is set up for. */
+const E2E_CLUB = { name: "E2E Bridge Club", clubNumber: "12345" };
 
 /**
  * Only wipe a directory that is unmistakably a throwaway E2E directory, so a
@@ -67,6 +71,10 @@ async function main() {
   await runPlayersMigrations();
   await runSystemMigrations();
   await seedAdminKey();
+  // The club details a set-up box has, which the results files need. Journeys
+  // that run in parallel rely on them; only the shared-state journeys (see
+  // playwright.config.ts) may change them, and they keep them configured.
+  await upsertClub(E2E_CLUB.name, E2E_CLUB.clubNumber);
   const { pairs, teams } = await refreshCatalog();
   await syncPlayers(
     E2E_PLAYERS.map((p) => ({

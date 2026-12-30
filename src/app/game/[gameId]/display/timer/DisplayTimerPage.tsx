@@ -1,3 +1,4 @@
+import { formatClock } from "@/lib/format-clock";
 import { TeaCupIcon } from "@/app/game/[gameId]/display/timer/TeaCupIcon";
 
 type TimerDisplayProps = {
@@ -20,13 +21,6 @@ export function DisplayTimerPage({
   projectedEndDate,
   warningSeconds = 60,
 }: TimerDisplayProps) {
-  function formatTime(totalSeconds: number) {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-  }
-
   const isLastMinute =
     remaining > 0 && remaining < warningSeconds && phase === "play";
 
@@ -82,7 +76,7 @@ export function DisplayTimerPage({
         </div>
       ) : (
         <div className={`text-[30vw] font-bold tabular-nums ${timerClass}`}>
-          {phase === "finished" ? "00:00" : formatTime(remaining)}
+          {phase === "finished" ? "00:00" : formatClock(remaining)}
         </div>
       )}
 

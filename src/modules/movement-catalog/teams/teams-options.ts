@@ -30,6 +30,7 @@ import {
   type HeadToHeadTeamsSpec,
 } from "@/modules/movement-catalog/teams/head-to-head-teams/head-to-head-teams";
 import type { Tables } from "@/model/movement";
+import type { SelectedMovement } from "@/model/selected-movement";
 
 /**
  * The movements a Teams game can choose for its team count: American Whist
@@ -59,6 +60,31 @@ export interface TeamsMovementOption {
   /** Distinct boards in play across the session. */
   boardsInPlay: number;
   ref: TeamsMovementRef;
+}
+
+/** The section movement a director saves by picking this option. */
+export function teamsOptionSelection(
+  option: TeamsMovementOption,
+): SelectedMovement {
+  const { ref } = option;
+  switch (ref.source) {
+    case "americanWhist":
+      return { source: "AMERICAN_WHIST_TEAMS", americanWhistTeams: ref.spec };
+    case "circulation":
+      return { source: "CIRCULATION_TEAMS", circulationTeams: ref.spec };
+    case "thurner":
+      return { source: "THURNER_TEAMS", thurnerTeams: ref.spec };
+    case "stagger":
+      return { source: "STAGGER_TEAMS", staggerTeams: ref.spec };
+    case "headToHead":
+      return { source: "HEAD_TO_HEAD_TEAMS", headToHeadTeams: ref.spec };
+    case "library":
+      return {
+        source: "TEAMS_SPEC",
+        specId: ref.id,
+        boardsPerRound: option.boardsPerRound,
+      };
+  }
 }
 
 /**

@@ -5,16 +5,15 @@ import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 import type { TimerState } from "@/modules/timer/timer-state";
 
 /**
- * Coverage for the per-game database entry points that the other games int
- * tests don't touch:
+ * The per-game database's lifecycle and the errors its actions and queries
+ * give for a missing game or section:
  *  - createGameDb (create + migrate + seed default section, and the
  *    "already exists" guard)
- *  - updateTimerState / findTimerState round-trip and their "db does not
- *    exist" guards
- *  - the `if (!db) throw` guard on every action/query that resolves getDb,
- *    reached by calling with a gameId whose db was never created.
+ *  - updateTimerState / findTimerState round-trip
+ *  - every action/query refusing a game whose database was never created
+ *  - the section actions refusing an unknown section
  */
-describe("games db: coverage gaps", () => {
+describe("games db lifecycle", () => {
   let harness: DbHarness;
   // A gameId that never gets a db file, so getDb(missing) returns null and the
   // `if (!db) throw` guard fires.
@@ -139,7 +138,7 @@ describe("games db: coverage gaps", () => {
     });
   });
 
-  describe("`if (!db) throw` guards on actions and queries", () => {
+  describe("refuses a game with no database", () => {
     it("createParticipant throws for a missing game db", async () => {
       const { createParticipant } =
         await import("@/db/test/create-participant");
@@ -266,7 +265,7 @@ describe("games db: coverage gaps", () => {
     });
   });
 
-  describe("`section does not exist` guards", () => {
+  describe("refuses an unknown section", () => {
     // These operate on a real (harness-provisioned) game db but reference a
     // section letter that was never created, exercising the second guard.
     it("renameSection throws when the section is unknown", async () => {

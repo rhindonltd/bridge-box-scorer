@@ -1,4 +1,30 @@
 import { z } from "zod";
+import {
+  stationaryPairsForRound,
+  swissSpecSchema,
+  type SwissMovementSpec,
+  type SwissPairsOddRound,
+} from "./swiss-pairs-spec";
+import {
+  swissTeamsSpecSchema,
+  type SwissTeamsMovementSpec,
+  type SwissTeamsOddRound,
+} from "./swiss-teams-spec";
+import {
+  americanWhistTeamsSpecSchema,
+  circulationTeamsSpecSchema,
+  headToHeadTeamsSpecSchema,
+  staggerTeamsSpecSchema,
+  thurnerTeamsSpecSchema,
+} from "./fixed-teams-specs";
+
+export {
+  stationaryPairsForRound,
+  type SwissMovementSpec,
+  type SwissPairsOddRound,
+  type SwissTeamsMovementSpec,
+  type SwissTeamsOddRound,
+};
 
 /**
  * The movement a director has chosen for a game, persisted on the game-index
@@ -47,7 +73,7 @@ import { z } from "zod";
  * - TEAMS_SPEC: a stored teams movement from the teams library.
  */
 
-export const mitchellSpecSchema = z.object({
+const mitchellSpecSchema = z.object({
   tables: z.number().int().positive(),
   rounds: z.number().int().positive(),
   boardsPerRound: z.number().int().positive(),
@@ -61,117 +87,7 @@ export const mitchellSpecSchema = z.object({
   americanWhist: z.boolean().optional(),
 });
 
-/**
- * How an odd Swiss Pairs field is resolved each round:
- * - "BYE" (the default): one pair sits the whole round out, credited an
- *   average-plus result.
- * - "HALF_MATCHES": three pairs play "2 half matches" — one anchor pair plays
- *   the full round against a different opponent in each half, and the other two
- *   each play one half (and are compensated for the half they miss). See the
- *   "2 half matches" section of `src/modules/swiss/README.md`.
- *
- * Only meaningful when the pair count is odd. There is no "long" variant for
- * pairs (it would be equivalent to two byes).
- */
-const swissPairsOddHandlingSchema = z.enum(["BYE", "HALF_MATCHES"]);
-
-/** How a single Swiss Pairs round resolves the odd pair. */
-const swissPairsOddRoundSchema = z.enum(["BYE", "HALF_MATCHES"]);
-
-/**
- * Setup parameters for a Swiss Pairs movement. There is no per-round layout:
- * round 1 is positional and later rounds are drawn from standings, so all a
- * Swiss selection needs is the table count, the number of rounds to play, and
- * the boards played per round (which also fixes each round's board range).
- */
-export const swissSpecSchema = z
-  .object({
-    tables: z.number().int().positive(),
-    rounds: z.number().int().positive(),
-    boardsPerRound: z.number().int().positive(),
-    /**
-     * Stable ids of pairs the director has marked as stationary: they keep their
-     * round-1 table and direction for the whole event, and each round's drawn
-     * opponent comes to them. Pair ids are the Swiss stable numbering — 1..tables
-     * are the pairs that start North/South, tables+1..2*tables the pairs that
-     * start East/West. Optional and defaults to none.
-     *
-     * This is the list in force NOW: the director may change it at any time,
-     * including during the event, and the change applies to rounds drawn from
-     * then on. Rounds already drawn keep the list they were drawn under — see
-     * {@link stationaryEarlier} and {@link stationaryPairsForRound}.
-     */
-    stationaryPairs: z.array(z.number().int().positive()).optional(),
-    /**
-     * The stationary lists that applied to rounds already drawn when the
-     * director later changed {@link stationaryPairs}. Each entry says "through
-     * round N the list was `pairs`" (ascending, one per change). A round with
-     * no entry covering it uses `stationaryPairs`. Written by the server when a
-     * change is saved after play has begun (see {@link withStationaryHistory});
-     * clients never need to send it.
-     */
-    stationaryEarlier: z
-      .array(
-        z.object({
-          throughRound: z.number().int().positive(),
-          pairs: z.array(z.number().int().positive()),
-        }),
-      )
-      .optional(),
-    /**
-     * How an odd pair count is resolved. Defaults to "BYE". Only meaningful when
-     * there is an odd number of pairs (i.e. one empty seat in the field).
-     */
-    oddHandling: swissPairsOddHandlingSchema.optional(),
-    /**
-     * The per-round odd-field plan, one entry per round, set at setup. Only used
-     * (and only required) when `oddHandling === "HALF_MATCHES"`, in which case
-     * its length must equal `rounds`. Each entry says whether that round resolves
-     * the odd pair with a bye or a 2-half-matches group. (For "BYE" or an even
-     * field it is omitted.)
-     */
-    oddRoundPlan: z.array(swissPairsOddRoundSchema).optional(),
-  })
-  .superRefine((spec, ctx) => {
-    // The per-round plan is only meaningful under HALF_MATCHES, and must then
-    // cover exactly the declared rounds.
-    if (spec.oddHandling === "HALF_MATCHES") {
-      if (!spec.oddRoundPlan || spec.oddRoundPlan.length !== spec.rounds) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            "oddRoundPlan must have exactly one entry per round when oddHandling is HALF_MATCHES",
-          path: ["oddRoundPlan"],
-        });
-      }
-    } else if (spec.oddRoundPlan !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "oddRoundPlan is only valid when oddHandling is HALF_MATCHES",
-        path: ["oddRoundPlan"],
-      });
-    }
-  });
-
-export type SwissMovementSpec = z.infer<typeof swissSpecSchema>;
-
-/**
- * The stationary pairs that applied to `round` of a Swiss Pairs movement: the
- * list recorded for the earliest change that still covers that round, else the
- * current list. A round, once drawn, is a record of what happened — so a
- * mid-event change to the stationary list must not alter how an earlier round
- * is judged (e.g. when replaying it to look for mismatches).
- */
-export function stationaryPairsForRound(
-  swiss: Pick<SwissMovementSpec, "stationaryPairs" | "stationaryEarlier">,
-  round: number,
-): number[] {
-  const covering = (swiss.stationaryEarlier ?? [])
-    .filter((e) => round <= e.throughRound)
-    .sort((a, b) => a.throughRound - b.throughRound)[0];
-  return covering ? covering.pairs : (swiss.stationaryPairs ?? []);
-}
-
+/** Whether two pair-id lists hold the same ids, in any order. */
 const sameIds = (a: readonly number[], b: readonly number[]) =>
   JSON.stringify([...a].sort((m, n) => m - n)) ===
   JSON.stringify([...b].sort((m, n) => m - n));
@@ -216,196 +132,7 @@ export function withStationaryHistory(
   };
 }
 
-/** One round's odd-pair resolution in a Swiss Pairs plan. */
-export type SwissPairsOddRound = z.infer<typeof swissPairsOddRoundSchema>;
-
-/**
- * Setup parameters for a Swiss Teams movement. A team is the two pairs seated
- * at one home table, so `teams` equals the table count. Like Swiss Pairs there
- * is no per-round layout: round 1 is a random draw and later rounds are drawn
- * from standings, so all that is stored is the team count, the number of rounds
- * to play, and the boards played per round (which fixes each round's board
- * range).
- *
- * An odd team count is handled per `oddHandling`: "BYE" (the default) sits one
- * team out each round (the bottom table in round 1, then the lowest-ranked team
- * without a prior bye); "TRIPLE" resolves the odd team with a three-way per the
- * per-round `oddRoundPlan` (a bye, a short triple, or part of a long triple).
- * An even count ignores both. See `docs/swiss-teams-triples-design.md`.
- */
-const swissTeamsOddHandlingSchema = z.enum(["BYE", "TRIPLE"]);
-
-/**
- * How a single Swiss Teams round resolves the odd team, under "TRIPLE":
- * - "BYE": one team sits the round out (average-plus), as under plain "BYE".
- * - "SHORT": a short triple — three teams play a round-robin of three
- *   head-to-head half-matches within the one round.
- * - { kind: "LONG"; group }: part of a long triple — the three teams play the
- *   same round-robin over FULL boards, spread across two consecutive rounds. A
- *   long triple's two rounds share the same `group` id so its halves are
- *   unambiguously linked (even when two long triples sit back to back).
- */
-const swissTeamsOddRoundSchema = z.union([
-  z.literal("BYE"),
-  z.literal("SHORT"),
-  z.object({
-    kind: z.literal("LONG"),
-    group: z.number().int().nonnegative(),
-  }),
-]);
-
-export const swissTeamsSpecSchema = z
-  .object({
-    teams: z.number().int().positive(),
-    rounds: z.number().int().positive(),
-    boardsPerRound: z.number().int().positive(),
-    /**
-     * How an odd team count is resolved. Defaults to "BYE". Only meaningful when
-     * `teams` is odd.
-     */
-    oddHandling: swissTeamsOddHandlingSchema.optional(),
-    /**
-     * The per-round odd-field plan, one entry per round, set at setup. Only used
-     * (and only required) when `oddHandling === "TRIPLE"`, in which case its
-     * length must equal `rounds`. Each entry resolves that round's odd team with
-     * a bye, a short triple, or (as two adjacent same-`group` LONG entries) a
-     * long triple. (For "BYE" or an even field it is omitted.)
-     */
-    oddRoundPlan: z.array(swissTeamsOddRoundSchema).optional(),
-  })
-  .superRefine((spec, ctx) => {
-    if (spec.oddHandling !== "TRIPLE") {
-      if (spec.oddRoundPlan !== undefined) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "oddRoundPlan is only valid when oddHandling is TRIPLE",
-          path: ["oddRoundPlan"],
-        });
-      }
-      return;
-    }
-
-    // Under TRIPLE the plan is required and must cover exactly the rounds.
-    const plan = spec.oddRoundPlan;
-    if (!plan || plan.length !== spec.rounds) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          "oddRoundPlan must have exactly one entry per round when oddHandling is TRIPLE",
-        path: ["oddRoundPlan"],
-      });
-      return;
-    }
-
-    // Each LONG group id must appear in EXACTLY two positions, and those two
-    // must be adjacent (rounds R and R+1) — one long triple = two consecutive
-    // rounds.
-    const longPositions = new Map<number, number[]>();
-    plan.forEach((entry, i) => {
-      if (typeof entry === "object" && entry.kind === "LONG") {
-        const list = longPositions.get(entry.group) ?? [];
-        list.push(i);
-        longPositions.set(entry.group, list);
-      }
-    });
-    for (const [group, positions] of longPositions) {
-      if (positions.length !== 2 || positions[1] !== positions[0] + 1) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `LONG group ${group} must occupy exactly two adjacent rounds`,
-          path: ["oddRoundPlan"],
-        });
-      }
-    }
-  });
-
-export type SwissTeamsMovementSpec = z.infer<typeof swissTeamsSpecSchema>;
-
-/** One round's odd-team resolution in a Swiss Teams plan. */
-export type SwissTeamsOddRound = z.infer<typeof swissTeamsOddRoundSchema>;
-
-/**
- * American Whist teams setup: the team count (odd, at least 3, one table per
- * team) and boards per round. It always plays every round (teams − 1), as a
- * shorter session would leave matches with only one room played.
- */
-export const americanWhistTeamsSpecSchema = z.object({
-  teams: z
-    .number()
-    .int()
-    .min(3)
-    .refine(
-      (teams) => teams % 2 === 1,
-      "American Whist needs an odd number of teams",
-    ),
-  boardsPerRound: z.number().int().positive(),
-});
-
-/**
- * Circulation teams setup: the boards per round (one match), which the four
- * tables share out evenly at the start of the round, so a multiple of 4. The
- * team count is always 4 and it always plays 3 rounds.
- */
-export const circulationTeamsSpecSchema = z.object({
-  boardsPerRound: z
-    .number()
-    .int()
-    .positive()
-    .refine(
-      (boards) => boards % 4 === 0,
-      "A Circulation needs a multiple of 4 boards per round",
-    ),
-});
-
-/**
- * Thurner teams setup: the team count (even, at least 6, and teams − 1 not a
- * multiple of 3, one table per team) and boards per round. It always plays
- * every round (teams − 1).
- */
-export const thurnerTeamsSpecSchema = z.object({
-  teams: z
-    .number()
-    .int()
-    .min(6)
-    .refine(
-      (teams) => teams % 2 === 0 && (teams - 1) % 3 !== 0,
-      "A Thurner needs an even number of teams, with teams − 1 not a multiple of 3",
-    ),
-  boardsPerRound: z.number().int().positive(),
-});
-
-/**
- * Stagger teams setup: the team count (even, at least 4, one table per team)
- * and boards per round. It always plays every round (teams − 1).
- */
-export const staggerTeamsSpecSchema = z.object({
-  teams: z
-    .number()
-    .int()
-    .min(4)
-    .refine(
-      (teams) => teams % 2 === 0,
-      "A Stagger needs an even number of teams",
-    ),
-  boardsPerRound: z.number().int().positive(),
-});
-
-/**
- * Head-to-head teams setup: the boards per stanza (one round), even so the two
- * tables can swap halves. Always two teams and two stanzas.
- */
-export const headToHeadTeamsSpecSchema = z.object({
-  boardsPerRound: z
-    .number()
-    .int()
-    .positive()
-    .refine(
-      (boards) => boards % 2 === 0,
-      "A head-to-head needs an even number of boards per stanza",
-    ),
-});
-
-const selectedMovementSchema = z.discriminatedUnion("source", [
+export const selectedMovementSchema = z.discriminatedUnion("source", [
   z.object({
     source: z.literal("SPEC"),
     specId: z.number().int().positive(),

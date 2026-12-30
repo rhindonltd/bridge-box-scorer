@@ -7,7 +7,7 @@ import {
 import { MatchpointLine } from "./mp";
 import { ScoredMpBoard } from "./neuberg-across-boards";
 import { classifyOutcome } from "./assigned";
-import { parseAdjustedScore } from "@/model/adjusted-score";
+import { decodeOutcome } from "@/model/outcome";
 
 /**
  * EBU White Book §4.1.1.1 "better than average" override for matchpoint
@@ -126,18 +126,15 @@ export function applyBetterThanAverage(
     board: board.board,
     lines: board.lines.map((line): MatchpointLine => {
       if (line.outcome == null) return line;
-      if (classifyOutcome(line.outcome) !== "artificial") return line;
-      const pct = parseAdjustedScore(line.outcome);
-      /* v8 ignore next -- unreachable: classifyOutcome === "artificial" guarantees the outcome parses */
-      if (!pct) return line;
-
+      const decoded = decodeOutcome(line.outcome);
+      if (decoded.kind !== "adjusted") return line;
       const nsOverride = overriddenSideMp(
-        pct.ns,
+        decoded.ns,
         avg.get(line.nsId),
         line.maxMatchPoints,
       );
       const ewOverride = overriddenSideMp(
-        pct.ew,
+        decoded.ew,
         avg.get(line.ewId),
         line.maxMatchPoints,
       );

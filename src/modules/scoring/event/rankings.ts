@@ -1,4 +1,8 @@
 import { rank } from "@/modules/scoring/overall/rank";
+import {
+  overallLineId,
+  overallLineRankValue,
+} from "@/modules/scoring/overall/line-keys";
 import { applyRankingExclusion } from "@/modules/scoring/overall/exclude-ranking";
 import { OverallScore } from "@/model/leaderboard";
 import { AssignedPair, parseSeat } from "@/model/participants";
@@ -48,23 +52,6 @@ export function excludeFromLeaderboard<T extends Standings>(
 }
 
 /**
- * The value a pair line is ranked on, by pair scoring type. Mirrors each
- * overall plugin's `sort` key (MP ranks on percentage, IMP on total imps,
- * Cross-IMP on total cross-imps), so re-ranking a partition here matches how
- * the plugin ranked the pooled field.
- */
-function pairRankValue(line: OverallScore["lines"][number]): number {
-  if ("totalMP" in line) {
-    // No matchpoints available yet (maxMP 0): rank at the 50% it is shown at.
-    return line.maxMP > 0 ? line.totalMP / line.maxMP : 0.5;
-  }
-  /* v8 ignore else -- see the fallback below */
-  if ("crossImps" in line) return line.crossImps;
-  /* v8 ignore next -- pairRankValue is only called for MP/XIMP pair lines */
-  return 0;
-}
-
-/**
  * Split a pooled pairs overall score into two independent rankings by seat
  * direction (a two-winner Mitchell: North/South and East/West are separate
  * fields). The per-board matchpointing is unchanged — the same field-wide
@@ -88,7 +75,7 @@ export function splitByDirection(
     // recomputing them from the same value the plugin sorted on.
     const reranked = rank(
       lines.map(({ ...rest }) => rest),
-      pairRankValue,
+      overallLineRankValue,
     ) as OverallScore["lines"];
 
     const directionParticipants = participants.filter(
@@ -175,7 +162,7 @@ export function padBaselineLines(
   // the board rows, and therefore the scored lines, are keyed on, and the same
   // ids the views resolve names against. So a competitor with results is
   // matched and left untouched; only the gaps are filled.
-  const scoredIds = new Set(overallScore.lines.map(lineIdOf));
+  const scoredIds = new Set(overallScore.lines.map(overallLineId));
   const baselineIds = rosterIds.filter(
     (id) => !excludedIds.has(id) && !scoredIds.has(id),
   );
@@ -190,27 +177,6 @@ export function padBaselineLines(
 
   return {
     ...overallScore,
-    lines: rank(merged, pairOrTeamRankValue),
+    lines: rank(merged, overallLineRankValue),
   } as OverallScore;
-}
-
-/** The ranking id of an overall line: `pairId` (pairs) or `teamId` (teams). */
-function lineIdOf(line: OverallScore["lines"][number]): string {
-  if ("pairId" in line) return line.pairId;
-  /* v8 ignore next -- every overall line carries either pairId or teamId */
-  return "teamId" in line ? line.teamId : "";
-}
-
-/** Rank value for any overall line variant (pairs or teams). */
-function pairOrTeamRankValue(line: OverallScore["lines"][number]): number {
-  // A pair with no boards yet (maxMP 0) ranks at the 50% it is shown at.
-  if ("totalMP" in line)
-    return line.maxMP > 0 ? line.totalMP / line.maxMP : 0.5;
-  if ("crossImps" in line) return line.crossImps;
-  if ("totalVP" in line) return line.totalVP;
-  if ("totalImps" in line) return line.totalImps;
-  /* v8 ignore else -- see the fallback below */
-  if ("totalWon" in line) return line.totalWon;
-  /* v8 ignore next -- all OverallScore line variants are covered above */
-  return 0;
 }

@@ -33,6 +33,13 @@ import { gotoStable } from "./support";
  * (table 1 tops, table 3 floors). Round 2 is drawn on that order and scored as
  * all pass-outs (every match 10–10). Round 1 is then corrected the other way
  * round, so round 2 no longer matches the corrected draw.
+ *
+ * Checked without a browser: which pairs are flagged, that a ruled pair drops
+ * off the list while the rest stay, and the §3.5.2 VP of each kind of ruling
+ * (only the ruled pair moves) in
+ * src/services/detect-swiss-mismatch-service.int.test.ts; the review screen's
+ * cards, empty state, errors and "Not a mismatch" (which writes nothing) in
+ * ReviewMismatchesPage.test.tsx.
  */
 
 const TABLES = 3;
@@ -98,7 +105,7 @@ function candidateCards(page: Page) {
 }
 
 test.describe("Swiss mismatch review", () => {
-  test("a correction after the draw flags mismatches; each ruling adjusts only its own pair, and the others stay listed", async ({
+  test("a correction after the draw flags mismatches, and ruling one adjusts that pair's VP", async ({
     browser,
   }) => {
     test.setTimeout(240_000);
@@ -121,26 +128,17 @@ test.describe("Swiss mismatch review", () => {
       await drawNextRound(director, gameId);
       await confirmRound(gameId, 2, TABLES);
 
-      // Before any correction the draw stands: nothing to review. The menu
-      // offers the screen for a started Swiss game.
+      // Correct round 1 the other way round: table 1 now floors, table 3 tops.
+      await correctRoundOneTable(director, gameId, 1, 1);
+      await correctRoundOneTable(director, gameId, 3, 6);
+
+      // Round 2 was drawn on the old order, so it is now flagged. The manage
+      // menu offers the review for a started Swiss game.
       await gotoStable(director, `/game/${gameId}/manage`);
       await director.getByRole("button", { name: "Review Mismatches" }).click();
       await director.waitForURL(
         new RegExp(`/game/${gameId}/manage/mismatches$`),
       );
-      await expect(director.getByText(/No mismatches to review/)).toBeVisible({
-        timeout: 15000,
-      });
-
-      // Correct round 1 the other way round: table 1 now floors, table 3 tops.
-      await correctRoundOneTable(director, gameId, 1, 1);
-      await correctRoundOneTable(director, gameId, 3, 6);
-
-      const before = await roundTwoVp(director, gameId);
-      for (const vp of Object.values(before)) expect(vp).toBe(10);
-
-      // Round 2 was drawn on the old order, so it is now flagged.
-      await gotoStable(director, `/game/${gameId}/manage/mismatches`);
       const cards = candidateCards(director);
       await expect(cards.first()).toBeVisible({ timeout: 15000 });
       const count = await cards.count();
@@ -157,7 +155,7 @@ test.describe("Swiss mismatch review", () => {
           text,
         );
       expect(parsed, `unexpected card text: ${text}`).not.toBeNull();
-      const [, pair, opponent, actualOppVp, , correctOppVp, , gap] = parsed!;
+      const [, pair, , actualOppVp, , correctOppVp, , gap] = parsed!;
       expect(text).toMatch(/^A, round 2, table \d+/);
       expect(Number(gap)).toBeGreaterThan(5);
       expect(Number(gap)).toBeCloseTo(
@@ -173,84 +171,9 @@ test.describe("Swiss mismatch review", () => {
         .click();
       await expect(cards).toHaveCount(count - 1, { timeout: 15000 });
 
-      const mismatched = pairName(Number(pair));
+      // That pair's round 2 is now 12.5 VP on the standings.
       const afterOne = await roundTwoVp(director, gameId);
-      expect(afterOne[mismatched]).toBe(12.5);
-      // Only that pair's VP is touched: every other pair keeps its round 2.
-      for (const [name, vp] of Object.entries(afterOne)) {
-        if (name !== mismatched) expect(vp).toBe(10);
-      }
-
-      // Reopening the review lists every other candidate still — including
-      // the ruled pair's own opponent, which met the wrong opponent too.
-      await gotoStable(director, `/game/${gameId}/manage/mismatches`);
-      await expect(cards).toHaveCount(count - 1, { timeout: 15000 });
-      await expect(
-        cards.filter({ hasText: new RegExp(`Pair ${pair} played pair`) }),
-      ).toHaveCount(0);
-      const opponentCard = cards.filter({
-        hasText: new RegExp(`Pair ${opponent} played pair ${pair} \\(`),
-      });
-      await expect(opponentCard).toHaveCount(1);
-      await expect(opponentCard).toContainText("a weaker opponent");
-
-      // Rule the opponent too, as its own fault. §3.5.2: a pair that met a
-      // weaker opponent through its own fault is docked a quarter of its VP
-      // above 5 — 10 → 8.75, rounded up in its favour to 9. The first pair's
-      // ruling stands.
-      await opponentCard
-        .getByRole("button", { name: "Apply — their own fault" })
-        .click();
-      await expect(cards).toHaveCount(count - 2, { timeout: 15000 });
-      const afterBoth = await roundTwoVp(director, gameId);
-      const opponentName = pairName(Number(opponent));
-      expect(afterBoth[mismatched]).toBe(12.5);
-      expect(afterBoth[opponentName]).toBe(9);
-      for (const [name, vp] of Object.entries(afterBoth)) {
-        if (name !== mismatched && name !== opponentName) expect(vp).toBe(10);
-      }
-    } finally {
-      await closeDevices(director);
-    }
-  });
-
-  test("dismissing a candidate as not a mismatch changes no scores", async ({
-    browser,
-  }) => {
-    test.setTimeout(240_000);
-    const game = await seedGame({
-      scoring: "SWISS_PAIRS_MP",
-      tables: TABLES,
-      rounds: 4,
-      boardsPerRound: BOARDS_PER_ROUND,
-      play: "round1",
-      leadCardRequired: false,
-      outcomes: ROUND_ONE,
-      eventName: `Swiss mismatch dismiss ${Date.now()}`,
-    });
-    const gameId = game.gameId;
-    const director = await openDirector(browser, game);
-    await dismissSwissDrawPrompts(director);
-    try {
-      await drawNextRound(director, gameId);
-      await confirmRound(gameId, 2, TABLES);
-      await correctRoundOneTable(director, gameId, 1, 1);
-      await correctRoundOneTable(director, gameId, 3, 6);
-      const before = await roundTwoVp(director, gameId);
-
-      await gotoStable(director, `/game/${gameId}/manage/mismatches`);
-      const cards = candidateCards(director);
-      await expect(cards.first()).toBeVisible({ timeout: 15000 });
-      const count = await cards.count();
-
-      await cards
-        .first()
-        .getByRole("button", { name: "Not a mismatch" })
-        .click();
-      await expect(cards).toHaveCount(count - 1);
-
-      // Dismissing records no ruling: the standings are exactly as before.
-      expect(await roundTwoVp(director, gameId)).toEqual(before);
+      expect(afterOne[pairName(Number(pair))]).toBe(12.5);
     } finally {
       await closeDevices(director);
     }

@@ -7,7 +7,7 @@
  * resolves to the box and NATs guest :80/:443 to this app on :3000, so those
  * probe requests arrive here. If the app answers with its normal homepage HTML
  * or a 404, the probe reads it as "no internet" and some devices (notably Fire
- * OS) drop the network. See `captive-portal-app-contract.md`.
+ * OS) drop the network. See `docs/reference/captive-portal-app-contract.md`.
  *
  * This module is intentionally pure (no Next.js / I/O imports) so it can run in
  * the request proxy and be unit-tested directly. The Next.js glue lives in
@@ -46,7 +46,7 @@ export const PROBE_HOSTS: readonly string[] = [
  *
  * Each descriptor carries the OS's expected "online" success response, which
  * the middleware returns verbatim so the device accepts the network silently
- * with NO sign-in sheet (see `captive-portal-app-contract.md`). `body === null`
+ * with NO sign-in sheet (see `docs/reference/captive-portal-app-contract.md`). `body === null`
  * means the success response has no body (e.g. the Android/Fire OS `204`); the
  * {@link status} and {@link contentType} still apply.
  */

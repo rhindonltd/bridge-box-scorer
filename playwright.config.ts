@@ -1,4 +1,4 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, type Project } from "@playwright/test";
 
 import fs from "fs";
 import path from "path";
@@ -72,6 +72,68 @@ if (process.env.EBU_PARSE_USEBIO_URL === undefined) {
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
+/**
+ * Journeys that read or change state shared by the whole box, so they must not
+ * run alongside other journeys:
+ * - unlocking Settings raises a security alert on EVERY director device, which
+ *   lands on the director screens of whatever else is running;
+ * - `admin-key` changes the admin key (and restores it), so a concurrent
+ *   Settings unlock elsewhere is refused;
+ * - the club details, EBU and BridgeWebs credentials and the cloud-sync status
+ *   file are box-wide;
+ * - the BridgeWebs and EBU mocks listen on fixed ports (3999, 3998);
+ * - `director-alerts` counts the alerts a director sees.
+ *
+ * They run one at a time in a `-shared` project. `scripts/run-journeys.mjs`
+ * (`npm run journey:*`) runs that project first and then the rest in parallel,
+ * as two separate runs, so the shared ones never overlap the others. A new
+ * journey that unlocks Settings or changes box-wide state belongs here.
+ */
+const SHARED_STATE_JOURNEYS = [
+  "admin-key",
+  "bridgewebs-create",
+  "bridgewebs-upload",
+  "cloud-sync-settings",
+  "director-alerts",
+  "ebu-settings",
+  "ebu-upload",
+  "wifi-settings",
+].map((name) => `${name}.journey.ts`);
+
+/**
+ * The two projects for one device: `<name>` runs every other journey in
+ * parallel, `<name>-shared` runs the shared-state journeys one at a time.
+ */
+function journeyProjects(name: string, device: Project["use"]) {
+  const common = {
+    testDir: "./tests/journeys",
+    use: {
+      ...device,
+      baseURL: E2E_BASE_URL,
+      trace: "on-first-retry" as const,
+      screenshot: "only-on-failure" as const,
+    },
+    timeout: 120_000,
+    expect: { timeout: 15_000 },
+    // Tests within a file share setup and run in order; files run in parallel.
+    fullyParallel: false,
+  };
+  return [
+    {
+      ...common,
+      name,
+      testMatch: "*.journey.ts",
+      testIgnore: SHARED_STATE_JOURNEYS,
+    },
+    {
+      ...common,
+      name: `${name}-shared`,
+      testMatch: SHARED_STATE_JOURNEYS,
+      workers: 1,
+    },
+  ];
+}
+
 export default defineConfig({
   testDir: "./tests",
   /* Run tests in files in parallel */
@@ -80,8 +142,17 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  /*
+   * Parallel workers. Each one drives its own browser against the one E2E
+   * server on this machine, so CI (a small runner) uses fewer. Override with
+   * E2E_WORKERS. The journeys that touch box-wide state run one at a time in
+   * their own project regardless (see SHARED_STATE_JOURNEYS).
+   */
+  workers: process.env.E2E_WORKERS
+    ? Number(process.env.E2E_WORKERS)
+    : process.env.CI
+      ? 2
+      : 4,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: "html",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -130,40 +201,16 @@ export default defineConfig({
     //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     // },
 
-    /* User journey tests — mobile device emulation */
-    {
-      name: "journeys-phone",
-      testDir: "./tests/journeys",
-      testMatch: "*.journey.ts",
-      use: {
-        ...devices["iPhone 12"],
-        baseURL: E2E_BASE_URL,
-        trace: "on-first-retry",
-        screenshot: "only-on-failure",
-      },
-      timeout: 120_000,
-      expect: { timeout: 15_000 },
-      fullyParallel: false,
-    },
-    {
-      name: "journeys-tablet",
-      testDir: "./tests/journeys",
-      testMatch: "*.journey.ts",
-      use: {
-        viewport: { width: 800, height: 1280 },
-        deviceScaleFactor: 1.5,
-        hasTouch: true,
-        isMobile: true,
-        userAgent:
-          "Mozilla/5.0 (Linux; Android 11; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/98.4.1 like Chrome/98.0.4758.136 Mobile Safari/537.36",
-        baseURL: E2E_BASE_URL,
-        trace: "on-first-retry",
-        screenshot: "only-on-failure",
-      },
-      timeout: 120_000,
-      expect: { timeout: 15_000 },
-      fullyParallel: false,
-    },
+    /* User journey tests, on a phone and on a (Fire) tablet. */
+    ...journeyProjects("journeys-phone", { ...devices["iPhone 12"] }),
+    ...journeyProjects("journeys-tablet", {
+      viewport: { width: 800, height: 1280 },
+      deviceScaleFactor: 1.5,
+      hasTouch: true,
+      isMobile: true,
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 11; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/98.4.1 like Chrome/98.0.4758.136 Mobile Safari/537.36",
+    }),
   ],
 
   /*

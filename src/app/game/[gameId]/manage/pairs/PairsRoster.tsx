@@ -9,7 +9,7 @@ import {
 } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
 import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
 import { useSections } from "@/hooks/use-sections";
-import { setSectionSwissMovement } from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import {
   setAbsenceTreatment,
   setSubstitutionOptions,
@@ -105,9 +105,12 @@ export function PairsRoster({ gameId }: { gameId: string }) {
           const current = new Set(found.spec.stationaryPairs ?? []);
           if (current.has(id)) current.delete(id);
           else current.add(id);
-          await setSectionSwissMovement(gameId, found.section, {
-            ...found.spec,
-            stationaryPairs: Array.from(current).sort((a, b) => a - b),
+          await saveSectionMovement(gameId, found.section, {
+            source: "SWISS",
+            swiss: {
+              ...found.spec,
+              stationaryPairs: Array.from(current).sort((a, b) => a - b),
+            },
           });
           await globalMutate(swrKeys.sections(gameId));
         },

@@ -38,15 +38,15 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 | `src/services/start-game-service.ts`                                                                                                  | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
 | `src/services/schedule-service.ts`                                                                                                    | `declaredScoreBreakRounds`                                                                      |
 | `components/manage/sections/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`                  | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
-| `components/manage/sections/TeamsMovementPicker.tsx`                                                                                  | `teamsMovementOptions`, `TeamsMovementOption`, `TeamsMovementRef`                               |
+| `components/manage/sections/TeamsMovementPicker.tsx`                                                                                  | `teamsMovementOptions`, `teamsOptionSelection`, `TeamsMovementOption`, `TeamsMovementRef`       |
 | `components/manage/sections/MovementPreviewDialog.tsx`                                                                                | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
 | `components/movement/*`, `hooks/use-movement-round-info.ts`, `hooks/use-movement-resolution.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
-| `lib/client/sections.ts`, `hooks/use-selected-movement-name.ts`                                                                       | the spec types (`MitchellMovementSpec`, `AmericanWhistTeamsSpec`, …)                            |
+| `hooks/use-selected-movement-name.ts`                                                                                                 | `MitchellMovementSpec`                                                                          |
 | `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e/e2e-prepare.ts`, `e2e/seed-game.ts`                                               | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
 
 ### What goes in and out
 
-The director's choice is stored on the section as a `SelectedMovement` (`src/model/selected-movement.ts`), a union keyed by `source`: `SPEC`, `TEAMS_SPEC`, `MITCHELL`, `AMERICAN_WHIST_TEAMS`, `CIRCULATION_TEAMS`, `THURNER_TEAMS`, `STAGGER_TEAMS`, `HEAD_TO_HEAD_TEAMS`, plus `SWISS` and `SWISS_TEAMS`. The module handles every source except the two Swiss ones (the type `FixedSelectedMovement`). A selection stores only a spec, not a schedule. The schedule is regenerated, or read from `movements.db`, each time it is needed.
+The director's choice is stored on the section as a `SelectedMovement` (`src/model/selected-movement/`), a union keyed by `source`: `SPEC`, `TEAMS_SPEC`, `MITCHELL`, `AMERICAN_WHIST_TEAMS`, `CIRCULATION_TEAMS`, `THURNER_TEAMS`, `STAGGER_TEAMS`, `HEAD_TO_HEAD_TEAMS`, plus `SWISS` and `SWISS_TEAMS`. The module handles every source except the two Swiss ones (the type `FixedSelectedMovement`). A selection stores only a spec, not a schedule. The schedule is regenerated, or read from `movements.db`, each time it is needed.
 
 The result is a `MovementPlan` (`src/model/movement-plan.ts`): an array of `PlannedTable`, each with `PlannedRound` rows holding `ns`, `ew`, `boardStart`, `boardEnd`, and optional `firstBoard`, `sharesWith`, `sitOut`, `boardCopy` and `match`. `services/materialize-movement.ts` turns that into database rows.
 
@@ -467,12 +467,12 @@ The repository enforces 100% statements, branches, functions and lines (`npm run
 ### Add a teams movement
 
 1. Add `teams/<movement>/<movement>.ts` with a spec interface, a `generate…Teams(spec): Tables` function and the helpers `…TeamCount` and `…Rounds` if the team count is restricted. Use ids `"${T}NS"` and `"${T}EW"`, set `sharesWith` where two tables share boards, and list each round's boards in the order the table plays them (the first listed board becomes `firstBoard`).
-2. Add a zod schema and a `source` to `src/model/selected-movement.ts` (including `expectedRounds`, `boardsPerRoundOf` and `selectedMovementsEqual`), and the source to `FixedSelectedMovement`.
+2. Add a zod schema to `src/model/selected-movement/fixed-teams-specs.ts`, a `source` to the union in `src/model/selected-movement/index.ts` (including `expectedRounds`, `boardsPerRoundOf` and `selectedMovementsEqual`), and the source to `FixedSelectedMovement`.
 3. Add the source to `describeGeneratedMovement` and to the teams branch of `planMovement` (it needs the spec's `boardsPerRound`).
-4. Add an options function, a preview function (and a set-out function if each table starts on its own boards) to `teams/teams-options.ts`, include the options in `teamsMovementOptions`, and add a `TeamsMovementRef` `source`. Export the spec type, preview and set-out functions from `index.ts`.
+4. Add an options function, a preview function (and a set-out function if each table starts on its own boards) to `teams/teams-options.ts`, include the options in `teamsMovementOptions`, add a `TeamsMovementRef` `source`, and map it in `teamsOptionSelection` (TypeScript flags the missing case). Export the preview and set-out functions from `index.ts`.
 5. If the library also holds the movement, add an `is…Layout` check to `teams/teams-library.ts` and filter it in `listTeamMovements` so it is not listed twice.
 6. If the movement needs a score-up beyond its matches, add it to `declaredScoreBreakRounds`.
-7. Add the new spec field to the body schema and the selection builder in the section movement route (`app/api/games/[gameId]/sections/[section]/movement/route.ts`), to `lib/client/sections.ts`, and to the picker and preview components.
+7. Add it to the preview component. The section movement route and `saveSectionMovement` take any `SelectedMovement`, so they need no change.
 
 ### Invariants to keep
 

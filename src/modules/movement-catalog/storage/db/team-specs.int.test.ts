@@ -5,7 +5,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 
 /**
- * Fills the movements-catalogue coverage gaps left by movements.int.test.ts:
+ * The movements-catalogue behaviour not covered by movements.int.test.ts:
  *  - the TEAM movement spec / table-spec / round-spec create actions and the
  *    getTeamMovementSpecById, getTeamMovementSpecsForTables and
  *    getTeamMovementRooms read paths;

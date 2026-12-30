@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ContractSuit, Doubling, Level } from "@/model/contract";
+import {
+  buildContractCode,
+  ContractCode,
+  ContractSuit,
+  Doubling,
+  Level,
+} from "@/model/contract";
 import { SpecialBoardOutcome } from "@/model/result";
-import { Direction, Rank, Suit } from "@/model/common";
+import { cardOf, Card, Direction, Rank, Suit } from "@/model/common";
 
 /**
  * The steps of the contract-entry sub-flow, in order. "lead" is skipped when
@@ -130,6 +136,28 @@ export function useContractEntry(
     setStep("level");
   };
 
+  /**
+   * The played contract, its opening lead and the signed result (overtricks
+   * positive, undertricks negative) for a result of `value` tricks `mode`.
+   *
+   * Only called from the result or confirm step, which come after level, suit
+   * and declarer are all chosen; an incomplete contract here is a bug in the
+   * wizard, so it throws rather than submitting nothing.
+   */
+  const playedResult = (
+    mode: "made" | "down",
+    value: number,
+  ): { contract: ContractCode; result: number; lead: Card | null } => {
+    if (!level || !suit || declarer === null) {
+      throw new Error("The contract is not complete yet");
+    }
+    return {
+      contract: buildContractCode(level, suit, dbl, declarer),
+      result: mode === "down" ? -value : value,
+      lead: cardOf(leadSuit, leadRank),
+    };
+  };
+
   /** The step before each contract step; "level" is each wizard's own. */
   const previousStep: Partial<Record<ContractStep, () => ContractStep>> = {
     suit: () => "level",
@@ -175,5 +203,6 @@ export function useContractEntry(
     onResultComplete,
     reset,
     contractBack,
+    playedResult,
   };
 }

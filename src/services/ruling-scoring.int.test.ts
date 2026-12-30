@@ -122,6 +122,44 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     expect(team2).toBe(8);
   });
 
+  it("a §3.3.6.1 void that was the TD's fault credits both teams 60%", async () => {
+    await setupTeamsRound();
+    const { voidTeamsMatch } =
+      await import("@/db/games/actions/set-board-result");
+    const games = await import("@/db/games");
+    const db = (await games.getDb(gameId))!;
+    await voidTeamsMatch(
+      db,
+      { section: "A", roundNumber: 1, tableNumber: 1 },
+      "VOID:SEATING_TD",
+    );
+    // Flat 60% of the 20-VP pool → 12 each.
+    expect(await teamVp()).toEqual({ team1: 12, team2: 12 });
+  });
+
+  it("a removed board (§3.3.7) scores 3 IMPs to the side not at fault instead of its result", async () => {
+    await setupTeamsRound();
+    const { removeTeamsBoardResult } =
+      await import("@/db/games/actions/set-board-result");
+    const { impVpWinner } =
+      await import("@/modules/scoring/swiss/imp-vp-table");
+    const games = await import("@/db/games");
+    const db = (await games.getDb(gameId))!;
+    // As played, team 1 won the board by 1 IMP (+430 v +400).
+    const played = impVpWinner(1, 1, 20);
+    expect(await teamVp()).toEqual({ team1: played, team2: 20 - played });
+    // The board could not stand and team 2 (EW at team 1's table) was at
+    // fault: team 1 gets 3 IMPs on it instead.
+    await removeTeamsBoardResult(
+      db,
+      { section: "A", roundNumber: 1, tableNumber: 1, boardNumber: 1 },
+      "TRM:EW_FAULT",
+    );
+    const removed = impVpWinner(3, 1, 20);
+    expect(removed).toBeGreaterThan(played);
+    expect(await teamVp()).toEqual({ team1: removed, team2: 20 - removed });
+  });
+
   it("a §3.5 mismatch acted from the OPPONENT table flips to the right side", async () => {
     await setupTeamsRound();
     const { markMismatch } =

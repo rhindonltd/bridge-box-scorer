@@ -1,17 +1,5 @@
 import { apiRequest, type ApiRequestOptions } from "@/lib/client/api-request";
-import { MitchellMovementSpec } from "@/modules/movement-catalog";
-import {
-  SwissMovementSpec,
-  SwissTeamsMovementSpec,
-} from "@/model/selected-movement";
-import type {
-  AmericanWhistTeamsSpec,
-  CirculationTeamsSpec,
-  HeadToHeadTeamsSpec,
-  StaggerTeamsSpec,
-  ThurnerTeamsSpec,
-} from "@/modules/movement-catalog";
-
+import type { SelectedMovement } from "@/model/selected-movement";
 /**
  * Director-only section management calls. These go over HTTP (not the socket):
  * the director token travels in the `x-director-token` header, and the server
@@ -100,133 +88,18 @@ export async function updateSectionTables(
   });
 }
 
-export async function setSectionMovementSpec(
-  gameId: string,
-  section: string,
-  specId: number,
-  boardsPerRound: number,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { id: specId, boardsPerRound },
-  });
-}
-
-/** Set the section's movement to an American Whist teams movement. */
-export async function setSectionAmericanWhistTeamsMovement(
-  gameId: string,
-  section: string,
-  americanWhistTeams: AmericanWhistTeamsSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { americanWhistTeams },
-  });
-}
-
-/** Set the section's movement to a Circulation teams movement. */
-export async function setSectionCirculationTeamsMovement(
-  gameId: string,
-  section: string,
-  circulationTeams: CirculationTeamsSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { circulationTeams },
-  });
-}
-
-/** Set the section's movement to a Thurner teams movement. */
-export async function setSectionThurnerTeamsMovement(
-  gameId: string,
-  section: string,
-  thurnerTeams: ThurnerTeamsSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { thurnerTeams },
-  });
-}
-
-/** Set the section's movement to a head-to-head teams movement. */
-export async function setSectionHeadToHeadTeamsMovement(
-  gameId: string,
-  section: string,
-  headToHeadTeams: HeadToHeadTeamsSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { headToHeadTeams },
-  });
-}
-
-/** Set the section's movement to a Stagger teams movement. */
-export async function setSectionStaggerTeamsMovement(
-  gameId: string,
-  section: string,
-  staggerTeams: StaggerTeamsSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { staggerTeams },
-  });
-}
-
-/** Set the section's movement to a stored teams movement from the library. */
-export async function setSectionTeamsMovementSpec(
-  gameId: string,
-  section: string,
-  teamsSpecId: number,
-  boardsPerRound: number,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { teamsSpecId, boardsPerRound },
-  });
-}
-
-export async function setSectionMitchellMovement(
-  gameId: string,
-  section: string,
-  mitchell: MitchellMovementSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { mitchell },
-  });
-}
-
 /**
- * Set the section's movement to a Swiss Pairs movement, described by its setup
- * parameters (tables, rounds, boards per round) plus any director-designated
- * stationary pairs. Persisting the whole `swiss` spec replaces the section's
- * selection, so callers editing only the stationary pairs must pass the full,
- * updated spec (there is no partial update).
+ * Save the section's movement, replacing any earlier choice, or clear it with
+ * `null`. A Swiss spec is saved whole (there is no partial update), so a caller
+ * changing only the stationary pairs passes the full, updated spec.
  */
-export async function setSectionSwissMovement(
+export async function saveSectionMovement(
   gameId: string,
   section: string,
-  swiss: SwissMovementSpec,
+  movement: SelectedMovement | null,
 ): Promise<void> {
   await directorFetch(gameId, `${sectionPath(section)}/movement`, {
     method: "PUT",
-    body: { swiss },
-  });
-}
-
-/**
- * Set the section's movement to a Swiss Teams movement, described by its setup
- * parameters (team count, rounds, boards per round). Like Swiss Pairs there is
- * no per-round layout: round 1 is a random draw and each later round is drawn
- * from standings as the event runs.
- */
-export async function setSectionSwissTeamsMovement(
-  gameId: string,
-  section: string,
-  swissTeams: SwissTeamsMovementSpec,
-): Promise<void> {
-  await directorFetch(gameId, `${sectionPath(section)}/movement`, {
-    method: "PUT",
-    body: { swissTeams },
+    body: { movement },
   });
 }

@@ -110,3 +110,10 @@ describe("runWifiCtl", () => {
     expect(err.message).toContain("wifi-ctl scan failed");
   });
 });
+
+describe("WifiCtlError", () => {
+  it("names a missing stderr and exit code in its message", () => {
+    const error = new WifiCtlError("scan", "", null);
+    expect(error.message).toBe("wifi-ctl scan failed (exit ?): (no stderr)");
+  });
+});

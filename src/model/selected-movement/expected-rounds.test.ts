@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  expectedRounds,
-  boardsPerRoundOf,
-  SelectedMovement,
-} from "./selected-movement";
+import { expectedRounds, boardsPerRoundOf, SelectedMovement } from ".";
 
 describe("expectedRounds", () => {
   it("returns null for no movement", () => {

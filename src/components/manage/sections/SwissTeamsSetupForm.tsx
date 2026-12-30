@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useRoundPlan } from "./use-round-plan";
 import { StepperInput } from "@/components/common/StepperInput";
 import { OddRoundOptionInfo } from "./OddRoundOptionInfo";
 import type {
@@ -151,48 +152,21 @@ export function SwissTeamsSetupForm({
   saving: boolean;
   onConfirm: (spec: SwissTeamsMovementSpec) => void;
 }) {
-  const [rounds, setRounds] = useState(initial?.rounds ?? 7);
   const [boardsPerRound, setBoardsPerRound] = useState(
     initial?.boardsPerRound ?? 6,
   );
   // How each round handles an odd team: a BYE, or a SHORT / LONG triple; group
   // ids for long triples are derived on confirm (see resolveTeamsOddRoundPlan).
   // Seeded from an existing triple plan, else a bye every round (the default).
-  // Kept length-synced to `rounds`.
-  const [plan, setPlan] = useState<RoundKind[]>(() =>
+  const { plan, rounds, setRounds, setRound } = useRoundPlan<RoundKind>(
     kindsFromPlan(
       initial?.oddHandling === "TRIPLE" ? initial.oddRoundPlan : undefined,
       initial?.rounds ?? 7,
     ),
+    "BYE",
   );
-
-  // Resize the plan to match the round count, padding new rounds with a bye
-  // and truncating removed ones.
-  const changeRounds = (next: number) => {
-    setRounds(next);
-    setPlan((current) =>
-      Array.from({ length: next }, (_, i) => current[i] ?? "BYE"),
-    );
-  };
-
-  const setRoundKind = (index: number, value: RoundKind) => {
-    setPlan((current) => {
-      const next = Array.from(
-        { length: rounds },
-        /* v8 ignore next -- unreachable fallback: `plan` is always kept length-synced to `rounds`, so current[i] is defined */
-        (_, i) => current[i] ?? "BYE",
-      );
-      next[index] = value;
-      return next;
-    });
-  };
-
   const oddTeams = teams % 2 !== 0;
-  const kinds = Array.from(
-    { length: rounds },
-    /* v8 ignore next -- unreachable fallback: `plan` is always length-synced to `rounds` */
-    (_, i) => plan[i] ?? "BYE",
-  );
+  const kinds = plan;
   // Any triple round makes this a "Triple" event; a bye every round is the
   // plain "Bye" handling.
   const triples = oddTeams && kinds.some((kind) => kind !== "BYE");
@@ -246,7 +220,7 @@ export function SwissTeamsSetupForm({
                 <StepperInput
                   label="Rounds"
                   value={rounds}
-                  onChange={changeRounds}
+                  onChange={setRounds}
                   min={1}
                   max={30}
                 />
@@ -294,9 +268,7 @@ export function SwissTeamsSetupForm({
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.from({ length: rounds }, (_, i) => {
-                    /* v8 ignore next -- unreachable fallback: `plan` is always length-synced to `rounds` */
-                    const value = plan[i] ?? "BYE";
+                  {plan.map((value, i) => {
                     return (
                       <tr key={i} className="border-t border-gray-100">
                         <td className="px-2 py-1.5 text-gray-700">{i + 1}</td>
@@ -308,7 +280,7 @@ export function SwissTeamsSetupForm({
                               name={`teamsOddRound-${i}`}
                               value={kind}
                               checked={value === kind}
-                              onChange={() => setRoundKind(i, kind)}
+                              onChange={() => setRound(i, kind)}
                             />
                           </td>
                         ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRoundPlan } from "./use-round-plan";
 import { StepperInput } from "@/components/common/StepperInput";
 import { OddRoundOptionInfo } from "./OddRoundOptionInfo";
 import type {
@@ -40,50 +41,22 @@ export function SwissSetupForm({
   saving: boolean;
   onConfirm: (spec: SwissMovementSpec) => void;
 }) {
-  const [rounds, setRounds] = useState(initial?.rounds ?? 7);
   const [boardsPerRound, setBoardsPerRound] = useState(
     initial?.boardsPerRound ?? 7,
   );
   // How each round handles an odd pair: a bye or half matches. Seeded from an
-  // existing "2 half matches" plan, else a bye every round (the default). Kept
-  // length-synced to `rounds`.
-  const [plan, setPlan] = useState<SwissPairsOddRound[]>(() => {
-    const seeded =
-      initial?.oddHandling === "HALF_MATCHES" ? initial.oddRoundPlan : [];
-    return Array.from(
-      { length: initial?.rounds ?? 7 },
-      (_, i) => seeded?.[i] ?? ("BYE" as const),
+  // existing "2 half matches" plan, else a bye every round (the default).
+  const initialRounds = initial?.rounds ?? 7;
+  const seeded =
+    initial?.oddHandling === "HALF_MATCHES" ? initial.oddRoundPlan : undefined;
+  const { plan, rounds, setRounds, setRound } =
+    useRoundPlan<SwissPairsOddRound>(
+      Array.from({ length: initialRounds }, (_, i) => seeded?.[i] ?? "BYE"),
+      "BYE",
     );
-  });
-
-  // Resize the plan to match the round count, padding new rounds with a bye
-  // and truncating removed ones.
-  const changeRounds = (next: number) => {
-    setRounds(next);
-    setPlan((current) =>
-      Array.from({ length: next }, (_, i) => current[i] ?? "BYE"),
-    );
-  };
-
-  const setRoundPlan = (index: number, value: SwissPairsOddRound) => {
-    setPlan((current) => {
-      const next = Array.from(
-        { length: rounds },
-        /* v8 ignore next -- unreachable fallback: `plan` is always length-synced to `rounds` */
-        (_, i) => current[i] ?? "BYE",
-      );
-      next[index] = value;
-      return next;
-    });
-  };
-
   const confirm = () => {
     const spec: SwissMovementSpec = { tables, rounds, boardsPerRound };
-    const roundPlan = Array.from(
-      { length: rounds },
-      /* v8 ignore next -- unreachable fallback: `plan` is always length-synced to `rounds` */
-      (_, i) => plan[i] ?? "BYE",
-    );
+    const roundPlan = plan;
     // A bye every round is the default and needs no plan, so the spec stays
     // minimal; any half-match round carries the whole per-round plan.
     if (roundPlan.some((round) => round === "HALF_MATCHES")) {
@@ -121,7 +94,7 @@ export function SwissSetupForm({
                 <StepperInput
                   label="Rounds"
                   value={rounds}
-                  onChange={changeRounds}
+                  onChange={setRounds}
                   min={1}
                   max={30}
                 />
@@ -182,9 +155,7 @@ export function SwissSetupForm({
                 </tr>
               </thead>
               <tbody>
-                {Array.from({ length: rounds }, (_, i) => {
-                  /* v8 ignore next -- unreachable fallback: `plan` is always length-synced to `rounds` */
-                  const value = plan[i] ?? "BYE";
+                {plan.map((value, i) => {
                   return (
                     <tr key={i} className="border-t border-gray-100">
                       <td className="px-2 py-1.5 text-gray-700">{i + 1}</td>
@@ -195,7 +166,7 @@ export function SwissSetupForm({
                           name={`oddRound-${i}`}
                           value="BYE"
                           checked={value === "BYE"}
-                          onChange={() => setRoundPlan(i, "BYE")}
+                          onChange={() => setRound(i, "BYE")}
                         />
                       </td>
                       <td className="px-2 py-1.5 text-center">
@@ -205,7 +176,7 @@ export function SwissSetupForm({
                           name={`oddRound-${i}`}
                           value="HALF_MATCHES"
                           checked={value === "HALF_MATCHES"}
-                          onChange={() => setRoundPlan(i, "HALF_MATCHES")}
+                          onChange={() => setRound(i, "HALF_MATCHES")}
                         />
                       </td>
                     </tr>

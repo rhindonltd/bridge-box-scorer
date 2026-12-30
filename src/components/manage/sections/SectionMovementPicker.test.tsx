@@ -9,10 +9,7 @@ vi.mock("swr", () => ({
 vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 vi.mock("@/lib/client/sections", () => ({
-  setSectionMitchellMovement: vi.fn(),
-  setSectionMovementSpec: vi.fn(),
-  setSectionSwissMovement: vi.fn(),
-  setSectionSwissTeamsMovement: vi.fn(),
+  saveSectionMovement: vi.fn(),
 }));
 
 const mockRecommendations = vi.fn();
@@ -51,12 +48,7 @@ vi.mock("./TeamsMovementPicker", () => ({
   }) => <button onClick={onSelected}>Teams library for {tables} tables</button>,
 }));
 
-import {
-  setSectionMitchellMovement,
-  setSectionMovementSpec,
-  setSectionSwissMovement,
-  setSectionSwissTeamsMovement,
-} from "@/lib/client/sections";
+import { saveSectionMovement } from "@/lib/client/sections";
 import type { RecommendedMovement } from "@/modules/movement-catalog/recommendations/recommendation-types";
 import { SectionMovementPicker } from "./SectionMovementPicker";
 
@@ -242,20 +234,23 @@ describe("SectionMovementPicker", () => {
 
     // Clicking the card opens the preview; nothing is committed yet.
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
-    expect(setSectionMitchellMovement).not.toHaveBeenCalled();
+    expect(saveSectionMovement).not.toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();
 
     // The confirm action locks the choice in.
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
-      expect(setSectionMitchellMovement).toHaveBeenCalledWith("g1", "A", {
-        tables: 7,
-        rounds: 7,
-        boardsPerRound: 2,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "MITCHELL",
+        mitchell: {
+          tables: 7,
+          rounds: 7,
+          boardsPerRound: 2,
+        },
       }),
     );
-    expect(setSectionMovementSpec).not.toHaveBeenCalled();
+    expect(saveSectionMovement).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalled();
   });
 
@@ -300,12 +295,16 @@ describe("SectionMovementPicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Howell" }));
-    expect(setSectionMovementSpec).not.toHaveBeenCalled();
+    expect(saveSectionMovement).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
-      expect(setSectionMovementSpec).toHaveBeenCalledWith("g1", "B", 42, 4),
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "B", {
+        source: "SPEC",
+        specId: 42,
+        boardsPerRound: 4,
+      }),
     );
     expect(onDone).toHaveBeenCalled();
   });
@@ -325,7 +324,7 @@ describe("SectionMovementPicker", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(setSectionMitchellMovement).not.toHaveBeenCalled();
+    expect(saveSectionMovement).not.toHaveBeenCalled();
     // The list is still there.
     expect(
       screen.getByRole("button", { name: "Mitchell" }),
@@ -386,10 +385,13 @@ describe("SectionMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
     await waitFor(() =>
-      expect(setSectionMitchellMovement).toHaveBeenCalledWith("g1", "A", {
-        tables: 7,
-        rounds: 7,
-        boardsPerRound: 2,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "MITCHELL",
+        mitchell: {
+          tables: 7,
+          rounds: 7,
+          boardsPerRound: 2,
+        },
       }),
     );
   });
@@ -414,9 +416,7 @@ describe("SectionMovementPicker", () => {
 
   it("does not call onSelected when persisting fails", async () => {
     mockRecommendations.mockReturnValue([generatedRec()]);
-    vi.mocked(setSectionMitchellMovement).mockRejectedValueOnce(
-      new Error("boom"),
-    );
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce(new Error("boom"));
     const alertSpy = vi.fn();
     vi.stubGlobal("alert", alertSpy);
     const onSelected = vi.fn();
@@ -450,7 +450,7 @@ describe("SectionMovementPicker", () => {
 
   it("uses a generic message when a non-Error is thrown while persisting", async () => {
     mockRecommendations.mockReturnValue([generatedRec()]);
-    vi.mocked(setSectionMitchellMovement).mockRejectedValueOnce("string boom");
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce("string boom");
     const alertSpy = vi.fn();
     vi.stubGlobal("alert", alertSpy);
 
@@ -465,7 +465,7 @@ describe("SectionMovementPicker", () => {
 
   it("alerts and does not call onDone when persisting fails", async () => {
     mockRecommendations.mockReturnValue([generatedRec()]);
-    vi.mocked(setSectionMitchellMovement).mockRejectedValueOnce(
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce(
       new Error("shrink guard"),
     );
     const alertSpy = vi.fn();
@@ -529,10 +529,13 @@ describe("SectionMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
-      expect(setSectionSwissMovement).toHaveBeenCalledWith("g1", "A", {
-        tables: 6,
-        rounds: 7,
-        boardsPerRound: 7,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS",
+        swiss: {
+          tables: 6,
+          rounds: 7,
+          boardsPerRound: 7,
+        },
       }),
     );
     expect(onDone).toHaveBeenCalled();
@@ -540,7 +543,7 @@ describe("SectionMovementPicker", () => {
 
   it("alerts when persisting a Swiss movement fails", async () => {
     mockRecommendations.mockReturnValue([]);
-    vi.mocked(setSectionSwissMovement).mockRejectedValueOnce(
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce(
       new Error("swiss boom"),
     );
     const alertSpy = vi.fn();
@@ -561,7 +564,7 @@ describe("SectionMovementPicker", () => {
 
   it("uses a generic message when a Swiss save rejects with a non-Error", async () => {
     mockRecommendations.mockReturnValue([]);
-    vi.mocked(setSectionSwissMovement).mockRejectedValueOnce("nope");
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce("nope");
     const alertSpy = vi.fn();
     vi.stubGlobal("alert", alertSpy);
     render(
@@ -582,7 +585,7 @@ describe("SectionMovementPicker", () => {
 
   it("alerts when persisting a Swiss Teams movement fails", async () => {
     mockRecommendations.mockReturnValue([]);
-    vi.mocked(setSectionSwissTeamsMovement).mockRejectedValueOnce(
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce(
       new Error("teams boom"),
     );
     const alertSpy = vi.fn();
@@ -604,7 +607,7 @@ describe("SectionMovementPicker", () => {
 
   it("uses a generic message when a Swiss Teams save rejects with a non-Error", async () => {
     mockRecommendations.mockReturnValue([]);
-    vi.mocked(setSectionSwissTeamsMovement).mockRejectedValueOnce("nope");
+    vi.mocked(saveSectionMovement).mockRejectedValueOnce("nope");
     const alertSpy = vi.fn();
     vi.stubGlobal("alert", alertSpy);
     render(
@@ -712,10 +715,13 @@ describe("SectionMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
-      expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
-        teams: 6,
-        rounds: 7,
-        boardsPerRound: 6,
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS_TEAMS",
+        swissTeams: {
+          teams: 6,
+          rounds: 7,
+          boardsPerRound: 6,
+        },
       }),
     );
     expect(onDone).toHaveBeenCalled();
@@ -724,9 +730,7 @@ describe("SectionMovementPicker", () => {
   it("keeps the preview open while a save is in flight (Close is a no-op)", async () => {
     mockRecommendations.mockReturnValue([generatedRec()]);
     // A never-resolving save keeps `saving` true so the guarded Close no-ops.
-    vi.mocked(setSectionMitchellMovement).mockReturnValueOnce(
-      new Promise(() => {}),
-    );
+    vi.mocked(saveSectionMovement).mockReturnValueOnce(new Promise(() => {}));
     render(<SectionMovementPicker gameId="g1" section="A" tables={8} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Mitchell" }));
@@ -742,9 +746,7 @@ describe("SectionMovementPicker", () => {
 
   it("disables the Swiss confirm button while a save is in flight", async () => {
     mockRecommendations.mockReturnValue([]);
-    vi.mocked(setSectionSwissMovement).mockReturnValueOnce(
-      new Promise(() => {}),
-    );
+    vi.mocked(saveSectionMovement).mockReturnValueOnce(new Promise(() => {}));
     render(
       <SectionMovementPicker
         gameId="g1"
@@ -774,11 +776,14 @@ describe("SectionMovementPicker", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
     await waitFor(() =>
-      expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
-        teams: 5,
-        rounds: 7,
-        boardsPerRound: 6,
-        oddHandling: "BYE",
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS_TEAMS",
+        swissTeams: {
+          teams: 5,
+          rounds: 7,
+          boardsPerRound: 6,
+          oddHandling: "BYE",
+        },
       }),
     );
   });
@@ -799,12 +804,15 @@ describe("SectionMovementPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select Movement" }));
 
     await waitFor(() =>
-      expect(setSectionSwissTeamsMovement).toHaveBeenCalledWith("g1", "A", {
-        teams: 5,
-        rounds: 7,
-        boardsPerRound: 6,
-        oddHandling: "TRIPLE",
-        oddRoundPlan: ["SHORT", ...Array(6).fill("BYE")],
+      expect(saveSectionMovement).toHaveBeenCalledWith("g1", "A", {
+        source: "SWISS_TEAMS",
+        swissTeams: {
+          teams: 5,
+          rounds: 7,
+          boardsPerRound: 6,
+          oddHandling: "TRIPLE",
+          oddRoundPlan: ["SHORT", ...Array(6).fill("BYE")],
+        },
       }),
     );
   });

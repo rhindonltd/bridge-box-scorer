@@ -9,7 +9,7 @@ import {
   neuberg,
   artificialImps,
   componentCrossImps,
-  weightedComponentScores,
+  readAssignedOutcome,
 } from "./assigned";
 
 function line(outcome: string, nsId: string, ewId: string): PairLine {
@@ -313,17 +313,31 @@ describe("scoreXIMP — assigned scores", () => {
   });
 });
 
-describe("weightedComponentScores", () => {
-  it("returns null for an outcome that is not a well-formed weighted score", () => {
-    expect(weightedComponentScores(1, "3NTN=" as BoardOutcome)).toBeNull();
-    expect(weightedComponentScores(1, "W50*3NTN=" as BoardOutcome)).toBeNull();
+describe("readAssignedOutcome", () => {
+  it("reads a played contract or a pass-out as a real line", () => {
+    expect(readAssignedOutcome(1, "3NTN=")).toEqual({ kind: "real" });
+    expect(readAssignedOutcome(1, "PO")).toEqual({ kind: "real" });
   });
-  it("resolves each component to a weight fraction and a score", () => {
-    expect(
-      weightedComponentScores(1, "W60*3NTN=;40*3NTN+1" as BoardOutcome),
-    ).toEqual([
-      { weight: 0.6, score: 400 },
-      { weight: 0.4, score: 430 },
-    ]);
+
+  it("treats a malformed weighted score as a real line", () => {
+    expect(readAssignedOutcome(1, "W50*3NTN=")).toEqual({ kind: "real" });
+  });
+
+  it("reads an artificial score as each side's percentage", () => {
+    expect(readAssignedOutcome(1, "A60/40")).toEqual({
+      kind: "artificial",
+      ns: 60,
+      ew: 40,
+    });
+  });
+
+  it("resolves each weighted component to a weight fraction and a score", () => {
+    expect(readAssignedOutcome(1, "W60*3NTN=;40*3NTN+1")).toEqual({
+      kind: "weighted",
+      components: [
+        { weight: 0.6, score: 400 },
+        { weight: 0.4, score: 430 },
+      ],
+    });
   });
 });

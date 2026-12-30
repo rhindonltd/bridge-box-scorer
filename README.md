@@ -158,8 +158,9 @@ npm run check:page-stories
 
 > **CI.** `.github/workflows/ci.yml` runs on every pull request and push to `main`:
 > lint, format check, knip, typecheck, the page-story check, the unit tests with the
-> 100% coverage gate, and a production build. `.github/workflows/nightly.yml` runs the
-> Playwright journeys and the Storybook story tests each night.
+> 100% coverage gate, a production build, and the Playwright smoke and API-contract
+> specs against that build. `.github/workflows/nightly.yml` runs the full Playwright
+> journeys and the Storybook story tests each night.
 >
 > `check:page-stories` uses a shrinking allowlist (`scripts/check-page-stories.mjs`,
 > `KNOWN_MISSING`) so it baselines today's gaps and fails only on _new_ uncovered route

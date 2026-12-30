@@ -72,3 +72,10 @@ describe("runNmcli", () => {
     expect(error.message).toContain("ENOENT");
   });
 });
+
+describe("NmcliError", () => {
+  it("names a missing stderr and exit code in its message", () => {
+    const error = new NmcliError(["radio"], "  ", null);
+    expect(error.message).toBe("nmcli radio failed (exit ?): (no stderr)");
+  });
+});

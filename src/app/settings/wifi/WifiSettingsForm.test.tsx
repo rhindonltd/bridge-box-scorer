@@ -1,9 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  WifiSettingsForm,
-  Network,
-} from "@/app/settings/wifi/WifiSettingsForm";
+import { WifiSettingsForm } from "@/app/settings/wifi/WifiSettingsForm";
+import type { Network } from "@/model/network";
 import { describe, it, expect, vi } from "vitest";
 
 const networks: Network[] = [
