@@ -17,8 +17,8 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/socket/handlers/swiss/resume-timer-after-draw", () => ({
-  resumeTimerAfterDraw: vi.fn(),
+vi.mock("@/socket/handlers/swiss/accept-draw-in-timer", () => ({
+  acceptDrawInTimer: vi.fn(),
 }));
 
 import { validateDirectorToken } from "@/services/security/validate-director-token";
@@ -27,7 +27,7 @@ import {
   commitNextSwissRound,
 } from "@/services/draw-swiss-round-service";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
+import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
 import {
   registerDrawNextRoundHandler,
   registerPreviewNextRoundHandler,
@@ -250,7 +250,7 @@ describe("registerDrawNextRoundHandler (commit)", () => {
       io,
     );
     // The newly-drawn round's clock is resumed for the section.
-    expect(resumeTimerAfterDraw).toHaveBeenCalledWith(io, "g1", "A");
+    expect(acceptDrawInTimer).toHaveBeenCalledWith(io, "g1", "A", 2);
     expect(ack).toHaveBeenCalledWith({
       success: true,
       data: { roundNumber: 2 },

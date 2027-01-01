@@ -17,14 +17,15 @@ type TimerSnapshot = ReturnType<typeof buildTimerSyncPayload> | null;
  * Read-only request for a section's current timer snapshot. Joins that
  * section's timer room (so future `timer:sync` pushes reach this client) and
  * returns the current timer state on the acknowledgement callback, or `null`
- * when no timer exists for that section. Used by the TimerProvider to load
- * initial state on mount / reconnect. No director auth: reading timer state is
- * public. A matching `timer:leave` leaves the room on unmount / section change.
+ * when the section has no timer. Used by the TimerProvider to load its state
+ * on mount and on every reconnect, so `null` is an answer ("there is no
+ * timer": a device that missed a `timer:cleared` while offline drops its old
+ * timer). No director auth: reading timer state is public. A matching
+ * `timer:leave` leaves the room on unmount / section change.
  *
- * A failure loading the engine is treated as "no snapshot yet"
- * (`{ success: true, data: null }`), not an error, so the client can still
- * render its connecting/empty state — hence the handler owns its own try/catch
- * rather than letting the wrapper turn it into a failure ack.
+ * A failure loading the timer is a refusal (the wrapper logs it and acks
+ * `{ success: false }`), never `null`: the client keeps what it shows rather
+ * than wiping a live timer over a read error.
  */
 export function registerRequestStateHandler(socket: Socket, io: Server) {
   registerHandler<z.infer<typeof payloadSchema>, TimerSnapshot>(
@@ -33,22 +34,18 @@ export function registerRequestStateHandler(socket: Socket, io: Server) {
     SocketEvents.REQUEST_STATE_TIMER,
     {
       schema: payloadSchema,
-      handler: async ({ payload, ack, log }) => {
+      handler: async ({ payload, ack }) => {
         const { gameId, section } = payload;
-
         // Join first so a push that races the ack still reaches this client.
+        // Pushes and the ack share one connection, so they arrive in the order
+        // they were sent, and the snapshot is built from the live engine when
+        // the ack is sent: it is never older than a push sent before it.
         socket.join(Rooms.timer(gameId, section));
-
-        try {
-          const engine = await getEngine(gameId, section);
-          const snapshot = engine
-            ? buildTimerSyncPayload(section, engine.getState())
-            : null;
-          ack({ success: true, data: snapshot });
-        } catch (err) {
-          log.error({ err, gameId, section }, "Failed to load timer state");
-          ack({ success: true, data: null });
-        }
+        const engine = await getEngine(gameId, section);
+        const snapshot = engine
+          ? buildTimerSyncPayload(section, engine.getState())
+          : null;
+        ack({ success: true, data: snapshot });
       },
     },
   );

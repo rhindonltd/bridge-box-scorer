@@ -8,6 +8,7 @@ import {
   selectedMovementsEqual,
   stationaryPairsForRound,
   withStationaryHistory,
+  swissRoundCountChange,
 } from ".";
 import type { MitchellMovementSpec } from "@/modules/movement-catalog/pairs/mitchell/mitchell-utils";
 
@@ -842,5 +843,40 @@ describe("stored teams movement selections", () => {
         boardsPerRound: 4,
       }),
     ).toBe(false);
+  });
+});
+
+describe("swissRoundCountChange", () => {
+  const swiss = (rounds: number, tables = 6) => ({
+    source: "SWISS" as const,
+    swiss: { tables, rounds, boardsPerRound: 3 },
+  });
+  const teams = (rounds: number) => ({
+    source: "SWISS_TEAMS" as const,
+    swissTeams: { teams: 6, rounds, boardsPerRound: 6 },
+  });
+  it("gives the new count when only a Swiss event's round count changes", () => {
+    expect(swissRoundCountChange(swiss(5), swiss(7))).toBe(7);
+    expect(swissRoundCountChange(teams(5), teams(4))).toBe(4);
+  });
+  it.each([
+    ["no change", swiss(5), swiss(5)],
+    ["another value changed too", swiss(5), swiss(7, 4)],
+    ["another kind of movement", swiss(5), teams(7)],
+    [
+      "a movement that is not Swiss",
+      {
+        source: "MITCHELL" as const,
+        mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+      },
+      {
+        source: "MITCHELL" as const,
+        mitchell: { tables: 3, rounds: 4, boardsPerRound: 2 },
+      },
+    ],
+    ["no previous movement", null, swiss(5)],
+    ["the movement removed", swiss(5), null],
+  ] as const)("is null for %s", (_, previous, next) => {
+    expect(swissRoundCountChange(previous as never, next as never)).toBeNull();
   });
 });

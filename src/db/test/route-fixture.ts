@@ -24,6 +24,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { NextRequest } from "next/server";
 import type { BoardOutcome } from "@/model/score";
 import type { ChangeTopic } from "@/socket/socket-events";
+import type { SelectedMovement } from "@/model/selected-movement";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "bbs-route-"));
 const dataDir = path.join(root, "data");
@@ -227,11 +228,23 @@ const STARTED_GAME_SEATS = [
 ] as const;
 
 /**
- * A started game: three tables of Mitchell (3 rounds of 2 boards), every seat
- * taken, started through the real `POST /api/games/[gameId]/start`. Returns
- * the director token and each seat's player token.
+ * A started game: three tables of Mitchell (3 rounds of 2 boards) unless
+ * `options.movement` names another three-table movement (a Swiss event),
+ * every seat taken, started through the real `POST /api/games/[gameId]/start`.
+ * `options.beforeStart` runs once the seats are taken (e.g. to configure a
+ * timer, which the start promotes). Returns the director token and each
+ * seat's player token.
  */
-export async function startTestGame(details: TestGameDetails = {}): Promise<{
+export async function startTestGame(
+  details: TestGameDetails = {},
+  options: {
+    movement?: SelectedMovement;
+    beforeStart?: (game: {
+      gameId: string;
+      directorToken: string;
+    }) => Promise<void>;
+  } = {},
+): Promise<{
   gameId: string;
   directorToken: string;
   tokens: Record<string, string>;
@@ -239,14 +252,19 @@ export async function startTestGame(details: TestGameDetails = {}): Promise<{
   const game = await createTestGame({ ...details, tables: 3 });
   const { setSectionMovement } =
     await import("@/db/games/actions/set-section-movement");
-  await setSectionMovement(game.gameId, "A", {
-    source: "MITCHELL",
-    mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
-  });
+  await setSectionMovement(
+    game.gameId,
+    "A",
+    options.movement ?? {
+      source: "MITCHELL",
+      mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
+    },
+  );
   const tokens: Record<string, string> = {};
   for (const seat of STARTED_GAME_SEATS) {
     tokens[seat] = (await seatPair(game.gameId, seat)).token;
   }
+  await options.beforeStart?.(game);
   const { POST } = await import("@/app/api/games/[gameId]/start/route");
   const res = await POST(
     apiRequest(`/api/games/${game.gameId}/start`, {

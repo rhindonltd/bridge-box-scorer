@@ -84,7 +84,15 @@ export type TimerState = {
    * compatibility with previously-persisted timer state.
    */
   requiresDrawBetweenRounds?: boolean;
-
+  /**
+   * Swiss only: the highest round whose draw the director has accepted. Saved
+   * with the rest of the state (the same write), so a draw accepted during a
+   * break is still known after a restart: when the break ends the timer moves
+   * straight into that round's move countdown instead of waiting. Round 1 is
+   * drawn at the start. Optional; absent means no draw beyond what the timer
+   * is on.
+   */
+  drawnRound?: number;
   isRunning: boolean;
   phaseStartedAt: number | null;
   remainingMs: number | null;

@@ -31,6 +31,20 @@ function gameMap(): Map<string, BridgeTimerEngine> {
 function engineKey(gameId: string, section: SectionLetter): string {
   return `${gameId}:${section}`;
 }
+/**
+ * How many times each section's engine has been cleared, on `globalThis` for
+ * the same reason as the engines. `getEngine` reads the saved state with an
+ * await in between; a clear in that gap would otherwise let it cache the
+ * timer it had just read, bringing a cleared timer back in memory.
+ */
+const CLEARS_KEY = "__bridgeBoxTimerClears" as const;
+type ClearsGlobal = typeof globalThis & {
+  [CLEARS_KEY]?: Map<string, number>;
+};
+function clearCounts(): Map<string, number> {
+  const g = globalThis as ClearsGlobal;
+  return (g[CLEARS_KEY] ??= new Map<string, number>());
+}
 
 export async function createEngine(
   gameId: string,
@@ -57,6 +71,8 @@ export async function createEngine(
     breaks: options?.breaks ?? [],
     warningSeconds: options?.warningSeconds,
     requiresDrawBetweenRounds: options?.requiresDrawBetweenRounds,
+    // A Swiss event's round 1 is drawn at the start, so it begins in play.
+    drawnRound: options?.requiresDrawBetweenRounds ? 1 : undefined,
     isRunning: false,
     phaseStartedAt: null,
     remainingMs: playDuration * 1000,
@@ -64,10 +80,16 @@ export async function createEngine(
   };
 
   const engine = new BridgeTimerEngine(newTimerState);
-
-  await updateTimerState(gameId, section, newTimerState);
-
-  gameMap().set(engineKey(gameId, section), engine);
+  // Live before the state is saved, so a clear that lands while it is being
+  // saved removes this engine too (callers check `isCurrentEngine`).
+  const key = engineKey(gameId, section);
+  gameMap().set(key, engine);
+  try {
+    await updateTimerState(gameId, section, newTimerState);
+  } catch (err) {
+    if (gameMap().get(key) === engine) gameMap().delete(key);
+    throw err;
+  }
   return engine;
 }
 
@@ -76,15 +98,18 @@ export async function getEngine(gameId: string, section: SectionLetter) {
   const engines = gameMap();
   let engine = engines.get(key);
   if (engine) return engine;
-
+  const clearsBefore = clearCounts().get(key) ?? 0;
   const timerState = await findTimerState(gameId, section);
-
+  // Cleared while the state was read: what was read is gone.
+  if ((clearCounts().get(key) ?? 0) !== clearsBefore) return null;
+  // Another caller loaded (or created) it meanwhile: share that one.
+  const loaded = engines.get(key);
+  if (loaded) return loaded;
   if (timerState) {
     engine = new BridgeTimerEngine(timerState);
     engines.set(key, engine);
     return engine;
   }
-
   return null;
 }
 
@@ -95,7 +120,23 @@ export async function getEngine(gameId: string, section: SectionLetter) {
  * doesn't keep serving the old config. Returns true when an engine was removed.
  */
 export function clearEngine(gameId: string, section: SectionLetter): boolean {
-  return gameMap().delete(engineKey(gameId, section));
+  const key = engineKey(gameId, section);
+  clearCounts().set(key, (clearCounts().get(key) ?? 0) + 1);
+  return gameMap().delete(key);
+}
+/**
+ * Whether `engine` is still the section's live engine. It stops being so when
+ * the section's timer is cleared or replaced (a movement change, a split, a
+ * config save). Work that was started on an engine and awaited something (a
+ * scheduled phase change, a director command) checks this before it persists
+ * or broadcasts again, so a timer that has been cleared cannot come back.
+ */
+export function isCurrentEngine(
+  gameId: string,
+  section: SectionLetter,
+  engine: BridgeTimerEngine,
+): boolean {
+  return gameMap().get(engineKey(gameId, section)) === engine;
 }
 
 export function getAllEngines() {

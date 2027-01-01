@@ -9,8 +9,13 @@ import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { resetTimerIfMovementChanged } from "@/socket/broadcast/section-broadcast";
 import {
   selectedMovementSchema,
+  swissRoundCountChange,
   withStationaryHistory,
 } from "@/model/selected-movement";
+import { highestRoundInSection } from "@/db/games/queries/boards";
+import { applyTimerRoundCount } from "@/services/timer/apply-round-count";
+import { getIO } from "@/socket/websocket";
+import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 import { getSwissBoardHistory } from "@/db/games/queries/swiss-board-history";
 import { movementProblem } from "@/modules/movement-catalog/server";
 import { failure } from "@/lib/api/failure";
@@ -24,7 +29,9 @@ const bodySchema = z.object({
  * PUT /api/games/[gameId]/sections/[section]/movement — set the section's
  * movement to `{ movement }` (any `SelectedMovement`), or clear it with
  * `{ movement: null }`. On an actual change, the section's timer is cleared
- * (its round structure is derived from the movement).
+ * (its round structure is derived from the movement), except when a Swiss
+ * event changes only its number of rounds: the timer is then kept and told
+ * the new count, and a count below the rounds already drawn is refused (409).
  */
 export const PUT = withDirectorEditRoute(
   async ({ gameId, db, section, body }) => {
@@ -57,8 +64,30 @@ export const PUT = withDirectorEditRoute(
             : 0;
         selected = withStationaryHistory(previous, selected, highestRound);
       }
+      // A Swiss event lengthened or shortened, and nothing else: the rounds
+      // already drawn keep their meaning, so the timer is kept and told the
+      // new count. It can never be fewer than the rounds already drawn.
+      const newRoundCount = swissRoundCountChange(previous, selected);
+      if (newRoundCount !== null) {
+        const drawn = await highestRoundInSection(db, section);
+        if (newRoundCount < drawn) {
+          return failure(
+            `${drawn} rounds have already been drawn, so the event cannot have fewer.`,
+            409,
+          );
+        }
+        await setSectionMovement(gameId, section, selected);
+        const io = getIO();
+        await applyTimerRoundCount(
+          gameId,
+          section,
+          newRoundCount,
+          io ? makeTimerBroadcaster(io) : null,
+        );
+        notifyGameChanged(gameId, ["game", "results"]);
+        return success({});
+      }
       await setSectionMovement(gameId, section, selected);
-
       await resetTimerIfMovementChanged(gameId, section, previous, selected);
       notifyGameChanged(gameId, ["game", "results"]);
       return success({});

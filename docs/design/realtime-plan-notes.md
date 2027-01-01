@@ -135,9 +135,6 @@ Measured in Task 7: 30 devices refetching at once after one change cost 42 to
   idempotent). A director screen with several live reads sends several joins.
 - `AssignmentContext` and the play flow read the same play-state key with
   different topics, so a `game` notification can cost a seat two reads.
-- `resetTimerIfMovementChanged` does nothing without a running socket server,
-  so a movement change made with no server (a script) leaves the saved timer.
-  Unchanged from before Task 8.
 
 ## Reconnect and re-request
 
@@ -146,10 +143,136 @@ Measured in Task 7: 30 devices refetching at once after one change cost 42 to
   `GameContext` uses it, so a change or a deletion made while a device was
   offline shows on reconnect. `useLobbyGames` reads again on reconnect.
 - The HTTP routes answer 404 for a missing game (and 500 when scoring fails).
-  The timer's request still answers a missing game as "no snapshot".
+  The timer's request answers `null` only for "no timer"; a failure to read
+  it (a missing game included) is a refusal (Task 9).
 - The unused section room was removed (Task 8).
 - `game:changed` is sent only after the change commits: a device that reads on
   arrival sees it (tested for results, a clash, the seating and a deletion).
+
+## The timer: the snapshot exception (Task 9)
+
+The bridge session timer is pushed as a full snapshot rather than read over
+HTTP after `game:changed`. That stays right for it: its state changes on its
+own (the phase scheduler) every few minutes, every watching screen needs the
+change within a second, the state is small and the same for every viewer, and
+the client draws the countdown from the snapshot and a corrected clock rather
+than asking the server every second. A notification-and-read would cost a read
+per screen for every phase change and add a round trip to each.
+
+**Authority and persistence.** The live `BridgeTimerEngine` in the process
+(`services/timer/game-store.ts`, one per section, on `globalThis`) is the
+authority while the server runs. Every change is written to the game database
+(`metadata` row `timer:<section>`, the full `TimerState` as JSON) before it is
+pushed, so the saved state always matches what devices were told. After a
+restart the saved state is the authority: `resumeTimersAtStartup` rebuilds the
+engines of running timers (a phase that ran out while the box was off is paused
+with `pausedByRestart`), and other timers are rebuilt from it on first use. The
+clock is wall time (`phaseStartedAt`), so a running phase keeps counting while
+the box is off.
+
+**Lifecycle.**
+
+| Step                                                | Where                                                                                                                                                                                                | Saved, then pushed                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Configure (setup)                                   | `PUT .../sections/[s]/timer/config`: a configured, not-started state; cancels any pending phase change and drops the engine. Refused (409) once the section's timer is live                          | `timer:sync`                                         |
+| Start                                               | the game start route calls `promoteTimerAtGameStart`: engine created, started, scheduled                                                                                                             | `timer:sync`                                         |
+| Pause / resume / next / previous / restart / adjust | director socket commands through `makeDirectorTimerRunner` (acknowledged; errors unchanged)                                                                                                          | `timer:sync`                                         |
+| Phase end                                           | the scheduler's timeout (`nextPhase`, then re-armed)                                                                                                                                                 | `timer:sync`                                         |
+| Swiss draw accepted                                 | `acceptDrawInTimer` (`engine.acceptDraw`): waiting for the round → its move starts; in a break or an earlier phase → recorded in `drawnRound` only, the countdown carries on; repeated → nothing     | `timer:sync` when something changed                  |
+| Swiss round count changed                           | `applyTimerRoundCount`: the timer is kept and told the count; a wait for a round that no longer exists becomes `finished`; fewer rounds than drawn is refused (409)                                  | `timer:sync`                                         |
+| Movement change, section split                      | `clearSectionTimer`: pending phase change cancelled, engine dropped, saved state deleted — with or without a socket server                                                                           | `timer:cleared` (when a server runs)                 |
+| Finalise                                            | `pauseGameTimers`: every running section timer paused (pending phase change cancelled) and its time left saved, with or without a socket server; director timer commands are refused while finalised | `timer:sync` per paused section (when a server runs) |
+| Reopen                                              | no timer change: timers stay paused until the director resumes one                                                                                                                                   | —                                                    |
+| Restart                                             | `resumeTimersAtStartup` (see above)                                                                                                                                                                  | `timer:sync` for a timer paused by the restart       |
+
+**Swiss rounds.** Round 1 starts in play (its draw is the start). At the end
+of round N's play: the last round ends the session (`finished`, no break);
+otherwise a break configured after it starts by itself; otherwise round N + 1's
+move starts if its draw was already accepted, else the timer waits at 00:00 in
+`awaitingDraw`. At a break's end: the move if the draw was accepted, else
+`awaitingDraw`. Accepting a draw never interrupts a countdown: it starts the
+move only when the timer is waiting for that round, and otherwise is recorded.
+The record is `drawnRound` in the saved `TimerState`, written in the same row
+and the same write as the phase, so a draw accepted during a break is still
+known after a restart, and the break's end (re-armed by
+`resumeTimersAtStartup`) goes to the move. The round count is the movement's,
+set on the timer by the config route and by a round-count change; the timer
+form's value is not used for a Swiss event. A round-count-only change keeps the
+timer (it used to be deleted): fewer rounds than already drawn is refused; a
+wait for a round that no longer exists becomes `finished`; a finished session
+stays finished when the event is lengthened, until the director accepts the
+next draw (which starts its move). `previousPhase` still steps back from
+`finished` or `awaitingDraw`. Finalising and reopening do not change a waiting
+or finished timer (it is not running). Non-Swiss timers are unchanged.
+
+**Clients.** `TimerProvider` asks with `timer:requestState` on mount and on
+every reconnect (which also joins the section's timer room), and replaces its
+state with the answer: a snapshot, or `null` for "no timer" (so a device that
+missed `timer:cleared` while offline drops its old timer). A refused request
+keeps what it shows. Live `timer:sync` and `timer:cleared` apply on top. A
+snapshot can never be older than a push before it: pushes and the
+acknowledgement share the device's connection, and the acknowledgement is
+built from the live engine when it is sent. Pushes always carry the engine's
+current state, not the state when the change began.
+
+**Isolation.** Timer events go only to the section's timer room
+(`Rooms.timer`). `game:changed` never names or carries the timer, and no timer
+change sends it.
+
+**Fixed in Task 9.**
+
+- A cleared timer came back: clearing dropped the engine and the saved row but
+  not the pending phase change, whose timeout then advanced the detached engine,
+  wrote it back and pushed it. `clearSectionTimer` now cancels it first, and the
+  scheduler and the director commands stop on an engine that is no longer the
+  live one (`isCurrentEngine`).
+- A movement change with no socket server left the saved timer (the known issue
+  from Task 8): the clear no longer depends on the server; only the push does.
+- A device that missed `timer:cleared` while offline kept showing the old timer
+  after reconnecting (a `null` snapshot was ignored). It now clears.
+- `timer:requestState` answered a read failure as `null`. Now that `null`
+  clears the screen, a failure is a refusal instead.
+- Finalising a game pauses its running timers (saved, pushed); reopening
+  leaves them paused, and the director resumes one explicitly. Before, a timer
+  kept running after the finalise and could not be paused.
+- The config route refuses to replace a live timer (running, paused or between
+  phases) with a not-started one: 409, "This timer is already in use. Change
+  it from the timer controls."
+- Two await gaps in the engine store could leave a cleared timer alive in
+  memory: `createEngine` put its engine in the store only after saving it, and
+  `getEngine` cached the state it had read even if the timer was cleared while
+  it read. `createEngine` now makes the engine live first (and removes it if the
+  save fails), `getEngine` drops a read that a clear overtook (a per-section
+  clear count), and promotion at the start and the Swiss draw resume check
+  `isCurrentEngine` before they mutate and again before they push and arm.
+
+**Tests.** `src/socket/test/timer.real-stack.int.test.ts` (the lifecycle seen by
+several devices, reconnect with missed updates, isolation, a restart, movement
+changes with and without a socket server, no resurrection),
+`src/socket/test/timer-finalise.real-stack.int.test.ts` (two sections, several
+devices, one offline across the finalise, reopening, no socket server),
+`with-director-timer.test.ts`, `scheduler.test.ts` (a cleared or replaced
+engine), `game-store.test.ts` (the await gaps), `pause-game-timers.test.ts`,
+`promote-timer.test.ts`, `accept-draw-in-timer.test.ts`, `apply-round-count.test.ts`, `src/socket/test/timer-swiss.real-stack.int.test.ts` (the Swiss lifecycle), the config route
+test (a live timer refused), `clear-section-timer.test.ts`,
+`section-broadcast.test.ts`,
+`TimerContext.test.tsx` (`null` clears, a refusal keeps), and the timer
+journeys.
+
+**Remaining timer risks.**
+
+- Pausing at the finalise is best-effort per section, like promotion at the
+  start: the finalise is already saved, so a section that fails to pause is
+  logged and the others are still paused. The response stays a success.
+- A director command that passed the finalised check just before the game was
+  finalised can still resume a timer after `pauseGameTimers` ran (the check and
+  the command are separate steps). The window is one await; a second finalise
+  or the director pausing it stops it.
+- The client's clock offset ignores network latency (a few milliseconds on the
+  local network). Kept as it is: not measured as a problem.
+- Without a socket server, a configured timer is not promoted when the game
+  starts (the start route promotes only when one is running). The appliance
+  always runs one.
 
 ## The injected async boundary test stays
 

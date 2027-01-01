@@ -1,13 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 const mockGetIO = vi.fn();
 vi.mock("@/socket/websocket", () => ({ getIO: () => mockGetIO() }));
-const mockClearTimerState = vi.fn();
-vi.mock("@/db/games/actions/clear-timer-state", () => ({
-  clearTimerState: (...a: unknown[]) => mockClearTimerState(...a),
-}));
-const mockClearEngine = vi.fn();
-vi.mock("@/services/timer/game-store", () => ({
-  clearEngine: (...a: unknown[]) => mockClearEngine(...a),
+const mockClearSectionTimer = vi.fn();
+vi.mock("@/services/timer/clear-section-timer", () => ({
+  clearSectionTimer: (...a: unknown[]) => mockClearSectionTimer(...a),
 }));
 const mockBroadcastTimerCleared = vi.fn();
 vi.mock("@/socket/handlers/timer/broadcast-timer", () => ({
@@ -18,29 +14,31 @@ const mitchell = {
   source: "MITCHELL" as const,
   mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
 };
+const spec = { source: "SPEC" as const, specId: 1, boardsPerRound: 3 };
 describe("resetTimerIfMovementChanged", () => {
   beforeEach(() => vi.clearAllMocks());
-  it("clears the section's timer and tells its timer room when the movement changed", async () => {
+  it("removes the section's timer, then tells its timer room, when the movement changed", async () => {
     const io = { to: vi.fn() };
     mockGetIO.mockReturnValue(io);
-    const previous = { source: "SPEC" as const, specId: 1, boardsPerRound: 3 };
-    await resetTimerIfMovementChanged("g1", "A", previous, mitchell);
-    expect(mockClearTimerState).toHaveBeenCalledWith("g1", "A");
-    expect(mockClearEngine).toHaveBeenCalledWith("g1", "A");
+    await resetTimerIfMovementChanged("g1", "A", spec, mitchell);
+    expect(mockClearSectionTimer).toHaveBeenCalledWith("g1", "A");
     expect(mockBroadcastTimerCleared).toHaveBeenCalledWith(io, "g1", "A");
+    expect(mockClearSectionTimer.mock.invocationCallOrder[0]).toBeLessThan(
+      mockBroadcastTimerCleared.mock.invocationCallOrder[0],
+    );
     // Only the timer's own channel: the caller notifies the game's screens.
     expect(io.to).not.toHaveBeenCalled();
   });
   it("leaves the timer alone when the movement is unchanged", async () => {
     mockGetIO.mockReturnValue({ to: vi.fn() });
     await resetTimerIfMovementChanged("g1", "A", mitchell, mitchell);
-    expect(mockClearTimerState).not.toHaveBeenCalled();
-    expect(mockClearEngine).not.toHaveBeenCalled();
+    expect(mockClearSectionTimer).not.toHaveBeenCalled();
     expect(mockBroadcastTimerCleared).not.toHaveBeenCalled();
   });
-  it("does nothing when the server is not running", async () => {
+  it("still removes the timer when no socket server is running, and tells nobody", async () => {
     mockGetIO.mockReturnValue(null);
     await resetTimerIfMovementChanged("g1", "A", null, mitchell);
-    expect(mockClearTimerState).not.toHaveBeenCalled();
+    expect(mockClearSectionTimer).toHaveBeenCalledWith("g1", "A");
+    expect(mockBroadcastTimerCleared).not.toHaveBeenCalled();
   });
 });

@@ -181,7 +181,12 @@ export function registerDrawNextTeamsRoundHandler(socket: Socket, io: Server) {
           );
         }
 
-        await broadcastAfterDrawCommit(io, gameId, section as SectionLetter);
+        await broadcastAfterDrawCommit(
+          io,
+          gameId,
+          section as SectionLetter,
+          result.roundNumber,
+        );
 
         ack({ success: true, data: { roundNumber: result.roundNumber } });
       },

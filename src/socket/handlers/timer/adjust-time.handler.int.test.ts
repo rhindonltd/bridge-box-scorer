@@ -10,6 +10,8 @@ import { SocketEvents } from "@/socket/socket-events";
 
 vi.mock("@/services/timer/game-store", () => ({
   getEngine: vi.fn(),
+  // The engine a command loads is still the live one.
+  isCurrentEngine: vi.fn(() => true),
 }));
 
 vi.mock("@/db/games/actions/update-timer-state", () => ({

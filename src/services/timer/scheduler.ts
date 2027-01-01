@@ -1,6 +1,7 @@
 import { BridgeTimerEngine, TimerState } from "@/modules/timer";
 import { SectionLetter } from "@/model/participants";
 import { logger } from "@/lib/log";
+import { isCurrentEngine } from "@/services/timer/game-store";
 
 type SchedulerDeps = {
   updateTimerState: (
@@ -98,10 +99,17 @@ export function scheduleGame(
     // context, and clear this section's schedule rather than rescheduling into
     // a broken state; other sections keep running.
     try {
+      // The section's timer was cleared or replaced since this was armed:
+      // the engine is detached, so it must not write or announce anything.
+      if (!isCurrentEngine(gameId, section, engine)) {
+        cancelGameSchedule(gameId, section);
+        return;
+      }
       engine.nextPhase();
-
       await deps.updateTimerState(gameId, section, engine.getState());
-
+      // Cleared while the state was being saved: the clear deleted what was
+      // written, so stop here rather than announce or re-arm it.
+      if (!isCurrentEngine(gameId, section, engine)) return;
       deps.broadcast(gameId, section, engine.getState());
 
       /**

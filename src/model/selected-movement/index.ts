@@ -340,6 +340,35 @@ function movementIdentity(m: SelectedMovement): unknown[] {
 }
 
 /**
+ * The new round count when a Swiss (Pairs or Teams) selection changes only its
+ * number of rounds, or null for any other change (or none). Every other value
+ * that shapes a round stays the same, so each round already drawn keeps its
+ * meaning: the section's timer is kept and told the new count instead of being
+ * cleared.
+ */
+export function swissRoundCountChange(
+  previous: SelectedMovement | null,
+  next: SelectedMovement | null,
+): number | null {
+  if (!previous || !next || previous.source !== next.source) return null;
+  const rounds = (m: SelectedMovement) =>
+    m.source === "SWISS"
+      ? m.swiss.rounds
+      : m.source === "SWISS_TEAMS"
+        ? m.swissTeams.rounds
+        : null;
+  const before = rounds(previous);
+  const after = rounds(next);
+  if (before === null || after === null || before === after) return null;
+  const sameOtherwise =
+    JSON.stringify(
+      movementIdentity(previous).map((v, i) => (i === 2 ? 0 : v)),
+    ) ===
+    JSON.stringify(movementIdentity(next).map((v, i) => (i === 2 ? 0 : v)));
+  return sameOtherwise ? after : null;
+}
+
+/**
  * Whether two (possibly null) selected movements lay out the same rounds (see
  * {@link movementIdentity}). Used to decide whether a selection actually
  * changed, so a no-op re-selection doesn't clear the section's timer. Two

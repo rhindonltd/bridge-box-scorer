@@ -120,7 +120,7 @@ describe("registerRequestStateHandler", () => {
     expect(getEngine).not.toHaveBeenCalled();
   });
 
-  it("acks null data if loading the engine throws", async () => {
+  it("refuses, rather than answering 'no timer', if loading the engine throws", async () => {
     vi.mocked(getEngine).mockRejectedValue(new Error("db down"));
 
     const socket = createMockSocket();
@@ -130,7 +130,10 @@ describe("registerRequestStateHandler", () => {
     const cb = vi.fn();
     await handler({ gameId: "game-1", section: "A" }, cb);
 
-    expect(cb).toHaveBeenCalledWith({ success: true, data: null });
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: expect.any(String),
+    });
   });
 
   it("does not throw when no callback is provided", async () => {

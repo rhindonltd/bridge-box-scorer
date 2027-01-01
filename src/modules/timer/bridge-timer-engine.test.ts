@@ -821,7 +821,7 @@ describe("BridgeTimerEngine — Swiss awaitingDraw", () => {
     vi.useRealTimers();
   });
 
-  it("enters awaitingDraw at end of a play round instead of move (round not advanced)", () => {
+  it("enters awaitingDraw at end of a play round when the next is not drawn (round not advanced)", () => {
     const engine = new BridgeTimerEngine(
       makeState({
         phase: "play",
@@ -858,35 +858,293 @@ describe("BridgeTimerEngine — Swiss awaitingDraw", () => {
     expect(engine.getState().phase).toBe("finished");
   });
 
-  it("resumeAfterDraw advances the round, enters play and starts the clock", () => {
-    const engine = new BridgeTimerEngine(
+  const swiss = (over: Partial<TimerState>) =>
+    new BridgeTimerEngine(
       makeState({
-        phase: "awaitingDraw",
-        round: 1,
         totalRounds: 5,
         requiresDrawBetweenRounds: true,
+        drawnRound: 1,
+        ...over,
       }),
     );
+  const breakAfter2 = [
+    { afterRound: 2, mode: "duration" as const, durationSeconds: 600 },
+  ];
 
-    engine.resumeAfterDraw();
-    const state = engine.getState();
-
-    expect(state.phase).toBe("play");
-    expect(state.round).toBe(2);
-    expect(state.isRunning).toBe(true);
+  it("accepting the draw while waiting for it starts its move countdown, with the configured length", () => {
+    const engine = swiss({ phase: "awaitingDraw", round: 1 });
+    expect(engine.acceptDraw(2)).toBe("started");
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 2,
+      isRunning: true,
+      drawnRound: 2,
+    });
+    expect(engine.getRemainingMs()).toBe(60_000);
+    // The move's end starts the round's play.
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "play",
+      round: 2,
+      isRunning: true,
+    });
     expect(engine.getRemainingMs()).toBe(420_000);
   });
 
-  it("resumeAfterDraw is a no-op outside awaitingDraw", () => {
-    const engine = new BridgeTimerEngine(
-      makeState({ phase: "play", round: 2, isRunning: true }),
-    );
+  it("a repeated acceptance changes nothing, whatever the phase", () => {
+    const engine = swiss({ phase: "awaitingDraw", round: 1 });
+    engine.acceptDraw(2);
+    vi.advanceTimersByTime(20_000);
+    const before = engine.getState();
+    expect(engine.acceptDraw(2)).toBe("unchanged");
+    expect(engine.getState()).toEqual(before);
+    expect(engine.getRemainingMs()).toBe(40_000);
+  });
 
-    engine.resumeAfterDraw();
-    const state = engine.getState();
-    // Unchanged: still the same play round.
-    expect(state.phase).toBe("play");
-    expect(state.round).toBe(2);
+  it("a break configured after a round starts by itself when the round's play ends", () => {
+    const engine = swiss({
+      phase: "play",
+      round: 2,
+      isRunning: true,
+      drawnRound: 2,
+      breaks: breakAfter2,
+    });
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "break",
+      round: 3,
+      isRunning: true,
+    });
+    expect(engine.getRemainingMs()).toBe(600_000);
+  });
+
+  it("accepting the draw during the break records it and leaves the break running", () => {
+    const engine = swiss({
+      phase: "play",
+      round: 2,
+      isRunning: true,
+      drawnRound: 2,
+      breaks: breakAfter2,
+    });
+    engine.nextPhase();
+    vi.advanceTimersByTime(100_000);
+    const { phaseStartedAt } = engine.getState();
+    expect(engine.acceptDraw(3)).toBe("recorded");
+    expect(engine.getState()).toMatchObject({
+      phase: "break",
+      round: 3,
+      isRunning: true,
+      phaseStartedAt,
+      drawnRound: 3,
+    });
+    expect(engine.getRemainingMs()).toBe(500_000);
+    expect(engine.acceptDraw(3)).toBe("unchanged");
+    expect(engine.getRemainingMs()).toBe(500_000);
+  });
+
+  it("the break's end starts the move countdown when the next draw was accepted", () => {
+    const engine = swiss({
+      phase: "break",
+      round: 3,
+      isRunning: true,
+      phaseStartedAt: Date.now(),
+      breakDurationMs: 600_000,
+      drawnRound: 3,
+      breaks: breakAfter2,
+    });
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 3,
+      isRunning: true,
+    });
+    expect(engine.getRemainingMs()).toBe(60_000);
+  });
+
+  it("the break's end waits at 00:00 when the next draw was not accepted; accepting it then starts the move", () => {
+    const engine = swiss({
+      phase: "break",
+      round: 3,
+      isRunning: true,
+      phaseStartedAt: Date.now(),
+      breakDurationMs: 600_000,
+      drawnRound: 2,
+      breaks: breakAfter2,
+    });
+    engine.nextPhase();
+    // Waiting for round 3, with round 2 the last played.
+    expect(engine.getState()).toMatchObject({
+      phase: "awaitingDraw",
+      round: 2,
+      isRunning: false,
+    });
+    expect(engine.getRemainingMs()).toBe(0);
+    expect(engine.acceptDraw(3)).toBe("started");
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 3,
+      isRunning: true,
+    });
+  });
+
+  it("a draw accepted while the round is still in play is kept: the play's end goes straight to the move", () => {
+    const engine = swiss({
+      phase: "play",
+      round: 2,
+      isRunning: true,
+      drawnRound: 2,
+    });
+    expect(engine.acceptDraw(3)).toBe("recorded");
+    expect(engine.getState()).toMatchObject({
+      phase: "play",
+      round: 2,
+      isRunning: true,
+    });
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 3,
+      isRunning: true,
+    });
+  });
+
+  it("the final round's play ends the session, with no break even if one is configured after it", () => {
+    const engine = swiss({
+      phase: "play",
+      round: 5,
+      isRunning: true,
+      drawnRound: 5,
+      breaks: [{ afterRound: 5, mode: "duration", durationSeconds: 600 }],
+    });
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "finished",
+      round: 5,
+      isRunning: false,
+    });
+    engine.nextPhase();
+    expect(engine.getState().phase).toBe("finished");
+  });
+
+  it("a paused move or play keeps its stopped clock into play or a break, as a director's Next does", () => {
+    const move = swiss({
+      phase: "move",
+      round: 2,
+      isRunning: false,
+      drawnRound: 2,
+    });
+    move.nextPhase();
+    expect(move.getState()).toMatchObject({
+      phase: "play",
+      round: 2,
+      isRunning: false,
+    });
+    const play = swiss({
+      phase: "play",
+      round: 2,
+      isRunning: false,
+      drawnRound: 2,
+      breaks: breakAfter2,
+    });
+    play.nextPhase();
+    expect(play.getState()).toMatchObject({
+      phase: "break",
+      round: 3,
+      isRunning: false,
+    });
+  });
+
+  it("a paused round keeps its stopped clock into the next phase, as a director's Next does", () => {
+    const engine = swiss({
+      phase: "play",
+      round: 1,
+      isRunning: false,
+      drawnRound: 2,
+    });
+    engine.nextPhase();
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 2,
+      isRunning: false,
+    });
+  });
+
+  it("a shorter event finishes a timer waiting for a round it no longer has", () => {
+    const waiting = swiss({ phase: "awaitingDraw", round: 3 });
+    expect(waiting.applyRoundCount(3)).toBe(true);
+    expect(waiting.getState()).toMatchObject({
+      phase: "finished",
+      round: 3,
+      totalRounds: 3,
+    });
+    const inBreak = swiss({
+      phase: "break",
+      round: 4,
+      isRunning: true,
+      phaseStartedAt: Date.now(),
+      breakDurationMs: 60_000,
+    });
+    expect(inBreak.applyRoundCount(3)).toBe(true);
+    expect(inBreak.getState()).toMatchObject({ phase: "finished", round: 3 });
+  });
+
+  it("a round-count change leaves any countdown running, and the count decides the round's end", () => {
+    const playing = swiss({
+      phase: "play",
+      round: 3,
+      isRunning: true,
+      phaseStartedAt: Date.now(),
+      drawnRound: 3,
+    });
+    expect(playing.applyRoundCount(3)).toBe(false);
+    expect(playing.getState()).toMatchObject({
+      phase: "play",
+      isRunning: true,
+      totalRounds: 3,
+    });
+    playing.nextPhase();
+    expect(playing.getState().phase).toBe("finished");
+    const waiting = swiss({ phase: "awaitingDraw", round: 3 });
+    expect(waiting.applyRoundCount(6)).toBe(false);
+    expect(waiting.getState()).toMatchObject({
+      phase: "awaitingDraw",
+      totalRounds: 6,
+    });
+  });
+
+  it("a finished session stays finished when the event is lengthened, until the next draw is accepted", () => {
+    const engine = swiss({ phase: "finished", round: 5, drawnRound: 5 });
+    expect(engine.applyRoundCount(6)).toBe(false);
+    expect(engine.getState().phase).toBe("finished");
+    expect(engine.acceptDraw(6)).toBe("started");
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 6,
+      isRunning: true,
+    });
+  });
+
+  it("a round-count change on a non-Swiss timer only records the count", () => {
+    const engine = new BridgeTimerEngine(
+      makeState({ phase: "move", round: 2 }),
+    );
+    expect(engine.applyRoundCount(2)).toBe(false);
+    expect(engine.getState()).toMatchObject({ phase: "move", totalRounds: 2 });
+  });
+
+  it("a draw for a round already behind the timer is only recorded", () => {
+    const engine = swiss({
+      phase: "move",
+      round: 3,
+      isRunning: true,
+      drawnRound: 1,
+    });
+    expect(engine.acceptDraw(2)).toBe("recorded");
+    expect(engine.getState()).toMatchObject({
+      phase: "move",
+      round: 3,
+      drawnRound: 2,
+    });
   });
 
   it("a non-Swiss timer still auto-advances play → move", () => {

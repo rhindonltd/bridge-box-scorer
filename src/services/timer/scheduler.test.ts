@@ -11,35 +11,50 @@ vi.mock("@/lib/log", () => ({
 }));
 
 import { scheduleGame, cancelGameSchedule } from "./scheduler";
+import { clearEngine, getAllEngines } from "./game-store";
 import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";
 import type { TimerState } from "@/modules/timer/timer-state";
+
+/**
+ * Schedule `engine` as its section's live engine: register it in the engine
+ * store, as production code does before scheduling, then arm it.
+ */
+function arm(
+  gameId: string,
+  section: string,
+  engine: BridgeTimerEngine,
+  deps: Parameters<typeof scheduleGame>[3],
+) {
+  getAllEngines().set(`${gameId}:${section}`, engine);
+  scheduleGame(gameId, section, engine, deps);
+}
+function makeEngine(overrides: Partial<TimerState> = {}): BridgeTimerEngine {
+  const state: TimerState = {
+    version: 1,
+    phase: "play",
+    board: 1,
+    round: 1,
+    boardsPerRound: 3,
+    totalRounds: 4,
+    playDuration: 10,
+    moveDuration: 5,
+    isRunning: true,
+    phaseStartedAt: Date.now(),
+    remainingMs: null,
+    ...overrides,
+  };
+  return new BridgeTimerEngine(state);
+}
 
 describe("scheduleGame", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    getAllEngines().clear();
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  function makeEngine(overrides: Partial<TimerState> = {}): BridgeTimerEngine {
-    const state: TimerState = {
-      version: 1,
-      phase: "play",
-      board: 1,
-      round: 1,
-      boardsPerRound: 3,
-      totalRounds: 4,
-      playDuration: 10,
-      moveDuration: 5,
-      isRunning: true,
-      phaseStartedAt: Date.now(),
-      remainingMs: null,
-      ...overrides,
-    };
-    return new BridgeTimerEngine(state);
-  }
 
   it("sets a timeout that calls nextPhase when it fires", async () => {
     const engine = makeEngine({
@@ -52,7 +67,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g1", "A", engine, deps);
+    arm("g1", "A", engine, deps);
 
     // Advance past the delay (remaining + 1000ms)
     await vi.advanceTimersByTimeAsync(4000);
@@ -76,7 +91,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g1", "A", engine, deps);
+    arm("g1", "A", engine, deps);
 
     vi.advanceTimersByTime(10000);
 
@@ -90,7 +105,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g1", "A", engine, deps);
+    arm("g1", "A", engine, deps);
 
     vi.advanceTimersByTime(100000);
 
@@ -108,7 +123,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g1", "A", engine, deps);
+    arm("g1", "A", engine, deps);
 
     vi.advanceTimersByTime(100000);
 
@@ -126,7 +141,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g2", "A", engine, deps);
+    arm("g2", "A", engine, deps);
 
     // Schedule again (should cancel previous)
     const engine2 = makeEngine({
@@ -134,7 +149,7 @@ describe("scheduleGame", () => {
       isRunning: true,
       phaseStartedAt: Date.now(),
     });
-    scheduleGame("g2", "A", engine2, deps);
+    arm("g2", "A", engine2, deps);
 
     // Advance enough for second but not first
     await vi.advanceTimersByTimeAsync(7000);
@@ -155,7 +170,7 @@ describe("scheduleGame", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g-fail", "A", engine, deps);
+    arm("g-fail", "A", engine, deps);
 
     // Firing the transition rejects inside the async callback. It must be
     // caught (no unhandled rejection propagating out of advancing timers) and
@@ -192,8 +207,8 @@ describe("scheduleGame", () => {
       phaseStartedAt: Date.now(),
     });
 
-    scheduleGame("g3", "A", engineA, deps);
-    scheduleGame("g3", "B", engineB, deps);
+    arm("g3", "A", engineA, deps);
+    arm("g3", "B", engineB, deps);
 
     // Cancelling B must not affect A's pending fire.
     cancelGameSchedule("g3", "B");
@@ -213,6 +228,7 @@ describe("scheduleGame", () => {
 describe("scheduleGame — Swiss awaitingDraw", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    getAllEngines().clear();
   });
 
   afterEach(() => {
@@ -247,12 +263,69 @@ describe("scheduleGame — Swiss awaitingDraw", () => {
       broadcast: vi.fn(),
     };
 
-    scheduleGame("g-swiss", "A", engine, deps);
+    arm("g-swiss", "A", engine, deps);
 
     // No timeout should fire regardless of how far time advances.
     await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
 
     expect(deps.updateTimerState).not.toHaveBeenCalled();
     expect(deps.broadcast).not.toHaveBeenCalled();
+  });
+});
+
+describe("scheduleGame — a timer cleared or replaced after it was armed", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    getAllEngines().clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const deps = () => ({
+    updateTimerState: vi.fn().mockResolvedValue(undefined),
+    broadcast: vi.fn(),
+  });
+
+  it("does nothing when the phase ends: the cleared timer stays cleared", async () => {
+    const engine = makeEngine({
+      playDuration: 1,
+      phaseStartedAt: Date.now(),
+    });
+    const d = deps();
+    arm("g-clear", "A", engine, d);
+    clearEngine("g-clear", "A");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(d.updateTimerState).not.toHaveBeenCalled();
+    expect(d.broadcast).not.toHaveBeenCalled();
+    expect(engine.getState().phase).toBe("play");
+  });
+
+  it("leaves a replacement engine alone", async () => {
+    const old = makeEngine({ playDuration: 1, phaseStartedAt: Date.now() });
+    const d = deps();
+    arm("g-replace", "A", old, d);
+    const replacement = makeEngine({ isRunning: false, phase: null });
+    getAllEngines().set("g-replace:A", replacement);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(d.updateTimerState).not.toHaveBeenCalled();
+    expect(replacement.getState().phase).toBeNull();
+  });
+
+  it("neither announces nor re-arms when cleared while the new phase is being saved", async () => {
+    const engine = makeEngine({
+      playDuration: 1,
+      phaseStartedAt: Date.now(),
+    });
+    const d = deps();
+    d.updateTimerState.mockImplementationOnce(async () => {
+      clearEngine("g-mid", "A");
+    });
+    arm("g-mid", "A", engine, d);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(d.updateTimerState).toHaveBeenCalledTimes(1);
+    expect(d.broadcast).not.toHaveBeenCalled();
+    // Not re-armed: the next phase (move) never fires.
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(d.updateTimerState).toHaveBeenCalledTimes(1);
   });
 });

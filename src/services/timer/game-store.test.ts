@@ -10,7 +10,14 @@ vi.mock("@/db/games/actions/update-timer-state", () => ({
 
 import { findTimerState } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { createEngine, getEngine, getAllEngines } from "./game-store";
+import {
+  clearEngine,
+  createEngine,
+  getEngine,
+  getAllEngines,
+  isCurrentEngine,
+} from "./game-store";
+import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
 import type { TimerState } from "@/modules/timer/timer-state";
 
 describe("game-store", () => {
@@ -115,6 +122,83 @@ describe("game-store", () => {
 
       expect(allEngines).toBeInstanceOf(Map);
       expect(allEngines.has("all-engines-1:A")).toBe(true);
+    });
+  });
+  describe("a clear while the store is waiting on the database", () => {
+    const saved = {
+      ...buildConfiguredTimerState({
+        boardsPerRound: 2,
+        totalRounds: 3,
+        playDuration: 60,
+        moveDuration: 10,
+      }),
+      phase: "play" as const,
+    };
+    /** A read or write the test releases when it chooses. */
+    function deferred<T>() {
+      let release!: (v: T) => void;
+      const promise = new Promise<T>((r) => (release = r));
+      return { promise, release };
+    }
+    beforeEach(() => getAllEngines().clear());
+
+    it("getEngine does not bring back a timer cleared while it was being read", async () => {
+      const read = deferred<TimerState | null>();
+      vi.mocked(findTimerState).mockReturnValueOnce(read.promise);
+      const loading = getEngine("g-race", "A");
+      clearEngine("g-race", "A");
+      read.release(saved);
+      expect(await loading).toBeNull();
+      expect(getAllEngines().has("g-race:A")).toBe(false);
+    });
+
+    it("two loads at once share one engine", async () => {
+      const first = deferred<TimerState | null>();
+      const second = deferred<TimerState | null>();
+      vi.mocked(findTimerState)
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise);
+      const a = getEngine("g-two", "A");
+      const b = getEngine("g-two", "A");
+      first.release(saved);
+      second.release(saved);
+      const [ea, eb] = await Promise.all([a, b]);
+      expect(ea).toBe(eb);
+      expect(isCurrentEngine("g-two", "A", ea!)).toBe(true);
+    });
+
+    it("createEngine's engine is no longer live when the timer is cleared while it is saved", async () => {
+      const write = deferred<void>();
+      vi.mocked(updateTimerState).mockReturnValueOnce(write.promise);
+      const creating = createEngine("g-create", "A", 2, 3, 60, 10);
+      clearEngine("g-create", "A");
+      write.release();
+      const engine = await creating;
+      expect(isCurrentEngine("g-create", "A", engine)).toBe(false);
+    });
+
+    it("createEngine leaves no engine behind when its state cannot be saved", async () => {
+      vi.mocked(updateTimerState).mockRejectedValueOnce(new Error("disk full"));
+      await expect(createEngine("g-fail", "A", 2, 3, 60, 10)).rejects.toThrow(
+        "disk full",
+      );
+      expect(getAllEngines().has("g-fail:A")).toBe(false);
+    });
+
+    it("createEngine keeps a newer engine when its own save fails after a replacement", async () => {
+      const write = deferred<void>();
+      let fail!: (e: Error) => void;
+      vi.mocked(updateTimerState).mockReturnValueOnce(
+        new Promise<void>((_, reject) => (fail = reject)),
+      );
+      const creating = createEngine("g-swap", "A", 2, 3, 60, 10);
+      vi.mocked(updateTimerState).mockReturnValueOnce(write.promise);
+      const replacing = createEngine("g-swap", "A", 2, 3, 90, 10);
+      write.release();
+      const replacement = await replacing;
+      fail(new Error("disk full"));
+      await expect(creating).rejects.toThrow("disk full");
+      expect(isCurrentEngine("g-swap", "A", replacement)).toBe(true);
     });
   });
 });

@@ -7,8 +7,7 @@ import { respondToActionError } from "@/lib/api/client-error";
 import { splitSection } from "@/db/games/actions/split-section";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { syncGameTableCount } from "@/services/game-table-count";
-import { clearTimerState } from "@/db/games/actions/clear-timer-state";
-import { clearEngine } from "@/services/timer/game-store";
+import { clearSectionTimer } from "@/services/timer/clear-section-timer";
 import { broadcastTimerCleared } from "@/socket/handlers/timer/broadcast-timer";
 import { getIO } from "@/socket/websocket";
 import { Rooms } from "@/socket/rooms";
@@ -36,8 +35,9 @@ const bodySchema = z.object({
  * themselves to the new seat.
  *
  * The split clears both sections' movements (their table counts changed), so it
- * also drops each affected section's timer — the persisted config, the
- * in-memory engine, and a `TIMER_CLEARED` push — exactly as a direct movement
+ * also drops each affected section's timer — its pending phase change, the
+ * in-memory engine, the persisted state, and a `TIMER_CLEARED` push — exactly
+ * as a direct movement
  * change does (`resetTimerIfMovementChanged`). Otherwise the shrunk source
  * would keep a timer sized for its old round structure and promote it at start.
  */
@@ -62,8 +62,7 @@ export const POST = withDirectorEditRoute(
       // timer room — the new section never had a timer (a no-op), the source
       // sheds its old-size one.
       for (const section of [body.from, body.newSection]) {
-        await clearTimerState(gameId, section);
-        clearEngine(gameId, section);
+        await clearSectionTimer(gameId, section);
         if (io) broadcastTimerCleared(io, gameId, section);
       }
 

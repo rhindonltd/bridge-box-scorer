@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
+import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
 import type { SectionLetter } from "@/model/participants";
 
 /**
@@ -12,8 +12,9 @@ import type { SectionLetter } from "@/model/participants";
  *     drawn round (a teams away pair learns where it is moving), the results
  *     screens read the new standings, and a "draw the next round" prompt still
  *     open on another director device reads the draw status and closes.
- *  2. Resume the section's timer, which parks in `awaitingDraw` between rounds
- *     — committing the draw starts the new round's clock.
+ *  2. Tell the section's timer that round `round` is drawn
+ *     (`acceptDrawInTimer`): a timer waiting for it starts the move countdown;
+ *     one still in a break or an earlier phase records it and carries on.
  *
  * Both the pairs and the teams draw handlers call this identically after a
  * successful commit, so it is the single owner of the sequence. The caller
@@ -23,9 +24,10 @@ export async function broadcastAfterDrawCommit(
   io: Server,
   gameId: string,
   section: SectionLetter,
+  round: number,
 ): Promise<void> {
   notifyGameChanged(gameId, ["game", "results"], io);
-  await resumeTimerAfterDraw(io, gameId, section);
+  await acceptDrawInTimer(io, gameId, section, round);
 }
 
 /**

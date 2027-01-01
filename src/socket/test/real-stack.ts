@@ -89,14 +89,22 @@ export interface RealStack {
   stop(): Promise<void>;
 }
 
-export async function startRealStack(): Promise<RealStack> {
-  const game = await startTestGame();
-  const { gameId, directorToken, tokens } = game;
-
+/**
+ * `options` are passed to `startTestGame`: another movement (a Swiss event)
+ * and work to do before the start (configuring a timer). The socket server is
+ * running before the game starts, so the start promotes configured timers as
+ * it does on the appliance.
+ */
+export async function startRealStack(
+  options: Parameters<typeof startTestGame>[1] = {},
+): Promise<RealStack> {
   const httpServer = createServer();
   const io = startSocketServer(httpServer);
   await new Promise<void>((resolve) => httpServer.listen(0, resolve));
   const { port } = httpServer.address() as AddressInfo;
+
+  const game = await startTestGame({}, options);
+  const { gameId, directorToken, tokens } = game;
 
   const db = requireGameDb(gameId);
   const rows = await db

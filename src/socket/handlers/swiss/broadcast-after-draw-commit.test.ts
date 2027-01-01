@@ -2,24 +2,24 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
-vi.mock("@/socket/handlers/swiss/resume-timer-after-draw", () => ({
-  resumeTimerAfterDraw: vi.fn(),
+vi.mock("@/socket/handlers/swiss/accept-draw-in-timer", () => ({
+  acceptDrawInTimer: vi.fn(),
 }));
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
+import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
 import { broadcastAfterDrawCommit } from "./broadcast-after-draw-commit";
 describe("broadcastAfterDrawCommit", () => {
-  it("tells the game's room its setup and results changed, then resumes the timer", async () => {
+  it("tells the game's room its setup and results changed, then tells the timer round 3 is drawn", async () => {
     const io = { to: vi.fn(() => ({ emit: vi.fn() })) } as any;
-    await broadcastAfterDrawCommit(io, "g1", "A");
+    await broadcastAfterDrawCommit(io, "g1", "A", 3);
     expect(notifyGameChanged).toHaveBeenCalledWith(
       "g1",
       ["game", "results"],
       io,
     );
-    expect(resumeTimerAfterDraw).toHaveBeenCalledWith(io, "g1", "A");
+    expect(acceptDrawInTimer).toHaveBeenCalledWith(io, "g1", "A", 3);
     expect(
       vi.mocked(notifyGameChanged).mock.invocationCallOrder[0],
-    ).toBeLessThan(vi.mocked(resumeTimerAfterDraw).mock.invocationCallOrder[0]);
+    ).toBeLessThan(vi.mocked(acceptDrawInTimer).mock.invocationCallOrder[0]);
   });
 });

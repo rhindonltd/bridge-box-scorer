@@ -108,6 +108,11 @@ describe("TimerProvider", () => {
         <Probe />
       </TimerProvider>,
     );
+    // The mount's request (no timer yet) is answered before the push, as the
+    // server's single connection delivers them.
+    await act(async () => {
+      await mockEmitWithAck.mock.results[0]?.value;
+    });
 
     const syncCall = mockOn.mock.calls.find(
       (c) => c[0] === SocketEvents.TIMER_SYNC,
@@ -168,6 +173,44 @@ describe("TimerProvider", () => {
     });
   });
 
+  it("drops its timer when a reconnect's snapshot says there is none (cleared while offline)", async () => {
+    mockEmitWithAck.mockResolvedValueOnce(snapshot);
+    render(
+      <TimerProvider section="A">
+        <Probe />
+      </TimerProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("round").textContent).toBe("2"),
+    );
+    mockEmitWithAck.mockResolvedValueOnce(null);
+    const reconnect = mockOn.mock.calls.find(
+      (c) => c[0] === SocketEvents.CONNECT,
+    )![1];
+    act(() => reconnect());
+    await waitFor(() =>
+      expect(screen.getByTestId("round").textContent).toBe("none"),
+    );
+    expect(screen.getByTestId("connected").textContent).toBe("false");
+  });
+  it("keeps its timer when a reconnect's snapshot request is refused", async () => {
+    mockEmitWithAck.mockResolvedValueOnce(snapshot);
+    render(
+      <TimerProvider section="A">
+        <Probe />
+      </TimerProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("round").textContent).toBe("2"),
+    );
+    mockEmitWithAck.mockRejectedValueOnce(new Error("Internal error"));
+    const reconnect = mockOn.mock.calls.find(
+      (c) => c[0] === SocketEvents.CONNECT,
+    )![1];
+    await act(async () => reconnect());
+    await waitFor(() => expect(mockEmitWithAck).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("round").textContent).toBe("2");
+  });
   it("re-requests the snapshot on reconnect", async () => {
     render(
       <TimerProvider section="A">

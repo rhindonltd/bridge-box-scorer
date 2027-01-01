@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 import { BridgeTimerEngine } from "@/modules/timer";
-import { getEngine } from "@/services/timer/game-store";
+import { getEngine, isCurrentEngine } from "@/services/timer/game-store";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { scheduleGame, cancelGameSchedule } from "@/services/timer/scheduler";
 import { validateDirectorToken } from "@/services/security/validate-director-token";
@@ -47,18 +47,21 @@ export function makeDirectorTimerRunner(io: Server) {
 
     await assertNotFinalised(gameId);
     const engine = await getEngine(gameId, section);
-    if (!engine) throw new HandlerError("Timer not found");
-
+    // Also refused when the timer was cleared while it was being loaded.
+    if (!engine || !isCurrentEngine(gameId, section, engine)) {
+      throw new HandlerError("Timer not found");
+    }
     apply(engine);
-
     if (options.reschedule === false) {
       // Paused: drop any pending phase transition rather than re-arming one.
       cancelGameSchedule(gameId, section);
     }
-
     await updateTimerState(gameId, section, engine.getState());
+    // Cleared while the state was being saved (the clear deleted what was
+    // written): the command was accepted, but there is nothing to announce or
+    // re-arm.
+    if (!isCurrentEngine(gameId, section, engine)) return;
     broadcast(gameId, section, engine.getState());
-
     if (options.reschedule !== false) {
       scheduleGame(gameId, section, engine, { updateTimerState, broadcast });
     }
