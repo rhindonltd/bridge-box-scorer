@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const { verifyAdminTokenWithServer, subscribeAdminToken } = vi.hoisted(() => ({
   verifyAdminTokenWithServer: vi.fn(),
@@ -72,7 +72,7 @@ describe("SettingsLayout auth gate", () => {
     );
 
     const entry = await screen.findByText("admin-key-entry");
-    entry.click();
+    fireEvent.click(entry);
 
     await waitFor(() =>
       expect(screen.getByText("protected-content")).toBeInTheDocument(),

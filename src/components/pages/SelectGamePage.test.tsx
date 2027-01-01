@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import SelectGamePage from "./SelectGamePage";
 
 // Stub the presentational child so we isolate page wiring.
@@ -43,11 +43,14 @@ describe("SelectGamePage", () => {
     vi.clearAllMocks();
   });
 
-  it("passes the header title through to SelectGame", () => {
+  it("passes the header title and the fetched games through to SelectGame", async () => {
     render(
       <SelectGamePage headerTitle="Header Title" onGameSelected={vi.fn()} />,
     );
     expect(screen.getByText("Header Title")).toBeInTheDocument();
+    // Waiting for the games also lets the fetch finish inside the test, not
+    // after it.
+    expect(await screen.findByText("2 games")).toBeInTheDocument();
   });
 
   it("forwards the selected game id to onGameSelected", () => {
@@ -74,7 +77,7 @@ describe("SelectGamePage", () => {
     // without throwing.
     const connectCall = onHandler.mock.calls.find(([evt]) => evt === "connect");
     expect(connectCall).toBeDefined();
-    expect(() => connectCall![1]()).not.toThrow();
+    expect(() => act(() => connectCall![1]())).not.toThrow();
   });
 
   it("maps a joinable-games socket payload into an SWR update", () => {
@@ -89,7 +92,7 @@ describe("SelectGamePage", () => {
     );
     expect(syncCall).toBeDefined();
     expect(() =>
-      syncCall![1]({ joinableGames: [{ gameId: "g3" }] }),
+      act(() => syncCall![1]({ joinableGames: [{ gameId: "g3" }] })),
     ).not.toThrow();
   });
 });

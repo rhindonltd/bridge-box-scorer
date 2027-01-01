@@ -59,12 +59,16 @@ describe("LeaderboardProvider", () => {
     );
   });
 
-  it("subscribes to leaderboard:sync and reconnect", () => {
-    render(
-      <LeaderboardProvider>
-        <Probe />
-      </LeaderboardProvider>,
-    );
+  it("subscribes to leaderboard:sync and reconnect", async () => {
+    // Rendered inside an async `act` so the snapshot request the provider makes
+    // on mount settles before the test ends, not after it.
+    await act(async () => {
+      render(
+        <LeaderboardProvider>
+          <Probe />
+        </LeaderboardProvider>,
+      );
+    });
 
     expect(mockOn).toHaveBeenCalledWith(
       SocketEvents.LEADERBOARD_SYNC,

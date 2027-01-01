@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 
 const mockEmitWithAck = vi.fn();
 const mockParseContract = vi.fn();
@@ -134,6 +140,18 @@ async function goToWizard() {
   await screen.findByTestId("wizard");
 }
 
+/**
+ * The director finishes the (stubbed) wizard with `data`. The page's callback
+ * is called directly rather than through a click, so it is run inside `act`:
+ * that flushes the state changes it makes and the save that follows, as React
+ * does for a real event.
+ */
+async function completeWizard(data: unknown) {
+  await act(async () => {
+    wizardOnComplete(data);
+  });
+}
+
 describe("CorrectResultPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -174,7 +192,7 @@ describe("CorrectResultPage", () => {
     await goToWizard();
     expect(screen.getByTestId("wizard").textContent).toBe("2-4-5");
 
-    wizardOnBack();
+    act(() => wizardOnBack());
     await waitFor(() =>
       expect(screen.getByTestId("traveller-board")).toBeInTheDocument(),
     );
@@ -185,7 +203,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "adjusted", nsPercent: 60, ewPercent: 40 });
+    await completeWizard({ type: "adjusted", nsPercent: 60, ewPercent: 40 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -206,7 +224,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "seatsSwapped", swapped: true });
+    await completeWizard({ type: "seatsSwapped", swapped: true });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -237,7 +255,7 @@ describe("CorrectResultPage", () => {
     await goToWizard();
     expect(wizardProps.seatsSwapped).toBe(true);
 
-    wizardOnComplete({ type: "seatsSwapped", swapped: false });
+    await completeWizard({ type: "seatsSwapped", swapped: false });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -251,7 +269,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "cancel", nsPercent: 60, ewPercent: 60 });
+    await completeWizard({ type: "cancel", nsPercent: 60, ewPercent: 60 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -272,7 +290,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "removeTeams", fault: "EW_FAULT" });
+    await completeWizard({ type: "removeTeams", fault: "EW_FAULT" });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -293,7 +311,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "voidMatch", cause: "SEATING_STANDARD" });
+    await completeWizard({ type: "voidMatch", cause: "SEATING_STANDARD" });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -314,7 +332,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "voidPairs", cause: "OFFENDER_EW" });
+    await completeWizard({ type: "voidPairs", cause: "OFFENDER_EW" });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockEmitWithAck).toHaveBeenCalledWith(
@@ -335,7 +353,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={vi.fn()} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "cancel", nsPercent: 50, ewPercent: 50 });
+    await completeWizard({ type: "cancel", nsPercent: 50, ewPercent: 50 });
 
     await waitFor(() =>
       expect(screen.getByText("Failed to cancel board")).toBeInTheDocument(),
@@ -347,7 +365,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "contract", contract: "PO", result: 0 });
+    await completeWizard({ type: "contract", contract: "PO", result: 0 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockParseContract).not.toHaveBeenCalled();
@@ -369,7 +387,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "contract", contract: "3NTN", result: 0 });
+    await completeWizard({ type: "contract", contract: "3NTN", result: 0 });
 
     await waitFor(() => expect(onResultCorrected).toHaveBeenCalled());
     expect(mockParseContract).toHaveBeenCalledWith("3NTN");
@@ -385,7 +403,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={vi.fn()} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "adjusted", nsPercent: 50, ewPercent: 50 });
+    await completeWizard({ type: "adjusted", nsPercent: 50, ewPercent: 50 });
 
     // Back on the board selector with the error banner.
     await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
@@ -397,7 +415,7 @@ describe("CorrectResultPage", () => {
     render(<CorrectResultPage onResultCorrected={vi.fn()} />);
     await goToWizard();
 
-    wizardOnComplete({ type: "adjusted", nsPercent: 50, ewPercent: 50 });
+    await completeWizard({ type: "adjusted", nsPercent: 50, ewPercent: 50 });
 
     await waitFor(() =>
       expect(screen.getByText("Failed to save override")).toBeInTheDocument(),
@@ -408,7 +426,7 @@ describe("CorrectResultPage", () => {
     const onResultCorrected = vi.fn();
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
-    wizardOnComplete({
+    await completeWizard({
       type: "weighted",
       components: [
         { contract: "3NTE+1", weight: 60 },
@@ -425,7 +443,7 @@ describe("CorrectResultPage", () => {
     const onResultCorrected = vi.fn();
     render(<CorrectResultPage onResultCorrected={onResultCorrected} />);
     await goToWizard();
-    wizardOnComplete({
+    await completeWizard({
       type: "mismatch",
       side: "NS",
       direction: "HIGHER",
@@ -445,7 +463,7 @@ describe("CorrectResultPage", () => {
     mockEmitWithAck.mockRejectedValue("nope");
     render(<CorrectResultPage onResultCorrected={vi.fn()} />);
     await goToWizard();
-    wizardOnComplete({
+    await completeWizard({
       type: "mismatch",
       side: "NS",
       direction: "HIGHER",

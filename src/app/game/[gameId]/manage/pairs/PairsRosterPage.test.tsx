@@ -694,11 +694,16 @@ describe("PairsRosterPage", () => {
       ).toBeGreaterThan(0);
     });
 
-    it("sorts seats that carry no table number", () => {
-      const seat: RosterEntry = { seat: "ABC", pair: "Pat", status: "ACTIVE" };
-      renderPage([seat, { ...seat, pair: "Quin" }]);
-      expect(screen.getByText("Pat")).toBeInTheDocument();
-      expect(screen.getByText("Quin")).toBeInTheDocument();
+    it("sorts a seat that carries no table number after the numbered ones", () => {
+      // "A" is in section A like "A1NS" but has no table number to sort on.
+      renderPage([
+        { seat: "A", pair: "Pat", status: "ACTIVE" },
+        { seat: "A1NS", pair: "Quin", status: "ACTIVE" },
+      ]);
+      const order = screen
+        .getAllByText(/^(Pat|Quin)$/)
+        .map((el) => el.textContent);
+      expect(order).toEqual(["Quin", "Pat"]);
     });
 
     it("describes a without-standing pair", () => {

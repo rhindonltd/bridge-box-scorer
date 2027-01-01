@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { DirectorAlertsView } from "./DirectorAlertsView";
 import type { DirectorAlert } from "@/model/director-alert";
 
@@ -21,14 +22,27 @@ const failures: DirectorAlert = {
   seatedAs: [],
 };
 
+/**
+ * Render, then let the dialog finish setting itself up (Headless UI does part of
+ * that a moment after the first render) inside `act`, so its state changes are
+ * not reported as happening outside of it.
+ */
+async function renderSettled(ui: ReactElement) {
+  const result = render(ui);
+  await act(async () => {});
+  return result;
+}
+
 describe("DirectorAlertsView", () => {
   it("shows nothing when there are no alerts", () => {
-    render(<DirectorAlertsView alerts={[]} onDismiss={vi.fn()} />);
+    renderSettled(<DirectorAlertsView alerts={[]} onDismiss={vi.fn()} />);
     expect(screen.queryByText(/Security alert/)).not.toBeInTheDocument();
   });
 
   it("shows one alert with its message", () => {
-    render(<DirectorAlertsView alerts={[signedIn]} onDismiss={vi.fn()} />);
+    renderSettled(
+      <DirectorAlertsView alerts={[signedIn]} onDismiss={vi.fn()} />,
+    );
     expect(screen.getByText("Security alert")).toBeInTheDocument();
     expect(
       screen.getByText(/became a director of Monday Pairs using the admin key/),
@@ -36,7 +50,7 @@ describe("DirectorAlertsView", () => {
   });
 
   it("stacks several alerts, styling failures as more serious", () => {
-    render(
+    renderSettled(
       <DirectorAlertsView alerts={[signedIn, failures]} onDismiss={vi.fn()} />,
     );
     expect(screen.getByText("Alerts (2)")).toBeInTheDocument();
@@ -48,7 +62,7 @@ describe("DirectorAlertsView", () => {
 
   it("dismisses one alert at a time", () => {
     const onDismiss = vi.fn();
-    render(
+    renderSettled(
       <DirectorAlertsView
         alerts={[signedIn, failures]}
         onDismiss={onDismiss}
@@ -60,7 +74,9 @@ describe("DirectorAlertsView", () => {
 
   it("isn't closed by Escape: only Dismiss removes an alert", () => {
     const onDismiss = vi.fn();
-    render(<DirectorAlertsView alerts={[signedIn]} onDismiss={onDismiss} />);
+    renderSettled(
+      <DirectorAlertsView alerts={[signedIn]} onDismiss={onDismiss} />,
+    );
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: "Escape",
     });
@@ -68,7 +84,7 @@ describe("DirectorAlertsView", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("leads a call with the table to go to", () => {
+  it("leads a call with the table to go to", async () => {
     const call: DirectorAlert = {
       id: "c1",
       at: "2026-11-20T19:44:00.000Z",
@@ -78,7 +94,7 @@ describe("DirectorAlertsView", () => {
       players: "Mary Smith & John Jones",
       calls: 1,
     };
-    const { rerender } = render(
+    const { rerender } = await renderSettled(
       <DirectorAlertsView alerts={[call]} onDismiss={vi.fn()} />,
     );
     expect(screen.getByText("Director called")).toBeInTheDocument();

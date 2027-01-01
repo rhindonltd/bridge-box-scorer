@@ -61,6 +61,16 @@ const alert = (id: string): DirectorAlert => ({
   seatedAs: [],
 });
 
+/**
+ * Dismiss the first alert, then let its dialog finish closing inside `act`
+ * (Headless UI tidies up after an unmount a moment later), so that clean-up is
+ * not reported as an update outside of it.
+ */
+async function dismissFirstAlert() {
+  fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+  await act(async () => {});
+}
+
 describe("DirectorAlerts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -101,7 +111,7 @@ describe("DirectorAlerts", () => {
   it("dismissing remembers the alert and removes it", async () => {
     mockEmitWithAck.mockResolvedValue({ alerts: [alert("a1")] });
     render(<DirectorAlerts />);
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await dismissFirstAlert();
     expect(mockMarkAlertSeen).toHaveBeenCalledWith("a1");
     expect(screen.queryByTestId("director-alert")).not.toBeInTheDocument();
   });
@@ -184,7 +194,7 @@ describe("DirectorAlerts", () => {
         : { answered: true },
     );
     render(<DirectorAlerts />);
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await dismissFirstAlert();
     expect(mockEmitWithAck).toHaveBeenCalledWith("director:answerCall", {
       gameId: "g1",
       directorToken: "tok-g1",
@@ -198,7 +208,7 @@ describe("DirectorAlerts", () => {
       throw new Error("offline");
     });
     render(<DirectorAlerts />);
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await dismissFirstAlert();
     await Promise.resolve();
     expect(screen.queryByTestId("director-alert")).not.toBeInTheDocument();
   });
@@ -206,7 +216,7 @@ describe("DirectorAlerts", () => {
   it("doesn't answer anything when a security alert is dismissed", async () => {
     mockEmitWithAck.mockResolvedValue({ alerts: [alert("a1")] });
     render(<DirectorAlerts />);
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await dismissFirstAlert();
     expect(mockEmitWithAck).not.toHaveBeenCalledWith(
       "director:answerCall",
       expect.anything(),

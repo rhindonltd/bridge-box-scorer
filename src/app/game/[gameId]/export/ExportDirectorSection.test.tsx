@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -82,7 +88,9 @@ describe("ExportDirectorSection", () => {
 
   it("saves a changed level and updates the cached game", async () => {
     render(<ExportDirectorSection gameId="g1" />);
-    onLevelChange!("NATIONAL_HEAT");
+    await act(async () => {
+      onLevelChange!("NATIONAL_HEAT");
+    });
     await waitFor(() =>
       expect(mockSaveLevel).toHaveBeenCalledWith("g1", "NATIONAL_HEAT"),
     );
@@ -97,7 +105,9 @@ describe("ExportDirectorSection", () => {
   it("reverts the level and shows the error when saving fails", async () => {
     mockSaveLevel.mockRejectedValueOnce(new Error("nope"));
     render(<ExportDirectorSection gameId="g1" />);
-    onLevelChange!("NATIONAL_HEAT");
+    await act(async () => {
+      onLevelChange!("NATIONAL_HEAT");
+    });
     expect(await screen.findByRole("alert")).toHaveTextContent("nope");
     expect(screen.getByTestId("level")).toHaveTextContent("NORMAL_CLUB");
   });
