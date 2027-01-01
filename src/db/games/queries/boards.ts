@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, max, or } from "drizzle-orm";
+import { and, eq, inArray, max, or } from "drizzle-orm";
 import type { Db } from "@/db/games";
 import { boards, type Board } from "@/db/games/tables/boards";
 import { matches } from "@/db/games/tables/matches";
@@ -33,6 +33,30 @@ export function findBoardCopies(
       section === undefined
         ? eq(boards.boardNumber, boardNumber)
         : and(eq(boards.boardNumber, boardNumber), eq(boards.section, section)),
+    );
+}
+
+/**
+ * Every copy of each of the given board numbers across the field (or only one
+ * section's, when `section` is given), in one read. The same rows as calling
+ * {@link findBoardCopies} once per board.
+ */
+export function findBoardsByNumbers(
+  db: Db,
+  boardNumbers: readonly number[],
+  section?: string,
+): Promise<Board[]> {
+  if (boardNumbers.length === 0) return Promise.resolve([]);
+  return db
+    .select()
+    .from(boards)
+    .where(
+      section === undefined
+        ? inArray(boards.boardNumber, [...boardNumbers])
+        : and(
+            inArray(boards.boardNumber, [...boardNumbers]),
+            eq(boards.section, section),
+          ),
     );
 }
 

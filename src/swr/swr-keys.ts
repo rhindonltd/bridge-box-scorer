@@ -25,6 +25,14 @@ export const swrKeys = {
     `/api/games/${gameId}/play-state/${seat}`,
 
   boards: (gameId: string) => `/api/games/${gameId}/boards`,
+  /**
+   * A board's hands. A pair names its seat, which the server checks against the
+   * pair's token; the director passes none.
+   */
+  boardDeal: (gameId: string, boardNumber: number, seat: string | null) =>
+    `/api/games/${gameId}/boards/${boardNumber}/deal${
+      seat ? `?seat=${encodeURIComponent(seat)}` : ""
+    }`,
 
   resultsSummary: (gameId: string) => `/api/games/${gameId}/results-summary`,
 

@@ -16,15 +16,30 @@ vi.mock("@/context/GameContext", () => ({
   useRequiredGame: () => ({ game: { gameId: "g1", gameType: "PAIRS" } }),
 }));
 
+const mockDeal = vi.hoisted(() => ({
+  deal: null as unknown,
+  loading: false,
+  revalidate: vi.fn(),
+}));
+vi.mock("@/hooks/use-board-deal", () => ({
+  useBoardDeal: () => ({
+    deal: mockDeal.deal,
+    loading: mockDeal.loading,
+    withheld: false,
+    revalidate: mockDeal.revalidate,
+  }),
+}));
+
 import { TravellerProvider, useTravellerContext } from "./TravellerContext";
 import { SocketEvents } from "@/socket/socket-events";
 
 function Probe() {
-  const { instances, isLoading } = useTravellerContext();
+  const { instances, deal, isLoading } = useTravellerContext();
   return (
     <div>
       <span data-testid="loading">{String(isLoading)}</span>
       <span data-testid="count">{instances.length}</span>
+      <span data-testid="deal">{deal ? "hands" : "none"}</span>
     </div>
   );
 }
@@ -32,6 +47,8 @@ function Probe() {
 describe("TravellerProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDeal.deal = null;
+    mockDeal.loading = false;
     mockEmitWithAck.mockResolvedValue(null);
   });
 
@@ -81,6 +98,74 @@ describe("TravellerProvider", () => {
     await waitFor(() =>
       expect(screen.getByTestId("count").textContent).toBe("1"),
     );
+  });
+
+  it("takes the hands from their own request, not from the snapshot", async () => {
+    mockDeal.deal = { N: [], E: [], S: [], W: [] };
+    // A snapshot carries no hands; even one that (wrongly) did is ignored.
+    mockEmitWithAck.mockResolvedValue({
+      instances: [{ boardNumber: 3 }],
+      deal: { N: ["SA"], E: [], S: [], W: [] },
+    });
+    render(
+      <TravellerProvider boardNumber={3}>
+        <Probe />
+      </TravellerProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("loading").textContent).toBe("false"),
+    );
+    expect(screen.getByTestId("deal").textContent).toBe("hands");
+  });
+
+  it("shows no hands while the snapshot for the board has not arrived", () => {
+    mockDeal.deal = { N: [], E: [], S: [], W: [] };
+    mockEmitWithAck.mockReturnValue(new Promise(() => {}));
+    render(
+      <TravellerProvider boardNumber={3}>
+        <Probe />
+      </TravellerProvider>,
+    );
+    expect(screen.getByTestId("deal").textContent).toBe("none");
+  });
+
+  it("stays loading until the hands have been answered, even once the snapshot is in", async () => {
+    mockDeal.loading = true;
+    mockEmitWithAck.mockResolvedValue({ instances: [{ boardNumber: 3 }] });
+    const { rerender } = render(
+      <TravellerProvider boardNumber={3}>
+        <Probe />
+      </TravellerProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("count").textContent).toBe("1"),
+    );
+    expect(screen.getByTestId("loading").textContent).toBe("true");
+
+    mockDeal.loading = false;
+    rerender(
+      <TravellerProvider boardNumber={3}>
+        <Probe />
+      </TravellerProvider>,
+    );
+    expect(screen.getByTestId("loading").textContent).toBe("false");
+  });
+
+  it("asks for the hands again whenever a snapshot arrives", async () => {
+    mockEmitWithAck.mockResolvedValue({ instances: [{ boardNumber: 3 }] });
+    render(
+      <TravellerProvider boardNumber={3}>
+        <Probe />
+      </TravellerProvider>,
+    );
+    await waitFor(() => expect(mockDeal.revalidate).toHaveBeenCalledTimes(1));
+
+    const syncCall = mockOn.mock.calls.find(
+      (c) => c[0] === SocketEvents.TRAVELLER_SYNC,
+    );
+    act(() => syncCall![1]({ instances: [{ boardNumber: 3 }] }));
+
+    await waitFor(() => expect(mockDeal.revalidate).toHaveBeenCalledTimes(2));
   });
 
   it("leaves the old board room and requests the new one on board switch", async () => {

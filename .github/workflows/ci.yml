@@ -53,11 +53,27 @@ jobs:
         env:
           DATABASE_URL: ${{ runner.temp }}/data
           DATABASE_GAMES_URL: ${{ runner.temp }}/data/games
-      # A quick end-to-end check of the built app on every pull request: the
-      # smoke and API-contract specs against a real server and real databases.
-      # The full journeys are too slow for this and run nightly.
+      # A quick end-to-end check of the built app on every pull request, against
+      # a real server and real databases:
+      # - the smoke and API-contract specs;
+      # - socket-broadcast: an HTTP change must reach a connected device, which
+      #   fails if the two bundles stop sharing the Socket.IO server;
+      # - four multi-device journeys on the phone project (same webkit browser):
+      #   mismatch (two devices enter, clash, re-enter and confirm),
+      #   leaderboard-live and traveller-live (a confirmation and a director
+      #   override reach open screens) and reconnect (a dropped connection
+      #   recovers without a reload).
+      # The other journeys are too slow for this and run nightly.
       - run: npx playwright install --with-deps webkit
-      - run: npx playwright test --project=webkit tests/smoke.spec.ts tests/api-contract.spec.ts
+      - run: >
+          npx playwright test --project=webkit --project=journeys-phone
+          tests/smoke.spec.ts
+          tests/api-contract.spec.ts
+          tests/socket-broadcast.spec.ts
+          tests/journeys/mismatch.journey.ts
+          tests/journeys/leaderboard-live.journey.ts
+          tests/journeys/traveller-live.journey.ts
+          tests/journeys/reconnect.journey.ts
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

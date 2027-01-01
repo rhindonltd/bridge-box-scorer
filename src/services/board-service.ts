@@ -3,6 +3,7 @@ import "server-only";
 import { Db } from "@/db/games";
 import {
   findBoardCopies,
+  findBoardsByNumbers,
   findTeamTravellerRows,
 } from "@/db/games/queries/boards";
 import { findTeamsMatchesByIds } from "@/db/games/queries/matches";
@@ -13,6 +14,7 @@ import { parseSeat } from "@/model/participants";
 import type { TeamTravellerMatch } from "@/model/participants";
 import { readAbsences } from "@/db/games/queries/absences";
 import { ruledBoardInstances } from "@/modules/rulings";
+import type { RuledInstance } from "@/model/ruled-event";
 
 /**
  * A board's traveller instances (every table's line for that board number),
@@ -61,6 +63,33 @@ export async function getBoardInstances(
     // Lets the director's traveller offer "Mark played reversed" / "Clear".
     seatsSwapped: b.seatsSwapped,
   }));
+}
+
+/**
+ * The ruled instances of several boards at once, grouped by board number: the
+ * same rows, in the same order, that {@link getBoardInstances} returns for each
+ * board, but read in one pass and without resolving player names. For callers
+ * that need only who played whom and the result (the player Scorecard), so their
+ * cost does not grow with the number of boards.
+ *
+ * A board with no rows has no entry. `section` restricts to one section's rows,
+ * as for {@link getBoardInstances}.
+ */
+export async function getRuledInstancesByBoard(
+  db: Db,
+  boardNumbers: readonly number[],
+  options: { section?: string } = {},
+): Promise<Map<number, RuledInstance[]>> {
+  const rows = await findBoardsByNumbers(db, boardNumbers, options.section);
+  const instances = ruledBoardInstances(rows, await readAbsences(db));
+
+  const byBoard = new Map<number, RuledInstance[]>();
+  for (const instance of instances) {
+    const group = byBoard.get(instance.boardNumber);
+    if (group) group.push(instance);
+    else byBoard.set(instance.boardNumber, [instance]);
+  }
+  return byBoard;
 }
 
 /**

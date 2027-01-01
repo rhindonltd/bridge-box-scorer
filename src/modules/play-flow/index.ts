@@ -30,7 +30,10 @@ export {
 } from "./play-position";
 
 // Dual-side confirmation of a board's result.
-export { reconcileSubmissions } from "./reconcile-submissions";
+export {
+  reconcileSubmissions,
+  type Reconciliation,
+} from "./reconcile-submissions";
 
 // Whether a board has a result entered.
 export { isBoardEntered } from "./round-status";

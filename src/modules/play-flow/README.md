@@ -35,7 +35,7 @@ board_submissions ──► resolve-play-state ──► resolvePlayPhase ──
                           usePlayFlow / usePlayStateSync ──► playStateFromResolved ──► PlayState
                           useBoardResultEvents / UI taps  ──► playReducer(prev, action, schedule)
 
-submit-result socket handler ──► reconcileSubmissions ──► confirm / mismatch / wait
+submit-result handler ──► recordResultEntry (one transaction) ──► reconcileSubmissions ──► confirm / mismatch / wait
 ```
 
 Callers:
@@ -43,7 +43,8 @@ Callers:
 - [`src/services/schedule-service.ts`](../../services/schedule-service.ts) (`getSchedule`) reads the pair's board rows, the game-wide player lookup, the expected-late seats, the total round count and the teams match rounds. It computes the pair's score breaks with `teamOfPair` and `scoreBreakRounds`, merges in any the movement declares (`declaredScoreBreakRounds` from `@/modules/movement-catalog`), and calls `buildScheduleRounds`.
 - [`src/services/resolve-play-state.ts`](../../services/resolve-play-state.ts) (`resolvePlayState`) calls `getSchedule`, then `resolvePlayPhase` with two reads: the section movement's planned round count and the table's pending submissions. It returns `null` when the pair has no rounds yet, so the route answers 404 and the client shows the waiting-to-start page.
 - [`src/services/movement-service.ts`](../../services/movement-service.ts) uses `isBoardEntered` to count played boards per table and round.
-- [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) stores the submission, calls `reconcileSubmissions` on the table's pending rows and reacts to the verdict. On `mismatch` it emits `BOARD_MISMATCH` and keeps the submissions. On `confirmed` it persists the result, clears the submissions and broadcasts. On `pending` it does nothing.
+- [`record-result-entry.ts`](../../db/games/actions/record-result-entry.ts) (`recordResultEntry`) stores a pair's entry, calls `reconcileSubmissions` on the table's pending rows and, on `confirmed`, writes the result and clears the entries, all in one transaction, so two devices entering at once confirm a board exactly once. It returns the verdict (the type is `Reconciliation`), or `closed` when the board no longer takes entries.
+- [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) calls `recordResultEntry` and, once it has committed, tells devices: on `mismatch` it emits `BOARD_MISMATCH`; on `confirmed` it emits `BOARD_CONFIRMED` and `BOARD_RESULT_UPDATED` and broadcasts; on `pending` it does nothing; on `closed` it refuses the entry.
 - [`src/hooks/use-play-flow.ts`](../../hooks/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved`. [`use-board-result-events.ts`](../../hooks/use-board-result-events.ts) turns `BOARD_CONFIRMED` and `BOARD_MISMATCH` events into `boardConfirmed` and `boardMismatch` actions. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) fetches the `ResolvedPlayState` and builds the `Schedule`.
 - [`PlayStateRouter.tsx`](../../app/game/[gameId]/play/[initialSeat]/PlayStateRouter.tsx) picks a page for each `PlayState` and calls `boardsSinceScoreBreak` for the team results page. `RoundInfo.tsx` and `RoundInfoPage.tsx` render `ScheduleHalfMatch`.
 

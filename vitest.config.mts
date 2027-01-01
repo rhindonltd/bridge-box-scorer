@@ -53,9 +53,6 @@ export default mergeConfig(
           // CLI entry scripts (run via tsx): top-level side effects on import,
           // not unit-testable as modules. Exercised by running them directly.
           "src/scripts/**",
-          // Custom-server bootstrap wiring (boots Next.js + Socket.IO); not a
-          // unit target.
-          "src/socket/websocket.ts",
           // Next.js App Router route-entry files (page/layout/loading/error/
           // not-found). These are only exercised by a running app — server
           // rendering, routing and data fetching — so their coverage is the

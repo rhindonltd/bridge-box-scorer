@@ -1,0 +1,251 @@
+{
+  "A1EW": {
+    "pairId": "A5",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A1",
+        "outcome": "4HS=",
+        "score": -420,
+        "crossImps": -7.333333333333333
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A1",
+        "outcome": "3NTN-1",
+        "score": 100,
+        "crossImps": 8.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A1",
+        "vp": 11
+      }
+    ]
+  },
+  "A1NS": {
+    "pairId": "A1",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A5",
+        "outcome": "4HS=",
+        "score": 420,
+        "crossImps": 7.333333333333333
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A5",
+        "outcome": "3NTN-1",
+        "score": -100,
+        "crossImps": -8.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A5",
+        "vp": 9
+      }
+    ]
+  },
+  "A2EW": {
+    "pairId": "A6",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A2",
+        "outcome": "3NTN-1",
+        "score": 50,
+        "crossImps": 6
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A2",
+        "outcome": "2SE=",
+        "score": 110,
+        "crossImps": 8.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A2",
+        "vp": 19
+      }
+    ]
+  },
+  "A2NS": {
+    "pairId": "A2",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A6",
+        "outcome": "3NTN-1",
+        "score": -50,
+        "crossImps": -6
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A6",
+        "outcome": "2SE=",
+        "score": -110,
+        "crossImps": -8.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A6",
+        "vp": 1
+      }
+    ]
+  },
+  "A3EW": {
+    "pairId": "A7",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A3",
+        "outcome": "2SE=",
+        "score": 110,
+        "crossImps": 8
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A3",
+        "outcome": "3NTN=",
+        "score": -600,
+        "crossImps": -7.333333333333333
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A3",
+        "vp": 11
+      }
+    ]
+  },
+  "A3NS": {
+    "pairId": "A3",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A7",
+        "outcome": "2SE=",
+        "score": -110,
+        "crossImps": -8
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A7",
+        "outcome": "3NTN=",
+        "score": 600,
+        "crossImps": 7.333333333333333
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A7",
+        "vp": 9
+      }
+    ]
+  },
+  "A4EW": {
+    "pairId": "A8",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A4",
+        "outcome": "3NTN=",
+        "score": -400,
+        "crossImps": -6.666666666666667
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A4",
+        "outcome": "4SN+1",
+        "score": -650,
+        "crossImps": -9.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A4",
+        "vp": 0
+      }
+    ]
+  },
+  "A4NS": {
+    "pairId": "A4",
+    "scoring": "XIMP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A8",
+        "outcome": "3NTN=",
+        "score": 400,
+        "crossImps": 6.666666666666667
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A8",
+        "outcome": "4SN+1",
+        "score": 650,
+        "crossImps": 9.333333333333334
+      }
+    ],
+    "roundVps": [
+      {
+        "roundNumber": 1,
+        "opponentId": "A8",
+        "vp": 20
+      }
+    ]
+  },
+  "Z9NS": null
+}

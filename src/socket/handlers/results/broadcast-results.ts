@@ -12,7 +12,6 @@ import {
   buildTeamTravellerMatches,
 } from "@/services/board-service";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
-import { getDealHands } from "@/db/games/queries/get-deal";
 import type { Db } from "@/db/games";
 import { isTeamsMovement } from "@/model/event-format";
 
@@ -105,28 +104,34 @@ async function pushScorecards(
 }
 
 /**
- * Recompute the current traveller snapshot for a single board: the played
- * instances plus the board's deal (the four hands), or `deal: null` when no
- * deal has been entered yet. Shared by the traveller request ack and the
- * pushed `traveller:sync`, so viewers see the hand appear live once entered.
+ * The traveller snapshot for a single board: every table's line for it (names,
+ * result, status) and, for a teams game, the team-match framing. Shared by the
+ * traveller request ack, the pushed `traveller:sync` and the HTTP traveller
+ * route, so viewers see a result appear live.
+ *
+ * It carries NO hands. A board's hands are shown only to the director and to a
+ * pair that has played the board, which a snapshot sent to a whole room cannot
+ * decide per device; they come from `GET .../boards/[n]/deal` instead (see
+ * `hasPairPlayedBoard`).
+ *
+ * A pure payload builder: it reads the database and returns data, with nothing
+ * socket-specific in it.
  */
 export async function buildTravellerPayload(db: Db, boardNumber: number) {
-  const [instances, deal, movement] = await Promise.all([
+  const [instances, movement] = await Promise.all([
     getBoardInstances(db, boardNumber),
-    getDealHands(db, boardNumber),
     getAnySectionMovement(db),
   ]);
 
   // For a teams movement, add the team-match framing so the director traveller
   // can present the flat per-table rows as team-vs-team cards (open/closed
   // rooms, team names, per-board IMP margin). A pairs movement gets an empty
-  // array — the payload is otherwise byte-for-byte unchanged, so the pairs path
-  // and every other `getBoardInstances` consumer are untouched.
+  // array: every other `getBoardInstances` consumer is untouched.
   const teamMatches = isTeamsMovement(movement)
     ? await buildTeamTravellerMatches(db, boardNumber)
     : [];
 
-  return { instances, deal, teamMatches };
+  return { instances, teamMatches };
 }
 
 /**

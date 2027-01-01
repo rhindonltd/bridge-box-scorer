@@ -16,10 +16,6 @@ vi.mock("@/services/board-service", () => ({
   buildTeamTravellerMatches: vi.fn(),
 }));
 
-vi.mock("@/db/games/queries/get-deal", () => ({
-  getDealHands: vi.fn(),
-}));
-
 vi.mock("@/db/games/queries/get-section-movement", () => ({
   getAnySectionMovement: vi.fn(),
 }));
@@ -34,7 +30,6 @@ import {
   getBoardInstances,
   buildTeamTravellerMatches,
 } from "@/services/board-service";
-import { getDealHands } from "@/db/games/queries/get-deal";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
 import { buildPairScorecard } from "@/services/scorecard-service";
 import {
@@ -74,7 +69,6 @@ describe("broadcastResultsChanged", () => {
       sections: [],
     } as any);
     vi.mocked(getBoardInstances).mockResolvedValue([{ boardNumber: 3 }] as any);
-    vi.mocked(getDealHands).mockResolvedValue(null);
     // Default: a pairs game (no section teams movement), so buildTravellerPayload
     // adds no team framing.
     vi.mocked(getAnySectionMovement).mockResolvedValue(null);

@@ -9,6 +9,7 @@ import {
   userMessage,
 } from "./api-request";
 import { setDirectorToken } from "./director-token";
+import { setPlayerToken } from "./player-token";
 import { getAdminToken, setAdminToken } from "./admin-token";
 
 function respond(status: number, body: unknown) {
@@ -79,6 +80,29 @@ describe("apiRequest", () => {
     expect(fetch).toHaveBeenCalledWith(
       "/api/x",
       expect.objectContaining({ headers: { "x-director-token": "" } }),
+    );
+  });
+
+  it("sends the token of the seat this device holds when asked", async () => {
+    setPlayerToken("g1", { startingPosition: "A1NS", token: "seat-secret" });
+    respond(200, { success: true, result: null });
+    await apiRequest("/api/x", { asPlayerOf: "g1", errorMessage: "failed" });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/x",
+      expect.objectContaining({ headers: { "x-player-token": "seat-secret" } }),
+    );
+  });
+
+  it("sends an empty player token when this device holds no seat in the game", async () => {
+    setPlayerToken("other", {
+      startingPosition: "A1NS",
+      token: "not-this-game",
+    });
+    respond(200, { success: true, result: null });
+    await apiRequest("/api/x", { asPlayerOf: "g1", errorMessage: "failed" });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/x",
+      expect.objectContaining({ headers: { "x-player-token": "" } }),
     );
   });
 

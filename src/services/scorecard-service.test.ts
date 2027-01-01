@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({
   findGameById: vi.fn(),
   getSchedule: vi.fn(),
   findSections: vi.fn(),
-  getBoardInstances: vi.fn(),
+  getRuledInstancesByBoard: vi.fn(),
   scoreBoard: vi.fn(),
   getCombination: vi.fn(),
   scoreGame: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("@/db/games/queries/find-sections", () => ({
   findSections: m.findSections,
 }));
 vi.mock("@/services/board-service", () => ({
-  getBoardInstances: m.getBoardInstances,
+  getRuledInstancesByBoard: m.getRuledInstancesByBoard,
 }));
 vi.mock("@/services/schedule-service", () => ({
   getSchedule: m.getSchedule,
@@ -45,7 +45,12 @@ function instance(
   roundNumber = 1,
   currentResult: string | null = "3NTN=",
 ) {
-  return { roundNumber, participants: { ns, ew }, currentResult };
+  return { roundNumber, ns, ew, currentResult };
+}
+
+/** What the batch read returns when only board 1 has rows. */
+function boardOne(...instances: ReturnType<typeof instance>[]) {
+  return new Map([[1, instances]]);
 }
 
 function game(overrides: Record<string, unknown> = {}) {
@@ -70,7 +75,9 @@ beforeEach(() => {
   m.findSections.mockResolvedValue([{ section: "A" }]);
   m.getCombination.mockImplementation(() => ({ perBoard: "MP" }));
   m.getSchedule.mockResolvedValue(schedule([{ roundNumber: 1, boards: [1] }]));
-  m.getBoardInstances.mockResolvedValue([instance("A1NS", "A1EW")]);
+  m.getRuledInstancesByBoard.mockResolvedValue(
+    boardOne(instance("A1NS", "A1EW")),
+  );
   // No adjusted figures by default, so a board falls back to its own score.
   m.scoreGame.mockResolvedValue({
     adjustedBoards: [],
@@ -104,10 +111,66 @@ describe("buildPairScorecard (mocked collaborators)", () => {
         { roundNumber: 2, boards: [1] },
       ]),
     );
-    m.getBoardInstances.mockResolvedValue([instance("A1NS", "A1EW", 2)]);
+    m.getRuledInstancesByBoard.mockResolvedValue(
+      boardOne(instance("A1NS", "A1EW", 2)),
+    );
     const card = await buildPairScorecard(db, "g", "A1NS");
-    expect(m.getBoardInstances).toHaveBeenCalledTimes(1);
+    // One read, for the boards of the rounds actually played.
+    expect(m.getRuledInstancesByBoard).toHaveBeenCalledTimes(1);
+    expect(m.getRuledInstancesByBoard.mock.calls[0][1]).toEqual([1]);
     expect(card!.boards.map((b) => b.roundNumber)).toEqual([2]);
+  });
+
+  it("reads every board the pair plays in a single call", async () => {
+    m.getSchedule.mockResolvedValue(
+      schedule([
+        { roundNumber: 1, boards: [1, 2] },
+        { roundNumber: 2, boards: [3, 4] },
+      ]),
+    );
+    m.getRuledInstancesByBoard.mockResolvedValue(
+      new Map([
+        [1, [instance("A1NS", "A1EW", 1)]],
+        [2, [instance("A1NS", "A1EW", 1)]],
+        [3, [instance("A1NS", "A1EW", 2)]],
+        [4, [instance("A1NS", "A1EW", 2)]],
+      ]),
+    );
+
+    const card = await buildPairScorecard(db, "g", "A1NS");
+
+    expect(m.getRuledInstancesByBoard).toHaveBeenCalledTimes(1);
+    expect(m.getRuledInstancesByBoard.mock.calls[0][1]).toEqual([1, 2, 3, 4]);
+    expect(card!.boards.map((b) => b.boardNumber)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("skips a scheduled board that has no rows at all", async () => {
+    // A ruling can leave a board with no line to show (every copy removed).
+    m.getSchedule.mockResolvedValue(
+      schedule([{ roundNumber: 1, boards: [1, 2] }]),
+    );
+    m.getRuledInstancesByBoard.mockResolvedValue(
+      new Map([[1, [instance("A1NS", "A1EW")]]]),
+    );
+
+    const card = await buildPairScorecard(db, "g", "A1NS");
+
+    expect(card!.boards.map((b) => b.boardNumber)).toEqual([1]);
+  });
+
+  it("reads only the pair's own section when sections are ranked apart", async () => {
+    m.findSections.mockResolvedValue([{ section: "A" }, { section: "B" }]);
+    m.findGameById.mockResolvedValue(game({ combinedRanking: false }));
+    m.getSchedule.mockResolvedValue({
+      assignmentId: "B1NS",
+      rounds: [{ roundNumber: 1, boards: [1] }],
+    });
+
+    await buildPairScorecard(db, "g", "B1NS");
+
+    expect(m.getRuledInstancesByBoard.mock.calls[0][2]).toEqual({
+      section: "B",
+    });
   });
 
   it("skips a board when the scored traveller has no line for the pair", async () => {
@@ -179,10 +242,9 @@ describe("buildPairScorecard (mocked collaborators)", () => {
   });
 
   it("drops traveller lines without a result before scoring", async () => {
-    m.getBoardInstances.mockResolvedValue([
-      instance("A1NS", "A1EW"),
-      instance("A2NS", "A2EW", 1, null),
-    ]);
+    m.getRuledInstancesByBoard.mockResolvedValue(
+      boardOne(instance("A1NS", "A1EW"), instance("A2NS", "A2EW", 1, null)),
+    );
     await buildPairScorecard(db, "g", "A1NS");
     const traveller = m.scoreBoard.mock.calls[0][0];
     expect(traveller.lines).toHaveLength(1);

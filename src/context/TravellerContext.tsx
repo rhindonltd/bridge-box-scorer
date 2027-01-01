@@ -6,11 +6,10 @@ import { Deal } from "@/model/common";
 import { SocketEvents } from "@/socket/socket-events";
 import { useRequiredGame } from "@/context/GameContext";
 import { useFeatureSnapshot } from "@/hooks/use-feature-snapshot";
+import { useBoardDeal } from "@/hooks/use-board-deal";
 
 interface TravellerSnapshot {
   instances: BoardInstance[];
-  /** The four hands for this board, or null when no deal has been entered. */
-  deal: Deal | null;
   /**
    * Team-match framing for a teams game (open/closed rooms, team names, IMP
    * margin), or an empty array for a pairs game. Optional so an older/other
@@ -21,7 +20,11 @@ interface TravellerSnapshot {
 
 interface TravellerContextType {
   instances: BoardInstance[];
-  /** The board's deal (four hands), or null when none has been entered yet. */
+  /**
+   * The board's deal (four hands), or null when none has been entered or this
+   * device may not see it yet (a pair sees a board's hands once it has played
+   * it; the director sees any).
+   */
   deal: Deal | null;
   /** Team-match framing (teams games) or an empty array (pairs games). */
   teamMatches: TeamTravellerMatch[];
@@ -58,9 +61,17 @@ export function TravellerProvider({
   const [loaded, setLoaded] = useState<{
     board: number;
     instances: BoardInstance[];
-    deal: Deal | null;
     teamMatches: TeamTravellerMatch[];
   } | null>(null);
+
+  // The hands do not travel with the snapshot, which goes to every device in
+  // the board's room. They come from their own request, asked again whenever
+  // the board's results change.
+  const {
+    deal: dealFetched,
+    loading: dealLoading,
+    revalidate: refetchDeal,
+  } = useBoardDeal(gameId, boardNumber);
 
   useFeatureSnapshot<TravellerSnapshot, TravellerSnapshot>({
     requestEvent: SocketEvents.REQUEST_STATE_TRAVELLER,
@@ -72,17 +83,19 @@ export function TravellerProvider({
       setLoaded({
         board: boardNumber,
         instances: data.instances,
-        deal: data.deal ?? null,
         teamMatches: data.teamMatches ?? [],
       });
+      refetchDeal();
     },
   });
 
   const isForCurrentBoard = loaded?.board === boardNumber;
   const instances = isForCurrentBoard ? loaded!.instances : [];
-  const deal = isForCurrentBoard ? loaded!.deal : null;
+  const deal = isForCurrentBoard ? dealFetched : null;
   const teamMatches = isForCurrentBoard ? loaded!.teamMatches : [];
-  const isLoading = !isForCurrentBoard;
+  // Not ready until the hands have been answered for too: a screen that fills
+  // itself from the hands when it first renders would otherwise miss them.
+  const isLoading = !isForCurrentBoard || dealLoading;
 
   return (
     <TravellerContext.Provider

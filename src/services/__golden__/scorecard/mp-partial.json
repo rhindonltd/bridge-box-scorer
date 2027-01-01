@@ -1,0 +1,793 @@
+{
+  "A1EW": {
+    "pairId": "A1EW",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "4HS=",
+        "score": -420,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "3NTN-1",
+        "score": 100,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 5,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "4HS=",
+        "score": -620,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 6,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "3NTN-1",
+        "score": 50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 9,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "4HS=",
+        "score": -420,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 10,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "3NTN-1",
+        "score": 100,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A1NS": {
+    "pairId": "A1NS",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "4HS=",
+        "score": 420,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "3NTN-1",
+        "score": -100,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 3,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 4,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "3NTN=",
+        "score": 600,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 5,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4SN+1",
+        "score": 650,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 6,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4HS=",
+        "score": 420,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A2EW": {
+    "pairId": "A2EW",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 3,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "3NTN=",
+        "score": -400,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 4,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "4SN+1",
+        "score": -650,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 7,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "3NTN=",
+        "score": -600,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 8,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "4SN+1",
+        "score": -450,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "3NTN=",
+        "score": -400,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "4SN+1",
+        "score": -650,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A2NS": {
+    "pairId": "A2NS",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 3,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "3NTN=",
+        "score": 400,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 4,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "4SN+1",
+        "score": 650,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 5,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "4HS=",
+        "score": 620,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 6,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "3NTN-1",
+        "score": -50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 7,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 8,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "3NTN=",
+        "score": 400,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A3EW": {
+    "pairId": "A3EW",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 5,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "3NTN-1",
+        "score": 100,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 6,
+        "side": "EW",
+        "opponentId": "A3NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 9,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "3NTN-1",
+        "score": 50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 10,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 3,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "3NTN-1",
+        "score": 50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 4,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A3NS": {
+    "pairId": "A3NS",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 5,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "3NTN-1",
+        "score": -100,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 6,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 7,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "3NTN=",
+        "score": 600,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 8,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "4SN+1",
+        "score": 450,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 9,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "4HS=",
+        "score": 420,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 10,
+        "side": "NS",
+        "opponentId": "A1EW",
+        "outcome": "3NTN-1",
+        "score": -100,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A4EW": {
+    "pairId": "A4EW",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 7,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "4SN+1",
+        "score": -650,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 8,
+        "side": "EW",
+        "opponentId": "A4NS",
+        "outcome": "4HS=",
+        "score": -420,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 1,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "4SN+1",
+        "score": -450,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 2,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "4HS=",
+        "score": -620,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 5,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "4SN+1",
+        "score": -650,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 6,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "4HS=",
+        "score": -420,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A4NS": {
+    "pairId": "A4NS",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 7,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4SN+1",
+        "score": 650,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 8,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4HS=",
+        "score": 420,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 9,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "3NTN-1",
+        "score": -50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 10,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "3NTN=",
+        "score": 400,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A2EW",
+        "outcome": "4SN+1",
+        "score": 650,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A5EW": {
+    "pairId": "A5EW",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 9,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 10,
+        "side": "EW",
+        "opponentId": "A5NS",
+        "outcome": "3NTN=",
+        "score": -600,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 3,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 4,
+        "side": "EW",
+        "opponentId": "A1NS",
+        "outcome": "3NTN=",
+        "score": -600,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 7,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "2SE=",
+        "score": 110,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 8,
+        "side": "EW",
+        "opponentId": "A2NS",
+        "outcome": "3NTN=",
+        "score": -400,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "A5NS": {
+    "pairId": "A5NS",
+    "scoring": "MP",
+    "boards": [
+      {
+        "roundNumber": 1,
+        "boardNumber": 9,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 1,
+        "boardNumber": 10,
+        "side": "NS",
+        "opponentId": "A5EW",
+        "outcome": "3NTN=",
+        "score": 600,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 1,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4SN+1",
+        "score": 450,
+        "matchpoints": {
+          "value": 4,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 2,
+        "boardNumber": 2,
+        "side": "NS",
+        "opponentId": "A4EW",
+        "outcome": "4HS=",
+        "score": 620,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 3,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "3NTN-1",
+        "score": -50,
+        "matchpoints": {
+          "value": 2,
+          "max": 4
+        }
+      },
+      {
+        "roundNumber": 3,
+        "boardNumber": 4,
+        "side": "NS",
+        "opponentId": "A3EW",
+        "outcome": "2SE=",
+        "score": -110,
+        "matchpoints": {
+          "value": 0,
+          "max": 4
+        }
+      }
+    ],
+    "roundVps": null
+  },
+  "Z9NS": null
+}

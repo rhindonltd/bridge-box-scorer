@@ -3,7 +3,7 @@ import "server-only";
 import { Db } from "@/db/games";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findSections } from "@/db/games/queries/find-sections";
-import { getBoardInstances } from "@/services/board-service";
+import { getRuledInstancesByBoard } from "@/services/board-service";
 import { getSchedule } from "@/services/schedule-service";
 import { scoreGame } from "@/services/leaderboard-service";
 import {
@@ -74,18 +74,24 @@ export async function buildPairScorecard(
     fieldSection ?? gameId,
   );
 
+  // Every board this pair plays, read in one pass (not one query per board).
+  const playedBoards = schedule.rounds
+    .filter((round) => !round.sitOut)
+    .flatMap((round) => round.boards);
+  const instancesByBoard = await getRuledInstancesByBoard(db, playedBoards, {
+    section: fieldSection,
+  });
+
   const boards: ScorecardBoard[] = [];
   for (const round of schedule.rounds) {
     if (round.sitOut) continue;
     for (const boardNumber of round.boards) {
-      const instances = await getBoardInstances(db, boardNumber, {
-        section: fieldSection,
-      });
+      const instances = instancesByBoard.get(boardNumber) ?? [];
       // This pair's line on the board (as credited, after any seat swap).
       const mine = instances.find(
         (i) =>
           i.roundNumber === round.roundNumber &&
-          (i.participants.ns === pairId || i.participants.ew === pairId),
+          (i.ns === pairId || i.ew === pairId),
       );
       if (!mine || mine.currentResult == null) continue;
 
@@ -99,19 +105,16 @@ export async function buildPairScorecard(
         lines: instances
           .filter((i) => i.currentResult != null)
           .map((i) => ({
-            nsId: i.participants.ns,
-            ewId: i.participants.ew,
+            nsId: i.ns,
+            ewId: i.ew,
             outcome: i.currentResult,
           })) as Traveller["lines"],
       };
       const scored = scoreBoard(traveller, game.scoringType)
         .lines as ScoredPairLine[];
 
-      const side = mine.participants.ns === pairId ? "NS" : "EW";
-      const line = scored.find(
-        (l) =>
-          l.nsId === mine.participants.ns && l.ewId === mine.participants.ew,
-      );
+      const side = mine.ns === pairId ? "NS" : "EW";
+      const line = scored.find((l) => l.nsId === mine.ns && l.ewId === mine.ew);
       if (!line) continue;
 
       const isNs = side === "NS";
@@ -122,7 +125,7 @@ export async function buildPairScorecard(
         roundNumber: round.roundNumber,
         boardNumber,
         side,
-        opponentId: isNs ? mine.participants.ew : mine.participants.ns,
+        opponentId: isNs ? mine.ew : mine.ns,
         outcome: mine.currentResult,
         score: rawScore,
       };

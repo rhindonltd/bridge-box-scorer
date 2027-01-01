@@ -72,17 +72,23 @@ export async function confirmBoardResult(
   const { changes } = await db
     .update(boards)
     .set({ confirmedResult: result, confirmedLead: lead, status: "CONFIRMED" })
-    .where(
-      and(
-        boardWhere(key),
-        isNull(boards.directorOverrideResult),
-        or(
-          isNull(boards.status),
-          inArray(boards.status, [...AWAITING_PLAYERS_STATUSES]),
-        ),
-      ),
-    );
+    .where(awaitingPlayersWhere(key));
   return changes === 1;
+}
+
+/**
+ * The board row at `key`, only while it is still waiting for the players (see
+ * `isAwaitingPlayers`): no director ruling and a status that takes entries.
+ */
+export function awaitingPlayersWhere(key: BoardKey) {
+  return and(
+    boardWhere(key),
+    isNull(boards.directorOverrideResult),
+    or(
+      isNull(boards.status),
+      inArray(boards.status, [...AWAITING_PLAYERS_STATUSES]),
+    ),
+  );
 }
 
 /**
