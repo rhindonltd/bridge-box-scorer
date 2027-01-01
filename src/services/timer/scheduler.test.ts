@@ -189,6 +189,24 @@ describe("scheduleGame", () => {
     expect(deps.updateTimerState).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves a timer cleared during a failed transition cleared, and tells nobody", async () => {
+    const engine = makeEngine({ playDuration: 2 });
+    const deps = {
+      // The movement changed (the timer was cleared) while the save failed.
+      updateTimerState: vi.fn(async () => {
+        clearEngine("g-clr", "A");
+        throw new Error("db write failed");
+      }),
+      broadcast: vi.fn(),
+    };
+    arm("g-clr", "A", engine, deps);
+
+    await vi.advanceTimersByTimeAsync(4000);
+
+    expect(deps.updateTimerState).toHaveBeenCalledTimes(1);
+    expect(deps.broadcast).not.toHaveBeenCalled();
+    expect(getAllEngines().has("g-clr:A")).toBe(false);
+  });
   it("schedules sections of the same game independently", async () => {
     const deps = {
       updateTimerState: vi.fn().mockResolvedValue(undefined),

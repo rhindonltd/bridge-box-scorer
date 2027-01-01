@@ -1,5 +1,5 @@
 import "server-only";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { saveTimer } from "@/services/timer/save-timer";
 import { getEngine, isCurrentEngine } from "@/services/timer/game-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import type { TimerBroadcast } from "@/services/timer/promote-timer";
@@ -28,7 +28,7 @@ export async function applyTimerRoundCount(
     // Finished: nothing is pending any more.
     cancelGameSchedule(gameId, section);
   }
-  await updateTimerState(gameId, section, engine.getState());
+  await saveTimer(gameId, section, engine, broadcast);
   if (broadcast && isCurrentEngine(gameId, section, engine)) {
     broadcast(gameId, section, engine.getState());
   }

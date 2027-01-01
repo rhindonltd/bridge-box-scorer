@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The Socket.IO bootstrap (`startSocketServer`, `getIO`, `closeSocketServer`)
  * on a real HTTP server and a real client, as `server.ts` uses it.

@@ -9,8 +9,8 @@
  * at once.
  *
  * Importing it points the databases at a temp directory (see
- * `@/db/test/route-fixture`), so a test file using it must run in the node
- * environment (`// @vitest-environment node`).
+ * `@/db/test/route-fixture`). A test file using it must be a `*.test.ts` file
+ * (not `*.dom.test.ts`), so it runs in the node environment.
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -19,6 +19,7 @@ import { io as Client, type Socket as ClientSocket } from "socket.io-client";
 import type { Server } from "socket.io";
 import {
   apiRequest,
+  createTestGame,
   routeParams,
   startTestGame,
 } from "@/db/test/route-fixture";
@@ -93,17 +94,21 @@ export interface RealStack {
  * `options` are passed to `startTestGame`: another movement (a Swiss event)
  * and work to do before the start (configuring a timer). The socket server is
  * running before the game starts, so the start promotes configured timers as
- * it does on the appliance.
+ * it does on the appliance. With `started: false` the game is only created
+ * (section A, 4 tables, nobody seated): it has no boards and no seat tokens.
  */
 export async function startRealStack(
-  options: Parameters<typeof startTestGame>[1] = {},
+  options: Parameters<typeof startTestGame>[1] & { started?: boolean } = {},
 ): Promise<RealStack> {
   const httpServer = createServer();
   const io = startSocketServer(httpServer);
   await new Promise<void>((resolve) => httpServer.listen(0, resolve));
   const { port } = httpServer.address() as AddressInfo;
 
-  const game = await startTestGame({}, options);
+  const { started = true, ...startOptions } = options;
+  const game = started
+    ? await startTestGame({}, startOptions)
+    : { ...(await createTestGame()), tokens: {} as Record<string, string> };
   const { gameId, directorToken, tokens } = game;
 
   const db = requireGameDb(gameId);

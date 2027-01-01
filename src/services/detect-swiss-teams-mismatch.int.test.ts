@@ -1,21 +1,9 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
-
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "SWISS_TEAMS",
-      swissTeams: { teams: 6, rounds: 5, boardsPerRound: 1 },
-    }),
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
 
 let tmpDir: string;
 let gameId: string;
@@ -42,6 +30,14 @@ describe("detectSectionMismatches (Swiss TEAMS §3.5 detection)", () => {
     const { materializeSwissTeamsRound } =
       await import("@/services/materialize-swiss-teams-round");
     await createGameDb(gameId, 6);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "SWISS_TEAMS",
+        swissTeams: { teams: 6, rounds: 5, boardsPerRound: 1 },
+      }),
+    });
     await setSectionMovement(gameId, "A", {
       source: "SWISS_TEAMS",
       swissTeams: { teams: 6, rounds: 5, boardsPerRound: 1 },

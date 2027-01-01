@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `gameDataRevision` on real SQLite: it must move whenever the data a game is
  * scored from may have changed, however the change was made, and must refuse

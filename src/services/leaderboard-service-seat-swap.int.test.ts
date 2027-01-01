@@ -1,5 +1,4 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
@@ -9,20 +8,13 @@ import {
   seedFixtureMatch,
   seedFixtureTeamsMatch,
 } from "@/mocks/fixtures/db-rows";
-
+import { indexGame, type GameFields } from "@/db/test/index-game";
 /**
  * A board the director marked "played the wrong way round" keeps its result but
  * is credited to the opposite pairs / teams. Real scoring against a real
  * per-game database: flagging a table must move the credit, and clearing the
  * flag must restore the original standings.
  */
-const game = vi.hoisted(() => ({
-  current: {} as Record<string, unknown>,
-}));
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => game.current),
-}));
-
 const MITCHELL = JSON.stringify({
   source: "MITCHELL",
   mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },
@@ -51,11 +43,12 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
     }
   });
 
-  async function setup(config: Record<string, unknown>) {
-    game.current = { gameId: "g", combinedRanking: true, ...config };
+  /** The game's database, and its game-index row with `config`. */
+  async function setup(config: GameFields) {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, { combinedRanking: true, ...config });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     return db;
@@ -137,7 +130,7 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
       return Object.fromEntries(lines.map((l) => [l.pairId, l.totalMP]));
     }
 
-    const config = {
+    const config: GameFields = {
       gameType: "PAIRS",
       scoringType: "MP",
       selectedMovement: MITCHELL,
@@ -238,7 +231,7 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
       return Object.fromEntries(lines.map((l) => [l.pairId, l.totalVP]));
     }
 
-    const config = {
+    const config: GameFields = {
       gameType: "PAIRS",
       scoringType: "MP",
       selectedMovement: JSON.stringify({
@@ -321,7 +314,7 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
       return Object.fromEntries(lines.map((l) => [l.teamId, l.totalVP]));
     }
 
-    const config = {
+    const config: GameFields = {
       gameType: "TEAMS",
       scoringType: "IMP_VP",
       selectedMovement: FIXED_TEAMS,

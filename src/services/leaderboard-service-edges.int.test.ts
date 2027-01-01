@@ -1,5 +1,4 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
@@ -9,6 +8,7 @@ import {
   seedFixtureMatch,
   seedFixtureTeamsMatch,
 } from "@/mocks/fixtures/db-rows";
+import { indexGame, type GameFields } from "@/db/test/index-game";
 /**
  * Leaderboard paths that need a particular game configuration (scoring type +
  * movement) rather than a particular board layout: the pre-play baseline for
@@ -16,12 +16,6 @@ import {
  * (Mitchell) split under each pairs scoring type, expected-late seats on a
  * teams game, and the "without standing" exclusion applied to the split.
  */
-const game = vi.hoisted(() => ({
-  current: {} as Record<string, unknown>,
-}));
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => game.current),
-}));
 const SWISS_TEAMS = JSON.stringify({
   source: "SWISS_TEAMS",
   swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },
@@ -49,11 +43,12 @@ describe("leaderboard-service game-configuration edges", () => {
       // best-effort
     }
   });
-  async function setup(config: Record<string, unknown>) {
-    game.current = { gameId: "g", combinedRanking: true, ...config };
+  /** The game's database, and its game-index row with `config`. */
+  async function setup(config: GameFields) {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, { combinedRanking: true, ...config });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     return db;
@@ -86,7 +81,7 @@ describe("leaderboard-service game-configuration edges", () => {
     for (const s of ["A1NS", "A1EW", "A2NS", "A2EW"]) await seat(db, s);
   }
   describe("baseline field before any board is played", () => {
-    const cases: [string, Record<string, unknown>, string, string][] = [
+    const cases: [string, GameFields, string, string][] = [
       [
         "Cross-IMP pairs",
         { gameType: "PAIRS", scoringType: "XIMP" },
@@ -164,7 +159,7 @@ describe("leaderboard-service game-configuration edges", () => {
     );
   });
   describe("a section with boards but no seated teams", () => {
-    it.each(["BAM", "IMP"])(
+    it.each(["BAM", "IMP"] as const)(
       "is listed empty on a %s teams game",
       async (scoringType) => {
         const db = await setup({

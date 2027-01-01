@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The Swiss timer lifecycle on the real stack: a three-round Swiss Pairs event
  * started through the real start route (which promotes the configured timer),

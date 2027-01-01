@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * When has a pair "played" a board, so that it may see the board's hands?
  * `hasPairPlayedBoard` decides; these tests pin each case on real SQLite.

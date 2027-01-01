@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `recordResultEntry` on real SQLite: storing a pair's entry, and confirming
  * the board when both entries agree, as one transaction.

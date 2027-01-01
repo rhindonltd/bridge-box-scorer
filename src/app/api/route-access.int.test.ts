@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Who may call each API route, checked against the real route modules and real
  * SQLite databases (system + one game), with nothing mocked.

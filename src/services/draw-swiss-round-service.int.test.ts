@@ -1,19 +1,11 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
-
-// The draw reads standings via the leaderboard, which needs the game's scoring
-// type from the game-index. Mock it so the test stays on the per-game DB.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
+// The draw reads standings via the leaderboard, which reads the game's scoring
+// type from its game-index row (indexGame below).
 
 let tmpDir: string;
 let gameId: string;
@@ -48,6 +40,10 @@ describe("preview/commit next Swiss round", () => {
     const { players } = await import("@/db/games/tables/players");
 
     await createGameDb(gameId, 2);
+    await indexGame(gameId, {
+      gameType: "PAIRS",
+      scoringType: "MP",
+    });
     await setSectionMovement(gameId, "A", {
       source: "SWISS",
       swiss: { tables: 2, rounds: totalRounds, boardsPerRound },
@@ -242,6 +238,10 @@ describe("preview/commit next Swiss round", () => {
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     await createGameDb(gameId, 2);
+    await indexGame(gameId, {
+      gameType: "PAIRS",
+      scoringType: "MP",
+    });
     await setSectionMovement(gameId, "A", {
       source: "MITCHELL",
       mitchell: { tables: 2, rounds: 2, boardsPerRound: 2 },

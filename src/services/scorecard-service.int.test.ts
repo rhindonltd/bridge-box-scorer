@@ -1,26 +1,14 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
 import { withFixtureMatchId, seedFixtureMatch } from "@/mocks/fixtures/db-rows";
 
-// The game-index row only supplies the game type, scoring type, format and the
-// combined-ranking setting; mock it so each test can pick them.
-const mockGame = vi.hoisted(() => ({
-  current: {
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-    eventFormat: "STANDARD",
-    combinedRanking: true,
-  } as Record<string, unknown>,
-}));
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => mockGame.current),
-}));
-
+import { indexGame, type GameFields } from "@/db/test/index-game";
+// The settings on the game's game-index row; a test changes them before
+// `setup()` indexes the game.
+let gameRow: GameFields;
 let tmpDir: string;
 let gameId: string;
 
@@ -29,8 +17,7 @@ describe("buildPairScorecard (real scoring)", () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "scorecard-"));
     process.env.DATABASE_GAMES_URL = tmpDir;
     gameId = `game-${Math.random().toString(16).slice(2)}`;
-    mockGame.current = {
-      gameId,
+    gameRow = {
       gameType: "PAIRS",
       scoringType: "MP",
       eventFormat: "STANDARD",
@@ -50,6 +37,7 @@ describe("buildPairScorecard (real scoring)", () => {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, gameRow);
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     seedFixtureMatch(db);
@@ -179,7 +167,7 @@ describe("buildPairScorecard (real scoring)", () => {
   });
 
   it("carries IMPs for an IMP-scored pairs game", async () => {
-    mockGame.current = { ...mockGame.current, scoringType: "XIMP" };
+    gameRow = { ...gameRow, scoringType: "XIMP" };
     const db = await setup();
     await seatTable(db, "A", 1);
     await seatTable(db, "A", 2);
@@ -193,7 +181,7 @@ describe("buildPairScorecard (real scoring)", () => {
   });
 
   it("scores against the pair's own section when sections are ranked separately", async () => {
-    mockGame.current = { ...mockGame.current, combinedRanking: false };
+    gameRow = { ...gameRow, combinedRanking: false };
     const db = await setup();
     await addSections(db, ["A", "B"]);
     await seatTable(db, "A", 1);
@@ -261,7 +249,7 @@ describe("buildPairScorecard (real scoring)", () => {
   });
 
   it("is null for a teams game", async () => {
-    mockGame.current = { ...mockGame.current, gameType: "TEAMS" };
+    gameRow = { ...gameRow, gameType: "TEAMS" };
     const db = await setup();
     await seatTable(db, "A", 1);
     expect(await scorecard(db, "A1NS")).toBeNull();

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Finalising a game pauses its timers, on the real stack: the production
  * Socket.IO server, real SQLite, the real engine store and phase scheduler,

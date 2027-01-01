@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Who may send each Socket.IO event, checked against the real handlers and
  * real SQLite databases (system + one game with a seated pair), with nothing

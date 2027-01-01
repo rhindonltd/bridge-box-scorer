@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * What each fixed teams movement tells the players, from a game started
  * through the real start route and read back through the real play-state

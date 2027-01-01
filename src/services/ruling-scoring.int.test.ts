@@ -1,8 +1,8 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
+import { indexGame } from "@/db/test/index-game";
 
 /**
  * End-to-end proof that a match-level director ruling, written onto the
@@ -14,17 +14,6 @@ import fs from "node:fs";
  * `home` = lower-table team), results are entered, then a ruling is applied via
  * `voidTeamsMatch` / `markMismatch` and the resulting leaderboard VP checked.
  */
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "SWISS_TEAMS",
-      swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },
-    }),
-  })),
-}));
 
 let tmpDir: string;
 let gameId: string;
@@ -53,6 +42,14 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
     const games = await import("@/db/games");
 
     await createGameDb(gameId, 2);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "SWISS_TEAMS",
+        swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },
+      }),
+    });
     await setSectionMovement(gameId, "A", {
       source: "SWISS_TEAMS",
       swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },

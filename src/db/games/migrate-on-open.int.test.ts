@@ -1,4 +1,3 @@
-// @vitest-environment node
 import fs from "node:fs";
 import Database from "better-sqlite3";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";

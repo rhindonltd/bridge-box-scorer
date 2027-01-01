@@ -75,20 +75,15 @@ export default mergeConfig(
           // Note: the `server-only` -> stub alias lives in vite.config.mts so it
           // is shared by both the unit and storybook projects (and Storybook).
           test: {
+            // Tests that need a browser: components (`*.test.tsx`) and the
+            // few `.ts` tests that use the DOM or Web Storage, named
+            // `*.dom.test.ts`. Everything else runs in `unit-node`, which
+            // skips building a jsdom window for each file.
             name: "unit",
             environment: "jsdom",
             globals: true,
-            setupFiles: ["./vitest.setup.ts"],
-            include: ["src/**/*.test.{ts,tsx}"],
-            // API route-handler tests construct a real Next `NextRequest`
-            // (see src/db/test/route-fixture.ts), whose constructor calls
-            // `signal.addEventListener` on an `AbortSignal`. Since jsdom 30.1,
-            // jsdom's `EventTarget` rejects a signal that isn't one of its own
-            // instances ("'addEventListener' called on an object that is not a
-            // valid instance of EventTarget"), so these tests cannot run under
-            // the jsdom environment. They exercise the HTTP boundary and need
-            // no DOM, so they run in the `node` project below instead.
-            exclude: ["**/node_modules/**", "src/app/api/**/route.test.ts"],
+            setupFiles: ["./vitest.data-dirs.ts", "./vitest.setup.ts"],
+            include: ["src/**/*.test.tsx", "src/**/*.dom.test.ts"],
             // Node 25+ ships Web Storage on by default, so `localStorage` /
             // `sessionStorage` exist as global accessors. Vitest's
             // `getWindowKeys` then drops jsdom's own Storage (it isn't in
@@ -103,16 +98,8 @@ export default mergeConfig(
               Number(process.versions.node.split(".")[0]) >= 25
                 ? ["--no-webstorage"]
                 : [],
-            // The suite mixes fast unit tests with heavier `*.int.test.ts`
-            // integration tests that spin up a real, freshly-migrated SQLite
-            // database per test (better-sqlite3 runs its migrations and inserts
-            // SYNCHRONOUSLY, blocking the worker). Under the default fork pool
-            // every CPU runs such a file at once, so a DB-heavy test can be
-            // starved well past the 5s default and time out — producing a
-            // SHIFTING set of failures (and knock-on `UNIQUE`/`db does not
-            // exist` errors when a timed-out test's teardown is skipped) that
-            // never reproduces in isolation. A 20s budget clears the contention
-            // headroom while still surfacing a genuinely hung test.
+            // Rendering-heavy page tests can be slow under a full run; the
+            // same budget as `unit-node` (see there).
             testTimeout: 20000,
             hookTimeout: 20000,
           },
@@ -120,14 +107,25 @@ export default mergeConfig(
         {
           extends: true,
           test: {
-            // API route-handler tests run against real Node web globals
-            // (`Request`/`Response`/`AbortSignal`) rather than jsdom's, which
-            // is what `NextRequest` requires.
-            // See the note on the `unit` project's `exclude` above.
+            // Every `.ts` test that needs no browser: pure modules, the
+            // databases, services, the socket server and the API routes. The
+            // routes must run here: `NextRequest` passes an `AbortSignal` to
+            // `addEventListener`, which jsdom (30.1 on) rejects when the
+            // signal is not one of its own.
             name: "unit-node",
             environment: "node",
             globals: true,
-            include: ["src/app/api/**/route.test.ts"],
+            setupFiles: ["./vitest.data-dirs.ts"],
+            include: ["src/**/*.test.ts"],
+            exclude: ["**/node_modules/**", "src/**/*.dom.test.ts"],
+            // The `*.int.test.ts` files spin up real, freshly-migrated SQLite
+            // databases (better-sqlite3 migrates and inserts SYNCHRONOUSLY,
+            // blocking the worker) and the real socket server. Under the
+            // default fork pool every CPU runs such a file at once, so a
+            // DB-heavy test can be starved well past the 5s default and time
+            // out — a SHIFTING set of failures that never reproduces in
+            // isolation. A 20s budget clears that headroom while still
+            // surfacing a genuinely hung test.
             testTimeout: 20000,
             hookTimeout: 20000,
           },

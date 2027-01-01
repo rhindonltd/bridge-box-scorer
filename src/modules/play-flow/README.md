@@ -379,7 +379,7 @@ Imports inside the module: `play-position` uses `schedule` and `reconcile-submis
 
 ## Tests
 
-Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/hooks/use-play-flow.test.ts`.
+Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/hooks/use-play-flow.dom.test.ts`.
 
 ```bash
 npx vitest --project unit run src/modules/play-flow

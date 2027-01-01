@@ -1,181 +1,63 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-// The game is open: the finalised guard (tested on its own) lets events through.
-vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
-  isGameFinalised: vi.fn().mockResolvedValue(false),
-}));
-import { Socket } from "socket.io";
-import { createSocketTestServer } from "@/socket/test/socket-test-harness";
-import { waitForEvent, emitWithAck } from "@/socket/test/socket-helpers";
+/**
+ * Pausing a section timer on the real stack: the production socket server,
+ * the real director check and engine store, and the game's real database.
+ */
+import { afterEach, describe, expect, it } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
-
-// ---- mocks ----
-vi.mock("@/services/timer/game-store", () => ({
-  getEngine: vi.fn(),
-  // The engine a command loads is still the live one.
-  isCurrentEngine: vi.fn(() => true),
-}));
-
-vi.mock("@/db/games/actions/update-timer-state", () => ({
-  updateTimerState: vi.fn(),
-}));
-
-vi.mock("@/services/timer/scheduler", () => ({
-  cancelGameSchedule: vi.fn(),
-  scheduleGame: vi.fn(),
-}));
-
-vi.mock("@/db/system/queries/find-login-session", () => ({
-  findLoginSession: vi.fn(),
-}));
-
-import { getEngine } from "@/services/timer/game-store";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findLoginSession } from "@/db/system/queries/find-login-session";
-import { registerPauseTimerHandler } from "./pause-timer.handler";
-import { registerRequestStateHandler } from "./request-state.handler";
-import { registerJoinGameHandler } from "@/socket/handlers/game/join-game/join-game.handler";
-import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";
-import { TimerState } from "@/modules/timer/timer-state";
+import { startTimerStack, type TimerStack } from "@/socket/test/timer-stack";
 
 describe("registerPauseTimerHandler (integration)", () => {
-  let closeServer: () => Promise<void>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(findLoginSession).mockReturnValue({
-      token: "test-token",
-      role: "DIRECTOR",
-      gameId: "game-1",
-    } as any);
-  });
-
+  let t: TimerStack;
   afterEach(async () => {
-    await closeServer?.();
+    await t.stop();
   });
-
-  async function joinTimerRoom(client: Parameters<typeof waitForEvent>[0]) {
-    await new Promise<void>((resolve) => {
-      client.emit(SocketEvents.JOIN_GAME, { gameId: "game-1" }, () =>
-        resolve(),
-      );
-    });
-    await emitWithAck(client, SocketEvents.REQUEST_STATE_TIMER, {
-      gameId: "game-1",
-      section: "A",
-    });
-  }
 
   it("pauses timer and broadcasts timer:sync to the section timer room", async () => {
-    const timerState: TimerState = {
-      version: 1,
-      phase: "play",
-      board: 1,
-      round: 1,
-      boardsPerRound: 3,
-      totalRounds: 5,
-      playDuration: 420,
-      moveDuration: 60,
-      isRunning: true,
-      phaseStartedAt: Date.now() - 10000,
-      remainingMs: null,
-    };
+    t = await startTimerStack();
+    const display = await t.watcher();
+    const syncs = [t.nextSync(t.director), t.nextSync(display)];
 
-    const engine = new BridgeTimerEngine(timerState);
+    expect(await t.command(SocketEvents.PAUSE_TIMER)).toEqual({
+      success: true,
+    });
 
-    vi.mocked(getEngine).mockResolvedValue(engine);
-    vi.mocked(updateTimerState).mockResolvedValue(undefined);
-
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-        registerPauseTimerHandler(socket, io);
+    const saved = await t.saved();
+    expect(saved).toMatchObject({ phase: "play", round: 1, isRunning: false });
+    expect(saved!.remainingMs).toBeGreaterThan(0);
+    for (const sync of await Promise.all(syncs)) {
+      expect(sync).toMatchObject({
+        phase: "play",
+        round: 1,
+        isRunning: false,
+        phaseStartedAt: null,
+        section: "A",
+        remainingMs: saved!.remainingMs,
       });
-    });
-    closeServer = close;
-
-    await joinTimerRoom(client);
-
-    const syncPromise = waitForEvent(client, "timer:sync");
-
-    client.emit(SocketEvents.PAUSE_TIMER, {
-      gameType: "PAIRS",
-      gameId: "game-1",
-      section: "A",
-      directorToken: "test-token",
-    });
-
-    const syncPayload = await syncPromise;
-
-    expect(syncPayload).toMatchObject({
-      phase: "play",
-      round: 1,
-      isRunning: false,
-      phaseStartedAt: null,
-      section: "A",
-    });
-    expect(syncPayload).toHaveProperty("serverNow");
-    expect((syncPayload as any).remainingMs).toBeGreaterThan(0);
+      expect(sync).toHaveProperty("serverNow");
+    }
   });
 
   it("non-director is silently rejected (no broadcast)", async () => {
-    vi.mocked(findLoginSession).mockReturnValue(null as any);
+    t = await startTimerStack();
+    const before = await t.saved();
+    const sync = t.nextSync(t.director, 500);
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-        registerPauseTimerHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    await joinTimerRoom(client);
-    vi.mocked(getEngine).mockClear();
-
-    const syncPromise = waitForEvent(client, "timer:sync", 500).catch(
-      () => "timeout",
-    );
-
-    client.emit(SocketEvents.PAUSE_TIMER, {
-      gameType: "PAIRS",
-      gameId: "game-1",
-      section: "A",
+    const ack = await t.command(SocketEvents.PAUSE_TIMER, {
       directorToken: "bad-token",
     });
 
-    const result = await syncPromise;
-    expect(result).toBe("timeout");
-    expect(getEngine).not.toHaveBeenCalled();
+    expect(ack).toEqual({ success: false, error: "Unauthorized" });
+    expect(await sync).toBe("none");
+    expect(await t.saved()).toEqual(before);
   });
 
   it("no-op when engine not found (no broadcast)", async () => {
-    vi.mocked(getEngine).mockResolvedValue(null);
+    t = await startTimerStack({ timer: false });
+    const sync = t.nextSync(t.director, 500);
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-        registerPauseTimerHandler(socket, io);
-      });
-    });
-    closeServer = close;
+    await t.command(SocketEvents.PAUSE_TIMER);
 
-    await joinTimerRoom(client);
-
-    const syncPromise = waitForEvent(client, "timer:sync", 500).catch(
-      () => "timeout",
-    );
-
-    client.emit(SocketEvents.PAUSE_TIMER, {
-      gameType: "PAIRS",
-      gameId: "game-1",
-      section: "A",
-      directorToken: "test-token",
-    });
-
-    const result = await syncPromise;
-    expect(result).toBe("timeout");
-    expect(updateTimerState).not.toHaveBeenCalled();
+    expect(await sync).toBe("none");
+    expect(await t.saved()).toBeNull();
   });
 });

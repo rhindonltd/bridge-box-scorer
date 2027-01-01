@@ -1,5 +1,4 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
@@ -8,21 +7,10 @@ import {
   withFixtureMatchId,
   seedFixtureTeamsMatch,
 } from "@/mocks/fixtures/db-rows";
-
-// A Swiss Teams game: the game-index lookup supplies the game type + the
-// SWISS_TEAMS movement selection so the leaderboard service routes to the team
-// VP scorer and resolves team participants from seating.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "SWISS_TEAMS",
-      swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },
-    }),
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
+// A Swiss Teams game: its game-index row (indexGame below) gives the game type
+// and the SWISS_TEAMS movement selection, so the leaderboard service routes to
+// the team VP scorer and resolves team participants from seating.
 
 let tmpDir: string;
 let gameId: string;
@@ -46,6 +34,14 @@ describe("Swiss Teams leaderboard (real scoring)", () => {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "SWISS_TEAMS",
+        swissTeams: { teams: 2, rounds: 3, boardsPerRound: 1 },
+      }),
+    });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     seedFixtureTeamsMatch(db);

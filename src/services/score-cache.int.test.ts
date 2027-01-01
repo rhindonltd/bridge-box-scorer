@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The event-score cache (`scoreGame`) on real SQLite.
  *

@@ -1,23 +1,11 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
-
-// The draw reads standings via the team leaderboard, which needs the game type
-// + movement from the game-index. Mock it as a Swiss Teams game.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "SWISS_TEAMS",
-      swissTeams: { teams: 4, rounds: 4, boardsPerRound: 1 },
-    }),
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
+// The draw reads standings via the team leaderboard, which reads the game type
+// and movement from the game's game-index row (indexGame below): Swiss Teams.
 
 let tmpDir: string;
 let gameId: string;
@@ -49,6 +37,14 @@ describe("drawNextSwissTeamsRound", () => {
       await import("@/services/materialize-swiss-teams-round");
 
     await createGameDb(gameId, 4);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "SWISS_TEAMS",
+        swissTeams: { teams: 4, rounds: 4, boardsPerRound: 1 },
+      }),
+    });
     await setSectionMovement(gameId, "A", {
       source: "SWISS_TEAMS",
       swissTeams: { teams: 4, rounds: totalRounds, boardsPerRound },
@@ -191,6 +187,14 @@ describe("drawNextSwissTeamsRound", () => {
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     await createGameDb(gameId, 2);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "SWISS_TEAMS",
+        swissTeams: { teams: 4, rounds: 4, boardsPerRound: 1 },
+      }),
+    });
     await setSectionMovement(gameId, "A", {
       source: "MITCHELL",
       mitchell: { tables: 2, rounds: 2, boardsPerRound: 2 },

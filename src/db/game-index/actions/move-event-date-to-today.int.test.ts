@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 import type { NewBridgeGame } from "@/db/game-index/schema";

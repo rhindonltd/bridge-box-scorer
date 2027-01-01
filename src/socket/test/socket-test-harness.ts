@@ -1,7 +1,7 @@
 import { createServer } from "http";
 import { privateParser } from "@/socket/private-parser";
 import { Server } from "socket.io";
-import { io as Client, Socket as ClientSocket } from "socket.io-client";
+import { io as Client } from "socket.io-client";
 
 export async function createSocketTestServer(register: (io: Server) => void) {
   const httpServer = createServer();
@@ -22,7 +22,6 @@ export async function createSocketTestServer(register: (io: Server) => void) {
   const port = (httpServer.address() as any).port;
 
   const client = Client(`http://localhost:${port}`);
-  const extraClients: ClientSocket[] = [];
 
   await new Promise<void>((resolve, reject) => {
     client.on("connect", resolve);
@@ -35,25 +34,9 @@ export async function createSocketTestServer(register: (io: Server) => void) {
     httpServer,
     port,
 
-    /**
-     * Create an additional client connection to the same server.
-     * Useful for multi-client tests (e.g., director + player). `close()`
-     * disconnects it with the rest.
-     */
-    async addClient(): Promise<ClientSocket> {
-      const newClient = Client(`http://localhost:${port}`);
-      await new Promise<void>((resolve, reject) => {
-        newClient.on("connect", resolve);
-        newClient.on("connect_error", reject);
-      });
-      extraClients.push(newClient);
-      return newClient;
-    },
-
-    /** Disconnect every client and wait for the server to finish closing. */
+    /** Disconnect the client and wait for the server to finish closing. */
     async close() {
       client.disconnect();
-      for (const extra of extraClients) extra.disconnect();
       // Closing the Socket.IO server also closes the HTTP server under it.
       await new Promise<void>((resolve) => io.close(() => resolve()));
     },

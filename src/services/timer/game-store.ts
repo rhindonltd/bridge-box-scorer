@@ -139,6 +139,25 @@ export function isCurrentEngine(
   return gameMap().get(engineKey(gameId, section)) === engine;
 }
 
+/**
+ * A change to `engine` could not be saved. The saved state is the authority,
+ * so the changed engine is dropped and the section's timer is read back from
+ * the database, as a restart would. Returns the engine now serving the saved
+ * state, or null when there is none or `engine` had already been cleared or
+ * replaced (then nothing of it is live to undo).
+ *
+ * Unlike {@link clearEngine} this does not count as a clear: a read already
+ * in flight loads the same saved state, so it may keep its result.
+ */
+export async function reloadSavedEngine(
+  gameId: string,
+  section: SectionLetter,
+  engine: BridgeTimerEngine,
+): Promise<BridgeTimerEngine | null> {
+  if (!isCurrentEngine(gameId, section, engine)) return null;
+  gameMap().delete(engineKey(gameId, section));
+  return getEngine(gameId, section);
+}
 export function getAllEngines() {
   return gameMap();
 }

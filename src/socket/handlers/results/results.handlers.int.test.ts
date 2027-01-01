@@ -1,68 +1,35 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-// The game is open: the finalised guard (tested on its own) lets events through.
-vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
-  isGameFinalised: vi.fn().mockResolvedValue(false),
-}));
-import { Socket } from "socket.io";
-import { createSocketTestServer } from "@/socket/test/socket-test-harness";
-import { emitWithAck } from "@/socket/test/socket-helpers";
+/**
+ * The results handlers as the production socket server registers them, on the
+ * real stack.
+ */
+import { afterEach, describe, expect, it } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
-
-// registerResultsHandlers only wires three sub-registrars; mock the DB/service
-// deps they reach so we can prove each event is registered without a real db.
-vi.mock("@/db/games", () => ({
-  getDb: vi.fn(() => ({})),
-}));
-
-vi.mock("@/services/leaderboard-service", () => ({
-  buildLeaderboards: vi
-    .fn()
-    .mockResolvedValue({ leaderboard: { type: "MP" }, sections: [] }),
-}));
-
-vi.mock("@/services/board-service", () => ({
-  getBoardInstances: vi.fn().mockResolvedValue([]),
-}));
-
-vi.mock("@/db/system/queries/find-login-session", () => ({
-  findLoginSession: vi.fn(),
-}));
-
-import { findLoginSession } from "@/db/system/queries/find-login-session";
-import { registerResultsHandlers } from "./results.handlers";
+import { startRealStack, type RealStack } from "@/socket/test/real-stack";
+import { emitWithAck } from "@/socket/test/socket-helpers";
 
 describe("registerResultsHandlers (integration)", () => {
-  let closeServer: () => Promise<void>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(findLoginSession).mockReturnValue(null as any);
-  });
-
+  let stack: RealStack;
   afterEach(async () => {
-    await closeServer?.();
+    await stack.stop();
   });
 
   it("wires the director ruling handlers", async () => {
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerResultsHandlers(socket, io);
-      });
-    });
-    closeServer = close;
+    stack = await startRealStack();
+    const client = await stack.connect();
+    const board = stack.groups[0][0];
 
-    // traveller:overrideResult -> registerTravellerOverrideHandler
-    // (rejected here since findLoginSession returns null, proving it's wired).
-    const override: any = await emitWithAck(
+    // traveller:overrideResult -> registerTravellerOverrideHandler: refused
+    // for a wrong director token, which proves it is registered.
+    const override = await emitWithAck(
       client,
       SocketEvents.OVERRIDE_RESULT_TRAVELLER,
       {
-        gameId: "g1",
+        gameId: stack.gameId,
         directorToken: "tok",
-        section: "A",
-        boardNumber: 1,
-        roundNumber: 1,
-        tableNumber: 1,
+        section: board.section,
+        roundNumber: board.roundNumber,
+        tableNumber: board.tableNumber,
+        boardNumber: board.boardNumber,
         result: "3NTN=",
       },
     );

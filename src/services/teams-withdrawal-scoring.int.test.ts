@@ -1,9 +1,9 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
+import { indexGame } from "@/db/test/index-game";
 
 /**
  * End-to-end proof of the EBU White Book §2.4.3–§2.4.6 whole-TEAM withdrawal in
@@ -18,18 +18,6 @@ import type { BoardOutcome } from "@/model/score";
  * board rows) and team 1 withdraws — so only team 1's round-2 match is voided,
  * while the 3 v 4 round-2 match (no withdrawer) stays a plain 0/0 neutral.
  */
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "TEAMS_SPEC",
-      specId: 1,
-      boardsPerRound: 2,
-    }),
-  })),
-}));
 
 let tmpDir: string;
 let gameId: string;
@@ -56,6 +44,15 @@ describe("whole-team withdrawal voids a team's unplayed teams matches", () => {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "TEAMS_SPEC",
+        specId: 1,
+        boardsPerRound: 2,
+      }),
+    });
     const db = (await games.getDb(gameId))!;
 
     const { players } = await import("@/db/games/tables/players");

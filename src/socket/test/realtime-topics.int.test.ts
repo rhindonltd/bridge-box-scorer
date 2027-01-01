@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * What each kind of change tells devices, on the real stack: the production
  * Socket.IO server with every handler, real SQLite, and the HTTP routes in the

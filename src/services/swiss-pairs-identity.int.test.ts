@@ -1,10 +1,10 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
 import type { PairSeat } from "@/model/participants";
+import { indexGame } from "@/db/test/index-game";
 
 /**
  * A Swiss Pairs pair keeps ONE identity for the whole event.
@@ -17,15 +17,6 @@ import type { PairSeat } from "@/model/participants";
  *
  * This drives the real start path (`startGame`), not a hand-built round 1.
  */
-
-// The game-index lookup only supplies the game's type and scoring.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-  })),
-}));
 
 const TABLES = 3;
 const BOARDS_PER_ROUND = 2;
@@ -78,6 +69,10 @@ async function startFullField() {
     await import("@/db/games/actions/set-section-movement");
   const { startGame } = await import("@/services/start-game-service");
   await createGameDb(gameId, TABLES);
+  await indexGame(gameId, {
+    gameType: "PAIRS",
+    scoringType: "MP",
+  });
   await setSectionMovement(gameId, "A", {
     source: "SWISS",
     swiss: { tables: TABLES, rounds: 4, boardsPerRound: BOARDS_PER_ROUND },

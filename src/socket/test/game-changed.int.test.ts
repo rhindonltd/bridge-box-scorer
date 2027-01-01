@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `game:changed` on the real stack: the production Socket.IO server with every
  * handler, real SQLite, and the HTTP routes run in the same process (so they

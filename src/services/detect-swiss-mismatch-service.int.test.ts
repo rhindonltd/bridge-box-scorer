@@ -1,20 +1,12 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
-
-// The detection service reads standings via the leaderboard, which needs the
-// game's scoring type from the game-index. A Swiss + MP game classifies as
-// SWISS_PAIRS_VP, so leaderboard lines carry totalVP.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
+// The detection service reads standings via the leaderboard, which reads the
+// game's scoring type from its game-index row (indexGame below). A Swiss + MP
+// game classifies as SWISS_PAIRS_VP, so leaderboard lines carry totalVP.
 
 let tmpDir: string;
 let gameId: string;
@@ -43,6 +35,10 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
       await import("@/services/materialize-swiss-round");
 
     await createGameDb(gameId, 3);
+    await indexGame(gameId, {
+      gameType: "PAIRS",
+      scoringType: "MP",
+    });
     await setSectionMovement(gameId, "A", {
       source: "SWISS",
       swiss: { tables: 3, rounds: totalRounds, boardsPerRound },
@@ -394,6 +390,10 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
     it("returns nothing for a section with no movement", async () => {
       const { createGameDb } = await import("@/db/games/actions/create-game");
       await createGameDb(gameId, 3);
+      await indexGame(gameId, {
+        gameType: "PAIRS",
+        scoringType: "MP",
+      });
       const { detectSectionMismatches } =
         await import("@/services/detect-swiss-mismatch-service");
       expect(await detectSectionMismatches(gameId, "A")).toEqual([]);
@@ -403,6 +403,10 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
       const { setSectionMovement } =
         await import("@/db/games/actions/set-section-movement");
       await createGameDb(gameId, 3);
+      await indexGame(gameId, {
+        gameType: "PAIRS",
+        scoringType: "MP",
+      });
       await setSectionMovement(gameId, "A", {
         source: "SPEC",
         specId: 1,

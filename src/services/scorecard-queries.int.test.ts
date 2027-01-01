@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * How many SQL statements building one personal scorecard takes.
  *

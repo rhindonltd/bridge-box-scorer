@@ -1,20 +1,10 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
 import { withFixtureMatchId, seedFixtureMatch } from "@/mocks/fixtures/db-rows";
-
-// The game-index lookup only supplies the scoring type; mock it so this test
-// stays focused on the per-game DB and real scoring.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-  })),
-}));
+import { indexGame, updateIndexedGame } from "@/db/test/index-game";
 
 let tmpDir: string;
 let gameId: string;
@@ -38,6 +28,7 @@ describe("section-aware leaderboard (real scoring)", () => {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, { gameType: "PAIRS", scoringType: "MP" });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     seedFixtureMatch(db);
@@ -593,13 +584,8 @@ describe("section-aware leaderboard (real scoring)", () => {
   });
 
   it("scores AVERAGE at Cross-IMPs as ±3 through the §4.1.1.1 uplift", async () => {
-    const { findGameById } =
-      await import("@/db/game-index/queries/find-game-by-id");
-    vi.mocked(findGameById).mockImplementationOnce(
-      async () =>
-        ({ gameId: "g", gameType: "PAIRS", scoringType: "XIMP" }) as never,
-    );
     const db = await setup();
+    await updateIndexedGame(gameId, { scoringType: "XIMP" });
     await fiveTableField(db, 2);
     await markAbsent(db, "WITHDRAWN", 2, "AVERAGE");
 

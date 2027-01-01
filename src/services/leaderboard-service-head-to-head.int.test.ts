@@ -1,24 +1,12 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import { and, eq } from "drizzle-orm";
 import type { BoardOutcome } from "@/model/score";
 import { impVpWinner } from "@/modules/scoring";
-
+import { indexGame } from "@/db/test/index-game";
 // A Teams game on a head-to-head scored by IMP (Victory Points).
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "HEAD_TO_HEAD_TEAMS",
-      headToHeadTeams: { boardsPerRound: 2 },
-    }),
-  })),
-}));
 
 let tmpDir: string;
 let gameId: string;
@@ -38,6 +26,14 @@ describe("Head-to-head leaderboard", () => {
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "HEAD_TO_HEAD_TEAMS",
+        headToHeadTeams: { boardsPerRound: 2 },
+      }),
+    });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     const { describeMovement } =

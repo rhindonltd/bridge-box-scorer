@@ -1,120 +1,64 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-// The game is open: the finalised guard (tested on its own) lets events through.
-vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
-  isGameFinalised: vi.fn().mockResolvedValue(false),
-}));
-import { Socket } from "socket.io";
-import { createSocketTestServer } from "@/socket/test/socket-test-harness";
-import { emitWithAck } from "@/socket/test/socket-helpers";
+/**
+ * A director's traveller override on the real stack: the production socket
+ * server, the real director check, finalised guard and game database.
+ */
+import fs from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sql } from "drizzle-orm";
+import { closeDb, gameDbFile, requireGameDb } from "@/db/games";
 import { SocketEvents } from "@/socket/socket-events";
-
-vi.mock("@/db/system/queries/find-login-session", () => ({
-  findLoginSession: vi.fn(),
-}));
-
-// DB layer: db.update(...).set(...).where(...) resolves.
-const mockWhere = vi.fn().mockResolvedValue({ changes: 1 });
-const mockSet = vi.fn(() => ({ where: mockWhere }));
-const mockUpdate = vi.fn(() => ({ set: mockSet }));
-
-vi.mock("@/db/games", () => ({
-  getDb: vi.fn(() => ({ update: mockUpdate })),
-}));
-
-vi.mock("@/db/games/tables/boards", () => ({
-  boards: {
-    section: "section",
-    roundNumber: "roundNumber",
-    tableNumber: "tableNumber",
-    boardNumber: "boardNumber",
-  },
-}));
-
-vi.mock("drizzle-orm", () => ({
-  eq: vi.fn((...args: any[]) => args),
-  and: vi.fn((...args: any[]) => args),
-}));
-
-vi.mock("@/db/games/actions/delete-submissions", () => ({
-  deleteSubmissionsForBoard: vi.fn(),
-}));
-vi.mock("@/socket/broadcast/game-changed", () => ({
-  notifyGameChanged: vi.fn(),
-}));
-
-import { findLoginSession } from "@/db/system/queries/find-login-session";
-import { getDb } from "@/db/games";
-import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { registerTravellerOverrideHandler } from "./traveller-override.handler";
-
-const validPayload = {
-  gameId: "g1",
-  directorToken: "tok",
-  section: "A",
-  boardNumber: 7,
-  roundNumber: 1,
-  tableNumber: 2,
-  result: "3NTN=",
-};
+import { startRealStack, type RealStack } from "@/socket/test/real-stack";
+import { emitWithAck, recordEvents, sleep } from "@/socket/test/socket-helpers";
 
 describe("registerTravellerOverrideHandler (integration)", () => {
-  let closeServer: () => Promise<void>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockWhere.mockResolvedValue({ changes: 1 });
-    vi.mocked(getDb).mockReturnValue({ update: mockUpdate } as any);
-    vi.mocked(findLoginSession).mockReturnValue({
-      token: "tok",
-      role: "DIRECTOR",
-      gameId: "g1",
-    } as any);
-  });
-
+  let stack: RealStack;
   afterEach(async () => {
-    await closeServer?.();
+    await stack.stop();
   });
+
+  /** A started game, a director device and one in the game's room. */
+  async function setup() {
+    stack = await startRealStack();
+    const director = await stack.connect();
+    const watcher = await stack.connect();
+    await emitWithAck(watcher, SocketEvents.JOIN_GAME, {
+      gameId: stack.gameId,
+    });
+    const heard = recordEvents(watcher, [SocketEvents.GAME_CHANGED]);
+    const board = stack.groups[0][0];
+    return { director, heard, board };
+  }
 
   it("writes the override and fans out recomputed snapshots", async () => {
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerTravellerOverrideHandler(socket, io);
-      });
-    });
-    closeServer = close;
+    const { director, heard, board } = await setup();
 
-    const response: any = await emitWithAck(
-      client,
-      SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-      validPayload,
-    );
+    const response = await stack.override(director, board, "3NTN=");
 
     expect(response).toEqual({ success: true, data: null });
-    expect(mockUpdate).toHaveBeenCalled();
-    expect(mockSet).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: "OVERRIDDEN",
-        directorOverrideResult: "3NTN=",
-      }),
-    );
-    expect(notifyGameChanged).toHaveBeenCalledWith(
-      "g1",
-      ["results"],
-      expect.anything(),
-      ["A"],
+    expect(await stack.boardState(board)).toMatchObject({
+      status: "OVERRIDDEN",
+      directorOverrideResult: "3NTN=",
+    });
+    await vi.waitFor(() =>
+      expect(heard.seen).toEqual([
+        {
+          event: SocketEvents.GAME_CHANGED,
+          payload: {
+            gameId: stack.gameId,
+            topics: ["results"],
+            sections: ["A"],
+          },
+        },
+      ]),
     );
   });
 
   it("rejects an invalid payload", async () => {
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerTravellerOverrideHandler(socket, io);
-      });
-    });
-    closeServer = close;
+    const { director, board } = await setup();
+    const before = await stack.boardState(board);
 
-    const response: any = await emitWithAck(
-      client,
+    const response = await emitWithAck(
+      director,
       SocketEvents.OVERRIDE_RESULT_TRAVELLER,
       {},
     );
@@ -123,71 +67,63 @@ describe("registerTravellerOverrideHandler (integration)", () => {
       success: false,
       error: "Invalid request",
     });
-    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(await stack.boardState(board)).toEqual(before);
   });
 
   it("rejects a non-director", async () => {
-    vi.mocked(findLoginSession).mockReturnValue(null as any);
+    const { director, board } = await setup();
+    const before = await stack.boardState(board);
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerTravellerOverrideHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    const response: any = await emitWithAck(
-      client,
+    const response = await emitWithAck(
+      director,
       SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-      { ...validPayload, directorToken: "bad" },
+      {
+        gameId: stack.gameId,
+        directorToken: "bad",
+        section: board.section,
+        roundNumber: board.roundNumber,
+        tableNumber: board.tableNumber,
+        boardNumber: board.boardNumber,
+        result: "3NTN=",
+      },
     );
 
     expect(response).toMatchObject({ success: false, error: "Unauthorized" });
-    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(await stack.boardState(board)).toEqual(before);
   });
 
   it("returns an error when the game db is missing", async () => {
-    vi.mocked(getDb).mockReturnValue(null as any);
+    const { director, heard, board } = await setup();
+    // The game's database file is gone (the director's session is not).
+    closeDb(stack.gameId);
+    fs.rmSync(gameDbFile(stack.gameId)!);
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerTravellerOverrideHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    const response: any = await emitWithAck(
-      client,
-      SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-      validPayload,
-    );
+    const response = await stack.override(director, board, "3NTN=");
 
     expect(response).toMatchObject({ success: false, error: "Game not found" });
-    expect(notifyGameChanged).not.toHaveBeenCalled();
+    await sleep(100);
+    expect(heard.seen).toEqual([]);
   });
 
   it("returns an error when the DB write throws (catch block)", async () => {
-    mockWhere.mockRejectedValue(new Error("db down"));
+    const { director, heard, board } = await setup();
+    // A real write failure: the boards table refuses every update.
+    requireGameDb(stack.gameId).run(
+      sql`CREATE TRIGGER refuse_update BEFORE UPDATE ON boards BEGIN SELECT RAISE(ABORT, 'db down'); END`,
+    );
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerTravellerOverrideHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    const response: any = await emitWithAck(
-      client,
-      SocketEvents.OVERRIDE_RESULT_TRAVELLER,
-      validPayload,
-    );
+    const response = await stack.override(director, board, "3NTN=");
 
     expect(response).toMatchObject({
       success: false,
       error: "Failed to override result",
     });
-    expect(notifyGameChanged).not.toHaveBeenCalled();
+    expect(await stack.boardState(board)).toMatchObject({
+      directorOverrideResult: null,
+    });
+    await sleep(100);
+    expect(heard.seen).toEqual([]);
     errSpy.mockRestore();
   });
 });

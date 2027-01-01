@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Result entry on the real stack: the production Socket.IO server, every
  * handler registered as on the appliance, real SQLite, real tokens. Two

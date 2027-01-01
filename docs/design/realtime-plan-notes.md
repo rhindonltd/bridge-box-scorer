@@ -120,7 +120,7 @@ the lobby notification, reads on arrival, a missed confirmation recovered on
 reconnect), `game-changed.int.test.ts`, `submit-result.real-db.int.test.ts`,
 `follow-server.test.ts`, `use-live-game-data.test.tsx` (topics, sections,
 `concerns`), `use-lobby-games.test.tsx`, `GameContext.test.tsx` (real SWR),
-`use-play-flow.test.ts`, `tests/socket-broadcast.spec.ts` (both bundles).
+`use-play-flow.dom.test.ts`, `tests/socket-broadcast.spec.ts` (both bundles).
 Measured in Task 7: 30 devices refetching at once after one change cost 42 to
 78 ms on an M2, so no client jitter was added; revisit with the Pi numbers.
 
@@ -246,18 +246,40 @@ change sends it.
   clear count), and promotion at the start and the Swiss draw resume check
   `isCurrentEngine` before they mutate and again before they push and arm.
 
-**Tests.** `src/socket/test/timer.real-stack.int.test.ts` (the lifecycle seen by
-several devices, reconnect with missed updates, isolation, a restart, movement
-changes with and without a socket server, no resurrection),
-`src/socket/test/timer-finalise.real-stack.int.test.ts` (two sections, several
-devices, one offline across the finalise, reopening, no socket server),
-`with-director-timer.test.ts`, `scheduler.test.ts` (a cleared or replaced
-engine), `game-store.test.ts` (the await gaps), `pause-game-timers.test.ts`,
-`promote-timer.test.ts`, `accept-draw-in-timer.test.ts`, `apply-round-count.test.ts`, `src/socket/test/timer-swiss.real-stack.int.test.ts` (the Swiss lifecycle), the config route
-test (a live timer refused), `clear-section-timer.test.ts`,
-`section-broadcast.test.ts`,
-`TimerContext.test.tsx` (`null` clears, a refusal keeps), and the timer
-journeys.
+- A timer save that failed left the change in memory: devices asking for a
+  snapshot were given it, and the next command that saved saved it too (a
+  refused "next" came back when the director then paused). Every save of a
+  changed engine now goes through `saveTimer`
+  (`src/services/timer/save-timer.ts`): on a failure it drops the engine,
+  reads the section back from the database (`reloadSavedEngine`), tells
+  devices that saved state and re-arms its phase change if it is running, then
+  rethrows. A failed automatic phase change is read back the same way but not
+  re-armed, so a failing database is not retried every second: the clock
+  shows 0:00 in the saved phase and the director moves it on. Covered by
+  `src/socket/test/timer-save-failure.real-stack.int.test.ts` (director
+  commands, the phase change, restart recovery, finalising, a Swiss draw and a
+  round-count change, with SQLite refusing the timer's writes).
+- A Swiss draw is committed with its round's boards, so the section's highest
+  board round is the authority for the rounds drawn; the timer's `drawnRound`
+  is only its copy. If the timer's record of a draw fails to save, the timer
+  catches up from the boards (`reconcileDrawnRound`, passing the figure to
+  `engine.acceptDraw`): on the director's Start, before every Swiss phase
+  change (so a break's end starts the move of a draw made during it), and at
+  restart recovery. No second flag is kept, and running it again changes
+  nothing. Covered by
+  `src/socket/test/timer-swiss-reconcile.real-stack.int.test.ts`.
+  **Tests.** `src/socket/test/timer.real-stack.int.test.ts` (the lifecycle seen by
+  several devices, reconnect with missed updates, isolation, a restart, movement
+  changes with and without a socket server, no resurrection),
+  `src/socket/test/timer-finalise.real-stack.int.test.ts` (two sections, several
+  devices, one offline across the finalise, reopening, no socket server),
+  `with-director-timer.test.ts`, `scheduler.test.ts` (a cleared or replaced
+  engine), `game-store.test.ts` (the await gaps), `pause-game-timers.test.ts`,
+  `promote-timer.test.ts`, `accept-draw-in-timer.test.ts`, `apply-round-count.test.ts`, `src/socket/test/timer-swiss.real-stack.int.test.ts` (the Swiss lifecycle), the config route
+  test (a live timer refused), `clear-section-timer.test.ts`,
+  `section-broadcast.test.ts`,
+  `TimerContext.test.tsx` (`null` clears, a refusal keeps), and the timer
+  journeys.
 
 **Remaining timer risks.**
 
@@ -273,6 +295,8 @@ journeys.
 - Without a socket server, a configured timer is not promoted when the game
   starts (the start route promotes only when one is running). The appliance
   always runs one.
+- After a failed save of a director command, the controls show the saved state
+  again; the command's acknowledgement is the generic "Internal error".
 
 ## The injected async boundary test stays
 
@@ -298,8 +322,13 @@ the board (`hasPairPlayedBoard`), nobody else. Showing hands to everyone after a
 session is a separate policy decision, not made. Today only the PBN download
 does that, after the game is finalised.
 
-## Tests (Task 10)
+## Tests (Task 10, done)
 
-Move tests that do not need a DOM to a Node project a few at a time. The
-measured saving is about 30% on pure module tests. Keep browser-dependent tests
-in jsdom and keep the 100% gate throughout.
+The file name picks the environment: `*.test.tsx` and `*.dom.test.ts` run in
+jsdom, every other `*.test.ts` in Node (the unit suite went from about 94 s to
+69 s). Each test file gets its own data directories (`vitest.data-dirs.ts`).
+Integration tests no longer mock the database, the director check or the
+engine store: the socket handlers' run on the real stack (`real-stack.ts`,
+`timer-stack.ts`) and the service tests index their game for real
+(`index-game.ts`). Mocks left in integration tests are pass-through wrappers,
+used to make one call fail or to watch the scheduler.

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { success } from "@/lib/api/success";
 import { successWithETag } from "./etag";

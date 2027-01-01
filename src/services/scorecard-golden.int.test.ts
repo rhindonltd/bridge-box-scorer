@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Golden outputs for the personal scorecard.
  *

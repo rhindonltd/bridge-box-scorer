@@ -5,6 +5,7 @@ import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 import { SectionLetter } from "@/model/participants";
 import { logger } from "@/lib/log";
+import { saveTimer } from "@/services/timer/save-timer";
 /**
  * Tell a Swiss section's timer that the director accepted the draw for round
  * `round` (`engine.acceptDraw`). The acceptance is recorded in the timer's
@@ -35,11 +36,11 @@ export async function acceptDrawInTimer(
     if (outcome === "unchanged") return;
     const restarted = outcome === "started";
     if (restarted) cancelGameSchedule(gameId, section);
-    await updateTimerState(gameId, section, engine.getState());
+    const broadcast = makeTimerBroadcaster(io);
+    await saveTimer(gameId, section, engine, broadcast);
     // Cleared while it was being saved (a movement change): announce and arm
     // nothing.
     if (!isCurrentEngine(gameId, section, engine)) return;
-    const broadcast = makeTimerBroadcaster(io);
     broadcast(gameId, section, engine.getState());
     if (restarted) {
       scheduleGame(gameId, section, engine, { updateTimerState, broadcast });

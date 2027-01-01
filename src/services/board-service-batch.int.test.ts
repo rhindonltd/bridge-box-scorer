@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `getRuledInstancesByBoard` reads many boards in one pass. It must give, for
  * each board, exactly the rows `getBoardInstances` gives for that board alone

@@ -77,6 +77,19 @@ describe("makeDirectorTimerRunner", () => {
     expect(updateTimerState).not.toHaveBeenCalled();
   });
 
+  it("refuses and saves nothing when the timer is cleared while the change reads", async () => {
+    liveEngine();
+    const io = fakeIo();
+    await expect(
+      makeDirectorTimerRunner(io as never)(payload, async (e) => {
+        // A movement change lands while the change awaits a read.
+        clearEngine("g1", "A");
+        e.start();
+      }),
+    ).rejects.toEqual(new HandlerError("Timer not found"));
+    expect(updateTimerState).not.toHaveBeenCalled();
+    expect(io._emit).not.toHaveBeenCalled();
+  });
   it("announces and re-arms nothing when the timer is cleared while its state is saved", async () => {
     liveEngine();
     vi.mocked(updateTimerState).mockImplementationOnce(async () => {

@@ -1,5 +1,4 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
@@ -8,24 +7,12 @@ import {
   withFixtureMatchId,
   seedFixtureTeamsMatch,
 } from "@/mocks/fixtures/db-rows";
-
-// A Teams game on a fixed teams movement (here a stored teams movement): the
-// game-index lookup supplies the TEAMS game type and the selection. The
-// leaderboard service must route this to the SAME teams-VP scorer Swiss Teams
-// uses — a fixed movement differs only in how the schedule is produced, not
-// how it is scored.
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "TEAMS",
-    scoringType: "IMP_VP",
-    selectedMovement: JSON.stringify({
-      source: "TEAMS_SPEC",
-      specId: 1,
-      boardsPerRound: 1,
-    }),
-  })),
-}));
+import { indexGame } from "@/db/test/index-game";
+// A Teams game on a fixed teams movement (here a stored teams movement): its
+// game-index row (indexGame below) gives the TEAMS game type and the
+// selection. The leaderboard service must route this to the SAME teams-VP
+// scorer Swiss Teams uses — a fixed movement differs only in how the schedule
+// is produced, not how it is scored.
 
 let tmpDir: string;
 let gameId: string;
@@ -49,6 +36,15 @@ describe("Fixed teams movement leaderboard (real scoring, shared teams-VP path)"
     const games = await import("@/db/games");
     const create = await import("@/db/games/actions/create-game");
     await create.createGameDb(gameId);
+    await indexGame(gameId, {
+      gameType: "TEAMS",
+      scoringType: "IMP_VP",
+      selectedMovement: JSON.stringify({
+        source: "TEAMS_SPEC",
+        specId: 1,
+        boardsPerRound: 1,
+      }),
+    });
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
     seedFixtureTeamsMatch(db);

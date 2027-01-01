@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 // The provider reads two live resources: the seat's play state (for its
 // assignment id) and the game's pair list. Each is stubbed here; how they stay
-// live is tested in use-live-game-data.test.tsx and use-pairs.test.ts.
+// live is tested in use-live-game-data.test.tsx and use-pairs.dom.test.ts.
 let scheduleResult: { data: unknown; isLoading: boolean } = {
   data: undefined,
   isLoading: false,

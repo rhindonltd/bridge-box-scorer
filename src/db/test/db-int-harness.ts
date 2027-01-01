@@ -5,7 +5,7 @@
  * `src/db/games/actions/sections.int.test.ts`) into a reusable helper so every
  * database can be spun up against a fresh, migrated SQLite file in isolation.
  *
- * Usage (inside a `// @vitest-environment node` test file):
+ * Usage (in a `*.test.ts` file, which runs in the node environment):
  *
  * ```ts
  * const h = createDbHarness("movements");

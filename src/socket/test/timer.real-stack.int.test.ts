@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The bridge session timer on the real stack: the production Socket.IO server
  * with every handler, real SQLite, the real engine store and phase scheduler,

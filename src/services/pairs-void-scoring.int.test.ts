@@ -1,9 +1,9 @@
-// @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import type { BoardOutcome } from "@/model/score";
+import { indexGame } from "@/db/test/index-game";
 
 /**
  * A Swiss Pairs match voided by the director (§3.3.8 / §3.3.9), from the
@@ -12,13 +12,6 @@ import type { BoardOutcome } from "@/model/score";
  * while every match still shares out 20 VP. The scorer's own rules are unit
  * tested in modules/scoring/swiss/swiss-mp-vp-overall.test.ts.
  */
-vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
-  findGameById: vi.fn(async () => ({
-    gameId: "g",
-    gameType: "PAIRS",
-    scoringType: "MP",
-  })),
-}));
 
 let tmpDir: string;
 let gameId: string;
@@ -47,6 +40,10 @@ async function playedRoundOne() {
   const { boards } = await import("@/db/games/tables/boards");
   const { eq } = await import("drizzle-orm");
   await createGameDb(gameId, 3);
+  await indexGame(gameId, {
+    gameType: "PAIRS",
+    scoringType: "MP",
+  });
   await setSectionMovement(gameId, "A", {
     source: "SWISS",
     swiss: { tables: 3, rounds: 3, boardsPerRound: 2 },

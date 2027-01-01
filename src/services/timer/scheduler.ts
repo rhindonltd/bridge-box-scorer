@@ -1,7 +1,11 @@
 import { BridgeTimerEngine, TimerState } from "@/modules/timer";
 import { SectionLetter } from "@/model/participants";
 import { logger } from "@/lib/log";
-import { isCurrentEngine } from "@/services/timer/game-store";
+import { reconcileDrawnRound } from "@/services/timer/reconcile-drawn-round";
+import {
+  isCurrentEngine,
+  reloadSavedEngine,
+} from "@/services/timer/game-store";
 
 type SchedulerDeps = {
   updateTimerState: (
@@ -97,8 +101,16 @@ export function scheduleGame(
     // rejecting on a transient DB error) would otherwise be an unhandled
     // rejection — historically a process-crash risk. Catch it, log with
     // context, and clear this section's schedule rather than rescheduling into
-    // a broken state; other sections keep running.
+    // a broken state; other sections keep running. The saved state is the
+    // authority: the engine moved on in memory but that was not saved, so the
+    // section is read back from the database and devices are told what is
+    // saved. It is not re-armed (a failing database would retry every
+    // second): the clock shows 0:00 and the director moves it on.
     try {
+      // A Swiss phase change depends on the rounds drawn: a draw accepted
+      // during this phase whose record in the timer was not saved still
+      // counts (the section's boards are the authority).
+      await reconcileDrawnRound(gameId, section, engine);
       // The section's timer was cleared or replaced since this was armed:
       // the engine is detached, so it must not write or announce anything.
       if (!isCurrentEngine(gameId, section, engine)) {
@@ -124,6 +136,15 @@ export function scheduleGame(
         "Timer transition failed; clearing its schedule",
       );
       cancelGameSchedule(gameId, section);
+      try {
+        const saved = await reloadSavedEngine(gameId, section, engine);
+        if (saved) deps.broadcast(gameId, section, saved.getState());
+      } catch (restoreErr) {
+        logger.error(
+          { err: restoreErr, gameId, section },
+          "Failed to restore the saved timer after a failed transition",
+        );
+      }
     }
   }, delay);
 

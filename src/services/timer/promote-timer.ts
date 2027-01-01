@@ -2,6 +2,7 @@ import "server-only";
 
 import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { saveTimer } from "@/services/timer/save-timer";
 import { createEngine, isCurrentEngine } from "@/services/timer/game-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { SectionLetter } from "@/model/participants";
@@ -50,7 +51,7 @@ async function promoteSection(
     if (!isCurrentEngine(gameId, section, engine)) return;
     // Begin running immediately: the game has started, so the clock starts too.
     engine.start();
-    await updateTimerState(gameId, section, engine.getState());
+    await saveTimer(gameId, section, engine, broadcast);
     // Cleared while it was being saved: announce and arm nothing.
     if (!isCurrentEngine(gameId, section, engine)) return;
     broadcast(gameId, section, engine.getState());
