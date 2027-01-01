@@ -577,13 +577,21 @@ When you pick a movement, the timer starts from a sensible default: **7 minutes
 any of these to suit your event.
 
 > **Swiss events time differently.** In a **Swiss Pairs** or **Swiss Teams**
-> event there is no fixed changeover between rounds — the next round only begins
-> once you draw it from the standings. So the Timer tab for a Swiss event shows
-> no **Move Duration** and no **Breaks**: you set only the play duration (and
-> warning). When a round's play time runs out the timer simply shows that it is
-> waiting for the next round; drawing the next round (see
-> [Drawing the next Swiss round](#drawing-the-next-swiss-round)) starts that
-> round's play clock automatically.
+> event the next round only begins once you draw it from the standings (see
+> [Drawing the next Swiss round](#drawing-the-next-swiss-round)). You set the
+> same durations and breaks as for any event, but the timer runs them in this
+> order:
+>
+> - Round 1's play starts when the game starts.
+> - When a round's play ends, any break after it starts straight away.
+> - The **Move Duration** countdown starts once the next round is drawn and any
+>   break has ended. If you draw during a break, the break carries on to its
+>   end. If the next round isn't drawn yet, the timer waits at 0:00 until you
+>   draw it.
+> - After the last round's play the session is complete. No break follows it.
+>
+> A break set to **Resume at time** ends at that time, and the move follows it.
+> The session length and finish time assume you draw each round in time.
 
 The panel previews the **session length** and an estimated **finish time**.
 

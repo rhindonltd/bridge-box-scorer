@@ -415,5 +415,19 @@ describe("useTimerConfigState", () => {
       expect(base).toBe("14m 30s");
       expect(withBreak).toBe("23m 0s");
     });
+    it("keeps the move after a break in a Swiss event", () => {
+      // The Swiss move follows the break: 4*150 + 3*90 + 600 = 1470s.
+      const { result } = renderHook(() =>
+        useTimerConfigState(
+          seedState({
+            totalRounds: 4,
+            breaks: [{ afterRound: 2, mode: "duration", durationSeconds: 600 }],
+          }),
+          undefined,
+          true,
+        ),
+      );
+      expect(result.current.sessionLength).toBe("24m 30s");
+    });
   });
 });

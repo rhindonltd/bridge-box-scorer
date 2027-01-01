@@ -49,6 +49,11 @@ export function useTimerConfigState(
    * fields editable (the live/adjust screen).
    */
   derived?: { boardsPerRound: number; totalRounds: number },
+  /**
+   * A Swiss event: the move to the new draw's tables follows each break, so
+   * the session preview and the earliest resume times count both.
+   */
+  swiss = false,
 ) {
   const tick = useSecondTick();
 
@@ -81,6 +86,7 @@ export function useTimerConfigState(
     totalRounds,
     effectivePlayDuration,
     moveDuration,
+    moveAfterBreak: swiss,
   });
   const { breakConfigs } = breakEditor;
 
@@ -128,8 +134,16 @@ export function useTimerConfigState(
         playMs: effectivePlayDuration * 1000,
         moveMs: moveDuration * 1000,
         breaks: breakConfigs,
+        moveAfterBreak: swiss,
       }),
-    [tick, effectivePlayDuration, moveDuration, totalRounds, breakConfigs],
+    [
+      tick,
+      effectivePlayDuration,
+      moveDuration,
+      totalRounds,
+      breakConfigs,
+      swiss,
+    ],
   );
 
   const breaksWithComputed = breakEditor.withComputedLengths(playEndByRound);
@@ -137,7 +151,7 @@ export function useTimerConfigState(
   // The session finishes at the end of the final round's play. `playEndByRound`
   // already walks the whole timeline from `tick`, inserting each configured
   // break (a fixed duration, or the gap up to a resume time) in place of the
-  // move time between rounds — so its last entry is the true finish time,
+  // move time between rounds (or before it, in a Swiss event) — so its last entry is the true finish time,
   // breaks included. Deriving the length and preview end from it keeps them
   // consistent with the per-round timeline, and counts break time (a
   // play+move-only formula would leave it out).

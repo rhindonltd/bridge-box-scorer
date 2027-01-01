@@ -19,6 +19,8 @@ export interface BreakTimeline {
   effectivePlayDuration: number;
   /** Move (changeover) duration, seconds. */
   moveDuration: number;
+  /** Swiss: the move follows each break instead of being replaced by it. */
+  moveAfterBreak: boolean;
 }
 
 /**
@@ -31,7 +33,13 @@ export interface BreakTimeline {
  * lengths once the parent has walked the full timeline.
  */
 export function useBreakEditor(timeline: BreakTimeline) {
-  const { tick, totalRounds, effectivePlayDuration, moveDuration } = timeline;
+  const {
+    tick,
+    totalRounds,
+    effectivePlayDuration,
+    moveDuration,
+    moveAfterBreak,
+  } = timeline;
 
   const [breaks, setBreaks] = useState<BreakDraft[]>([]);
 
@@ -71,11 +79,12 @@ export function useBreakEditor(timeline: BreakTimeline) {
         playMs: effectivePlayDuration * 1000,
         moveMs: moveDuration * 1000,
         breaks: otherBreaks,
+        moveAfterBreak,
       });
       const endMs = ends.get(afterRound) ?? tick;
       return msToResumeAt(endMs);
     },
-    [tick, totalRounds, effectivePlayDuration, moveDuration],
+    [tick, totalRounds, effectivePlayDuration, moveDuration, moveAfterBreak],
   );
 
   const onAddBreak = useCallback(() => {

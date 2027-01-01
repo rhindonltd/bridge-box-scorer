@@ -247,33 +247,33 @@ const problems = validateStateBreaks(timerState, Date.now());
 
 ### Timeline
 
-`computePlayEndByRound({ start, totalRounds, playMs, moveMs, breaks })` returns a `Map<number, number>` from round number to the epoch ms at which that round's play ends. It adds `playMs` per round. After each round except the last it adds the break after that round if there is one (a duration, or `max(0, resumeAtMs - cursor)`), otherwise `moveMs`. The earliest legal resume time for a break after round N is the value for round N, and the last value is the projected end of the session. It is a pure function of its arguments and does not read the clock.
+`computePlayEndByRound({ start, totalRounds, playMs, moveMs, breaks, moveAfterBreak })` returns a `Map<number, number>` from round number to the epoch ms at which that round's play ends. It adds `playMs` per round. After each round except the last it adds the break after that round if there is one (a duration, or `max(0, resumeAtMs - cursor)`), plus `moveMs` when `moveAfterBreak` is set (Swiss), otherwise `moveMs`. The earliest legal resume time for a break after round N is the value for round N, and the last value is the projected end of the session. It is a pure function of its arguments and does not read the clock.
 
-The internal `projectPlayEndByRound(state, now)` does the same for a live state. It starts from the current phase's remaining time, so it only returns rounds from the current one on, and an empty map for `null` and `finished`. It does not special-case `awaitingDraw` or `requiresDrawBetweenRounds`: it projects as if moves or breaks followed.
+The internal `projectPlayEndByRound(state, now)` does the same for a live state. It starts from the current phase's remaining time, so it only returns rounds from the current one on, and an empty map for `null` and `finished`. For a Swiss timer (`requiresDrawBetweenRounds`) it adds a move after each break, as the engine runs one, and assumes every draw is accepted in time; `awaitingDraw` is projected as if the move were about to start. The Swiss setup screen passes `moveAfterBreak` to `computePlayEndByRound` for the same rule.
 
 ### Derived view
 
 `deriveTimerView(state: TimerState | null, now: number)` returns an object with these fields:
 
-| Field              | Value                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| `remaining`        | Whole seconds left in the current phase. `0` for `finished` and `awaitingDraw`.          |
-| `phase`            | `state.phase`.                                                                           |
-| `round`            | `state.round`, or `null` with no state.                                                  |
-| `boardLabel`       | `"Board {board} of {boardsPerRound}"` in `play`, else `null`.                            |
-| `title`            | See below.                                                                               |
-| `isRunning`        | `state.isRunning`.                                                                       |
-| `projectedEndDate` | `Date` of the projected end of the session. It is `now` when nothing is left to project. |
-| `warningSeconds`   | `state.warningSeconds ?? 60`.                                                            |
-| `pausedByRestart`  | `state.pausedByRestart === true`.                                                        |
+| Field                | Value                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `remaining`          | Whole seconds left in the current phase. `0` for `finished` and `awaitingDraw`.                                          |
+| `phase`              | `state.phase`.                                                                                                           |
+| `round`              | `state.round`, or `null` with no state.                                                                                  |
+| `title`              | See below.                                                                                                               |
+| `isRunning`          | `state.isRunning`.                                                                                                       |
+| `projectedEndDate`   | `Date` of the projected end of the session. It is `now` when nothing is left to project, and `null` for `awaitingDraw`.  |
+| `nextRoundStartDate` | In a `break`: `Date` when the next round's play starts (the end of the break, plus the move in Swiss). Otherwise `null`. |
+| `warningSeconds`     | `state.warningSeconds ?? 60`.                                                                                            |
+| `pausedByRestart`    | `state.pausedByRestart === true`.                                                                                        |
 
-Titles: no state `"Connecting…"`, `finished` `"Session Complete"`, `break` `"Break"`, `awaitingDraw` `"Waiting for next round"`, `move` `` `Move for Round ${round}` ``, and `play` or `null` `` `Round ${round} of ${totalRounds}` ``.
+Titles: no state `"Connecting…"`, `finished` `""` (the display's panel says "Session complete"), `break` `"Break"`, `awaitingDraw` `""` (no title: the display's waiting panel carries the message), `move` `` `Move for Round ${round}` ``, and `play` or `null` `` `Round ${round} of ${totalRounds}` ``.
 
 Rounding: a running `play` or `move` phase uses `duration - floor(elapsed seconds)`. A paused phase uses `ceil(remainingMs / 1000)`, or the full duration when `remainingMs` is `null`. Both are floored at 0 when running.
 
 A running break is timed from `breakDurationMs`, the length the engine froze on entering it, because `remainingMs` is `null` while any phase runs: `ceil((breakDurationMs - elapsed) / 1000)`, floored at 0. A state saved without `breakDurationMs` falls back to `remainingMs`, then 0. The session-end projection uses the same length for the current break.
 
-`projectedEndDate` for a `null` phase is projected as if round 1 play were starting now. For `awaitingDraw` and `finished` it is `now`, because a Swiss session has no fixed end.
+`projectedEndDate` for a `null` phase is projected as if round 1 play were starting now. For `finished` it is `now`. For `awaitingDraw` it is `null`: the next round starts whenever the director accepts its draw, so there is no end to show. In a Swiss event each break is followed by a move, and the projection counts both, assuming each draw is accepted by the time it is needed.
 
 With no state, `projectedEndDate` is `new Date()`. This is the only place in the module's view code that reads the clock itself.
 
@@ -286,7 +286,7 @@ if (view.remaining <= view.warningSeconds) showWarning();
 
 ### Phases and rounds
 
-A session is `totalRounds` rounds. Each round is a `play` phase. Between two rounds there is one gap, which is a `move` or, when a break is configured after that round, a `break`. A break replaces the move and never adds to it. No gap follows the last round. A break configured after the last round has no effect.
+A session is `totalRounds` rounds. Each round is a `play` phase. Between two rounds there is one gap, which is a `move` or, when a break is configured after that round, a `break`. A break replaces the move and never adds to it, except in a Swiss event (see [Swiss rounds](#swiss-rounds)), where the move to the new draw's tables follows the break. No gap follows the last round. A break configured after the last round has no effect.
 
 The gap belongs to the round it leads into. When the engine leaves `play` of round N, it increments `round` to N + 1 and enters the gap, so during a move or break `round` already names the next round. The view's title for a move reads `Move for Round N+1` for this reason.
 

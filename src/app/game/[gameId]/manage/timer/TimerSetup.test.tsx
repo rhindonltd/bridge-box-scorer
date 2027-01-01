@@ -303,6 +303,39 @@ describe("TimerSetup (config screen)", () => {
     }
   });
 
+  it("lets a Swiss section set its move time and a break", () => {
+    mockSections = [
+      {
+        section: "A",
+        label: "A",
+        selectedMovement: {
+          source: "SWISS",
+          swiss: { tables: 4, rounds: 5, boardsPerRound: 3 },
+        } as never,
+      },
+    ];
+    vi.useFakeTimers();
+    try {
+      render(<TimerSetup />);
+      fireEvent.change(screen.getByLabelText("Move minutes"), {
+        target: { value: "4" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "+ Add break" }));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      const fields = lastSave()![2];
+      expect(fields.moveDuration).toBe(4 * 60 + 30);
+      expect(fields.breaks).toEqual([
+        expect.objectContaining({ afterRound: 1, mode: "duration" }),
+      ]);
+      // 5 rounds of 3 x 7:30 play, 4 moves of 4:30, and the 10-minute break,
+      // which the Swiss move follows: 8,430s.
+      expect(screen.getByText("2h 20m")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("adds a break when totalRounds is 1 (afterRound clamps to 1)", () => {
     // A one-round movement drives totalRounds = 1 (the field is read-only).
     mockSections = [
@@ -482,6 +515,25 @@ describe("TimerManager (routes by started state)", () => {
     );
   });
 
+  it("shows no Live End while a Swiss timer waits for the next draw", () => {
+    mockTimerState = {
+      phase: "awaitingDraw",
+      round: 2,
+      totalRounds: 5,
+      board: 1,
+      boardsPerRound: 3,
+      isRunning: false,
+      playDuration: 120,
+      moveDuration: 90,
+      phaseStartedAt: null,
+      remainingMs: null,
+      requiresDrawBetweenRounds: true,
+      drawnRound: 2,
+    };
+    render(<TimerManager started={true} />);
+    expect(screen.getByText("Awaiting next round draw")).toBeInTheDocument();
+    expect(screen.queryByText("Live End")).toBeNull();
+  });
   it("emits start, next, previous and adjust for a paused live session", () => {
     mockTimerState = {
       phase: "play",

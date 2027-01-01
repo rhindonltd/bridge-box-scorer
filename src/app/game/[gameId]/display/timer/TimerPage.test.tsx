@@ -44,7 +44,6 @@ describe("TimerPage", () => {
     mockDerived.mockReturnValue({
       remaining: 120,
       phase: "play",
-      boardLabel: "Board 1",
       title: "Round 1",
       isRunning: true,
       projectedEndDate: new Date(),

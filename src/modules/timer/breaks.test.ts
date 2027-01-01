@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   breakAfterRound,
+  computePlayEndByRound,
   gapPhaseAfterRound,
   resolveBreakDurationMs,
   projectPlayEndByRound,
@@ -361,5 +362,73 @@ describe("validateBreaks / validateStateBreaks — fallback branches", () => {
       breaks: [resumeBreak(99, now + 60_000)],
     });
     expect(validateStateBreaks(state, now)).toEqual([]);
+  });
+});
+
+describe("projectPlayEndByRound — Swiss", () => {
+  // play 420s, move 60s; in Swiss the move follows a break.
+  const swiss = (overrides: Partial<TimerState> = {}) =>
+    makeState({
+      requiresDrawBetweenRounds: true,
+      totalRounds: 3,
+      ...overrides,
+    });
+
+  it("counts the move after a break from play", () => {
+    const now = 1_000_000;
+    const map = projectPlayEndByRound(
+      swiss({ breaks: [durationBreak(1, 10)] }),
+      now,
+    );
+    expect(map.get(1)).toBe(now + 420_000);
+    // break 600 + move 60 + play 420
+    expect(map.get(2)).toBe(now + 420_000 + 600_000 + 60_000 + 420_000);
+  });
+
+  it("counts the move after the current break", () => {
+    const now = 1_000_000;
+    const state = swiss({
+      phase: "break",
+      round: 2,
+      breakDurationMs: 600_000,
+      breaks: [durationBreak(1, 10), durationBreak(2, 10)],
+    });
+    const map = projectPlayEndByRound(state, now);
+    // rest of the break 600 + move 60 + play 420
+    expect(map.get(2)).toBe(now + 600_000 + 60_000 + 420_000);
+    // + break 600 + move 60 + play 420
+    expect(map.get(3)).toBe(now + 2 * (600_000 + 60_000 + 420_000));
+  });
+
+  it("reports a resume-time break that the Swiss move makes late", () => {
+    const now = 1_000_000;
+    // Round 2 play ends at now + 420 + 600 + 60 + 420 = now + 1500s: a break
+    // resuming at now + 1480s is 20s short. Without the move it would fit.
+    const state = swiss({
+      breaks: [durationBreak(1, 10), resumeBreak(2, now + 1_480_000)],
+    });
+    expect(validateStateBreaks(state, now)).toEqual([
+      { afterRound: 2, overrunMs: 20_000 },
+    ]);
+  });
+});
+
+describe("computePlayEndByRound", () => {
+  const params = {
+    start: 0,
+    totalRounds: 3,
+    playMs: 600_000,
+    moveMs: 300_000,
+    breaks: [durationBreak(1, 10)],
+  };
+
+  it("lets a break replace the move", () => {
+    const ends = computePlayEndByRound(params);
+    expect([...ends.values()]).toEqual([600_000, 1_800_000, 2_700_000]);
+  });
+
+  it("keeps the move after a break when moveAfterBreak is set (Swiss)", () => {
+    const ends = computePlayEndByRound({ ...params, moveAfterBreak: true });
+    expect([...ends.values()]).toEqual([600_000, 2_100_000, 3_000_000]);
   });
 });

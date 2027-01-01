@@ -74,6 +74,23 @@ export const PausedByRestart: Story = {
   },
 };
 
+/** A Swiss round has ended and the next draw is not accepted yet, so there is
+ * no end time to show. */
+export const AwaitingDraw: Story = {
+  args: {
+    timer: {
+      isRunning: false,
+      phase: "awaitingDraw",
+      remaining: 0,
+      round: 2,
+      projectedEndDate: null,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Awaiting next round draw")).toBeVisible();
+    await expect(canvas.queryByText("Live End")).toBeNull();
+  },
+};
 export const Finished: Story = {
   args: {
     timer: {

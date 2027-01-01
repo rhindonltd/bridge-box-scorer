@@ -15,10 +15,10 @@ function TimerPageContent({ onBack }: { onBack?: () => void }) {
   const {
     remaining,
     phase,
-    boardLabel,
     title,
     isRunning,
     projectedEndDate,
+    nextRoundStartDate,
     warningSeconds,
   } = deriveTimerView(timerState, now());
 
@@ -55,11 +55,11 @@ function TimerPageContent({ onBack }: { onBack?: () => void }) {
       )}
       <DisplayTimerPage
         title={title}
-        boardLabel={boardLabel}
         remaining={remaining}
         phase={phase}
         isRunning={isRunning}
         projectedEndDate={projectedEndDate}
+        nextRoundStartDate={nextRoundStartDate}
         warningSeconds={warningSeconds}
       />
     </>

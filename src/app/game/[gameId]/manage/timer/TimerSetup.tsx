@@ -22,7 +22,7 @@ import { emitWithAck } from "@/lib/client/socket";
 import { getDirectorToken } from "@/lib/client/director-token";
 import { SocketEvents } from "@/socket/socket-events";
 import { saveTimerConfig } from "@/lib/client/timer";
-
+import { isSwissMovement } from "@/model/event-format";
 /**
  * How long to wait after the last config edit before auto-saving. A burst of
  * edits (holding a stepper, typing digits) collapses into a single save.
@@ -71,7 +71,11 @@ function TimerConfigContainer({
     sessionLength,
     previewEnd,
     configSignature,
-  } = useTimerConfigState(timerState, derived);
+  } = useTimerConfigState(
+    timerState,
+    derived,
+    isSwissMovement(selectedMovement),
+  );
 
   const noMovement = selectedMovement == null;
 
@@ -148,7 +152,6 @@ function TimerConfigContainer({
       previewEnd={previewEnd}
       lockedStructure={structureLocked}
       noMovement={noMovement}
-      swiss={game.eventFormat === "SWISS"}
       {...configHandlers}
     />
   );

@@ -28,16 +28,18 @@ section. Single-section games skip this step and show the timer straight away.
 A full-screen countdown designed to be read from across the room:
 
 - A very large **MM:SS** countdown on a black background.
-- The **title** and, during play, the current **board(s)** label.
+- The **title**, such as the round being played.
 - The clock turns **red and pulses** in the final seconds of a play phase (the
   warning period the director set).
 - During the **changeover** between rounds ("move" phase) the clock is shown
   in a different colour.
 - During a **break** it shows a tea-cup icon and **"Next round starts at …"**.
-- In a **Swiss** event, when a round's play time ends the display shows
-  **"The director is drawing the next round"** instead of a countdown — there
-  is no fixed time until the next round, which begins once the director draws
-  it. The play clock reappears automatically for the new round.
+- In a **Swiss** event, when a round's play time ends before the next round
+  is drawn, the display shows **"The director is drawing the next round"**
+  instead of a countdown, and no projected end time. Once the director draws
+  it, the changeover countdown starts, then the new round's play clock.
+- When the last round ends, the display shows **"Session complete"** with a
+  tick instead of a clock.
 - **PAUSED** appears if the director has paused the timer.
 - The **projected end time** of the session is shown at the bottom.
 

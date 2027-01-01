@@ -9,6 +9,7 @@ const baseTimeline: BreakTimeline = {
   totalRounds: 4,
   effectivePlayDuration: 150,
   moveDuration: 90,
+  moveAfterBreak: false,
 };
 
 describe("useBreakEditor", () => {
@@ -114,6 +115,32 @@ describe("useBreakEditor", () => {
     expect(annotated[0].computedLength).toBe("10m");
   });
 
+  it.each([
+    // play 10 + break 10 + play 10 = 30 minutes; Swiss adds the 5-minute move.
+    { swiss: false, minutes: 30 },
+    { swiss: true, minutes: 35 },
+  ])(
+    "counts the move after an earlier break in the earliest resume (Swiss: $swiss)",
+    ({ swiss, minutes }) => {
+      const now = new Date("2025-01-01T10:00:00").getTime();
+      const { result } = renderHook(() =>
+        useBreakEditor({
+          tick: now,
+          totalRounds: 4,
+          effectivePlayDuration: 600,
+          moveDuration: 300,
+          moveAfterBreak: swiss,
+        }),
+      );
+      act(() => result.current.onAddBreak()); // after round 1
+      act(() => result.current.onBreakChange(0, "durationMinutes", 10));
+      act(() => result.current.onAddBreak()); // after round 2
+      act(() => result.current.onBreakChange(1, "mode", "resumeTime"));
+      expect(result.current.breaks[1].resumeAt).toBe(
+        msToResumeAt(now + minutes * 60_000),
+      );
+    },
+  );
   it("marks duration breaks with a null computed length", () => {
     const { result } = renderHook(() => useBreakEditor(baseTimeline));
 
