@@ -6,7 +6,7 @@ vi.mock("@/socket/websocket", () => ({ getIO: () => mockGetIO() }));
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
-import { broadcastTimerConfigSaved } from "./timer-broadcast";
+import { broadcastTimerConfigSaved } from "./timer-config-saved";
 
 function fakeIo() {
   const emits: { room: string; event: string; payload: any }[] = [];

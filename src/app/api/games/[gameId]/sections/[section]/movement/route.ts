@@ -6,7 +6,7 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { setSectionMovement } from "@/db/games/actions/set-section-movement";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
-import { resetTimerIfMovementChanged } from "@/socket/broadcast/section-broadcast";
+import { resetTimerIfMovementChanged } from "@/socket/broadcast/reset-timer-if-movement-changed";
 import {
   selectedMovementSchema,
   swissRoundCountChange,

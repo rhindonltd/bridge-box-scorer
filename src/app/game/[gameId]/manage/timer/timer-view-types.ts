@@ -23,8 +23,12 @@ export interface BreakDraft {
   computedLength?: string | null;
 }
 
-/** The editable timer configuration shared by the config and live screens. */
-export interface TimerConfig {
+/**
+ * The timer configuration as the director edits it: durations split into
+ * minutes and seconds, breaks as drafts. Saved as the timer module's
+ * `TimerConfig` (seconds, `BreakConfig`s).
+ */
+export interface TimerConfigDraft {
   boardsPerRound: number;
   totalRounds: number;
   playMinutes: number;
@@ -38,7 +42,10 @@ export interface TimerConfig {
 
 /** Handlers for editing the timer configuration. */
 export interface TimerConfigHandlers {
-  onConfigChange: (field: keyof TimerConfig, value: number | string) => void;
+  onConfigChange: (
+    field: keyof TimerConfigDraft,
+    value: number | string,
+  ) => void;
   onAddBreak: () => void;
   onRemoveBreak: (index: number) => void;
   onBreakChange: (

@@ -10,9 +10,9 @@ import {
   breakConfigSchema,
   toBreakConfigs,
 } from "@/modules/timer";
-import { clearEngine } from "@/services/timer/game-store";
+import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { broadcastTimerConfigSaved } from "@/socket/broadcast/timer-broadcast";
+import { broadcastTimerConfigSaved } from "@/socket/broadcast/timer-config-saved";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
 import { isSwissMovement } from "@/model/event-format";
 import { expectedRounds } from "@/model/selected-movement";

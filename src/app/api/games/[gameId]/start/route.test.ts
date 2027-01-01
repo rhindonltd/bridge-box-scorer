@@ -33,7 +33,7 @@ import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
-import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { localDateOnly } from "@/model/event-date";
 import { POST } from "./route";

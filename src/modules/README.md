@@ -103,7 +103,7 @@ test can drive an internal file directly. Two gaps are accepted: dynamic
 
 - **Tests.** Tests sit beside the code they test (`name.ts`, `name.test.ts`).
   Run one module's tests with
-  `npx vitest --project unit run src/modules/<name>`. The repo enforces 100%
+  `npx vitest --project unit-node run src/modules/<name>`. The repo enforces 100%
   coverage, so new code needs tests that reach every branch.
 - **Changing the API.** Export new functions and types from the entry, not
   from an internal path, and update the module's README in the same change.

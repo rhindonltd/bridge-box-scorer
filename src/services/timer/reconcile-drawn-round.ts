@@ -2,7 +2,7 @@ import type { BridgeTimerEngine } from "@/modules/timer";
 import type { SectionLetter } from "@/model/participants";
 import { getDb } from "@/db/games";
 import { highestRoundInSection } from "@/db/games/queries/boards";
-import { isCurrentEngine } from "@/services/timer/game-store";
+import { isCurrentEngine } from "@/services/timer/engine-store";
 import { logger } from "@/lib/log";
 
 /**

@@ -86,9 +86,12 @@ bridge-box-scorer/
 └── .storybook/                # Storybook configuration
 ```
 
-See [`docs/architecture.md`](docs/architecture.md) for the full layout and conventions, and
-[`src/modules/README.md`](src/modules/README.md) for the domain modules and their
-boundaries (each module has its own README).
+To find where a capability lives (creating a game, seating, play, scoring,
+rulings, Swiss draws, the timer, export) and how a request travels through the
+code, start with the [feature map](docs/feature-map.md). See
+[`docs/architecture.md`](docs/architecture.md) for the full layout and
+conventions, and [`src/modules/README.md`](src/modules/README.md) for the domain
+modules and their boundaries (each module has its own README).
 
 ## Database
 

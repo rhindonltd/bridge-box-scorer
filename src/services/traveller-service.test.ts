@@ -22,7 +22,7 @@ vi.mock("@/db/games/queries/assignment-players", () => ({
 }));
 // The traveller reads the game's absences (withdrawn / late / empty late
 // seats). These unit tests use a hand-rolled db, so report none; the absence
-// behaviour is covered by board-service-absence.int.test.ts.
+// behaviour is covered by traveller-service-absence.int.test.ts.
 vi.mock("@/db/games/queries/absences", () => ({
   readAbsences: vi.fn(async () => new Map()),
 }));
@@ -34,7 +34,10 @@ import { Db, getDb as getPairsDb } from "@/db/games";
 import { buildPerBoardPlayerLookup } from "@/db/games/queries/assignment-players";
 import type { Player } from "@/db/games/tables/players";
 import type { PairPlayers } from "@/db/games/queries/assignment-players";
-import { buildTeamTravellerMatches, getBoardInstances } from "./board-service";
+import {
+  buildTeamTravellerMatches,
+  getBoardInstances,
+} from "./traveller-service";
 
 /** A player row for the name-lookup map. */
 const player = (id: number, firstName: string, lastName: string): Player => ({
@@ -57,9 +60,9 @@ function mockLookupFromMap(byBoardId: Map<string, PairPlayers>): void {
 }
 
 // NOTE: buildTeamTravellerMatches now reads the first-class `matches` table, so
-// its coverage lives in board-service-teams.int.test.ts (a real materialised
+// its coverage lives in traveller-service-teams.int.test.ts (a real materialised
 // db) rather than against mocked board rows here.
-describe("board-service", () => {
+describe("traveller-service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

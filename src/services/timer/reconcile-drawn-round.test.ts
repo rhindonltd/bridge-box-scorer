@@ -15,7 +15,7 @@ vi.mock("@/db/games/queries/boards", () => ({
 import { getDb } from "@/db/games";
 import { highestRoundInSection } from "@/db/games/queries/boards";
 import { BridgeTimerEngine, buildConfiguredTimerState } from "@/modules/timer";
-import { clearEngine, getAllEngines } from "./game-store";
+import { clearEngine, getAllEngines } from "./engine-store";
 import { reconcileDrawnRound } from "./reconcile-drawn-round";
 
 /** A live Swiss timer waiting for round 2's draw. */

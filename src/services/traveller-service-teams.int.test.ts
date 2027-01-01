@@ -51,7 +51,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
     const { materializeSwissTeamsRound } =
       await import("@/services/materialize-swiss-teams-round");
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
 
     await createSection(harness.gameId, { section: "A", tables: 2 });
     // Teams 1 v 2, round 1, 1 board.
@@ -88,7 +88,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
     const { materializeSwissTeamsRound } =
       await import("@/services/materialize-swiss-teams-round");
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
 
     await createSection(harness.gameId, { section: "A", tables: 2 });
     await materializeSwissTeamsRound(
@@ -118,7 +118,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
     const { materializeSwissTeamsRound } =
       await import("@/services/materialize-swiss-teams-round");
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
     const { matches } = await import("@/db/games/tables/matches");
 
     await createSection(harness.gameId, { section: "A", tables: 3 });
@@ -145,7 +145,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
   it("returns an empty array for a board with no rows", async () => {
     const db = (await harness.getDb()) as Db;
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
     expect(await buildTeamTravellerMatches(db, 99)).toEqual([]);
   });
 
@@ -155,7 +155,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
     const { materializeSwissRound } =
       await import("@/services/materialize-swiss-round");
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
 
     await createSection(harness.gameId, { section: "A", tables: 1 });
     await materializeSwissRound(
@@ -179,7 +179,7 @@ describe("buildTeamTravellerMatches (reads the matches table)", () => {
     const { players } = await import("@/db/games/tables/players");
     const { seatOccupancy } = await import("@/db/games/tables/seat-occupancy");
     const { buildTeamTravellerMatches } =
-      await import("@/services/board-service");
+      await import("@/services/traveller-service");
     // Team 1 (A1NS + A1EW) is complete, so findTeams resolves its name.
     for (const seat of ["A1NS", "A1EW"]) {
       const p1 = db

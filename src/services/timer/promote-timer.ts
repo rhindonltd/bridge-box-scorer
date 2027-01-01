@@ -3,7 +3,7 @@ import "server-only";
 import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { saveTimer } from "@/services/timer/save-timer";
-import { createEngine, isCurrentEngine } from "@/services/timer/game-store";
+import { createEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { SectionLetter } from "@/model/participants";
 import { TimerState } from "@/modules/timer";

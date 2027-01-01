@@ -24,7 +24,7 @@ describe("detectSectionMismatches (Swiss TEAMS §3.5 detection)", () => {
 
   /** 6-team Swiss Teams section with round 1 = {1,2},{3,4},{5,6}. */
   async function setup() {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { materializeSwissTeamsRound } =

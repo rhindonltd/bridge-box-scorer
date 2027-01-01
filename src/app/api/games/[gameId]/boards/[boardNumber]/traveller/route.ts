@@ -1,7 +1,7 @@
 import { withGameRoute } from "@/lib/api/game-route";
 import { successWithETag } from "@/lib/api/etag";
 import { refuseNonParticipant } from "@/lib/api/participant-access";
-import { buildTravellerPayload } from "@/socket/handlers/results/broadcast-results";
+import { buildTravellerPayload } from "@/socket/handlers/results/traveller-payload";
 
 /**
  * GET /api/games/[gameId]/boards/[boardNumber]/traveller — one board's

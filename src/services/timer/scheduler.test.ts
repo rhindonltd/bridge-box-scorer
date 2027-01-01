@@ -11,7 +11,7 @@ vi.mock("@/lib/log", () => ({
 }));
 
 import { scheduleGame, cancelGameSchedule } from "./scheduler";
-import { clearEngine, getAllEngines } from "./game-store";
+import { clearEngine, getAllEngines } from "./engine-store";
 import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";
 import type { TimerState } from "@/modules/timer/timer-state";
 

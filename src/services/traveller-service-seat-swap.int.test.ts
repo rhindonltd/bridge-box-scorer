@@ -19,7 +19,7 @@ const CLOSED = () => outcomeToScore(1, "3NTN=" as BoardOutcome)!;
  * shows the ns/ew pair ids exchanged (pairs) and the teams margin is taken
  * from the teams' actual seats.
  */
-describe("board-service — played-reversed boards", () => {
+describe("traveller-service — played-reversed boards", () => {
   let harness: DbHarness;
 
   beforeEach(async () => {
@@ -51,7 +51,8 @@ describe("board-service — played-reversed boards", () => {
 
     it("shows the ns/ew pair ids exchanged and keeps the result", async () => {
       const db = await seed(true);
-      const { getBoardInstances } = await import("@/services/board-service");
+      const { getBoardInstances } =
+        await import("@/services/traveller-service");
 
       const [row] = await getBoardInstances(db, 1);
 
@@ -64,7 +65,8 @@ describe("board-service — played-reversed boards", () => {
 
     it("leaves an unflagged board as recorded", async () => {
       const db = await seed(false);
-      const { getBoardInstances } = await import("@/services/board-service");
+      const { getBoardInstances } =
+        await import("@/services/traveller-service");
 
       const [row] = await getBoardInstances(db, 1);
 
@@ -77,7 +79,8 @@ describe("board-service — played-reversed boards", () => {
       const db = await seed(true);
       const { setBoardSeatsSwapped } =
         await import("@/db/games/actions/set-board-result");
-      const { getBoardInstances } = await import("@/services/board-service");
+      const { getBoardInstances } =
+        await import("@/services/traveller-service");
 
       await setBoardSeatsSwapped(
         db,
@@ -138,7 +141,7 @@ describe("board-service — played-reversed boards", () => {
 
     async function margin(db: Db) {
       const { buildTeamTravellerMatches } =
-        await import("@/services/board-service");
+        await import("@/services/traveller-service");
       return (await buildTeamTravellerMatches(db, 1))[0].margin;
     }
 

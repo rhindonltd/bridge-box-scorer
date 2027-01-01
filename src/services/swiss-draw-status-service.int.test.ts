@@ -22,7 +22,7 @@ describe("readSwissDrawStatus", () => {
   });
 
   async function load() {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { readSwissDrawStatus } = await import("./swiss-draw-status-service");

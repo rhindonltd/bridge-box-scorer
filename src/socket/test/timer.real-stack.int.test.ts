@@ -30,7 +30,7 @@ import { SocketEvents } from "@/socket/socket-events";
 import { findTimerState } from "@/db/games/queries/find-timer-state";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
-import { getAllEngines } from "@/services/timer/game-store";
+import { getAllEngines } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 import type { TimerState } from "@/modules/timer";

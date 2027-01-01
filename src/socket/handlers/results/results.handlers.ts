@@ -12,7 +12,8 @@ import { registerDealImportBulkHandler } from "./deal-import-bulk.handler";
 
 /**
  * The director's results rulings and the deal entries. Each writes, then
- * calls `broadcastResultsChanged`, so the results screens ask again over HTTP.
+ * sends `game:changed` with topic `results` (`notifyGameChanged`), so the
+ * results screens ask again over HTTP.
  */
 export function registerResultsHandlers(socket: Socket, io: Server) {
   registerTravellerOverrideHandler(socket, io);

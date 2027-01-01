@@ -46,7 +46,7 @@ describe("leaderboard credits a played-reversed board to the opposite side", () 
   /** The game's database, and its game-index row with `config`. */
   async function setup(config: GameFields) {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     await indexGame(gameId, { combinedRanking: true, ...config });
     const db = await games.getDb(gameId);

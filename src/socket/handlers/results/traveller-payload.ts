@@ -3,7 +3,7 @@ import "server-only";
 import {
   getBoardInstances,
   buildTeamTravellerMatches,
-} from "@/services/board-service";
+} from "@/services/traveller-service";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
 import type { Db } from "@/db/games";
 import { isTeamsMovement } from "@/model/event-format";

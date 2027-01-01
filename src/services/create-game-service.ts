@@ -3,7 +3,7 @@ import type { Logger } from "pino";
 import type { BridgeGame, NewBridgeGame } from "@/db/game-index/schema";
 import { createBridgeGame } from "@/db/game-index/actions/create-game";
 import { deleteBridgeGame } from "@/db/game-index/actions/delete-game";
-import { createGameDb } from "@/db/games/actions/create-game";
+import { createGameDb } from "@/db/games/actions/create-game-db";
 import { removeGameDb } from "@/db/games/actions/remove-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 

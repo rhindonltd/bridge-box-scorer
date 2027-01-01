@@ -68,7 +68,7 @@ describe("getBoardInstances — absent rows", () => {
 
   it("shows an AVERAGE absent row with its AVE− / AVE+ result", async () => {
     const db = await seedWithdrawal("AVERAGE");
-    const { getBoardInstances } = await import("@/services/board-service");
+    const { getBoardInstances } = await import("@/services/traveller-service");
     const rows = await getBoardInstances(db, 2);
     const absent = rows.find((r) => r.participants.ns === "A1NS")!;
     expect(absent.currentResult).toBe("A40/60");
@@ -77,7 +77,7 @@ describe("getBoardInstances — absent rows", () => {
 
   it("hides a REMOVED absent row", async () => {
     const db = await seedWithdrawal("REMOVED");
-    const { getBoardInstances } = await import("@/services/board-service");
+    const { getBoardInstances } = await import("@/services/traveller-service");
     const rows = await getBoardInstances(db, 2);
     expect(rows).toHaveLength(1);
     expect(rows[0].participants.ns).toBe("A2NS");
@@ -122,7 +122,7 @@ describe("getBoardInstances — absent rows", () => {
 
   it("shows a row against an empty expected-late seat as AVE+ for its opponent", async () => {
     const db = await seedEmptyLateSeat("AVERAGE");
-    const { getBoardInstances } = await import("@/services/board-service");
+    const { getBoardInstances } = await import("@/services/traveller-service");
     const rows = await getBoardInstances(db, 5);
     const empty = rows.find((r) => r.participants.ew === "A1EW")!;
     // The seat that is not there (EW) is AVE−, its opponent (NS) AVE+.
@@ -132,7 +132,7 @@ describe("getBoardInstances — absent rows", () => {
 
   it("hides a row against an empty expected-late seat set to Remove", async () => {
     const db = await seedEmptyLateSeat("REMOVED");
-    const { getBoardInstances } = await import("@/services/board-service");
+    const { getBoardInstances } = await import("@/services/traveller-service");
     const rows = await getBoardInstances(db, 5);
     expect(rows).toHaveLength(1);
     expect(rows[0].participants.ns).toBe("A2NS");
@@ -140,7 +140,7 @@ describe("getBoardInstances — absent rows", () => {
 
   it("leaves a played row alone even when its seat is marked expected-late", async () => {
     const db = await seedEmptyLateSeat("AVERAGE");
-    const { getBoardInstances } = await import("@/services/board-service");
+    const { getBoardInstances } = await import("@/services/traveller-service");
     const rows = await getBoardInstances(db, 5);
     const played = rows.find((r) => r.participants.ns === "A2NS")!;
     expect(played.currentResult).toBe("3NTN=");

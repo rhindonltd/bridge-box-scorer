@@ -20,7 +20,7 @@ vi.mock("@/services/timer/scheduler", () => ({
 }));
 
 import { BridgeTimerEngine, buildConfiguredTimerState } from "@/modules/timer";
-import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { HandlerError } from "@/socket/handlers/handler-wrapper";

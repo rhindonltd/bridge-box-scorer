@@ -10,7 +10,7 @@ vi.mock("@/db/games/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
 
-vi.mock("@/services/timer/game-store", () => ({
+vi.mock("@/services/timer/engine-store", () => ({
   createEngine: vi.fn(),
   isCurrentEngine: vi.fn(() => true),
 }));
@@ -21,7 +21,7 @@ vi.mock("@/services/timer/scheduler", () => ({
 
 import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { createEngine, isCurrentEngine } from "@/services/timer/game-store";
+import { createEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";
 import {

@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 import { BridgeTimerEngine } from "@/modules/timer";
-import { getEngine, isCurrentEngine } from "@/services/timer/game-store";
+import { getEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { scheduleGame, cancelGameSchedule } from "@/services/timer/scheduler";
 import { validateDirectorToken } from "@/services/security/validate-director-token";

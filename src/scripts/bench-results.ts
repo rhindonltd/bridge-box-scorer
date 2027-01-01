@@ -228,9 +228,9 @@ async function runSize(spec: SizeSpec) {
   const { count, countDistinct } = await import("drizzle-orm");
   const { buildLeaderboards } = await import("@/services/leaderboard-service");
   const { buildPairScorecard } = await import("@/services/scorecard-service");
-  const { getBoardInstances } = await import("@/services/board-service");
+  const { getBoardInstances } = await import("@/services/traveller-service");
   const { buildTravellerPayload } =
-    await import("@/socket/handlers/results/broadcast-results");
+    await import("@/socket/handlers/results/traveller-payload");
   const { notifyGameChanged } = await import("@/socket/broadcast/game-changed");
   const { NextRequest } = await import("next/server");
   const leaderboardRoute =

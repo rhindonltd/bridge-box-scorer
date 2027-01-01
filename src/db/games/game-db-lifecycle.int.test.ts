@@ -45,7 +45,8 @@ describe("games db lifecycle", () => {
 
   describe("createGameDb", () => {
     it("creates and migrates a new per-game db seeded with section A", async () => {
-      const { createGameDb } = await import("@/db/games/actions/create-game");
+      const { createGameDb } =
+        await import("@/db/games/actions/create-game-db");
       const { findSections } = await import("@/db/games/queries/find-sections");
       const games = await import("@/db/games");
 
@@ -65,7 +66,8 @@ describe("games db lifecycle", () => {
     });
 
     it("rejects creating a db that already exists", async () => {
-      const { createGameDb } = await import("@/db/games/actions/create-game");
+      const { createGameDb } =
+        await import("@/db/games/actions/create-game-db");
 
       // The harness already built a db at harness.gameId.
       await expect(createGameDb(harness.gameId)).rejects.toThrow(

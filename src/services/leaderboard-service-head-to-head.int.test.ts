@@ -24,7 +24,7 @@ describe("Head-to-head leaderboard", () => {
 
   it("works out the Victory Points on both stanzas' IMPs together", async () => {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     await indexGame(gameId, {
       gameType: "TEAMS",

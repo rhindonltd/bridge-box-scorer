@@ -16,7 +16,7 @@ vi.mock("@/lib/log", () => ({ logger: mockLog }));
 
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { scheduleGame, cancelGameSchedule } from "@/services/timer/scheduler";
-import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import {
   BridgeTimerEngine,
   buildConfiguredTimerState,

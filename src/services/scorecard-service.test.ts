@@ -18,7 +18,7 @@ vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
 vi.mock("@/db/games/queries/find-sections", () => ({
   findSections: m.findSections,
 }));
-vi.mock("@/services/board-service", () => ({
+vi.mock("@/services/traveller-service", () => ({
   getRuledInstancesByBoard: m.getRuledInstancesByBoard,
 }));
 vi.mock("@/services/schedule-service", () => ({

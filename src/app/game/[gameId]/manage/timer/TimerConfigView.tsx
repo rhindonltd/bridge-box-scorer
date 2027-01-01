@@ -4,10 +4,10 @@ import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { BreakProblem } from "@/modules/timer";
 import { TimerConfigFields } from "./TimerConfigFields";
 import { TimerBreaksEditor } from "./TimerBreaksEditor";
-import { TimerConfig, TimerConfigHandlers } from "./timer-view-types";
+import { TimerConfigDraft, TimerConfigHandlers } from "./timer-view-types";
 
 export interface TimerConfigViewProps extends TimerConfigHandlers {
-  config: TimerConfig;
+  config: TimerConfigDraft;
   /** Human-readable total session length for the summary panel. */
   sessionLength: string;
   /** Projected session end time for the summary panel. */

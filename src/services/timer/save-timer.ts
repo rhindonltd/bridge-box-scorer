@@ -1,7 +1,7 @@
 import type { BridgeTimerEngine } from "@/modules/timer";
 import type { SectionLetter } from "@/model/participants";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { reloadSavedEngine } from "@/services/timer/game-store";
+import { reloadSavedEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule, scheduleGame } from "@/services/timer/scheduler";
 import type { TimerBroadcast } from "@/services/timer/promote-timer";
 import { logger } from "@/lib/log";

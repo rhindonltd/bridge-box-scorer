@@ -1,6 +1,6 @@
 import "server-only";
 import { saveTimer } from "@/services/timer/save-timer";
-import { getEngine, isCurrentEngine } from "@/services/timer/game-store";
+import { getEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import type { TimerBroadcast } from "@/services/timer/promote-timer";
 import type { SectionLetter } from "@/model/participants";

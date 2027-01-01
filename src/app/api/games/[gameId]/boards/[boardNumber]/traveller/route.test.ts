@@ -5,7 +5,7 @@ import {
   startTestGame,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { buildTravellerPayload } from "@/socket/handlers/results/broadcast-results";
+import { buildTravellerPayload } from "@/socket/handlers/results/traveller-payload";
 import { requireGameDb } from "@/db/games";
 import { withoutNationalIds } from "@/lib/privacy/strip-national-ids";
 import { GET } from "./route";

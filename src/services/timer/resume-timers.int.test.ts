@@ -41,7 +41,7 @@ describe("resumeTimersAtStartup (real games db)", () => {
     const { cancelGameSchedule } = await import("@/services/timer/scheduler");
     cancelGameSchedule(harness.gameId, "A");
     // The engine store lives on globalThis: drop this game's engines.
-    const { clearEngine } = await import("@/services/timer/game-store");
+    const { clearEngine } = await import("@/services/timer/engine-store");
     clearEngine(harness.gameId, "A");
     clearEngine(harness.gameId, "B");
     harness.teardown();

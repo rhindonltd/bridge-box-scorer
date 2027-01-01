@@ -34,7 +34,7 @@ describe("match-level rulings flow from matches.ruling to the leaderboard", () =
 
   /** Materialise a 2-team, 1-board round (teams 1 v 2) and enter both rooms. */
   async function setupTeamsRound() {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { materializeSwissTeamsRound } =

@@ -103,7 +103,7 @@ Events: `game:updated`, `game:deleted`, `game:participants`, `joinable-games`,
 `swiss-draw-status` (the push), `draw-status-request.handler`,
 `broadcastResultsChanged`, `broadcastLeaderboardChanged`,
 `use-board-result-events`, `useSocketRevalidate`, `useSocketSWRSync`,
-`requestSwissDrawStatus`. `section-broadcast` keeps only
+`requestSwissDrawStatus`. `reset-timer-if-movement-changed` keeps only
 `resetTimerIfMovementChanged` (the timer's own `timer:cleared`).
 
 ### Kept as socket events
@@ -160,7 +160,7 @@ than asking the server every second. A notification-and-read would cost a read
 per screen for every phase change and add a round trip to each.
 
 **Authority and persistence.** The live `BridgeTimerEngine` in the process
-(`services/timer/game-store.ts`, one per section, on `globalThis`) is the
+(`services/timer/engine-store.ts`, one per section, on `globalThis`) is the
 authority while the server runs. Every change is written to the game database
 (`metadata` row `timer:<section>`, the full `TimerState` as JSON) before it is
 pushed, so the saved state always matches what devices were told. After a
@@ -274,10 +274,10 @@ change sends it.
   `src/socket/test/timer-finalise.real-stack.int.test.ts` (two sections, several
   devices, one offline across the finalise, reopening, no socket server),
   `with-director-timer.test.ts`, `scheduler.test.ts` (a cleared or replaced
-  engine), `game-store.test.ts` (the await gaps), `pause-game-timers.test.ts`,
+  engine), `engine-store.test.ts` (the await gaps), `pause-game-timers.test.ts`,
   `promote-timer.test.ts`, `accept-draw-in-timer.test.ts`, `apply-round-count.test.ts`, `src/socket/test/timer-swiss.real-stack.int.test.ts` (the Swiss lifecycle), the config route
   test (a live timer refused), `clear-section-timer.test.ts`,
-  `section-broadcast.test.ts`,
+  `reset-timer-if-movement-changed.test.ts`,
   `TimerContext.test.tsx` (`null` clears, a refusal keeps), and the timer
   journeys.
 

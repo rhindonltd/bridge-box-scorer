@@ -33,7 +33,7 @@ describe("findSubstitutionSeats", () => {
 
   async function setup() {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");

@@ -12,7 +12,7 @@ vi.mock("@/services/timer/scheduler", () => ({
 
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import {
   BridgeTimerEngine,
   buildConfiguredTimerState,

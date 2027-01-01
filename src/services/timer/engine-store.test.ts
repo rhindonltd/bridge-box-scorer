@@ -16,11 +16,11 @@ import {
   getEngine,
   getAllEngines,
   isCurrentEngine,
-} from "./game-store";
+} from "./engine-store";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
 import type { TimerState } from "@/modules/timer/timer-state";
 
-describe("game-store", () => {
+describe("engine-store", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

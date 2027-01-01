@@ -13,7 +13,7 @@ import {
 import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { failure } from "@/lib/api/failure";
 import { clearSectionMovements } from "@/services/clear-section-movements";
-import { resetTimerIfMovementChanged } from "@/socket/broadcast/section-broadcast";
+import { resetTimerIfMovementChanged } from "@/socket/broadcast/reset-timer-if-movement-changed";
 import {
   GameTypes,
   GameFormats,

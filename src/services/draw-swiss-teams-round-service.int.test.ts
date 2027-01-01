@@ -30,7 +30,7 @@ describe("drawNextSwissTeamsRound", () => {
    * materialize round 1 with matches {1,2} and {3,4}.
    */
   async function setup(boardsPerRound = 1, totalRounds = 4) {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { materializeSwissTeamsRound } =
@@ -183,7 +183,7 @@ describe("drawNextSwissTeamsRound", () => {
   });
 
   it("preview rejects for a non-Swiss-Teams section", async () => {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     await createGameDb(gameId, 2);

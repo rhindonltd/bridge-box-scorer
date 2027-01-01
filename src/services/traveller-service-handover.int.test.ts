@@ -38,7 +38,7 @@ describe("getBoardInstances per-board names (handover)", () => {
 
   async function setup() {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
@@ -108,7 +108,7 @@ describe("getBoardInstances per-board names (handover)", () => {
     await seatPair(db, "A1EW", null, "ACTIVE", "Opp", "Onent");
     await layBoards(db, [1, 2, 3, 4]);
 
-    const { getBoardInstances } = await import("./board-service");
+    const { getBoardInstances } = await import("./traveller-service");
 
     // A board the STAND-IN played shows the stand-in's names on NS.
     const board2 = (await getBoardInstances(db, 2))[0];
@@ -132,7 +132,7 @@ describe("getBoardInstances per-board names (handover)", () => {
     await seatPair(db, "A1EW", null, "ACTIVE", "Away", "Pair");
     await layBoards(db, [1, 2]);
 
-    const { getBoardInstances } = await import("./board-service");
+    const { getBoardInstances } = await import("./traveller-service");
 
     for (const boardNumber of [1, 2]) {
       const row = (await getBoardInstances(db, boardNumber))[0];

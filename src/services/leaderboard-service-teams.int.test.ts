@@ -32,7 +32,7 @@ describe("Swiss Teams leaderboard (real scoring)", () => {
 
   async function setup() {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     await indexGame(gameId, {
       gameType: "TEAMS",

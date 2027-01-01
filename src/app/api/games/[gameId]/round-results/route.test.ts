@@ -5,7 +5,7 @@ import {
   startTestGame,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { getBoardInstances } from "@/services/board-service";
+import { getBoardInstances } from "@/services/traveller-service";
 import { requireGameDb } from "@/db/games";
 import { withoutNationalIds } from "@/lib/privacy/strip-national-ids";
 import { GET } from "./route";

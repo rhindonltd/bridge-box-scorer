@@ -28,7 +28,7 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
 
   /** Create a 3-table (6-pair) Swiss MP section with round 1 positional. */
   async function setup(boardsPerRound = 2, totalRounds = 4) {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { materializeSwissRound } =
@@ -388,7 +388,8 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
       ).rejects.toThrow("Game db does not exist");
     });
     it("returns nothing for a section with no movement", async () => {
-      const { createGameDb } = await import("@/db/games/actions/create-game");
+      const { createGameDb } =
+        await import("@/db/games/actions/create-game-db");
       await createGameDb(gameId, 3);
       await indexGame(gameId, {
         gameType: "PAIRS",
@@ -399,7 +400,8 @@ describe("detectSectionMismatches (§3.5 detection)", () => {
       expect(await detectSectionMismatches(gameId, "A")).toEqual([]);
     });
     it("returns nothing for a non-Swiss movement", async () => {
-      const { createGameDb } = await import("@/db/games/actions/create-game");
+      const { createGameDb } =
+        await import("@/db/games/actions/create-game-db");
       const { setSectionMovement } =
         await import("@/db/games/actions/set-section-movement");
       await createGameDb(gameId, 3);

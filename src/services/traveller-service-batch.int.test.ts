@@ -21,7 +21,7 @@ import { seedGame } from "@/scripts/e2e/seed-game";
 import {
   getBoardInstances,
   getRuledInstancesByBoard,
-} from "@/services/board-service";
+} from "@/services/traveller-service";
 import type { BoardOutcome } from "@/model/score";
 
 /** What `getBoardInstances` shows, reduced to what the batch read returns. */

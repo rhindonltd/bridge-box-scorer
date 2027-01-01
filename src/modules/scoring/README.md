@@ -16,7 +16,7 @@ Two separate paths use the module.
 
 **Whole-event standings (server).** `src/services/leaderboard-service.ts` reads the board and match rows and the director's decisions (`readScoringInputs`), calls `applyRulings` from `@/modules/rulings` to get a `RuledEvent`, then calls `scoreEvent`. `scoreGame` returns the whole `EventScore`; `computeLeaderboard`, `computeSectionLeaderboards` and `computeSectionLeaderboardsAsOf` ask for a scope. `scorecard-service.ts` reuses `scoreGame` for each pair's adjusted board figures. `usebio-service.ts` reuses the same run for the USEBIO file, so the file and the screen cannot disagree.
 
-**One board (client or server).** `use-scored-board.ts` (play screen) and `scorecard-service.ts` call `scoreBoard` on a single traveller. `board-service.ts` calls `teamRoomsImps` for the per-board teams margin. `PlayStateRouter.tsx` and `RoundResultsPage.tsx` call `teamBoardResult`.
+**One board (client or server).** `use-scored-board.ts` (play screen) and `scorecard-service.ts` call `scoreBoard` on a single traveller. `traveller-service.ts` calls `teamRoomsImps` for the per-board teams margin. `PlayStateRouter.tsx` and `RoundResultsPage.tsx` call `teamBoardResult`.
 
 ```mermaid
 flowchart LR

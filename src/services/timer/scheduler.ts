@@ -5,7 +5,7 @@ import { reconcileDrawnRound } from "@/services/timer/reconcile-drawn-round";
 import {
   isCurrentEngine,
   reloadSavedEngine,
-} from "@/services/timer/game-store";
+} from "@/services/timer/engine-store";
 
 type SchedulerDeps = {
   updateTimerState: (
@@ -33,7 +33,7 @@ type ScheduledGame = {
  * (`promoteTimerAtGameStart`) schedules from the Next.js route bundle while the
  * live controls (start/pause/next/…) run in the custom-server bundle, and both
  * must operate on the same set of timeouts. A module-local map would live once
- * per bundle. (Same rationale as the engine store in `@/services/timer/game-store` and
+ * per bundle. (Same rationale as the engine store in `@/services/timer/engine-store` and
  * the Socket.IO server in `@/socket/websocket`.)
  */
 const SCHEDULED_KEY = "__bridgeBoxScheduledGames" as const;

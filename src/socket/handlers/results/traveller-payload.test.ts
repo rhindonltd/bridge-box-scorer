@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-vi.mock("@/services/board-service", () => ({
+vi.mock("@/services/traveller-service", () => ({
   getBoardInstances: vi.fn(),
   buildTeamTravellerMatches: vi.fn(),
 }));
@@ -9,9 +9,9 @@ vi.mock("@/db/games/queries/get-section-movement", () => ({
 import {
   getBoardInstances,
   buildTeamTravellerMatches,
-} from "@/services/board-service";
+} from "@/services/traveller-service";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
-import { buildTravellerPayload } from "./broadcast-results";
+import { buildTravellerPayload } from "./traveller-payload";
 
 const db = {} as never;
 

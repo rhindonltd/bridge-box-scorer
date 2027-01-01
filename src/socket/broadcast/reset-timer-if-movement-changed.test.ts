@@ -9,7 +9,7 @@ const mockBroadcastTimerCleared = vi.fn();
 vi.mock("@/socket/handlers/timer/broadcast-timer", () => ({
   broadcastTimerCleared: (...a: unknown[]) => mockBroadcastTimerCleared(...a),
 }));
-import { resetTimerIfMovementChanged } from "./section-broadcast";
+import { resetTimerIfMovementChanged } from "./reset-timer-if-movement-changed";
 const mitchell = {
   source: "MITCHELL" as const,
   mitchell: { tables: 3, rounds: 3, boardsPerRound: 2 },

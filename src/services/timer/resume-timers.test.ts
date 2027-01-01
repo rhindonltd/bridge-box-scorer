@@ -11,7 +11,7 @@ vi.mock("@/db/games/queries/find-timer-state", () => ({
 vi.mock("@/db/games/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
-vi.mock("@/services/timer/game-store", () => ({ getEngine: vi.fn() }));
+vi.mock("@/services/timer/engine-store", () => ({ getEngine: vi.fn() }));
 vi.mock("@/services/timer/scheduler", () => ({ scheduleGame: vi.fn() }));
 const mockLog = vi.hoisted(() => ({
   error: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/lib/log", () => ({ logger: mockLog }));
 import { findAllGames } from "@/db/game-index/queries/find-all-games";
 import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { getEngine } from "@/services/timer/game-store";
+import { getEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { resumeTimersAtStartup } from "./resume-timers";
 

@@ -16,7 +16,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { clearEngine } from "@/services/timer/game-store";
+import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { clearSectionTimer } from "@/services/timer/clear-section-timer";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";

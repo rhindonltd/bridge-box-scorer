@@ -1,5 +1,5 @@
 import { Server } from "socket.io";
-import { getEngine, isCurrentEngine } from "@/services/timer/game-store";
+import { getEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { scheduleGame, cancelGameSchedule } from "@/services/timer/scheduler";
 import { updateTimerState } from "@/db/games/actions/update-timer-state";
 import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";

@@ -3,7 +3,7 @@ import { withGameRoute } from "@/lib/api/game-route";
 import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { refuseNonParticipant } from "@/lib/api/participant-access";
-import { getBoardInstances } from "@/services/board-service";
+import { getBoardInstances } from "@/services/traveller-service";
 
 /** `?boards=3,4,5`: between 1 and 64 board numbers. */
 const boardsSchema = z.array(z.coerce.number().int().positive()).min(1).max(64);

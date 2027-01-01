@@ -38,7 +38,7 @@ describe("handoverSeat — a pair returning to the seat", () => {
 
   async function setup() {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     const db = await games.getDb(gameId);
     if (!db) throw new Error("db not created");
@@ -359,7 +359,7 @@ describe("handoverSeat — a different pair after a substitute", () => {
 
   it("rejects a third pair, naming the earlier pair who may take it back", async () => {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     const db = (await games.getDb(gameId))!;
     seedFixtureMatch(db);
@@ -446,7 +446,7 @@ describe("handoverSeat — teams pair cap", () => {
   /** A team at table 1: NS and EW pairs, boards 1–4 on both, board 1 scored. */
   async function seatTeam() {
     const games = await import("@/db/games");
-    const create = await import("@/db/games/actions/create-game");
+    const create = await import("@/db/games/actions/create-game-db");
     await create.createGameDb(gameId);
     const db = (await games.getDb(gameId))!;
     seedFixtureMatch(db);

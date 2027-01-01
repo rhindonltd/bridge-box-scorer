@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { TimerState, computePlayEndByRound } from "@/modules/timer";
-import { TimerConfig } from "./timer-view-types";
+import { TimerConfigDraft } from "./timer-view-types";
 import { formatDuration } from "./timer-format";
 import {
   formFromTimerState,
@@ -163,7 +163,7 @@ export function useTimerConfigState(
 
   const previewEndDate = useMemo(() => new Date(sessionEndMs), [sessionEndMs]);
 
-  const config: TimerConfig = {
+  const config: TimerConfigDraft = {
     boardsPerRound,
     totalRounds,
     playMinutes,
@@ -189,7 +189,10 @@ export function useTimerConfigState(
     breaks: breakEditor.signatureParts,
   });
 
-  function onConfigChange(field: keyof TimerConfig, value: number | string) {
+  function onConfigChange(
+    field: keyof TimerConfigDraft,
+    value: number | string,
+  ) {
     switch (field) {
       case "boardsPerRound":
         // Locked when derived from the selected movement.

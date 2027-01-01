@@ -13,7 +13,7 @@ vi.mock("drizzle-orm/better-sqlite3/migrator", async (importOriginal) => {
 });
 
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { createGameDb } from "./create-game";
+import { createGameDb } from "./create-game-db";
 import { closeDb, getDb } from "@/db/games";
 
 describe("createGameDb", () => {

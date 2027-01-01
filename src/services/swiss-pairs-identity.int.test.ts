@@ -64,7 +64,7 @@ async function boardIds(round: number): Promise<string[]> {
 
 /** Start a 3-table Swiss MP game with every seat filled. */
 async function startFullField() {
-  const { createGameDb } = await import("@/db/games/actions/create-game");
+  const { createGameDb } = await import("@/db/games/actions/create-game-db");
   const { setSectionMovement } =
     await import("@/db/games/actions/set-section-movement");
   const { startGame } = await import("@/services/start-game-service");

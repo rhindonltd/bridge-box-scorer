@@ -31,7 +31,7 @@ afterEach(() => {
  * after a void still form a field.
  */
 async function playedRoundOne() {
-  const { createGameDb } = await import("@/db/games/actions/create-game");
+  const { createGameDb } = await import("@/db/games/actions/create-game-db");
   const { setSectionMovement } =
     await import("@/db/games/actions/set-section-movement");
   const { materializeSwissRound } =

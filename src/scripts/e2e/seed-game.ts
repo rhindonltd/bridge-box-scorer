@@ -15,7 +15,7 @@
 import { randomUUID } from "node:crypto";
 
 import { createBridgeGame } from "@/db/game-index/actions/create-game";
-import { createGameDb } from "@/db/games/actions/create-game";
+import { createGameDb } from "@/db/games/actions/create-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 import { setSectionMovement } from "@/db/games/actions/set-section-movement";
 import { setSelectedMovement } from "@/db/game-index/actions/set-selected-movement";

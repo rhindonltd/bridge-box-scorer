@@ -30,7 +30,7 @@ describe("preview/commit next Swiss round", () => {
    * movement. Returns nothing; the game db is ready for a draw.
    */
   async function setupSwiss(boardsPerRound = 2, totalRounds = 4) {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     const { materializeSwissRound } =
@@ -234,7 +234,7 @@ describe("preview/commit next Swiss round", () => {
   });
 
   it("preview rejects for a non-Swiss section", async () => {
-    const { createGameDb } = await import("@/db/games/actions/create-game");
+    const { createGameDb } = await import("@/db/games/actions/create-game-db");
     const { setSectionMovement } =
       await import("@/db/games/actions/set-section-movement");
     await createGameDb(gameId, 2);

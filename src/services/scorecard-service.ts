@@ -3,7 +3,7 @@ import "server-only";
 import { Db } from "@/db/games";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { findSections } from "@/db/games/queries/find-sections";
-import { getRuledInstancesByBoard } from "@/services/board-service";
+import { getRuledInstancesByBoard } from "@/services/traveller-service";
 import { getSchedule } from "@/services/schedule-service";
 import { scoreGame } from "@/services/leaderboard-service";
 import {

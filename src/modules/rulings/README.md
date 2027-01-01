@@ -28,7 +28,7 @@ flowchart LR
   SVC -->|RulingsInput| R[applyRulings]
   R -->|RuledEvent| S[scoreEvent<br/>modules/scoring]
   S --> V[results-views]
-  DB --> BS[board-service]
+  DB --> BS[traveller-service]
   BS -->|rows, absences| T[ruledBoardInstances]
   T -->|RuledInstance[]| TV[traveller view]
   H[handover-seat action] -->|occupancies, players, board results| HR[chooseHandover<br/>newPairBoards<br/>returningPairBoards]
@@ -38,7 +38,7 @@ flowchart LR
 Callers outside the module:
 
 - [`src/services/leaderboard-service.ts`](../../services/leaderboard-service.ts) calls `applyRulings` and `appliesPairsAbsences`. The `RuledEvent` it gets back goes to `scoreEvent`.
-- [`src/services/board-service.ts`](../../services/board-service.ts) calls `ruledBoardInstances` for the traveller.
+- [`src/services/traveller-service.ts`](../../services/traveller-service.ts) calls `ruledBoardInstances` for the traveller.
 - [`src/db/games/actions/handover-seat.ts`](../../db/games/actions/handover-seat.ts) calls `chooseHandover`, `teamHandoverRejection`, `newPairBoards` and `returningPairBoards`, then writes the result.
 - Queries under [`src/db/games/queries/`](../../db/games/queries) use the occupant picks and `applySeatSwaps` (`find-pairs`, `seat-occupancy`, `find-substitution-seats`, `find-participant-secret`, `assignment-players`, `get-outstanding-boards`), `isAbsentRow` (`board-resolution`, `find-absent-pairs`) and `MAX_PAIRS_PER_TEAM` (`find-teams-roster`). Actions `reinstate-pair`, `record-withdrawal` and `rotate-participant-secret` use `arrivalAnchorOf`.
 
@@ -284,6 +284,6 @@ Adding a new ruling:
 Also update when the shape changes:
 
 - The kernel types (`OccupancyRecord`, `Absence`, `WithdrawalRecord`, `RuledEvent`) and `src/modules/scoring` if it reads a new field.
-- The reads in `src/services/leaderboard-service.ts` and `src/services/board-service.ts`.
+- The reads in `src/services/leaderboard-service.ts` and `src/services/traveller-service.ts`.
 - The handover action `src/db/games/actions/handover-seat.ts` and the `seat-occupancy` queries if a rule or column changes.
 - The design documents linked above if the described behaviour changes.

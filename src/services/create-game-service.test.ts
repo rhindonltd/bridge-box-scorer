@@ -7,7 +7,7 @@ vi.mock("@/db/game-index/actions/create-game", () => ({
 vi.mock("@/db/game-index/actions/delete-game", () => ({
   deleteBridgeGame: vi.fn(),
 }));
-vi.mock("@/db/games/actions/create-game", () => ({ createGameDb: vi.fn() }));
+vi.mock("@/db/games/actions/create-game-db", () => ({ createGameDb: vi.fn() }));
 vi.mock("@/db/games/actions/remove-game-db", () => ({
   removeGameDb: vi.fn(),
 }));
@@ -17,7 +17,7 @@ vi.mock("@/db/system/actions/create-login-session", () => ({
 
 import { createBridgeGame } from "@/db/game-index/actions/create-game";
 import { deleteBridgeGame } from "@/db/game-index/actions/delete-game";
-import { createGameDb } from "@/db/games/actions/create-game";
+import { createGameDb } from "@/db/games/actions/create-game-db";
 import { removeGameDb } from "@/db/games/actions/remove-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 import { createGame } from "./create-game-service";

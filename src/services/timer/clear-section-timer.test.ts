@@ -3,7 +3,7 @@ const order = vi.hoisted(() => [] as string[]);
 vi.mock("@/services/timer/scheduler", () => ({
   cancelGameSchedule: vi.fn(() => order.push("cancel")),
 }));
-vi.mock("@/services/timer/game-store", () => ({
+vi.mock("@/services/timer/engine-store", () => ({
   clearEngine: vi.fn(() => order.push("engine")),
 }));
 vi.mock("@/db/games/actions/clear-timer-state", () => ({
@@ -12,7 +12,7 @@ vi.mock("@/db/games/actions/clear-timer-state", () => ({
   }),
 }));
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { clearEngine } from "@/services/timer/game-store";
+import { clearEngine } from "@/services/timer/engine-store";
 import { clearTimerState } from "@/db/games/actions/clear-timer-state";
 import { clearSectionTimer } from "./clear-section-timer";
 describe("clearSectionTimer", () => {

@@ -2,11 +2,14 @@
 
 import { PillToggle } from "@/components/common/PillToggle";
 import { StepperInput } from "@/components/common/StepperInput";
-import { TimerConfig } from "./timer-view-types";
+import { TimerConfigDraft } from "./timer-view-types";
 
 interface Props {
-  config: TimerConfig;
-  onConfigChange: (field: keyof TimerConfig, value: number | string) => void;
+  config: TimerConfigDraft;
+  onConfigChange: (
+    field: keyof TimerConfigDraft,
+    value: number | string,
+  ) => void;
   /**
    * When true, Boards / Round and Total Rounds are derived from the selected
    * movement. In that case they are shown in the summary panel above and the

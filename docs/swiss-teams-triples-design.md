@@ -70,7 +70,7 @@ Relevant current code (to be reworked):
   removed. Any triple rework must keep using `imp-vp-table.ts`, not reintroduce
   a continuous curve.
 - Setup UI: `SwissTeamsSetupDialog.tsx` (Bye/Triangle radio).
-- Traveller: team-framed "Three-way" card (`board-service.ts` +
+- Traveller: team-framed "Three-way" card (`traveller-service.ts` +
   `Traveller.tsx`).
 
 ## 3. Director configuration — RESOLVED
@@ -451,7 +451,7 @@ this step (it is replaced in later steps).
   `team-match.ts`, `teams-vp-overall.ts`, `teams-imp-aggregate-overall.ts`,
   `teams-board-comparison-overall.ts`, `materialize-swiss-teams-round.ts`,
   `draw-swiss-teams-round-service.ts`, `swiss-teams-seating-names.ts`,
-  `board-service.ts`, `participants.ts`, `lib/client/swiss.ts`,
+  `traveller-service.ts`, `participants.ts`, `lib/client/swiss.ts`,
   `assemble-swiss-teams.ts`, `assemble-imp-aggregate-teams.ts`,
   `assemble-board-comparison-teams.ts`, `draw-next-teams-round.handler.ts`,
   `SwissTeamsDrawControl.tsx`, `SwissTeamsDrawPreview.tsx`, `Traveller.tsx`, +
@@ -576,7 +576,7 @@ The heart of the change; no DB/UI yet. Pure functions + unit tests.
 - `SwissTeamsDrawControl.tsx` / `SwissTeamsDrawPreview.tsx`: render a short/long
   triple (three head-to-head comparisons; long shows its two rounds); update the
   `teams-triple` test-id + headings; swap-into-triple edit logic.
-- Traveller: `board-service.ts` builds three two-team match cards for a triple
+- Traveller: `traveller-service.ts` builds three two-team match cards for a triple
   (not one "three-way" card); `Traveller.tsx` + `TeamTravellerMatch` updated;
   `participants.ts` `.triple` flag usage.
 - Files: those (+ their tests/stories).

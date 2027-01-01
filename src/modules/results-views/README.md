@@ -43,7 +43,7 @@ flowchart LR
   views --> stv["components/scoring/ScoreTableView<br/>(React)"]
 ```
 
-The server computes, the client lays out. Socket handlers in `src/socket/handlers/results/` (for example `broadcast-results.ts` and `leaderboard-request.handler.ts`) push scored data to occupied leaderboard and traveller rooms. They do not import this module. The browser receives `OverallScoreAndParticipant` or `ScoredBoard` values through the leaderboard and traveller contexts and builds tables when it renders.
+The server computes, the client lays out. The HTTP routes answer scored data (`GET .../leaderboard`, `GET .../boards/[n]/traveller`, built by `src/services/leaderboard-service.ts` and `src/socket/handlers/results/traveller-payload.ts`), and the browser reads them again when `game:changed` names the `results` topic. The server does not import this module. The browser receives `OverallScoreAndParticipant` or `ScoredBoard` values through the leaderboard and traveller contexts and builds tables when it renders.
 
 Callers:
 
