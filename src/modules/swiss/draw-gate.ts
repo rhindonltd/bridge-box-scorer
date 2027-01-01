@@ -1,3 +1,7 @@
+import {
+  FINALISED_BOARD_STATUSES,
+  NOT_PLAYED_AT_TABLE_STATUSES,
+} from "@/model/game-types";
 import type { OddHandling } from "./teams/swiss-teams-pairing";
 
 /**
@@ -24,29 +28,25 @@ export interface RoundCompletionPolicy {
 }
 
 /**
- * Swiss Pairs: a bye's SIT_OUT and a "2 half matches" HALF_AVERAGE block are
- * scorer-resolved and never submitted, so they are dropped from the playable
- * set rather than counted. A round of only those has nothing to draw from.
- * A fouled board (CANCELLED, carrying its §3.3.2 adjusted score) is final.
+ * Swiss Pairs: a board is complete once its status finalises it (the kernel's
+ * `FINALISED_BOARD_STATUSES`; a fouled board, CANCELLED with its §3.3.2
+ * adjusted score, is final). A bye's SIT_OUT and a "2 half matches"
+ * HALF_AVERAGE block are not played at a table (`NOT_PLAYED_AT_TABLE_STATUSES`):
+ * the scorer resolves them and nobody submits them, so they are dropped from
+ * the playable set rather than counted. A round of only those has nothing to
+ * draw from.
  */
 export const PAIRS_ROUND_COMPLETION: RoundCompletionPolicy = {
-  completeStatuses: ["CONFIRMED", "OVERRIDDEN", "CANCELLED", "REMOVED_TEAMS"],
-  ignoreStatuses: ["SIT_OUT", "HALF_AVERAGE"],
+  completeStatuses: FINALISED_BOARD_STATUSES,
+  ignoreStatuses: NOT_PLAYED_AT_TABLE_STATUSES,
 };
-
 /**
- * Swiss Teams: a bye's SIT_OUT boards are never played, so they count as
- * resolved (they don't block the next draw) rather than being dropped. Teams
- * has no HALF_AVERAGE compensation blocks.
+ * Swiss Teams: the finalising statuses plus a bye's SIT_OUT, whose boards are
+ * never played, so they count as resolved (they don't block the next draw)
+ * rather than being dropped. Teams has no HALF_AVERAGE compensation blocks.
  */
 export const TEAMS_ROUND_COMPLETION: RoundCompletionPolicy = {
-  completeStatuses: [
-    "CONFIRMED",
-    "OVERRIDDEN",
-    "CANCELLED",
-    "REMOVED_TEAMS",
-    "SIT_OUT",
-  ],
+  completeStatuses: [...FINALISED_BOARD_STATUSES, "SIT_OUT"],
   ignoreStatuses: [],
 };
 

@@ -1,6 +1,6 @@
 import { computeImps, prepare } from "@/modules/scoring/traveller/common";
 import { PairLine } from "./common";
-import { artificialImps, componentImps, readAssignedOutcome } from "./assigned";
+import { artificialImps, readAssignedOutcome } from "./assigned";
 export type ImpLine = PairLine & {
   score: number | null;
   nsImps: number;
@@ -29,7 +29,8 @@ export function scoreIMP(board: number, lines: PairLine[]): ImpLine[] {
     }
     if (assigned.kind === "weighted") {
       const nsImps = assigned.components.reduce(
-        (acc, c) => acc + c.weight * componentImps(c.score),
+        // Each component is valued at its Butler (datum-less) IMPs.
+        (acc, c) => acc + c.weight * computeImps(c.score),
         0,
       );
       return {

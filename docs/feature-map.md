@@ -122,7 +122,8 @@ in `architecture.md`.
 - **Hands:** a seat enters the deal it played (`deal:submit`, sent by
   `hooks/use-play-flow.ts`) and reads a board's hands from
   `app/api/games/[gameId]/boards/[boardNumber]/deal` (who may see them:
-  `services/play/deal-access.ts`).
+  `services/play/deal-access.ts` reads the rows, `hasPlayedBoard` in
+  `modules/play-flow` decides).
 
 ### Results: scoring, leaderboard, travellers, scorecards
 

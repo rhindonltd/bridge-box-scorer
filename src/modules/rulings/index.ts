@@ -13,6 +13,7 @@ export { ruledBoardInstances } from "./board-instances";
 
 export { applySeatSwaps } from "./seat-swap";
 export { isAbsentRow } from "./absence";
+export { isResolvedRow } from "./resolution";
 export {
   arrivalAnchorOf,
   mergedLineOf,

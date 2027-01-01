@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   stationaryPairsForRound,
+  toggleStationaryPair,
   swissSpecSchema,
   type SwissMovementSpec,
   type SwissPairsOddRound,
@@ -14,12 +15,20 @@ import {
   americanWhistTeamsSpecSchema,
   circulationTeamsSpecSchema,
   headToHeadTeamsSpecSchema,
+  isAmericanWhistTeamCount,
+  isStaggerTeamCount,
+  isThurnerTeamCount,
+  roundsToMeetEveryTeam,
   staggerTeamsSpecSchema,
   thurnerTeamsSpecSchema,
 } from "./fixed-teams-specs";
-
 export {
+  isAmericanWhistTeamCount,
+  isStaggerTeamCount,
+  isThurnerTeamCount,
+  roundsToMeetEveryTeam,
   stationaryPairsForRound,
+  toggleStationaryPair,
   type SwissMovementSpec,
   type SwissPairsOddRound,
   type SwissTeamsMovementSpec,
@@ -216,13 +225,13 @@ export function expectedRounds(
     case "SWISS_TEAMS":
       return selected.swissTeams.rounds;
     case "AMERICAN_WHIST_TEAMS":
-      return selected.americanWhistTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.americanWhistTeams.teams);
     case "CIRCULATION_TEAMS":
       return 3;
     case "THURNER_TEAMS":
-      return selected.thurnerTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.thurnerTeams.teams);
     case "STAGGER_TEAMS":
-      return selected.staggerTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.staggerTeams.teams);
     case "HEAD_TO_HEAD_TEAMS":
       return 2;
     case "SPEC":

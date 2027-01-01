@@ -127,7 +127,7 @@ Each generator takes a spec, returns `Tables` and throws on a bad spec. Particip
 | `generateStaggerTeams` ([file](teams/stagger-teams/stagger-teams.ts))                     | `{ teams, boardsPerRound }` | even `teams`, at least 4                                  | `teams − 1` |
 | `generateHeadToHeadTeams` ([file](teams/head-to-head-teams/head-to-head-teams.ts))        | `{ boardsPerRound }`        | `boardsPerRound` a positive even number; always 2 teams   | 2 (stanzas) |
 
-Each file also exports its helpers (`americanWhistTeamsRounds`, `isAmericanWhistTeamCount`, `thurnerTeamsRounds`, `isThurnerTeamCount`, `staggerTeamsRounds`, `isStaggerTeamCount`, `CIRCULATION_TEAMS`, `CIRCULATION_ROUNDS`, `HEAD_TO_HEAD_TEAMS`, `HEAD_TO_HEAD_ROUNDS`). The entry exports only the spec types, so browser code reaches the generators through the preview functions below.
+The Circulation and head-to-head files also export their constants (`CIRCULATION_TEAMS`, `CIRCULATION_ROUNDS`, `HEAD_TO_HEAD_TEAMS`, `HEAD_TO_HEAD_ROUNDS`). The team-count rules (`isAmericanWhistTeamCount`, `isThurnerTeamCount`, `isStaggerTeamCount`) and the teams − 1 round count (`roundsToMeetEveryTeam`) live in the kernel, `@/model/selected-movement` (`fixed-teams-specs.ts`), where the setup schemas are built from them; the generators and the picker options import them from there. The entry exports only the spec types, so browser code reaches the generators through the preview functions below.
 
 **Options and previews** ([`teams/teams-options.ts`](teams/teams-options.ts)), all exported from the entry:
 

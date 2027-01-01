@@ -110,6 +110,19 @@ export function stationaryPairsForRound(
     .sort((a, b) => a.throughRound - b.throughRound)[0];
   return covering ? covering.pairs : (swiss.stationaryPairs ?? []);
 }
+/**
+ * The stationary list with `pairId` flipped: removed if it was stationary,
+ * added if not. Kept in ascending order so the stored spec is stable.
+ */
+export function toggleStationaryPair(
+  stationaryPairs: readonly number[] | undefined,
+  pairId: number,
+): number[] {
+  const current = new Set(stationaryPairs ?? []);
+  if (current.has(pairId)) current.delete(pairId);
+  else current.add(pairId);
+  return Array.from(current).sort((a, b) => a - b);
+}
 
 /** One round's odd-pair resolution in a Swiss Pairs plan. */
 export type SwissPairsOddRound = z.infer<typeof swissPairsOddRoundSchema>;

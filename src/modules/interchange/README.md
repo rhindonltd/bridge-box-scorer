@@ -211,7 +211,7 @@ One block per board:
 ```
 
 - Tags written, in this order: `Event`, `Site`, `Date`, `Board`, `West`, `North`, `East`, `South` (all four empty), `Dealer`, `Vulnerable`, `Deal`.
-- `Dealer` is the board's dealer (`dealerFor`), the same seat as the `Deal` prefix. `Vulnerable` comes from `vulnerabilityFor(boardNumber)` in the kernel, written with the PBN standard's words: `None`, `NS`, `EW` or `All` (the kernel's `Love` becomes `None`). Both follow the standard 16-board cycle.
+- `Dealer` is the board's dealer (`dealerFor`), the same seat as the `Deal` prefix. `Vulnerable` comes from `getVulnerability(boardNumber)` in the kernel (`src/model/vulnerability.ts`, the same cycle scoring uses), written with the PBN standard's words: `None`, `NS`, `EW` or `All` (the kernel's `Both` becomes `All`). Both follow the standard 16-board cycle.
 - Deal notation: `<dealer>:<hand> <hand> <hand> <hand>`, hands listed clockwise from the dealer. Each hand is `spades.hearts.diamonds.clubs`, ranks high to low, with `T` for ten and an empty segment for a void.
 - The dealer comes from `dealerFor(boardNumber)` in the kernel: boards 1, 2, 3, 4 are N, E, S, W, repeating every four boards. Board 5 is North again.
 - The date is `YYYY.MM.DD`.

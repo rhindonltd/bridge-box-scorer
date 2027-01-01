@@ -11,6 +11,11 @@ import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
 import { useSections } from "@/hooks/use-sections";
 import { saveSectionMovement } from "@/lib/client/sections";
 import {
+  toggleStationaryPair,
+  type SwissMovementSpec,
+} from "@/model/selected-movement";
+import { swissPairIdFromParticipant } from "@/modules/swiss";
+import {
   setAbsenceTreatment,
   setSubstitutionOptions,
   withdrawPairAsDirector,
@@ -84,31 +89,34 @@ export function PairsRoster({ gameId }: { gameId: string }) {
   }
 
   // A Swiss pair's stable id is the number in its movement id ("A5" → 5).
-  function swissPairId(entry: RosterEntry): number | null {
-    const digits = entry.anchorId?.match(/\d+$/)?.[0];
-    return digits ? Number(digits) : null;
+  function swissPairId(
+    entry: RosterEntry,
+    spec: SwissMovementSpec,
+  ): number | null {
+    return entry.anchorId
+      ? swissPairIdFromParticipant(entry.anchorId, spec.tables)
+      : null;
   }
-
   const stationary: StationaryControl | undefined = isSwiss
     ? {
         isStationary(entry) {
           const found = swissSpecFor(entry);
-          const id = swissPairId(entry);
+          const id = found && swissPairId(entry, found.spec);
           if (!found || id == null) return null;
           return (found.spec.stationaryPairs ?? []).includes(id);
         },
         async toggle(entry) {
           const found = swissSpecFor(entry);
-          const id = swissPairId(entry);
+          const id = found && swissPairId(entry, found.spec);
           if (!found || id == null) return;
-          const current = new Set(found.spec.stationaryPairs ?? []);
-          if (current.has(id)) current.delete(id);
-          else current.add(id);
           await saveSectionMovement(gameId, found.section, {
             source: "SWISS",
             swiss: {
               ...found.spec,
-              stationaryPairs: Array.from(current).sort((a, b) => a - b),
+              stationaryPairs: toggleStationaryPair(
+                found.spec.stationaryPairs,
+                id,
+              ),
             },
           });
           await globalMutate(swrKeys.sections(gameId));

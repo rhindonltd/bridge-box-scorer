@@ -1,9 +1,7 @@
 import { Db } from "@/db/game";
 import { readAbsences } from "@/db/game/queries/absences";
-import {
-  isPlayableRow,
-  isResolvedRow,
-} from "@/db/game/queries/board-resolution";
+import { isPlayedAtTable } from "@/model/game-types";
+import { isResolvedRow } from "@/modules/rulings";
 import { boards } from "@/db/game/tables/boards";
 import { matches } from "@/db/game/tables/matches";
 import { players } from "@/db/game/tables/players";
@@ -72,7 +70,7 @@ export async function getOutstandingBoards(
   // pair is absent is resolved).
   const absences = await readAbsences(db);
   const outstanding = rows
-    .filter(isPlayableRow)
+    .filter((r) => isPlayedAtTable(r.status))
     .filter((r) => !isResolvedRow(r, absences))
     .sort(
       (a, b) =>

@@ -67,7 +67,7 @@ Stable pair identity: a pair keeps one integer id for the whole event. Pairs `1.
 | `swissPairIdFromParticipant(participantId, _)` | Recovers a pair id from a board id (`"A5"`, from `boards.ns`/`ew`, a leaderboard `pairId`, or a match `home`/`opponent`). Returns `null` for anything else, for example the sit-out phantom `"APHANTOM"`. The `tables` argument is not used. |
 | `swissHomeAnchors(tables)`                     | Every seat's stable pair id as `{ tableNumber, direction, pairId }[]`, for table 1 NS, table 1 EW, table 2 NS, and so on.                                                                                                                    |
 
-`swissPairIdFromSeat` (physical seat such as `"A1NS"` to pair id) and `swissPairIdFromHomeSeat` exist inside the module but are not in the public entry. The seat-to-id step is done for callers by `seatedSwissPairIds`.
+`swissPairIdFromHomeSeat` (a round-1 home table and direction to pair id, the inverse of `swissPairHomeSeat`) is in the public entry: the seating screen uses it to mark a pair stationary. `swissPairIdFromSeat` (physical seat such as `"A1NS"` to pair id) exists inside the module but is not in the public entry. The seat-to-id step is done for callers by `seatedSwissPairIds`.
 
 ### Pairs: the draw
 
@@ -410,7 +410,7 @@ For an odd team field with `oddHandling: "TRIPLE"`, three teams play a round-rob
 
 `isSwissRoundFinal(boards, policy)` first drops boards whose status is in `ignoreStatuses`. An empty playable set is never final. A board with a `null` status is neither ignored nor complete, so it blocks the round unless its match has a ruling. Otherwise every remaining board needs a status in `completeStatuses` or a match-level `ruling` (a voided or mismatched match counts as resolved even if its boards were never played).
 
-- `PAIRS_ROUND_COMPLETION`: complete is `CONFIRMED`, `OVERRIDDEN`, `CANCELLED` (a fouled board carrying its §3.3.2 adjusted score), `REMOVED_TEAMS`. Ignored: `SIT_OUT`, `HALF_AVERAGE`, since the scorer resolves them and nobody submits them.
+- `PAIRS_ROUND_COMPLETION`: complete is the kernel's `FINALISED_BOARD_STATUSES` (`@/model/game-types`): `CONFIRMED`, `OVERRIDDEN`, `CANCELLED` (a fouled board carrying its §3.3.2 adjusted score), `REMOVED_TEAMS`, `ABSENT`. `ABSENT` cannot occur in a Swiss event (pairs absence rules do not apply to Swiss), so including it changes nothing. Ignored: the kernel's `NOT_PLAYED_AT_TABLE_STATUSES`, `SIT_OUT` and `HALF_AVERAGE`, since the scorer resolves them and nobody submits them.
 - `TEAMS_ROUND_COMPLETION`: the same complete statuses plus `SIT_OUT`. Nothing is ignored.
 
 ### Victory Points constants

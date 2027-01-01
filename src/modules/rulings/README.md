@@ -14,7 +14,7 @@ Everything is exported from [`index.ts`](./index.ts). It is pure and browser-saf
 | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | `applyRulings`, `appliesPairsAbsences`            | Rewrite a whole event's rows and derive the ranking exclusions and credits. |
 | `ruledBoardInstances`                             | Build the traveller view of one board's rows.                               |
-| `applySeatSwaps`, `isAbsentRow`                   | Row-level helpers shared with queries.                                      |
+| `applySeatSwaps`, `isAbsentRow`, `isResolvedRow`  | Row-level helpers shared with queries.                                      |
 | Occupant picks (`rankedOf`, `arrivalAnchorOf`, …) | Choose which occupancy of a seat plays each role.                           |
 | Handover rules (`chooseHandover`, …)              | Decide a handover and split the seat's boards.                              |
 
@@ -40,7 +40,7 @@ Callers outside the module:
 - [`src/services/results/leaderboard-service.ts`](../../services/results/leaderboard-service.ts) calls `applyRulings` and `appliesPairsAbsences`. The `RuledEvent` it gets back goes to `scoreEvent`.
 - [`src/services/results/traveller-service.ts`](../../services/results/traveller-service.ts) calls `ruledBoardInstances` for the traveller.
 - [`src/db/game/actions/handover-seat.ts`](../../db/game/actions/handover-seat.ts) calls `chooseHandover`, `teamHandoverRejection`, `newPairBoards` and `returningPairBoards`, then writes the result.
-- Queries under [`src/db/game/queries/`](../../db/game/queries) use the occupant picks and `applySeatSwaps` (`find-pairs`, `seat-occupancy`, `find-substitution-seats`, `find-participant-secret`, `assignment-players`, `get-outstanding-boards`), `isAbsentRow` (`board-resolution`, `find-absent-pairs`) and `MAX_PAIRS_PER_TEAM` (`find-teams-roster`). Actions `reinstate-pair`, `record-withdrawal` and `rotate-participant-secret` use `arrivalAnchorOf`.
+- Queries under [`src/db/game/queries/`](../../db/game/queries) use the occupant picks and `applySeatSwaps` (`find-pairs`, `seat-occupancy`, `find-substitution-seats`, `find-participant-secret`, `assignment-players`, `get-outstanding-boards`), `isAbsentRow` (`find-absent-pairs`), `isResolvedRow` (`get-results-summary`, `get-outstanding-boards`) and `MAX_PAIRS_PER_TEAM` (`find-teams-roster`). Actions `reinstate-pair`, `record-withdrawal` and `rotate-participant-secret` use `arrivalAnchorOf`.
 
 The kernel types the module reads and produces are in `src/model`: [`absence.ts`](../../model/absence.ts) (`Absence`, `Absences`), [`standings.ts`](../../model/standings.ts) (`OccupancyRecord`, `ParticipantStandingRow`, `WithdrawalRecord`), [`ruled-event.ts`](../../model/ruled-event.ts) (`RuledEvent`, `RuledInstance`), [`result-row.ts`](../../model/result-row.ts) and [`participants.ts`](../../model/participants.ts) (`scoredIdFor`, `baseSeatOf`). Background on the rules is in [`docs/design/seat-occupancy-handover.md`](../../../docs/design/seat-occupancy-handover.md) and [`docs/design/withdrawals-late-arrivals.md`](../../../docs/design/withdrawals-late-arrivals.md).
 
@@ -79,6 +79,7 @@ const result = scoreEvent(event, ruled, participants);
 
 - `applySeatSwaps<T extends SeatSwappable>(rows): T[]`: exchanges `ns` and `ew` on rows with `seatsSwapped` set. Returns new objects; unflagged rows are returned as they are.
 - `isAbsentRow(row, absences): boolean`: whether a row counts as resolved because a pair on it is absent, whatever the treatment. Used by queries that decide whether a board is still waiting for a result.
+- `isResolvedRow(row, absences): boolean`: whether a board row no longer needs a result: its status finalises it (the kernel's `isFinalisedBoardStatus`), its match has a ruling, or `isAbsentRow` holds. The results summary and the outstanding-boards list both use it, over the rows the kernel's `isPlayedAtTable` keeps, so the two always agree.
 
 The module also has file-internal helpers that `applyRulings` uses and `index.ts` does not export: `applySeatSwap`, `resolveAbsentRow`, `applyAbsences`, `pairsStandingsForRanking`, `participantStandings`, `resolveStandings`, `withdrawnWithNoScoredBoard` and `buildOccupantScoredIdResolver`.
 
@@ -237,6 +238,7 @@ All files are in `src/modules/rulings/`.
 - [`apply-rulings.ts`](./apply-rulings.ts): `applyRulings`, `appliesPairsAbsences`, `RulingsInput` and the per-format step order.
 - [`apply-absences.ts`](./apply-absences.ts): `applyAbsences` (rewrite or drop missed rows) and `pairsStandingsForRanking`.
 - [`absence.ts`](./absence.ts): `resolveAbsentRow`, `isAbsentRow` and the per-kind absence lookup.
+- [`resolution.ts`](./resolution.ts): `isResolvedRow` and `ResolutionRow`.
 - [`seat-swap.ts`](./seat-swap.ts): `applySeatSwap` and `applySeatSwaps`.
 - [`board-instances.ts`](./board-instances.ts): `ruledBoardInstances` and the traveller row shape.
 - [`standings.ts`](./standings.ts): `participantStandings`, `resolveStandings` and `withdrawnWithNoScoredBoard`.
@@ -249,6 +251,7 @@ Tests sit beside the code as `*.test.ts` and run in the `unit-node` project with
 
 - [`apply-rulings.test.ts`](./apply-rulings.test.ts): the traveller and the leaderboard agree on absent rows.
 - [`absence.test.ts`](./absence.test.ts): `resolveAbsentRow` and `isAbsentRow` across kinds and treatments.
+- [`resolution.test.ts`](./resolution.test.ts): `isResolvedRow` for every board status, a ruling and an absence.
 - [`seat-swap.test.ts`](./seat-swap.test.ts): swap semantics and non-mutation.
 - [`standings.test.ts`](./standings.test.ts): the §2.4.7 half-boards gate, treatment defaults, `withdrawnWithNoScoredBoard`.
 - [`handover.test.ts`](./handover.test.ts): `isSamePair`, `chooseHandover`, the team limit and both board splits.

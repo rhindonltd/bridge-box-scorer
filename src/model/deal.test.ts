@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   dealerFor,
   clockwiseFrom,
-  vulnerabilityFor,
   parsePbn,
   toPbn,
   isCompleteDeal,
@@ -52,22 +51,6 @@ describe("dealerFor", () => {
     expect(dealerFor(6)).toBe("E");
     expect(dealerFor(16)).toBe("W");
     expect(dealerFor(17)).toBe("N");
-  });
-});
-
-describe("vulnerabilityFor", () => {
-  it("follows the standard 16-board cycle", () => {
-    expect(vulnerabilityFor(1)).toBe("Love");
-    expect(vulnerabilityFor(2)).toBe("NS");
-    expect(vulnerabilityFor(3)).toBe("EW");
-    expect(vulnerabilityFor(4)).toBe("All");
-    expect(vulnerabilityFor(5)).toBe("NS");
-    expect(vulnerabilityFor(16)).toBe("EW");
-  });
-
-  it("wraps around after 16 boards", () => {
-    expect(vulnerabilityFor(17)).toBe("Love");
-    expect(vulnerabilityFor(18)).toBe("NS");
   });
 });
 

@@ -1,3 +1,4 @@
+import { isFinalisedBoardStatus } from "@/model/game-types";
 import type { ScheduleRound } from "./schedule";
 import {
   reconcileSubmissions,
@@ -154,23 +155,6 @@ export async function resolvePlayPhase(
 }
 
 /**
- * Board statuses that mean this pair has FINALISED a result on the board — it
- * has played/finished that board, so the round it belongs to is behind them.
- * CONFIRMED is the ordinary agreed result; OVERRIDDEN / CANCELLED /
- * REMOVED_TEAMS are director rulings that likewise finalise the board. (SIT_OUT
- * and HALF_AVERAGE are not played by the pair; NOT_PLAYED / PENDING_CONFIRMATION
- * are still in progress.)
- */
-const FINALISED_STATUSES = new Set([
-  "CONFIRMED",
-  "OVERRIDDEN",
-  "CANCELLED",
-  "REMOVED_TEAMS",
-  // Design §11: missed because a pair is absent (withdrew / arrived late).
-  "ABSENT",
-]);
-
-/**
  * The index of the round the player is currently on: the first round that is
  * not a completed PLAYED round. A sit-out round is NOT skipped — it is a
  * resting state the player must acknowledge on the sit-out page, so it counts
@@ -194,11 +178,7 @@ function findCurrentRoundIndex(rounds: ScheduleRound[]): number {
   // is somewhere at or after this round; it can never be sent before it.
   let lastResultIndex = -1;
   for (let i = 0; i < rounds.length; i++) {
-    if (
-      rounds[i].boardStatuses.some(
-        (b) => b.status != null && FINALISED_STATUSES.has(b.status),
-      )
-    ) {
+    if (rounds[i].boardStatuses.some((b) => isFinalisedBoardStatus(b.status))) {
       lastResultIndex = i;
     }
   }
@@ -215,9 +195,7 @@ function findCurrentRoundIndex(rounds: ScheduleRound[]): number {
     // director corrected (CONFIRMED → OVERRIDDEN) still reads as complete.
     const complete =
       round.boardStatuses.length > 0 &&
-      round.boardStatuses.every(
-        (b) => b.status != null && FINALISED_STATUSES.has(b.status),
-      );
+      round.boardStatuses.every((b) => isFinalisedBoardStatus(b.status));
     if (!complete) return i;
   }
   return -1;
@@ -246,7 +224,7 @@ async function resolveWithinRound(
   // director has ruled on, or an ABSENT one (design §11), is skipped like a
   // confirmed one: the server takes no entry for it.
   const firstUnconfirmed = round.boardStatuses.find(
-    (b) => b.status == null || !FINALISED_STATUSES.has(b.status),
+    (b) => !isFinalisedBoardStatus(b.status),
   );
 
   // No unconfirmed board → the round is complete.

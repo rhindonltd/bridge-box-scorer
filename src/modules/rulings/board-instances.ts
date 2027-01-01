@@ -1,20 +1,10 @@
 import type { Absences } from "@/model/absence";
+import { isPlayedAtTable } from "@/model/game-types";
 import type { BoardOutcome } from "@/model/score";
 import type { ResultRow } from "@/model/result-row";
 import type { RuledInstance } from "@/model/ruled-event";
 import { applySeatSwaps } from "./seat-swap";
 import { resolveAbsentRow } from "./absence";
-
-/**
- * Board statuses that are NOT a real played line and so never belong on a
- * traveller: a Swiss bye (`SIT_OUT`) and a Swiss Pairs "2 half matches"
- * compensation block (`HALF_AVERAGE`). Both carry a phantom opponent and no
- * played result, so including them would show a stray placeholder row (and let
- * a director tap a meaningless phantom row to "override"). The real half-match
- * lines (anchor vs each opponent on their own board subset) are ordinary rows
- * and are unaffected.
- */
-const NON_TRAVELLER_STATUSES = new Set(["SIT_OUT", "HALF_AVERAGE"]);
 
 /** The board-row columns the traveller view reads. */
 export type TravellerRow = Pick<
@@ -58,9 +48,11 @@ export function ruledBoardInstances(
   rows: readonly TravellerRow[],
   absences: Absences,
 ): RuledInstance[] {
-  const records = applySeatSwaps(
-    rows.filter((b) => !NON_TRAVELLER_STATUSES.has(b.status ?? "")),
-  );
+  // A Swiss bye (SIT_OUT) and a "2 half matches" block (HALF_AVERAGE) are not
+  // played lines: each carries a phantom opponent and no result, so it would
+  // show a stray placeholder row that a director could tap to "override". The
+  // real half-match lines are ordinary rows and stay.
+  const records = applySeatSwaps(rows.filter((b) => isPlayedAtTable(b.status)));
 
   const emptyOnly = new Map(
     [...absences].filter(([, absence]) => absence.kind === "EMPTY"),

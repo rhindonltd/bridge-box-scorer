@@ -35,6 +35,8 @@ export {
   type Reconciliation,
 } from "./reconcile-submissions";
 
+// Whether a pair has played a board (so may see its hands).
+export { hasPlayedBoard } from "./played-board";
 // Whether a board has a result entered.
 export { isBoardEntered } from "./round-status";
 

@@ -1,3 +1,4 @@
+import { isPlayedAtTable } from "@/model/game-types";
 import {
   opponentKey,
   type SwissPairId,
@@ -129,7 +130,7 @@ export function swissPairsHistory(
     // Sit-out / half-average compensation rows carry a phantom opponent and the
     // pair played no real boards that direction/round, matching the original
     // reducer which skipped them before bumping direction counts.
-    if (row.status === "SIT_OUT" || row.status === "HALF_AVERAGE") continue;
+    if (!isPlayedAtTable(row.status)) continue;
 
     const nsId = swissPairIdFromParticipant(row.ns, tables);
     const ewId = swissPairIdFromParticipant(row.ew, tables);

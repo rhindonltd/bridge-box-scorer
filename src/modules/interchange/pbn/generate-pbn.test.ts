@@ -123,3 +123,38 @@ describe("generatePbn", () => {
     expect(out).toContain('[Date "whenever"]');
   });
 });
+
+describe("generatePbn vulnerability and dealer tags", () => {
+  // The standard duplicate cycle, as the PBN standard spells it: board 1 =
+  // None, 2 = NS, 3 = EW, 4 = All, then rotating so that each 16-board block
+  // gives every side equal vulnerability, repeating every 16 boards.
+  const CYCLE = [
+    "None",
+    "NS",
+    "EW",
+    "All",
+    "NS",
+    "EW",
+    "All",
+    "None",
+    "EW",
+    "All",
+    "None",
+    "NS",
+    "All",
+    "None",
+    "NS",
+    "EW",
+  ];
+  const DEALERS = ["N", "E", "S", "W"];
+  const boards = Array.from({ length: 64 }, (_, i) => i + 1);
+
+  it.each(boards)(
+    "tags board %i with the standard vulnerability and dealer",
+    (board) => {
+      const pbn = generatePbn(data({ deals: new Map([[board, deal()]]) }));
+      expect(pbn).toContain(`[Vulnerable "${CYCLE[(board - 1) % 16]}"]`);
+      expect(pbn).toContain(`[Dealer "${DEALERS[(board - 1) % 4]}"]`);
+    },
+  );
+});

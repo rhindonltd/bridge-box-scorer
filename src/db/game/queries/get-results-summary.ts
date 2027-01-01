@@ -3,10 +3,8 @@ import { boards } from "@/db/game/tables/boards";
 import { matches } from "@/db/game/tables/matches";
 import { eq } from "drizzle-orm";
 import { readAbsences } from "@/db/game/queries/absences";
-import {
-  isPlayableRow,
-  isResolvedRow,
-} from "@/db/game/queries/board-resolution";
+import { isPlayedAtTable } from "@/model/game-types";
+import { isResolvedRow } from "@/modules/rulings";
 
 export interface ResultsSummary {
   /**
@@ -61,7 +59,7 @@ export async function getResultsSummary(db: Db): Promise<ResultsSummary> {
     readAbsences(db),
   ]);
 
-  const playable = rows.filter(isPlayableRow);
+  const playable = rows.filter((r) => isPlayedAtTable(r.status));
   // Finalised by status or a match-level void / mismatch ruling, or missed
   // because a pair is absent (design §11).
   const finalized = playable.filter((r) => isResolvedRow(r, absences));

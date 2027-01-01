@@ -22,6 +22,10 @@
  * Pure: no framework or I/O.
  */
 
+import {
+  isStaggerTeamCount,
+  roundsToMeetEveryTeam,
+} from "@/model/selected-movement";
 import type { Table, Tables } from "@/model/movement";
 import { boardsForSet } from "@/modules/movement-catalog/pairs/mitchell/mitchell-utils";
 
@@ -31,16 +35,6 @@ export interface StaggerTeamsSpec {
   teams: number;
   /** Boards played per round. */
   boardsPerRound: number;
-}
-
-/** The number of rounds a Stagger of `teams` teams plays. */
-export function staggerTeamsRounds(teams: number): number {
-  return teams - 1;
-}
-
-/** Whether a Stagger can be built for `teams` teams: an even count of at least 4. */
-export function isStaggerTeamCount(teams: number): boolean {
-  return Number.isInteger(teams) && teams >= 4 && teams % 2 === 0;
 }
 
 /** `x` counted round 1..n. */
@@ -72,7 +66,7 @@ export function generateStaggerTeams(spec: StaggerTeamsSpec): Tables {
   const tables: Table[] = [];
   for (let table = 1; table <= teams; table++) {
     const tableRounds: Table["rounds"] = [];
-    for (let round = 1; round <= staggerTeamsRounds(teams); round++) {
+    for (let round = 1; round <= roundsToMeetEveryTeam(teams); round++) {
       const firstStanza = round < half;
       // The round's place within its stanza, from 1.
       const k = firstStanza ? round : round - (half - 1);

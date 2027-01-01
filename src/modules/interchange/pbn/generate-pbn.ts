@@ -1,5 +1,6 @@
 import { Deal } from "@/model/common";
-import { dealerFor, toPbn, vulnerabilityFor } from "@/model/deal";
+import { dealerFor, toPbn } from "@/model/deal";
+import { getVulnerability, type Vulnerability } from "@/model/vulnerability";
 import { eventDateParts } from "@/modules/interchange/event-date";
 
 /**
@@ -57,13 +58,14 @@ export function formatPbnDate(isoDate: string): string {
 
 /**
  * The PBN standard's `Vulnerable` values: `None` (nobody vulnerable), `NS`,
- * `EW` and `All`.
+ * `EW` and `All` (both sides). The board's vulnerability is the kernel's
+ * (`getVulnerability`), the same one scoring uses; only the spelling is PBN's.
  */
-const PBN_VULNERABLE: Record<ReturnType<typeof vulnerabilityFor>, string> = {
-  Love: "None",
+const PBN_VULNERABLE: Record<Vulnerability, string> = {
+  None: "None",
   NS: "NS",
   EW: "EW",
-  All: "All",
+  Both: "All",
 };
 
 /** Render a single `[Tag "value"]` line, escaping any embedded quotes. */
@@ -86,7 +88,7 @@ function boardBlock(
     tag("Board", String(boardNumber)),
     ...SEAT_TAGS.map((seat) => tag(seat, "")),
     tag("Dealer", dealerFor(boardNumber)),
-    tag("Vulnerable", PBN_VULNERABLE[vulnerabilityFor(boardNumber)]),
+    tag("Vulnerable", PBN_VULNERABLE[getVulnerability(boardNumber)]),
     tag("Deal", toPbn(deal, dealerFor(boardNumber))),
   ];
   return lines.join("\n");

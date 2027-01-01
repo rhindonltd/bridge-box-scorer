@@ -18,6 +18,7 @@ export {
   serializeAdvisoryInputs,
   swapPairs,
   swissPairHomeSeat,
+  swissPairIdFromHomeSeat,
   type SerializableAdvisoryInputs,
   type SwissDrawInput,
   type SwissHalfMatchSeating,

@@ -1,9 +1,37 @@
 import { describe, it, expect } from "vitest";
 import {
+  BoardStatuses,
   defaultScoringTypeFor,
   isAwaitingPlayers,
+  isFinalisedBoardStatus,
+  isPlayedAtTable,
   isScoringTypeFor,
 } from "./game-types";
+describe("isFinalisedBoardStatus", () => {
+  it("settles exactly the agreed result, the director rulings and absences", () => {
+    expect(BoardStatuses.filter(isFinalisedBoardStatus)).toEqual([
+      "CONFIRMED",
+      "OVERRIDDEN",
+      "CANCELLED",
+      "REMOVED_TEAMS",
+      "ABSENT",
+    ]);
+  });
+  it("leaves a row with no status unsettled", () => {
+    expect(isFinalisedBoardStatus(null)).toBe(false);
+  });
+});
+describe("isPlayedAtTable", () => {
+  it("excludes exactly a bye and a half average block", () => {
+    expect(BoardStatuses.filter((s) => !isPlayedAtTable(s))).toEqual([
+      "SIT_OUT",
+      "HALF_AVERAGE",
+    ]);
+  });
+  it("counts a row with no status as played", () => {
+    expect(isPlayedAtTable(null)).toBe(true);
+  });
+});
 
 describe("isAwaitingPlayers", () => {
   it.each([null, "NOT_PLAYED", "PENDING_CONFIRMATION"])(

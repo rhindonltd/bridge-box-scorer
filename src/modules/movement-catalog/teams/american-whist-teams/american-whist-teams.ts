@@ -19,6 +19,10 @@
  * even count is rejected. Pure: no framework or I/O.
  */
 
+import {
+  isAmericanWhistTeamCount,
+  roundsToMeetEveryTeam,
+} from "@/model/selected-movement";
 import type { Table, Tables } from "@/model/movement";
 import { boardsForSet } from "@/modules/movement-catalog/pairs/mitchell/mitchell-utils";
 
@@ -28,16 +32,6 @@ export interface AmericanWhistTeamsSpec {
   teams: number;
   /** Boards played per round. */
   boardsPerRound: number;
-}
-
-/** The number of rounds an American Whist of `teams` teams plays. */
-export function americanWhistTeamsRounds(teams: number): number {
-  return teams - 1;
-}
-
-/** Whether an American Whist teams movement can be built for `teams` teams. */
-export function isAmericanWhistTeamCount(teams: number): boolean {
-  return Number.isInteger(teams) && teams >= 3 && teams % 2 === 1;
 }
 
 /** `n`'s position `offset` places on from `from`, in 1..n. */
@@ -67,7 +61,7 @@ export function generateAmericanWhistTeams(
     throw new Error("boardsPerRound must be a positive integer");
   }
 
-  const rounds = americanWhistTeamsRounds(teams);
+  const rounds = roundsToMeetEveryTeam(teams);
   const tables: Table[] = [];
   for (let table = 1; table <= teams; table++) {
     const tableRounds: Table["rounds"] = [];

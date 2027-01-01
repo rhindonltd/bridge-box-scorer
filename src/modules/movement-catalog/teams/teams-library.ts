@@ -1,9 +1,7 @@
+import { isThurnerTeamCount } from "@/model/selected-movement";
 import type { Table } from "@/model/movement";
 import type { StoredMovementTable } from "@/modules/movement-catalog/plan/describe-movement";
-import {
-  generateThurnerTeams,
-  isThurnerTeamCount,
-} from "@/modules/movement-catalog/teams/thurner-teams/thurner-teams";
+import { generateThurnerTeams } from "@/modules/movement-catalog/teams/thurner-teams/thurner-teams";
 
 /**
  * The stored teams movement library (TSMovements.txt). Each row of a movement

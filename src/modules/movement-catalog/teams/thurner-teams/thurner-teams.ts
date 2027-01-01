@@ -24,6 +24,10 @@
  * Pure: no framework or I/O.
  */
 
+import {
+  isThurnerTeamCount,
+  roundsToMeetEveryTeam,
+} from "@/model/selected-movement";
 import type { Table, Tables } from "@/model/movement";
 import { boardsForSet } from "@/modules/movement-catalog/pairs/mitchell/mitchell-utils";
 
@@ -33,24 +37,6 @@ export interface ThurnerTeamsSpec {
   teams: number;
   /** Boards played per round. */
   boardsPerRound: number;
-}
-
-/** The number of rounds a Thurner of `teams` teams plays. */
-export function thurnerTeamsRounds(teams: number): number {
-  return teams - 1;
-}
-
-/**
- * Whether a Thurner can be built for `teams` teams: an even count of at least
- * 6 where teams − 1 is not a multiple of 3.
- */
-export function isThurnerTeamCount(teams: number): boolean {
-  return (
-    Number.isInteger(teams) &&
-    teams >= 6 &&
-    teams % 2 === 0 &&
-    (teams - 1) % 3 !== 0
-  );
 }
 
 /** `x` counted round a circuit of `c` tables, as a table number 1..c. */
@@ -88,7 +74,7 @@ export function generateThurnerTeams(spec: ThurnerTeamsSpec): Tables {
   const circuit = teams - 1;
   const satellite = teams;
   const step = satelliteVisitorStep(circuit);
-  const rounds = thurnerTeamsRounds(teams);
+  const rounds = roundsToMeetEveryTeam(teams);
   const tables: Table[] = Array.from({ length: teams }, (_, i) => ({
     table: i + 1,
     rounds: [],

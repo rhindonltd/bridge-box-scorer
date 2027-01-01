@@ -28,7 +28,11 @@ tests.
 
 The shared kernel, `src/model`, sits below every module. It holds the plain
 types and codecs that modules and the core exchange (rows, the movement plan,
-event classification, deals, artificial scores).
+event classification, deals, artificial scores), and the few rules several
+modules share: board vulnerability (`vulnerability.ts`), which board statuses
+finalise a board or are not played at a table (`game-types.ts`), and the fixed
+teams movements' team counts and round count
+(`selected-movement/fixed-teams-specs.ts`).
 
 ## How they depend on each other
 

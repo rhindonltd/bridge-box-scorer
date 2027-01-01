@@ -16,9 +16,6 @@ import { ImpTable } from "@/modules/scoring/traveller/imp-table";
  * See {@link import("@/model/adjusted-score")} for the two encodings.
  */
 
-/** For IMP/XIMP, an assigned score maps to a fixed IMP swing per side. */
-const ASSIGNED_IMP_AWARD = ARTIFICIAL_IMP_AWARD;
-
 /** Classify a line's outcome. Real played lines score normally. */
 export type AssignedKind = "artificial" | "weighted" | "real";
 
@@ -85,16 +82,14 @@ export function neuberg(
    IMP / CROSS-IMP
 ============================================================ */
 
-/** Fixed IMP award for an artificial adjusted score, by this side's percentage. */
+/**
+ * Fixed IMP award for an artificial adjusted score, by this side's percentage:
+ * under IMP and Cross-IMP scoring an assigned score is a fixed swing per side.
+ */
 export function artificialImps(percent: number): number {
-  if (percent > AVE_PERCENT) return ASSIGNED_IMP_AWARD;
-  if (percent < AVE_PERCENT) return -ASSIGNED_IMP_AWARD;
+  if (percent > AVE_PERCENT) return ARTIFICIAL_IMP_AWARD;
+  if (percent < AVE_PERCENT) return -ARTIFICIAL_IMP_AWARD;
   return 0;
-}
-
-/** Butler IMPs for a raw score (datum-less), used to value weighted components. */
-export function componentImps(score: number): number {
-  return ImpTable.calculateImps(score);
 }
 
 /** Cross-IMPs for a raw score against a set of other raw scores (averaged). */

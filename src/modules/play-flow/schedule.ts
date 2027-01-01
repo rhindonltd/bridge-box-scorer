@@ -1,3 +1,4 @@
+import { isPlayedAtTable } from "@/model/game-types";
 import type { PlayerRecord } from "@/model/participants";
 
 /**
@@ -207,9 +208,7 @@ function assembleRound(
   // The played rows (exclude SIT_OUT and HALF_AVERAGE — neither is played by
   // this pair). The distinct opponents across the played rows decide whether
   // this is a half-match ANCHOR (two opponents) or an ordinary round (one).
-  const playedRows = rows.filter(
-    (r) => r.status !== "SIT_OUT" && r.status !== "HALF_AVERAGE",
-  );
+  const playedRows = rows.filter((r) => isPlayedAtTable(r.status));
 
   const side: "NS" | "EW" =
     (playedRows[0] ?? rows[0]).ns === assignmentId ? "NS" : "EW";
