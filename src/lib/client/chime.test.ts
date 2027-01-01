@@ -84,7 +84,7 @@ describe("chime", () => {
     expect(() => playChime()).not.toThrow();
     vi.stubGlobal(
       "AudioContext",
-      vi.fn(() => {
+      vi.fn(function () {
         throw new Error("no audio");
       }),
     );

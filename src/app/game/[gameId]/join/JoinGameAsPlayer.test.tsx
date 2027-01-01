@@ -109,14 +109,19 @@ describe("JoinGameAsPlayer", () => {
   });
 
   it("falls through to the picker when the token vanishes before verification", async () => {
-    // The first read (the external-store snapshot) sees a token; by the time
-    // the effect re-reads it, it has been cleared.
+    // The render sees a token; by the time the effect re-reads it, it has been
+    // cleared. React reads the external-store snapshot twice while rendering
+    // (to check it is stable), so the token has to show on both of those reads.
+    const token = { startingPosition: "A5NS", token: "secret" };
     mockGetPlayerToken
-      .mockReturnValueOnce({ startingPosition: "A5NS", token: "secret" })
+      .mockReturnValueOnce(token)
+      .mockReturnValueOnce(token)
       .mockReturnValue(null);
     render(<JoinGameAsPlayer />);
     expect(mockVerifySeatHeld).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+    // With no token left to verify, the player is sent on to pick a seat.
+    expect(screen.getByTestId("select-seat")).toBeInTheDocument();
   });
 
   it("ignores a verification result that arrives after unmount", async () => {
