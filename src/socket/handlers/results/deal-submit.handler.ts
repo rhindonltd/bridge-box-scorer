@@ -12,7 +12,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /**
  * A deal payload is the four hands keyed by direction, each a list of card
@@ -85,7 +85,7 @@ export function registerDealSubmitHandler(socket: Socket, io: Server) {
         ack({ success: true, data: { stored: result.status === "inserted" } });
 
         if (result.status === "inserted") {
-          await broadcastResultsChanged(io, gameId);
+          notifyGameChanged(gameId, ["results"], io);
         }
       },
     },

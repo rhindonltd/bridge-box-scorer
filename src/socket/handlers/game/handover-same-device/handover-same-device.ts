@@ -11,8 +11,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /** A newly-entered player on the arriving real pair. */
 const playerSchema = z.object({
@@ -86,8 +85,7 @@ export function registerHandoverSameDeviceHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: { key } });
 
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
+        notifyGameChanged(gameId, ["participants", "results"], io);
       },
     },
   );

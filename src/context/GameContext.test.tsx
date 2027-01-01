@@ -1,57 +1,82 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
 
-const mockUseSWR = vi.fn();
-const globalMutate = vi.fn();
-vi.mock("swr", () => ({
-  default: (...args: unknown[]) => mockUseSWR(...args),
-  mutate: (...args: unknown[]) => globalMutate(...args),
-}));
-
-const socketOn = vi.fn();
-const socketOff = vi.fn();
-const socketEmit = vi.fn();
-vi.mock("@/lib/client/socket", () => ({
-  getSocket: () => ({ on: socketOn, off: socketOff, emit: socketEmit }),
-}));
-
-const mockFetcher = vi.fn();
-vi.mock("@/lib/client/fetcher", () => ({
-  fetcher: (...args: unknown[]) => mockFetcher(...args),
-  unwrapFetcher:
-    (key: string) =>
-    async (...args: unknown[]) => {
-      const result = (await mockFetcher(...args)) as Record<string, unknown>;
-      return result[key];
+/**
+ * Real SWR (a fresh cache per test) and the real `useLiveGameData`; only the
+ * socket and the HTTP read are faked, so a test can deliver the server's
+ * notifications and choose what the server answers.
+ */
+const socket = vi.hoisted(() => {
+  const listeners = new Map<string, Set<(payload?: unknown) => void>>();
+  return {
+    connected: true,
+    listeners,
+    on(event: string, fn: (payload?: unknown) => void) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(fn);
     },
+    off(event: string, fn: (payload?: unknown) => void) {
+      listeners.get(event)?.delete(fn);
+    },
+    fire(event: string, payload?: unknown) {
+      for (const fn of [...(listeners.get(event) ?? [])]) fn(payload);
+    },
+    emit: vi.fn(),
+    joins: [] as unknown[],
+  };
+});
+vi.mock("@/lib/client/socket", () => ({
+  getSocket: () => socket,
+  emitWithAck: async (event: string, payload: unknown) => {
+    socket.joins.push([event, payload]);
+  },
+}));
+const readGame = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/client/fetcher", () => ({
+  unwrapFetcher: () => readGame,
 }));
 
 import { GameProvider, useGame, useRequiredGame } from "./GameContext";
 import { SocketEvents } from "@/socket/socket-events";
-import { swrKeys } from "@/swr/swr-keys";
+import { ApiError } from "@/lib/client/api-request";
 import type { BridgeGame } from "@/db/game-index/schema";
 
 const initialGame = { gameId: "g1", eventName: "Monday Pairs" } as BridgeGame;
-const mutate = vi.fn();
+const renamed = { ...initialGame, eventName: "Tuesday Pairs" };
 
-function wrapper(children: ReactNode) {
-  return <GameProvider initialGame={initialGame}>{children}</GameProvider>;
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <SWRConfig
+      value={{
+        provider: () => new Map(),
+        dedupingInterval: 0,
+        revalidateOnFocus: false,
+        shouldRetryOnError: false,
+      }}
+    >
+      <GameProvider initialGame={initialGame}>{children}</GameProvider>
+    </SWRConfig>
+  );
 }
 
-function handlerFor(event: string) {
-  const call = socketOn.mock.calls.find((c) => c[0] === event);
-  return call![1] as (payload?: { game: BridgeGame }) => void;
+/** The hook as a screen reads it (SWR re-renders only for fields read). */
+function useGameAsScreen() {
+  const { game, isLoading } = useGame();
+  return { game, isLoading };
 }
+
+const changed = (topics: string[], gameId = "g1") =>
+  act(() => socket.fire(SocketEvents.GAME_CHANGED, { gameId, topics }));
 
 describe("GameContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseSWR.mockReturnValue({
-      data: initialGame,
-      isLoading: false,
-      mutate,
-    });
+    socket.listeners.clear();
+    socket.joins.length = 0;
+    socket.connected = true;
+    readGame.mockResolvedValue(initialGame);
   });
 
   it("throws when useGame is used outside a provider", () => {
@@ -60,104 +85,88 @@ describe("GameContext", () => {
     );
   });
 
-  it("exposes the game and joins/leaves the game room", () => {
-    const { result, unmount } = renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
+  it("starts from the server layout's snapshot, joins the room and reads again", async () => {
+    readGame.mockResolvedValue(renamed);
+    const { result } = renderHook(useGameAsScreen, { wrapper });
     expect(result.current.game).toEqual(initialGame);
-    expect(socketEmit).toHaveBeenCalledWith(SocketEvents.JOIN_GAME, {
-      gameId: "g1",
-    });
+    await waitFor(() => expect(result.current.game).toEqual(renamed));
+    expect(socket.joins).toEqual([[SocketEvents.JOIN_GAME, { gameId: "g1" }]]);
+    expect(readGame).toHaveBeenCalledWith("/api/games/g1");
+  });
 
+  it("reads the game again when its setup changes, and not for other topics or games", async () => {
+    const { result } = renderHook(useGameAsScreen, { wrapper });
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
+    readGame.mockResolvedValue(renamed);
+    changed(["results"]);
+    changed(["game"], "other-game");
+    await new Promise((r) => setTimeout(r, 250));
+    expect(readGame).toHaveBeenCalledTimes(1);
+    changed(["game"]);
+    await waitFor(() => expect(result.current.game).toEqual(renamed));
+    expect(readGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no game once it is deleted (the read answers 404), rather than the starting snapshot", async () => {
+    const { result } = renderHook(useGameAsScreen, { wrapper });
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
+    readGame.mockRejectedValue(new ApiError("Game not found", 404));
+    changed(["game"]);
+    await waitFor(() => expect(result.current.game).toBeNull());
+  });
+
+  it("keeps the game it has when a read fails for another reason", async () => {
+    const { result } = renderHook(useGameAsScreen, { wrapper });
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
+    readGame.mockRejectedValue(new ApiError("Could not load", 500));
+    changed(["game"]);
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(2));
+    expect(result.current.game).toEqual(initialGame);
+  });
+
+  it("finds a deletion made while it was offline when it reconnects", async () => {
+    const { result } = renderHook(useGameAsScreen, { wrapper });
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
+    readGame.mockRejectedValue(new ApiError("Game not found", 404));
+    act(() => socket.fire(SocketEvents.CONNECT));
+    await waitFor(() => expect(result.current.game).toBeNull());
+    expect(socket.joins).toHaveLength(2);
+  });
+
+  it("leaves the game's room on unmount and stops listening", async () => {
+    const { unmount } = renderHook(useGameAsScreen, { wrapper });
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
     unmount();
-    expect(socketEmit).toHaveBeenCalledWith(SocketEvents.LEAVE_GAME, {
+    expect(socket.emit).toHaveBeenCalledWith(SocketEvents.LEAVE_GAME, {
       gameId: "g1",
     });
+    expect(socket.listeners.get(SocketEvents.GAME_CHANGED)?.size ?? 0).toBe(0);
+    expect(socket.listeners.get(SocketEvents.CONNECT)?.size ?? 0).toBe(0);
   });
 
-  it("useRequiredGame returns the game when present", () => {
-    const { result } = renderHook(() => useRequiredGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
+  it("useRequiredGame returns the game while it is read again, and after", async () => {
+    const { result } = renderHook(() => useRequiredGame(), { wrapper });
+    expect(result.current.game).toEqual(initialGame);
+    // The read on mount must not count as loading: the snapshot is on screen.
+    await waitFor(() => expect(readGame).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 20));
     expect(result.current.game).toEqual(initialGame);
   });
 
-  it("useRequiredGame throws when the game is not yet available", () => {
-    mockUseSWR.mockReturnValue({ data: undefined, isLoading: true, mutate });
-
-    expect(() =>
-      renderHook(() => useRequiredGame(), {
-        wrapper: ({ children }) => wrapper(children),
-      }),
-    ).toThrow(/Game is not available/);
-  });
-
-  it("gameFetcher unwraps the { game } envelope from the HTTP response", async () => {
-    renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    // The fetcher SWR was configured with (2nd useSWR arg).
-    const passedFetcher = mockUseSWR.mock.calls[0][1] as (
-      url: string,
-    ) => Promise<BridgeGame>;
-    mockFetcher.mockResolvedValue({ game: initialGame });
-
-    await expect(passedFetcher("/api/game/g1")).resolves.toEqual(initialGame);
-    expect(mockFetcher).toHaveBeenCalledWith("/api/game/g1");
-  });
-
-  it("re-joins the game room on reconnect", () => {
-    renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    socketEmit.mockClear();
-    act(() => handlerFor(SocketEvents.CONNECT)());
-    expect(socketEmit).toHaveBeenCalledWith(SocketEvents.JOIN_GAME, {
-      gameId: "g1",
-    });
-  });
-
-  it("merges pushed GAME_UPDATED payloads into the SWR cache without revalidating", () => {
-    renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    const updated = { gameId: "g1", eventName: "Tuesday Pairs" } as BridgeGame;
-    act(() => handlerFor(SocketEvents.GAME_UPDATED)({ game: updated }));
-    // The shared socket→SWR sync writes the pushed game into the game key's
-    // cache entry without revalidating (the `false` flag).
-    expect(globalMutate).toHaveBeenCalledWith(
-      swrKeys.game("g1"),
-      updated,
-      false,
+  it("useRequiredGame throws once the game is gone", async () => {
+    readGame.mockRejectedValue(new ApiError("Game not found", 404));
+    const { result } = renderHook(
+      () => {
+        try {
+          return useRequiredGame();
+        } catch (err) {
+          return err as Error;
+        }
+      },
+      { wrapper },
     );
-  });
-
-  it("ignores a GAME_UPDATED payload that carries no game", () => {
-    renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    act(() =>
-      handlerFor(SocketEvents.GAME_UPDATED)(
-        {} as unknown as { game: BridgeGame },
-      ),
+    await waitFor(() =>
+      expect(result.current).toEqual(new Error("Game is not available")),
     );
-    expect(globalMutate).not.toHaveBeenCalled();
-  });
-
-  it("clears the game from the cache on GAME_DELETED (so the screen shows not-found)", () => {
-    renderHook(() => useGame(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    act(() => handlerFor(SocketEvents.GAME_DELETED)({ gameId: "g1" } as never));
-    // The game was deleted: the cache is set to null without revalidating (a
-    // refetch would 404). GameContext.int.test.tsx checks, with real SWR, that
-    // `game` then becomes null.
-    expect(globalMutate).toHaveBeenCalledWith(swrKeys.game("g1"), null, false);
   });
 });

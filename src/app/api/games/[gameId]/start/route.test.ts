@@ -2,10 +2,10 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
   type TestGameDetails,
-  resultsChanged,
 } from "@/db/test/route-fixture";
 import { afterEach, describe, it, expect, vi } from "vitest";
 // The real actions, which single tests make fail to reach the failure paths.
@@ -75,11 +75,11 @@ describe("POST /api/games/[gameId]/start", () => {
     expect((await findGameById(gameId))?.eventDate).toBe(
       localDateOnly(new Date()),
     );
-    expect(broadcasts()).toContainEqual(
-      expect.objectContaining({ room: `game:${gameId}` }),
-    );
-    // The boards now exist, so every results screen asks again.
-    expect(broadcasts()).toContainEqual(resultsChanged(gameId));
+    // One notice: the game's screens move into the running game, and the
+    // boards now exist, so every results screen asks again.
+    expect(broadcasts().filter((b) => b.room === `game:${gameId}`)).toEqual([
+      gameChanged(gameId, ["game", "results"]),
+    ]);
   });
   it("promotes a timer configured during setup into a running one", async () => {
     const { gameId, directorToken } = await startableGame();

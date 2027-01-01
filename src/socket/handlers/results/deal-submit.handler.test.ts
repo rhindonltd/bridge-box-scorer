@@ -16,14 +16,14 @@ vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { insertDealIfAbsent } from "@/db/games/actions/set-deal";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerDealSubmitHandler } from "./deal-submit.handler";
 import { SocketEvents } from "@/socket/socket-events";
 import type { Card, Deal, Rank } from "@/model/common";
@@ -92,7 +92,7 @@ describe("registerDealSubmitHandler", () => {
 
     expect(insertDealIfAbsent).toHaveBeenCalledWith({}, 5, validPayload.deal);
     expect(cb).toHaveBeenCalledWith({ success: true, data: { stored: true } });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("acks stored:false and does not broadcast when a deal already exists", async () => {
@@ -105,7 +105,7 @@ describe("registerDealSubmitHandler", () => {
     await handler(validPayload, cb);
 
     expect(cb).toHaveBeenCalledWith({ success: true, data: { stored: false } });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects an unauthenticated player", async () => {
@@ -118,7 +118,7 @@ describe("registerDealSubmitHandler", () => {
     await handler(validPayload, cb);
 
     expect(insertDealIfAbsent).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects an incomplete deal without touching the db", async () => {
@@ -184,6 +184,6 @@ describe("registerDealSubmitHandler", () => {
       success: false,
       error: "Failed to save deal",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

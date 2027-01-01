@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getSocket, emitWithAck } from "@/lib/client/socket";
+import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { Deal } from "@/model/common";
 import { getPlayerToken } from "@/lib/client/player-token";
@@ -12,7 +12,6 @@ import {
   type PlayState,
   type Schedule,
 } from "@/modules/play-flow";
-import { seatSection, useBoardResultEvents } from "./use-board-result-events";
 import { usePlayStateSync } from "./use-play-state-sync";
 import { useResolvedSchedule } from "./use-resolved-schedule";
 
@@ -44,9 +43,12 @@ type PayloadlessActionType =
  *
  * Every transition goes through the pure `playReducer` from
  * `@/modules/play-flow`, against the latest schedule. The pieces around it:
- * - `useResolvedSchedule` fetches the server's view of the seat;
- * - `usePlayStateSync` decides when that view replaces the local state;
- * - `useBoardResultEvents` applies the server's verdict on each result.
+ * - `useResolvedSchedule` reads the server's view of the seat over HTTP, and
+ *   reads it again after each `game:changed` that concerns the seat and on
+ *   reconnect;
+ * - `usePlayStateSync` decides how each read changes the local state: it is
+ *   where the server's verdict on a result (confirmed, a clash, a ruling)
+ *   reaches the screen.
  * This hook adds the actions that send something to the server: submitting a
  * result, withdrawing it to correct it, and submitting a deal.
  */
@@ -60,7 +62,7 @@ export function usePlayFlow(
     state: "loading",
   });
 
-  const { resolved, schedule, waitingToStart, refreshResolved } =
+  const { resolved, schedule, section, waitingToStart, refreshResolved } =
     useResolvedSchedule(gameId, seat, handEntryEnabled, teamRoundResults);
 
   // The latest schedule in a ref, so the socket listeners and `dispatch` stay
@@ -76,35 +78,17 @@ export function usePlayFlow(
     setPlayState((prev) => playReducer(prev, action, scheduleRef.current));
   }, []);
 
-  usePlayStateSync(gameId, seat, resolved, setPlayState, refreshResolved);
-  useBoardResultEvents(seatSection(seat), dispatch, refreshResolved);
-
-  // Re-read the seat's position from the server and show it. Used when a
-  // submitted result gets no confirmation to wait for: the server refused it
-  // (the board already has a result, or is not this pair's), or never answered
-  // (the server restarted mid-submit). The server knows whether the entry was
-  // stored, so the seat lands on waiting or back on entering accordingly.
+  // Re-read the seat's position from the server and show it, replacing the
+  // local one. Used when a submitted result gets no confirmation to wait for:
+  // the server refused it (the board already has a result, or is not this
+  // pair's), or never answered (the server restarted mid-submit). The server
+  // knows whether the entry was stored, so the seat lands on waiting or back on
+  // entering accordingly. Also used after a schedule change.
   const resync = useCallback(async () => {
     const fresh = await refreshResolved();
     if (fresh) setPlayState(playStateFromResolved(fresh));
   }, [refreshResolved]);
-
-  // A seat waiting on a confirmation when its connection comes back may have
-  // missed the confirmation, or failed to re-read while offline: re-read now.
-  const playStateRef = useRef(playState);
-  useEffect(() => {
-    playStateRef.current = playState;
-  }, [playState]);
-  useEffect(() => {
-    const socket = getSocket();
-    const onReconnect = () => {
-      if (playStateRef.current.state === "waiting") void resync();
-    };
-    socket.on(SocketEvents.CONNECT, onReconnect);
-    return () => {
-      socket.off(SocketEvents.CONNECT, onReconnect);
-    };
-  }, [resync]);
+  usePlayStateSync(gameId, seat, section, resolved, setPlayState, resync);
 
   /*
    * Submit a result. The board the player entered in the wizard is
@@ -158,8 +142,8 @@ export function usePlayFlow(
    * must drop this side's pending submission FIRST (otherwise it would still
    * reconcile against the other pair's entry); only when that succeeds do we
    * return to contract entry. A rejection (e.g. the board was confirmed in the
-   * meantime) propagates to the caller; BOARD_CONFIRMED then moves the player
-   * on in the normal way.
+   * meantime) propagates to the caller; the next read of the play state then
+   * moves the player on in the normal way.
    */
   const withdrawSubmission = useCallback(async () => {
     const currentSchedule = scheduleRef.current;

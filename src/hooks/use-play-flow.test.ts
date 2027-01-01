@@ -67,8 +67,60 @@ function enteringPhase(
  * phase and then dispatch.
  */
 function withResolved(resolved: unknown) {
+  lastResolved = resolved as ResolvedPlayState | undefined;
   mockUseSWR.mockReturnValue({ data: resolved, mutate: mockRefreshResolved });
 }
+/** The play state the last {@link withResolved} gave. */
+let lastResolved: ResolvedPlayState | undefined;
+/**
+ * The server's next answer for the seat, as a fresh read brings it: the same
+ * rounds with `boards` now given `status` (a confirmation or a ruling).
+ */
+function serverSettles(
+  rerender: () => void,
+  boards: number[],
+  status = "CONFIRMED",
+) {
+  const current = lastResolved!;
+  withResolved({
+    ...current,
+    rounds: current.rounds.map((r) => ({
+      ...r,
+      boardStatuses: r.boardStatuses.map((b) =>
+        boards.includes(b.boardNumber) ? { ...b, status } : b,
+      ),
+    })),
+  });
+  act(() => rerender());
+}
+/** The server's next answer: both pairs' entries for a board disagree. */
+function serverSeesClash(
+  rerender: () => void,
+  clash: Omit<Extract<WithinRoundPosition, { at: "mismatch" }>, "at">,
+  roundIndex = 0,
+) {
+  withResolved({
+    ...lastResolved!,
+    phase: {
+      kind: "round",
+      roundIndex,
+      position: { at: "mismatch", ...clash },
+    },
+  });
+  act(() => rerender());
+}
+/** Deliver a `game:changed` notification to the hook's listeners. */
+function notify(payload: object) {
+  for (const [event, handler] of socketOn.mock.calls) {
+    if (event === SocketEvents.GAME_CHANGED) {
+      act(() => (handler as (p: object) => void)({ gameId: "g1", ...payload }));
+    }
+  }
+}
+/** Longer than the coalescing window of `useLiveGameData`. */
+const AFTER_WINDOW_MS = 150;
+const waitPastWindow = () =>
+  act(() => new Promise((r) => setTimeout(r, AFTER_WINDOW_MS)));
 
 /** The SWR `mutate` (revalidate) returned for the play-state key. */
 const mockRefreshResolved = vi.fn();
@@ -87,7 +139,11 @@ function withEnteringRound(rounds: ReturnType<typeof round>[], roundIndex = 0) {
 /** Simulate the play-state fetch failing with a given HTTP status. */
 function withResolvedError(status: number) {
   const error = Object.assign(new Error("fetch failed"), { status });
-  mockUseSWR.mockReturnValue({ data: undefined, error });
+  mockUseSWR.mockReturnValue({
+    data: undefined,
+    error,
+    mutate: mockRefreshResolved,
+  });
 }
 
 describe("usePlayFlow", () => {
@@ -123,20 +179,28 @@ describe("usePlayFlow", () => {
     expect(result.current.waitingToStart).toBe(false);
   });
 
-  it("revalidates the play state when the game is updated (e.g. started)", () => {
+  it("reads the play state again when the game's setup changes (e.g. it started)", async () => {
     withResolvedError(404);
     renderHook(() => usePlayFlow("g1", "A1NS"));
-
-    const call = socketOn.mock.calls.find(
-      (c) => c[0] === SocketEvents.GAME_UPDATED,
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      "/api/games/g1/play-state/A1NS",
+      expect.any(Function),
+      expect.anything(),
     );
-    expect(call).toBeTruthy();
-
-    // Firing GAME_UPDATED revalidates the seat's play-state key so a waiting
-    // player advances into play without a manual refresh.
-    const handler = call![1] as () => void;
-    handler();
-    expect(mockMutate).toHaveBeenCalledWith("/api/games/g1/play-state/A1NS");
+    notify({ topics: ["game"] });
+    await waitPastWindow();
+    expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ["the seating", ["participants"]],
+    ["a clash at a table", ["entries"]],
+    ["a result", ["results"]],
+  ])("reads the play state again for %s in its section", async (_, topics) => {
+    withEnteringRound([round(1, [1, 2])]);
+    renderHook(() => usePlayFlow("g1", "A1NS"));
+    notify({ topics, sections: ["A"] });
+    await waitPastWindow();
+    expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
   });
 
   it("starts on the round the server resolved as current", () => {
@@ -233,23 +297,27 @@ describe("usePlayFlow", () => {
     });
   });
 
-  it("ignores another section's mismatch at the same table and round", () => {
+  it("does not read again for another section's results or clashes", async () => {
     withEnteringRound([round(1, [1, 2])]);
     const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
     act(() => result.current.handleEnterRound());
     act(() => result.current.submitResult(1, "3NTN="));
-    act(() =>
-      onMismatchHandler()({
-        section: "B",
-        roundNumber: 1,
-        tableNumber: 1,
-        nsBoardNumber: 1,
-        nsResult: "3NTN=",
-        ewBoardNumber: 1,
-        ewResult: "3NTN+1",
-      }),
-    );
+    notify({ topics: ["results"], sections: ["B"] });
+    notify({ topics: ["entries"], sections: ["B"] });
+    notify({ topics: ["results"], gameId: "other-game" });
+    await waitPastWindow();
+    expect(mockRefreshResolved).not.toHaveBeenCalled();
     expect(result.current.playState.state).toBe("waiting");
+  });
+  it("a malformed seat follows only notifications that name no section", async () => {
+    withEnteringRound([round(1, [1, 2])]);
+    renderHook(() => usePlayFlow("g1", "not-a-seat"));
+    notify({ topics: ["results"], sections: ["A"] });
+    await waitPastWindow();
+    expect(mockRefreshResolved).not.toHaveBeenCalled();
+    notify({ topics: ["results"] });
+    await waitPastWindow();
+    expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
   });
 
   it("enters a round then submits a result, emitting SUBMIT_RESULT", () => {
@@ -345,27 +413,41 @@ describe("usePlayFlow", () => {
       expect(result.current.playState.state).toBe("waiting");
     });
 
-    it("re-reads its position on reconnect while waiting", async () => {
-      const { result } = submitAwaitingAnswer();
-      mockRefreshResolved.mockResolvedValueOnce(movedOn);
-      const onConnect = socketOn.mock.calls.filter(
-        (c) => c[0] === SocketEvents.CONNECT,
-      );
-      await act(async () => onConnect.at(-1)![1]());
-      expect(result.current.playState).toEqual(
-        playStateFromResolved(movedOn as never),
-      );
-    });
-
-    it("ignores a reconnect when not waiting on a result", async () => {
-      withEnteringRound([round(1, [1, 2])]);
-      renderHook(() => usePlayFlow("g1", "A1NS"));
+    it("reads its position again on reconnect, and moves on if the board was settled meanwhile", async () => {
+      const { result, rerender } = submitAwaitingAnswer();
+      mockEmitWithAck.mockResolvedValue(undefined);
       mockRefreshResolved.mockClear();
       const onConnect = socketOn.mock.calls.filter(
         (c) => c[0] === SocketEvents.CONNECT,
       );
-      await act(async () => onConnect.at(-1)![1]());
-      expect(mockRefreshResolved).not.toHaveBeenCalled();
+      await act(async () => {
+        for (const [, handler] of onConnect) await handler();
+      });
+      // It rejoins the game's room, then reads again.
+      expect(mockEmitWithAck).toHaveBeenCalledWith(SocketEvents.JOIN_GAME, {
+        gameId: "g1",
+      });
+      expect(mockRefreshResolved).toHaveBeenCalled();
+      // The confirmation it missed is in the answer.
+      serverSettles(rerender, [1]);
+      expect(result.current.playState).toEqual({
+        state: "boardResults",
+        roundIndex: 0,
+        boardIndex: 0,
+      });
+    });
+
+    it("keeps a seat that is entering a round where it is after a reconnect read", async () => {
+      withEnteringRound([round(1, [1, 2])]);
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      act(() => result.current.handleEnterRound());
+      withEnteringRound([round(1, [1, 2])]);
+      act(() => rerender());
+      expect(result.current.playState).toEqual({
+        state: "enterContract",
+        roundIndex: 0,
+        boardIndex: 0,
+      });
     });
   });
 
@@ -424,89 +506,36 @@ describe("usePlayFlow", () => {
     );
   });
 
-  it("registers and cleans up board socket listeners", () => {
+  it("listens for game:changed and stops on unmount", () => {
     withEnteringRound([round(1, [1])]);
-
     const { unmount } = renderHook(() => usePlayFlow("g1", "A1NS"));
-    expect(socketOn).toHaveBeenCalledWith(
-      SocketEvents.BOARD_CONFIRMED,
-      expect.any(Function),
-    );
-    expect(socketOn).toHaveBeenCalledWith(
-      SocketEvents.BOARD_MISMATCH,
-      expect.any(Function),
-    );
-
-    expect(socketOn).toHaveBeenCalledWith(
-      SocketEvents.BOARD_RULED,
-      expect.any(Function),
-    );
+    const listening = socketOn.mock.calls
+      .filter((c) => c[0] === SocketEvents.GAME_CHANGED)
+      .map((c) => c[1]);
+    // One for the play-state read, one for schedule changes.
+    expect(listening).toHaveLength(2);
     unmount();
-    expect(socketOff).toHaveBeenCalledWith(
-      SocketEvents.BOARD_CONFIRMED,
-      expect.any(Function),
-    );
-    expect(socketOff).toHaveBeenCalledWith(
-      SocketEvents.BOARD_RULED,
-      expect.any(Function),
-    );
-  });
-
-  // --- Helpers for driving the socket-handler + state-machine paths. ---
-
-  type Handler = (payload: unknown) => void;
-
-  function getHandler(event: string): Handler {
-    const call = socketOn.mock.calls.find((c) => c[0] === event);
-    if (!call) throw new Error(`no handler registered for ${event}`);
-    return call[1] as Handler;
-  }
-
-  const onConfirmedHandler = () => getHandler(SocketEvents.BOARD_CONFIRMED);
-  const onMismatchHandler = () => getHandler(SocketEvents.BOARD_MISMATCH);
-
-  describe("BOARD_RULED socket handler", () => {
-    it("moves a seat waiting on the ruled board on, as a confirmation does", () => {
-      withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-      act(() => result.current.handleEnterRound());
-      act(() => result.current.submitResult(1, "3NTN="));
-      mockRefreshResolved.mockClear();
-      act(() =>
-        getHandler(SocketEvents.BOARD_RULED)({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
+    for (const handler of listening) {
+      expect(socketOff).toHaveBeenCalledWith(
+        SocketEvents.GAME_CHANGED,
+        handler,
       );
-      expect(result.current.playState).toEqual({
-        state: "boardResults",
-        roundIndex: 0,
-        boardIndex: 0,
-      });
-      expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
-    });
+    }
   });
-  describe("BOARD_CONFIRMED socket handler", () => {
-    it("transitions a matching waiting board to boardResults", () => {
-      withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
 
+  describe("when a fresh read says the board it is waiting on is settled", () => {
+    it.each([
+      ["both pairs agreed", "CONFIRMED"],
+      ["the director overrode it", "OVERRIDDEN"],
+      ["the director cancelled it", "CANCELLED"],
+      ["the director removed the teams board", "REMOVED_TEAMS"],
+    ])("shows the board's results when %s", (_, status) => {
+      withEnteringRound([round(1, [1, 2])]);
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
       expect(result.current.playState.state).toBe("waiting");
-
-      const onConfirmed = onConfirmedHandler();
-      act(() =>
-        onConfirmed({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
-
+      serverSettles(rerender, [1], status);
       expect(result.current.playState).toEqual({
         state: "boardResults",
         roundIndex: 0,
@@ -514,150 +543,54 @@ describe("usePlayFlow", () => {
       });
     });
 
-    it("revalidates the schedule so the confirmed board drops off the board picker", () => {
+    it("moves on from a clash when the board is then settled", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-      mockRefreshResolved.mockClear();
-
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
-      act(() =>
-        onConfirmedHandler()({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
-
-      expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
-      // A plain revalidation must not reset the local position.
+      serverSeesClash(rerender, {
+        boardNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "3NTN=",
+        ewBoardNumber: 1,
+        ewResult: "3NTN+1",
+      });
+      expect(result.current.playState.state).toBe("mismatch");
+      serverSettles(rerender, [1], "OVERRIDDEN");
       expect(result.current.playState.state).toBe("boardResults");
     });
 
-    it("ignores another section's confirmation at the same table, round and board", () => {
-      // Sections share table and board numbers: section B's table 1 confirming
-      // board 1 says nothing about this section A seat.
+    it("leaves a seat that is not waiting on it alone", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-      mockRefreshResolved.mockClear();
-      act(() => result.current.handleEnterRound());
-      act(() => result.current.submitResult(1, "3NTN="));
-      act(() =>
-        onConfirmedHandler()({
-          section: "B",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
-      expect(result.current.playState.state).toBe("waiting");
-      expect(mockRefreshResolved).not.toHaveBeenCalled();
-    });
-
-    it("ignores a confirmation while not waiting/mismatch", () => {
-      withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      // Still in roundInfo, not waiting.
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       expect(result.current.playState.state).toBe("roundInfo");
-      const onConfirmed = onConfirmedHandler();
-      act(() =>
-        onConfirmed({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
+      serverSettles(rerender, [1]);
       expect(result.current.playState.state).toBe("roundInfo");
     });
 
-    it("ignores a confirmation for a different round/table", () => {
+    it("keeps waiting when another board is settled", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
-
-      const onConfirmed = onConfirmedHandler();
-      // Wrong round number.
-      act(() =>
-        onConfirmed({
-          section: "A",
-          roundNumber: 99,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
+      serverSettles(rerender, [2]);
       expect(result.current.playState.state).toBe("waiting");
-    });
-
-    it("ignores a confirmation for a different board", () => {
-      withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      act(() => result.current.handleEnterRound());
-      act(() => result.current.submitResult(1, "3NTN="));
-
-      const onConfirmed = onConfirmedHandler();
-      // Right round/table, wrong board.
-      act(() =>
-        onConfirmed({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 2,
-        }),
-      );
-      expect(result.current.playState.state).toBe("waiting");
-    });
-
-    it("no-ops when the schedule ref is null", () => {
-      // A resolved object without rounds => hook keeps scheduleRef null.
-      withResolved({
-        assignmentId: "A1",
-        side: "NS",
-        phase: { kind: "complete" },
-      });
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      expect(result.current.schedule).toBeNull();
-      const onConfirmed = onConfirmedHandler();
-      act(() =>
-        onConfirmed({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
-      // schedule ref null; nothing to transition.
-      expect(result.current.playState.state).toBe("gameComplete");
     });
   });
 
-  describe("BOARD_MISMATCH socket handler", () => {
-    it("transitions a matching waiting board to mismatch", () => {
+  describe("when a fresh read says both pairs' entries disagree", () => {
+    it("shows the clash to a seat waiting on that board", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
-
-      const onMismatch = onMismatchHandler();
-      act(() =>
-        onMismatch({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "3NTN=",
-          ewBoardNumber: 1,
-          ewResult: "3NTN+1",
-        }),
-      );
-
+      serverSeesClash(rerender, {
+        boardNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "3NTN=",
+        ewBoardNumber: 1,
+        ewResult: "3NTN+1",
+      });
       expect(result.current.playState).toEqual({
         state: "mismatch",
         roundIndex: 0,
@@ -669,89 +602,68 @@ describe("usePlayFlow", () => {
       });
     });
 
-    it("ignores a mismatch while not waiting", () => {
+    it("leaves a seat that has not entered its result alone", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      const onMismatch = onMismatchHandler();
-      act(() =>
-        onMismatch({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "x",
-          ewBoardNumber: 1,
-          ewResult: "y",
-        }),
-      );
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      serverSeesClash(rerender, {
+        boardNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "x",
+        ewBoardNumber: 1,
+        ewResult: "y",
+      });
       expect(result.current.playState.state).toBe("roundInfo");
     });
+  });
 
-    it("ignores a mismatch for a different round/table", () => {
+  describe("an answer older than what the seat has seen", () => {
+    it("never moves a waiting seat back to entering its result", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
-
-      const onMismatch = onMismatchHandler();
-      act(() =>
-        onMismatch({
-          section: "A",
-          roundNumber: 99,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "x",
-          ewBoardNumber: 1,
-          ewResult: "y",
-        }),
-      );
-      expect(result.current.playState.state).toBe("waiting");
+      // A read that started before the entry was stored lands afterwards.
+      withEnteringRound([round(1, [1, 2])]);
+      act(() => rerender());
+      expect(result.current.playState).toMatchObject({
+        state: "waiting",
+        boardIndex: 0,
+      });
     });
 
-    it("no-ops when the schedule ref is null", () => {
-      withResolved({
-        assignmentId: "A1",
-        side: "NS",
-        phase: { kind: "complete" },
+    it("never moves a seat on its board's results back to a clash or to waiting", () => {
+      withEnteringRound([round(1, [1, 2])]);
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      act(() => result.current.handleEnterRound());
+      act(() => result.current.submitResult(1, "3NTN="));
+      serverSettles(rerender, [1]);
+      expect(result.current.playState.state).toBe("boardResults");
+      // The clash read, overtaken by the confirmation, lands last.
+      serverSeesClash(rerender, {
+        boardNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "3NTN=",
+        ewBoardNumber: 1,
+        ewResult: "4SN=",
       });
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      const onMismatch = onMismatchHandler();
-      act(() =>
-        onMismatch({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "x",
-          ewBoardNumber: 1,
-          ewResult: "y",
-        }),
-      );
-      expect(result.current.playState.state).toBe("gameComplete");
+      expect(result.current.playState.state).toBe("boardResults");
     });
   });
 
   describe("handleReenter", () => {
     it("moves from mismatch back to enterContract", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
 
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
-      act(() =>
-        onMismatchHandler()({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "a",
-          ewBoardNumber: 1,
-          ewResult: "b",
-        }),
-      );
+      serverSeesClash(rerender, {
+        boardNumber: 1,
+        nsBoardNumber: 1,
+        nsResult: "a",
+        ewBoardNumber: 1,
+        ewResult: "b",
+      });
       expect(result.current.playState.state).toBe("mismatch");
 
       act(() => result.current.handleReenter());
@@ -885,29 +797,24 @@ describe("usePlayFlow", () => {
 
   // Drive a single board of round 0 all the way to boardResults.
   function toBoardResults(
-    result: {
-      current: ReturnType<typeof usePlayFlow>;
+    view: {
+      result: { current: ReturnType<typeof usePlayFlow> };
+      rerender: () => void;
     },
     boardNumber: number,
   ) {
-    act(() => result.current.handleEnterRound());
-    act(() => result.current.submitResult(boardNumber, "3NTN="));
-    act(() =>
-      onConfirmedHandler()({
-        section: "A",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber,
-      }),
-    );
+    act(() => view.result.current.handleEnterRound());
+    act(() => view.result.current.submitResult(boardNumber, "3NTN="));
+    serverSettles(view.rerender, [boardNumber]);
   }
 
   describe("handleBoardResultsNext", () => {
     it("advances to the next board in the same round", () => {
       withEnteringRound([round(1, [1, 2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       expect(result.current.playState.state).toBe("boardResults");
 
       act(() => result.current.handleBoardResultsNext());
@@ -920,9 +827,10 @@ describe("usePlayFlow", () => {
 
     it("offers the deal-entry step when the round completes and hand entry is on", () => {
       withEnteringRound([round(1, [1]), round(2, [2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       // With hand entry on, finishing a round's last board offers the optional
       // deal-entry step before advancing.
       act(() => result.current.handleBoardResultsNext());
@@ -940,9 +848,10 @@ describe("usePlayFlow", () => {
 
     it("skips the deal-entry step and shows move info when hand entry is off", () => {
       withEnteringRound([round(1, [1]), round(2, [2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       act(() => result.current.handleBoardResultsNext());
       expect(result.current.playState).toEqual({
         state: "moveInfo",
@@ -952,9 +861,10 @@ describe("usePlayFlow", () => {
 
     it("completes the game after the last board of the last round with hand entry on", () => {
       withEnteringRound([round(1, [1])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       act(() => result.current.handleBoardResultsNext());
       expect(result.current.playState.state).toBe("enterDeals");
       act(() => result.current.handleDealsContinue());
@@ -963,9 +873,10 @@ describe("usePlayFlow", () => {
 
     it("completes the game after the last board of the last round with hand entry off", () => {
       withEnteringRound([round(1, [1])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS"));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       act(() => result.current.handleBoardResultsNext());
       expect(result.current.playState.state).toBe("gameComplete");
     });
@@ -994,9 +905,10 @@ describe("usePlayFlow", () => {
   describe("handleMoveInfoContinue", () => {
     it("moves from moveInfo to the next roundInfo", () => {
       withEnteringRound([round(1, [1]), round(2, [2])]);
-      const { result } = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const view = renderHook(() => usePlayFlow("g1", "A1NS", true));
+      const { result } = view;
 
-      toBoardResults(result, 1);
+      toBoardResults(view, 1);
       act(() => result.current.handleBoardResultsNext());
       expect(result.current.playState.state).toBe("enterDeals");
       act(() => result.current.handleDealsContinue());
@@ -1185,48 +1097,40 @@ describe("usePlayFlow", () => {
     });
   });
 
-  describe("SCHEDULE_CHANGED resync (design §11)", () => {
-    it("re-reads the play state and re-derives the position from it", () => {
-      const refresh = vi.fn();
-      const resolved = {
-        assignmentId: "A1",
-        side: "NS",
-        rounds: [round(1, [1, 2])],
-        phase: enteringPhase(0, 1),
-      };
-      mockUseSWR.mockReturnValue({ data: resolved, mutate: refresh });
-      const { result, rerender, unmount } = renderHook(() =>
-        usePlayFlow("g1", "A1NS"),
-      );
+  describe("schedule change resync (design §11)", () => {
+    const resolved = {
+      assignmentId: "A1",
+      side: "NS",
+      rounds: [round(1, [1, 2])],
+      phase: enteringPhase(0, 1),
+    };
+    const complete = {
+      ...resolved,
+      rounds: [round(1, [1, 2], { confirmed: true })],
+      phase: { kind: "complete" },
+    };
+    it("re-reads the play state and replaces the position with the server's", async () => {
+      withResolved(resolved);
+      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
       act(() => result.current.handleEnterRound());
       expect(result.current.playState.state).toBe("enterContract");
-      expect(socketOn).toHaveBeenCalledWith(
-        SocketEvents.SCHEDULE_CHANGED,
-        expect.any(Function),
-      );
-      act(() => {
-        socketOn.mock.calls.find(
-          (c) => c[0] === SocketEvents.SCHEDULE_CHANGED,
-        )![1]();
-      });
-      expect(refresh).toHaveBeenCalledTimes(1);
-      // The refreshed resolved state says the event is now complete: unlike an
-      // ordinary revalidation, the position is re-derived rather than kept.
-      mockUseSWR.mockReturnValue({
-        data: {
-          ...resolved,
-          rounds: [round(1, [1, 2], { confirmed: true })],
-          phase: { kind: "complete" },
-        },
-        mutate: refresh,
-      });
-      rerender();
+      // The read says the event is now complete: unlike an ordinary read,
+      // the position is replaced rather than kept.
+      mockRefreshResolved.mockResolvedValueOnce(complete);
+      await act(async () => notify({ topics: ["schedule"] }));
+      expect(mockRefreshResolved).toHaveBeenCalledTimes(1);
       expect(result.current.playState.state).toBe("gameComplete");
-      unmount();
-      expect(socketOff).toHaveBeenCalledWith(
-        SocketEvents.SCHEDULE_CHANGED,
-        expect.any(Function),
-      );
+    });
+    it("answers a schedule change for its own section, and not another's", async () => {
+      withResolved(resolved);
+      const { result } = renderHook(() => usePlayFlow("g1", "A1NS"));
+      act(() => result.current.handleEnterRound());
+      mockRefreshResolved.mockResolvedValue(complete);
+      await act(async () => notify({ topics: ["schedule"], sections: ["B"] }));
+      expect(mockRefreshResolved).not.toHaveBeenCalled();
+      expect(result.current.playState.state).toBe("enterContract");
+      await act(async () => notify({ topics: ["schedule"], sections: ["A"] }));
+      expect(result.current.playState.state).toBe("gameComplete");
     });
   });
   describe("auto-advance from the between-rounds wait (Stage 4)", () => {
@@ -1303,49 +1207,14 @@ describe("usePlayFlow", () => {
       };
     }
 
-    it("BOARD_CONFIRMED no-ops when the referenced round has vanished", () => {
+    it("a read whose round has vanished leaves a waiting seat waiting", () => {
       withEnteringRound([round(1, [1])]);
       const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
       act(() => result.current.handleEnterRound());
       act(() => result.current.submitResult(1, "3NTN="));
       expect(result.current.playState.state).toBe("waiting");
-
       withResolved(emptyRoundsResolved());
-      rerender();
-
-      act(() =>
-        onConfirmedHandler()({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-        }),
-      );
-      expect(result.current.playState.state).toBe("waiting");
-    });
-
-    it("BOARD_MISMATCH no-ops when the referenced round has vanished", () => {
-      withEnteringRound([round(1, [1])]);
-      const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
-
-      act(() => result.current.handleEnterRound());
-      act(() => result.current.submitResult(1, "3NTN="));
-
-      withResolved(emptyRoundsResolved());
-      rerender();
-
-      act(() =>
-        onMismatchHandler()({
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          nsBoardNumber: 1,
-          nsResult: "a",
-          ewBoardNumber: 1,
-          ewResult: "b",
-        }),
-      );
+      act(() => rerender());
       expect(result.current.playState.state).toBe("waiting");
     });
 
@@ -1369,7 +1238,7 @@ describe("usePlayFlow", () => {
       withEnteringRound([round(1, [1])]);
       const { result, rerender } = renderHook(() => usePlayFlow("g1", "A1NS"));
 
-      toBoardResults(result, 1);
+      toBoardResults({ result, rerender }, 1);
       expect(result.current.playState.state).toBe("boardResults");
 
       withResolved(emptyRoundsResolved());

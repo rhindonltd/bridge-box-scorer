@@ -3,9 +3,9 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
-  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
@@ -58,22 +58,16 @@ describe("DELETE /api/games/[gameId]/participants/[seat]", () => {
     await expect(res.json()).resolves.toEqual({ success: true, result: {} });
     expect(await seatedSeats(gameId)).toEqual(["A1EW"]);
     expect(await db.select().from(players)).toHaveLength(2);
+    // The evicted device is told it has lost its seat, and every screen that
+    // shows the seating or the field reads again.
     expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:participants",
-        payload: { participants: expect.any(Array) },
-      },
       {
         room: `game:${gameId}`,
         event: "game:seatEvicted",
         payload: { gameId, seat: "A1NS" },
       },
-      resultsChanged(gameId),
+      gameChanged(gameId, ["participants", "results"]),
     ]);
-    expect(
-      (broadcasts()[0].payload as { participants: unknown[] }).participants,
-    ).toHaveLength(1);
   });
 
   it("succeeds without changing anything for a seat nobody holds", async () => {

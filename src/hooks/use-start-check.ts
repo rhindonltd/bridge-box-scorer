@@ -1,32 +1,29 @@
 "use client";
 
 import { useCallback } from "react";
-import useSWR, { mutate as globalMutate } from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import type { StartValidationResult } from "@/modules/seating";
 
+const TOPICS = ["game", "participants"] as const;
 /**
  * Fetches whether the game can currently be started (movement + seating are
- * valid) and keeps it live by revalidating whenever the game changes or the
- * socket reconnects — matching the app's socket->SWR sync pattern. Director-only:
- * the request carries this device's director token.
+ * valid) and keeps it live: read again when the game's setup or its seating
+ * changes (`game:changed`, topics `game` and `participants`) and on reconnect.
+ * Director-only: the request carries this device's director token.
  */
 export function useStartCheck(gameId: string) {
-  const key = swrKeys.startCheck(gameId);
-
-  const { data, isLoading, error } = useSWR<StartValidationResult>(
-    key,
-    directorFetcher(gameId),
-  );
-
+  const { data, isLoading, error, mutate } =
+    useLiveGameData<StartValidationResult>(
+      gameId,
+      swrKeys.startCheck(gameId),
+      directorFetcher(gameId),
+      { topics: TOPICS },
+    );
   const revalidate = useCallback(() => {
-    void globalMutate(key);
-  }, [key]);
-
-  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
+    void mutate();
+  }, [mutate]);
 
   return {
     canStart: data?.canStart ?? false,

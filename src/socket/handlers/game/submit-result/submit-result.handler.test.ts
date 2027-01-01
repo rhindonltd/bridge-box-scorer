@@ -31,9 +31,6 @@ vi.mock("@/db/games/queries/seat-side", () => ({
 vi.mock("@/db/games/actions/record-result-entry", () => ({
   recordResultEntry: vi.fn(),
 }));
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
-}));
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
@@ -53,7 +50,6 @@ vi.mock("@/lib/log", () => ({
 import { getBoardState } from "@/db/games/queries/get-board-state";
 import { getDb } from "@/db/games";
 import { recordResultEntry } from "@/db/games/actions/record-result-entry";
-import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { seatSideAtBoard } from "@/db/games/queries/seat-side";
 import { registerSubmitResultHandler } from "./submit-result.handler";
@@ -213,10 +209,9 @@ describe("registerSubmitResultHandler", () => {
     const { cb, io } = await submit();
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
     expect(io._emit).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
   });
 
-  it("emits BOARD_MISMATCH to the game when the entries disagree", async () => {
+  it("tells the section's seats about the clash when the entries disagree", async () => {
     vi.mocked(recordResultEntry).mockResolvedValueOnce({
       status: "mismatch",
       ns: { boardNumber: 3, result: "3NTN=" as never, lead: "SA" },
@@ -230,27 +225,16 @@ describe("registerSubmitResultHandler", () => {
     });
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
     expect(io.to).toHaveBeenCalledWith("game:g4");
+    // A notification only: the seats read the clash from their play state.
     expect(emitted(io)).toEqual([
       [
-        SocketEvents.BOARD_MISMATCH,
-        {
-          gameId: "g4",
-          section: "A",
-          roundNumber: 2,
-          tableNumber: 1,
-          nsBoardNumber: 3,
-          nsResult: "3NTN=",
-          nsLead: "SA",
-          ewBoardNumber: 4,
-          ewResult: "3NTN-1",
-          ewLead: null,
-        },
+        SocketEvents.GAME_CHANGED,
+        { gameId: "g4", topics: ["entries"], sections: ["A"] },
       ],
     ]);
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
   });
 
-  it("announces a confirmed result: BOARD_CONFIRMED, then BOARD_RESULT_UPDATED, then the results", async () => {
+  it("announces a confirmed result to the section, once, after the ack", async () => {
     vi.mocked(recordResultEntry).mockResolvedValueOnce({
       status: "confirmed",
       boardNumber: 1,
@@ -260,12 +244,11 @@ describe("registerSubmitResultHandler", () => {
     const order: string[] = [];
     const io = makeIo();
     io._emit.mockImplementation((event: string) => order.push(event));
-    vi.mocked(broadcastResultsChanged).mockImplementationOnce(async () => {
-      order.push("results");
-    });
     const socket = makeSocket();
     registerSubmitResultHandler(socket, io);
-    const cb = vi.fn();
+    const cb = vi.fn((answer: unknown) =>
+      order.push(`ack ${JSON.stringify(answer)}`),
+    );
     await socket.on.mock.calls[0][1](
       { ...payload, gameId: "g3", seat: "A1EW", result: "4HS+1" },
       cb,
@@ -274,33 +257,19 @@ describe("registerSubmitResultHandler", () => {
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
     expect(emitted(io)).toEqual([
       [
-        SocketEvents.BOARD_CONFIRMED,
-        {
-          gameId: "g3",
-          section: "A",
-          roundNumber: 1,
-          tableNumber: 1,
-          boardNumber: 1,
-          result: "4HS+1",
-        },
-      ],
-      [
-        SocketEvents.BOARD_RESULT_UPDATED,
-        { gameId: "g3", roundNumber: 1, tableNumber: 1, boardNumber: 1 },
+        SocketEvents.GAME_CHANGED,
+        { gameId: "g3", topics: ["results"], sections: ["A"] },
       ],
     ]);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g3");
-    expect(order).toEqual([
-      SocketEvents.BOARD_CONFIRMED,
-      SocketEvents.BOARD_RESULT_UPDATED,
-      "results",
-    ]);
+    expect(io.to).toHaveBeenCalledWith("game:g3");
+    expect(order).toEqual(['ack {"success":true}', SocketEvents.GAME_CHANGED]);
   });
 
   it("refuses an entry for a board that no longer takes entries, and tells nobody", async () => {
     // The board's result is in, or the director ruled: the transaction stored
-    // nothing. The ruling itself already moved the pairs on (BOARD_RULED), so
-    // the game is NOT told its schedule changed, as it was before Task 3.
+    // nothing. The ruling itself already moved the pairs on (its own
+    // notification), so the game is NOT told its schedule changed, as it was
+    // before Task 3.
     vi.mocked(recordResultEntry).mockResolvedValueOnce({ status: "closed" });
     const { cb, io } = await submit();
     expect(cb).toHaveBeenCalledWith({
@@ -308,7 +277,6 @@ describe("registerSubmitResultHandler", () => {
       error: "This board already has a result",
     });
     expect(io._emit).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
   });
 
   it("reports a failure to store the entry, and tells nobody", async () => {
@@ -331,10 +299,17 @@ describe("registerSubmitResultHandler", () => {
       result: "4HS+1" as never,
       lead: null,
     });
-    vi.mocked(broadcastResultsChanged).mockRejectedValueOnce(
-      new Error("broadcast blew up"),
+    const io = makeIo();
+    io._emit.mockImplementation(() => {
+      throw new Error("broadcast blew up");
+    });
+    const socket = makeSocket();
+    registerSubmitResultHandler(socket, io);
+    const cb = vi.fn();
+    await socket.on.mock.calls[0][1](
+      { ...payload, gameId: "g8", seat: "A1EW" },
+      cb,
     );
-    const { cb } = await submit({ gameId: "g8", seat: "A1EW" });
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
     expect(mockLog.error).toHaveBeenCalled();

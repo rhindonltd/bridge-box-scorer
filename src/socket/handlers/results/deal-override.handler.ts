@@ -12,7 +12,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const dealSchema = z.object({
   N: z.array(z.string()),
@@ -68,7 +68,7 @@ export function registerDealOverrideHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        await broadcastResultsChanged(io, gameId);
+        notifyGameChanged(gameId, ["results"], io);
       },
     },
   );

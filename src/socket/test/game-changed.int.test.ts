@@ -9,8 +9,10 @@
  *   that names what changed and carries no state.
  * - When: after the change is committed, so a device that reads over HTTP as
  *   soon as it is told sees the change.
- * - What does not notify: an entry still waiting for the other pair, a clash,
- *   a refused or failed change, and one rolled back.
+ * - What does not tell the results screens to read again: an entry still
+ *   waiting for the other pair, a clash (which tells only the section's
+ *   seats), a refused or failed change, one rolled back, and a setting they do
+ *   not read.
  * - The mutation paths, by socket and by HTTP.
  * - A reconnecting device: it loses the room, nothing is replayed, and it is
  *   back in step once it rejoins and reads again.
@@ -31,7 +33,7 @@ import {
 } from "@/db/test/route-fixture";
 import { startRealStack, type RealStack } from "@/socket/test/real-stack";
 import { emitWithAck, recordEvents, sleep } from "@/socket/test/socket-helpers";
-import { SocketEvents } from "@/socket/socket-events";
+import { SocketEvents, type GameChanged } from "@/socket/socket-events";
 import { Rooms } from "@/socket/rooms";
 import type { Card, Deal, Rank } from "@/model/common";
 
@@ -87,12 +89,20 @@ describe("game:changed on the real stack", () => {
 
   afterAll(() => stack.stop());
 
-  /** How many notifications the game's watcher gets while `act` runs. */
-  async function notificationsFrom(act: () => Promise<unknown>) {
-    const before = heard.count(SocketEvents.GAME_CHANGED);
+  /** The notifications the game's watcher gets while `act` runs. */
+  async function payloadsFrom(act: () => Promise<unknown>) {
+    const before = heard.seen.length;
     await act();
     await sleep(SETTLE_MS);
-    return heard.count(SocketEvents.GAME_CHANGED) - before;
+    return heard.seen.slice(before).map((s) => s.payload as GameChanged);
+  }
+  /**
+   * How many notifications the game's watcher gets while `act` runs that tell
+   * the results screens to read again (topic `results`).
+   */
+  async function notificationsFrom(act: () => Promise<unknown>) {
+    const payloads = await payloadsFrom(act);
+    return payloads.filter((p) => p.topics.includes("results")).length;
   }
 
   /** Both pairs at a board's table enter the same result. */
@@ -144,23 +154,26 @@ describe("game:changed on the real stack", () => {
   }
 
   describe("who is told, and what", () => {
-    it("tells every device in the game's room that its results changed, and nothing else", async () => {
+    it("tells every device in the game's room that a section's results changed, and nothing else", async () => {
       const elsewhere = heardElsewhere.count(SocketEvents.GAME_CHANGED);
       const board = stack.groups[0][0];
 
-      expect(await notificationsFrom(() => confirm(board))).toBe(1);
-
-      expect(heard.seen.at(-1)?.payload).toEqual({
-        gameId: stack.gameId,
-        topics: ["results"],
-      });
+      expect(await payloadsFrom(() => confirm(board))).toEqual([
+        { gameId: stack.gameId, topics: ["results"], sections: ["A"] },
+      ]);
       expect(heardElsewhere.count(SocketEvents.GAME_CHANGED)).toBe(elsewhere);
     });
 
-    it("sends no state: the payload is the same small message whatever changed", async () => {
-      const payloads = heard.seen.map((s) => JSON.stringify(s.payload));
-      expect(new Set(payloads).size).toBe(1);
-      expect(payloads[0].length).toBeLessThan(80);
+    it("sends no state: each payload names only the game, the topics and the sections", async () => {
+      expect(heard.seen.length).toBeGreaterThan(0);
+      for (const { payload } of heard.seen) {
+        expect(
+          Object.keys(payload as object).every((k) =>
+            ["gameId", "topics", "sections"].includes(k),
+          ),
+        ).toBe(true);
+        expect(JSON.stringify(payload).length).toBeLessThan(120);
+      }
     });
 
     it("does not reach a device that has not joined the game", async () => {
@@ -205,13 +218,13 @@ describe("game:changed on the real stack", () => {
       ).toBe(0);
     });
 
-    it("for a clash between the two entries", async () => {
+    it("for a clash between the two entries, which tells only the section's seats", async () => {
       const board = stack.groups[3][0];
       expect(
-        await notificationsFrom(() =>
-          stack.submit(ew, board.ew, board, "4HS="),
-        ),
-      ).toBe(0);
+        await payloadsFrom(() => stack.submit(ew, board.ew, board, "4HS=")),
+      ).toEqual([
+        { gameId: stack.gameId, topics: ["entries"], sections: ["A"] },
+      ]);
     });
 
     it("for an entry sent with the wrong token", async () => {
@@ -373,11 +386,11 @@ describe("game:changed on the real stack", () => {
       expect(count).toBeGreaterThanOrEqual(1);
     });
 
-    it("but not for a setting no results screen reads (the tournament level, HTTP)", async () => {
+    it("but not to the results screens for a setting they do not read (the tournament level, HTTP)", async () => {
       const { PUT } =
         await import("@/app/api/games/[gameId]/tournament-level/route");
       expect(
-        await notificationsFrom(async () => {
+        await payloadsFrom(async () => {
           const res = await PUT(
             apiRequest(`/api/games/${stack.gameId}/tournament-level`, {
               method: "PUT",
@@ -388,7 +401,7 @@ describe("game:changed on the real stack", () => {
           );
           expect(res.status).toBe(200);
         }),
-      ).toBe(0);
+      ).toEqual([{ gameId: stack.gameId, topics: ["game"] }]);
     });
 
     it("but not for an HTTP change the route refuses (splitting a started game)", async () => {

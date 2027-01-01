@@ -10,13 +10,9 @@ import { findGameRoster } from "@/db/games/queries/find-game-roster";
 import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
 import { resolvePlayState } from "@/services/resolve-play-state";
 import type { PairSeat } from "@/model/participants";
-import { getIO } from "@/socket/websocket";
-import { Rooms } from "@/socket/rooms";
-import { SocketEvents } from "@/socket/socket-events";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { failure } from "@/lib/api/failure";
 import { usesPairsAbsenceRules } from "@/model/event-format";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /** The roster and these actions apply to board-pooled PAIRS events (design §11). */
 async function isPairsGame(gameId: string): Promise<boolean> {
@@ -73,17 +69,7 @@ export const PATCH = withDirectorEditRoute(
         return failure(result.error ?? "Could not withdraw this pair.");
       }
 
-      const io = getIO();
-      if (io) {
-        io.to(Rooms.game(gameId)).emit(SocketEvents.SCHEDULE_CHANGED, {
-          gameId,
-        });
-        const game = await findGameById(gameId);
-        if (game)
-          io.to(Rooms.game(gameId)).emit(SocketEvents.GAME_UPDATED, { game });
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
-      }
+      notifyGameChanged(gameId, ["schedule", "participants", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

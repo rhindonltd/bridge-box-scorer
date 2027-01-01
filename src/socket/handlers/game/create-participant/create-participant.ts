@@ -4,8 +4,6 @@ import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
 
 import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { findSeatedNationalIds } from "@/db/games/queries/find-seated-national-ids";
 import { findSections } from "@/db/games/queries/find-sections";
 
@@ -19,8 +17,8 @@ import {
 import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
-import { Rooms } from "@/socket/rooms";
 import { usesPairsAbsenceRules } from "@/model/event-format";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 // `newParticipant` carries a nested player/seat structure validated by the
 // domain model; keep it as a passthrough here and rely on the typed shape.
@@ -111,6 +109,7 @@ export function registerCreateParticipantHandler(socket: Socket, io: Server) {
         // seat is a late arrival — it joins at the round the room is on, and
         // the boards it missed are marked ABSENT. Tell every device its
         // schedule changed so the late pair's opponents are moved on.
+        let lateArrival = false;
         if (await isGameStarted(gameId)) {
           const game = await findGameById(gameId);
           if (game && usesPairsAbsenceRules(game)) {
@@ -118,24 +117,22 @@ export function registerCreateParticipantHandler(socket: Socket, io: Server) {
               gameId,
               newParticipant.initialSeat,
             );
-            if (arrival.late) {
-              io.to(Rooms.game(gameId)).emit(SocketEvents.SCHEDULE_CHANGED, {
-                gameId,
-              });
-              io.to(Rooms.game(gameId)).emit(SocketEvents.GAME_UPDATED, {
-                game,
-              });
-            }
+            lateArrival = arrival.late;
           }
         }
 
-        await broadcastParticipants(gameId, io);
-        // The leaderboard lists the whole seated field from the start (everyone
-        // at a level starting score before any board is played), so a newly
-        // seated pair must appear on it live — not only after a refresh. Push a
-        // fresh snapshot to the leaderboard room (occupancy-gated inside), the
-        // same recompute every other standings-affecting change triggers.
-        await broadcastLeaderboardChanged(io, gameId);
+        // The seating changed, and the leaderboard lists the whole seated field
+        // from the start (everyone at a level starting score before any board
+        // is played), so a newly seated pair appears on it live. A late pair
+        // seated mid-event also marks boards absent, so seated devices re-read
+        // their position (`schedule`).
+        notifyGameChanged(
+          gameId,
+          lateArrival
+            ? ["schedule", "participants", "results"]
+            : ["participants", "results"],
+          io,
+        );
         ack({ success: true, data: { key } });
       },
     },

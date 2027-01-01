@@ -119,9 +119,9 @@ npm run generate_system_migration
 
 The app uses a custom server (`server.ts`) that runs both Next.js and Socket.IO on port 3000. Data flows through:
 
-1. **SWR** for initial HTTP data fetching
-2. **Socket.IO** for server-pushed real-time updates
-3. **`useSocketSWRSync`** hook bridges socket events into the SWR cache
+1. **HTTP** (read with SWR) is the source of truth for every screen
+2. **Socket.IO** tells devices when something changed (`game:changed`), carrying no state
+3. **`useLiveGameData`** reads again when its topics change, and on every reconnect
 
 See the "Data flow" conventions in [`docs/architecture.md`](docs/architecture.md) for the full pattern.
 

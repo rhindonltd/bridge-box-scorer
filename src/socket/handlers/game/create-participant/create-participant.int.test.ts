@@ -21,10 +21,6 @@ vi.mock("@/db/games/actions/create-pair-with-players", () => ({
   createPairWithPlayers: vi.fn(),
 }));
 
-vi.mock("@/db/games/queries/find-pairs", () => ({
-  findPairs: vi.fn(),
-}));
-
 vi.mock("@/db/games/queries/find-sections", () => ({
   findSections: vi.fn(),
 }));
@@ -38,7 +34,6 @@ vi.mock("@/db/system/queries/find-login-session", () => ({
 }));
 
 import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { findPairs } from "@/db/games/queries/find-pairs";
 import { findSections } from "@/db/games/queries/find-sections";
 import { getDb } from "@/db/games";
 import { findLoginSession } from "@/db/system/queries/find-login-session";
@@ -93,26 +88,8 @@ describe("registerCreateParticipantHandler (integration)", () => {
     await new Promise<void>((resolve) => io.close(() => resolve()));
   });
 
-  it("creates a PAIR participant and emits PARTICIPANTS", async () => {
+  it("creates a PAIR participant and notifies the game's room of the seating change", async () => {
     vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-    vi.mocked(findPairs).mockResolvedValue([
-      {
-        type: "PAIR",
-        initialSeat: "A1NS",
-        player1: {
-          id: 10,
-          firstName: "Alice",
-          lastName: "Smith",
-          nationalId: null,
-        },
-        player2: {
-          id: 11,
-          firstName: "Bob",
-          lastName: "Jones",
-          nationalId: null,
-        },
-      },
-    ] as any);
 
     // Subscribe to the room so the broadcast reaches this client
     client.emit("join", Rooms.game("game-1"));
@@ -120,8 +97,8 @@ describe("registerCreateParticipantHandler (integration)", () => {
       expect(io.sockets.adapter.rooms.get(Rooms.game("game-1"))?.size).toBe(1),
     );
 
-    const participantsEvent = new Promise<any>((resolve) =>
-      client.on(SocketEvents.PARTICIPANTS, resolve),
+    const changed = new Promise<any>((resolve) =>
+      client.on(SocketEvents.GAME_CHANGED, resolve),
     );
 
     const response = await new Promise<any>((resolve) => {
@@ -146,10 +123,11 @@ describe("registerCreateParticipantHandler (integration)", () => {
       data: { key: expect.any(String) },
     });
 
-    const event = await participantsEvent;
-    expect(event.participants).toEqual([
-      expect.objectContaining({ type: "PAIR" }),
-    ]);
+    // A notification only: what changed, not the new list.
+    await expect(changed).resolves.toEqual({
+      gameId: "game-1",
+      topics: ["participants", "results"],
+    });
   });
 
   it("rejects a seat outside the section's current table range", async () => {

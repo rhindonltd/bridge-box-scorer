@@ -39,7 +39,7 @@ vi.mock("@/lib/client/socket", () => ({
   },
 }));
 
-import { COALESCE_MS, useLiveGameData } from "./use-live-game-data";
+import { COALESCE_MS, concerns, useLiveGameData } from "./use-live-game-data";
 
 /**
  * The hook as a component uses it. SWR re-renders only for the fields read
@@ -74,8 +74,13 @@ function scriptedFetcher() {
   return { fetcher, calls };
 }
 
-const changed = (gameId = "g1", topics = ["results"]) =>
-  act(() => socket.fire(SocketEvents.GAME_CHANGED, { gameId, topics }));
+const changed = (gameId = "g1", topics = ["results"], sections?: string[]) =>
+  act(() =>
+    socket.fire(
+      SocketEvents.GAME_CHANGED,
+      sections ? { gameId, topics, sections } : { gameId, topics },
+    ),
+  );
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -346,5 +351,87 @@ describe("useLiveGameData", () => {
     const calls = fetcher.mock.calls.length;
     await wait(50);
     expect(fetcher.mock.calls.length).toBe(calls);
+  });
+  it("asks again for any of its topics, and for no other", async () => {
+    const fetcher = vi.fn(async () => ({}));
+    renderHook(
+      () =>
+        useLive("g1", "/api/x", fetcher, { topics: ["game", "participants"] }),
+      { wrapper },
+    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    changed("g1", ["results"]);
+    await wait(COALESCE_MS * 3);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    changed("g1", ["participants"]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    changed("g1", ["results", "game"]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
+  });
+  it("for one section's data, asks again for its section or the whole game, and not for another section", async () => {
+    const fetcher = vi.fn(async () => ({}));
+    renderHook(() => useLive("g1", "/api/x", fetcher, { section: "B" }), {
+      wrapper,
+    });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    changed("g1", ["results"], ["A"]);
+    await wait(COALESCE_MS * 3);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    changed("g1", ["results"], ["A", "B"]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    changed("g1", ["results"]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
+  });
+  it("for the whole game's data, asks again whichever sections a notification names", async () => {
+    const fetcher = vi.fn(async () => ({}));
+    renderHook(() => useLive("g1", "/api/x", fetcher), { wrapper });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    changed("g1", ["results"], ["A"]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+  });
+  it("keeps its listener when a caller passes the same topics in a new array", async () => {
+    const fetcher = vi.fn(async () => ({}));
+    const { rerender } = renderHook(
+      () => useLive("g1", "/api/x", fetcher, { topics: ["game"] }),
+      { wrapper },
+    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    rerender();
+    rerender();
+    await wait(20);
+    // A re-subscription would have rejoined and asked again.
+    expect(socket.joins).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(socket.count(SocketEvents.GAME_CHANGED)).toBe(1);
+  });
+});
+
+describe("concerns", () => {
+  const base = { gameId: "g1", topics: ["results"] } as const;
+  it.each([
+    ["its game and topic, no sections", base, undefined, true],
+    ["another game", { ...base, gameId: "g2" }, undefined, false],
+    ["another topic", { ...base, topics: ["game"] }, undefined, false],
+    ["no payload", undefined, undefined, false],
+    [
+      "a whole-game screen, sections named",
+      { ...base, sections: ["A"] },
+      undefined,
+      true,
+    ],
+    ["its section named", { ...base, sections: ["A", "B"] }, "B", true],
+    ["only other sections named", { ...base, sections: ["A"] }, "B", false],
+    ["a section screen, no sections named", base, "B", true],
+    [
+      "a malformed seat, sections named",
+      { ...base, sections: ["A"] },
+      null,
+      false,
+    ],
+    ["a malformed seat, no sections named", base, null, true],
+  ] as const)("%s", (_, payload, section, expected) => {
+    expect(
+      concerns(payload as never, "g1", ["results"], section as never),
+    ).toBe(expected);
   });
 });

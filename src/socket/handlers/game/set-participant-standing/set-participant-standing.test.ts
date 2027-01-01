@@ -15,12 +15,8 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
-}));
-
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 vi.mock("@/db/games", () => ({
@@ -29,8 +25,7 @@ vi.mock("@/db/games", () => ({
 
 import { withdrawParticipant } from "@/db/games/actions/withdraw-participant";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { getDb } from "@/db/games";
 import { registerSetParticipantStandingHandler } from "./set-participant-standing";
 
@@ -87,8 +82,11 @@ describe("registerSetParticipantStandingHandler (unit)", () => {
       treatment: "PENALISED",
       finePercent: 10,
     });
-    expect(broadcastParticipants).toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).toHaveBeenCalled();
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["participants", "results"],
+      expect.anything(),
+    );
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
   });
 
@@ -108,8 +106,7 @@ describe("registerSetParticipantStandingHandler (unit)", () => {
     );
 
     expect(withdrawParticipant).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("fails when no contestant is seated at the seat", async () => {
@@ -130,7 +127,7 @@ describe("registerSetParticipantStandingHandler (unit)", () => {
     expect(cb).toHaveBeenCalledWith(
       expect.objectContaining({ success: false }),
     );
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
   it("fails when the game database cannot be found", async () => {
     vi.mocked(getDb).mockReturnValue(undefined as any);

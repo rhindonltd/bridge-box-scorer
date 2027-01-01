@@ -1,8 +1,5 @@
 import "server-only";
 
-import { Server } from "socket.io";
-import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
-import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import {
   getBoardInstances,
   buildTeamTravellerMatches,
@@ -39,30 +36,4 @@ export async function buildTravellerPayload(db: Db, boardNumber: number) {
     : [];
 
   return { instances, teamMatches };
-}
-
-/**
- * A board's results changed (a confirmed result, a director ruling, a deal
- * entered): tell the game's screens to ask again (`game:changed`, topic
- * `results`), and tell director devices whether a Swiss section's next round
- * can now be drawn. Call it after the change is committed.
- */
-export async function broadcastResultsChanged(
-  io: Server,
-  gameId: string,
-): Promise<void> {
-  notifyGameChanged(gameId, ["results"], io);
-  await pushSwissDrawStatus(io, gameId);
-}
-
-/**
- * Something the results screens read changed other than a board's result (a
- * pair seated, withdrawn or handed over, a Swiss round drawn): tell the game's
- * screens to ask again. Call it after the change is committed.
- */
-export async function broadcastLeaderboardChanged(
-  io: Server | null,
-  gameId: string,
-): Promise<void> {
-  notifyGameChanged(gameId, ["results"], io);
 }

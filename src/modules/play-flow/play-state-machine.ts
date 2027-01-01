@@ -87,8 +87,8 @@ export type PlayState =
    * (Swiss, awaiting the director's draw of the next round). The player has
    * finished every materialized round; `completedRound` is how many they have
    * played. Resolved by the server; the client shows a waiting screen that
-   * advances automatically when the next round is drawn (GAME_UPDATED
-   * revalidation).
+   * advances automatically when the next round is drawn (the play state is
+   * read again when the draw is announced).
    */
   | { state: "awaitingNextRound"; completedRound: number }
   | { state: "gameComplete" };

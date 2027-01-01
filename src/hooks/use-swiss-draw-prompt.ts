@@ -1,54 +1,39 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { useSocketEvent } from "@/hooks/use-socket-event";
-import { SocketEvents } from "@/socket/socket-events";
-import { requestSwissDrawStatus } from "@/lib/client/swiss";
+import { useCallback, useState } from "react";
+import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+import { swrKeys } from "@/swr/swr-keys";
 import {
   lastPromptedRound,
   markRoundPrompted,
 } from "@/lib/client/swiss-draw-prompt-seen";
-import type {
-  SwissDrawStatus,
-  SwissDrawStatusPayload,
-} from "@/model/swiss-draw-status";
-
+import type { SwissDrawStatus } from "@/model/swiss-draw-status";
+const TOPICS = ["game", "results"] as const;
 /**
  * The Swiss round this director device should be asked to draw next, if any:
  * a section whose current round has all its results in, with rounds left, that
  * this device has not been asked about yet.
  *
- * Follows the socket-only pattern: the status is requested on mount and on
- * every reconnect (`swiss:requestDrawStatus`), and live `swiss:drawStatus`
- * pushes replace it after each result change or draw. A round reopened by a
- * director correction stops being ready, so the prompt closes until it is
- * complete again. `markHandled` records the round as asked about on this
- * device (Cancel or Draw), so it is not asked again until the next round.
+ * The draw status is read over HTTP (`GET .../swiss-draw-status`), and read
+ * again whenever the game's results or setup change (`game:changed`, topics
+ * `results` and `game`: a result in, a correction, a round drawn) and on
+ * reconnect. A round reopened by a director correction stops being ready, so
+ * the prompt closes until it is complete again. A failed read shows no prompt:
+ * the prompt is a convenience, and the next notification or reconnect asks
+ * again. `markHandled` records the round as asked about on this device (Cancel
+ * or Draw), so it is not asked again until the next round.
  */
 export function useSwissDrawPrompt(gameId: string): {
   prompt: SwissDrawStatus | null;
   markHandled: (round: number) => void;
 } {
-  const [statuses, setStatuses] = useState<SwissDrawStatus[]>([]);
-  const [handled, setHandled] = useState(() => lastPromptedRound(gameId));
-
-  const refresh = useCallback(() => {
-    requestSwissDrawStatus(gameId).then(setStatuses, () => {
-      // Not connected, or the token was refused: the prompt is a convenience,
-      // and the next push or reconnect brings the status.
-    });
-  }, [gameId]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-  useSocketEvent(SocketEvents.CONNECT, refresh);
-  useSocketEvent<SwissDrawStatusPayload>(
-    SocketEvents.SWISS_DRAW_STATUS,
-    (payload) => {
-      if (payload.gameId === gameId) setStatuses(payload.statuses);
-    },
+  const { data: statuses } = useLiveGameData<SwissDrawStatus[]>(
+    gameId,
+    swrKeys.swissDrawStatus(gameId),
+    unwrapFetcher<SwissDrawStatus[]>("statuses", directorFetcher(gameId)),
+    { topics: TOPICS },
   );
-
+  const [handled, setHandled] = useState(() => lastPromptedRound(gameId));
   const markHandled = useCallback(
     (round: number) => {
       markRoundPrompted(gameId, round);
@@ -56,7 +41,7 @@ export function useSwissDrawPrompt(gameId: string): {
     },
     [gameId],
   );
-
-  const prompt = statuses.find((s) => s.ready && s.round > handled) ?? null;
+  const prompt =
+    (statuses ?? []).find((s) => s.ready && s.round > handled) ?? null;
   return { prompt, markHandled };
 }

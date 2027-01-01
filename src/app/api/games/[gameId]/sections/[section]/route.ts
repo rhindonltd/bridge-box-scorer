@@ -6,7 +6,6 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { renameSection } from "@/db/games/actions/rename-section";
 import { deleteSection } from "@/db/games/actions/delete-section";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
 import { syncGameTableCount } from "@/services/game-table-count";
 import { failure } from "@/lib/api/failure";
 
@@ -23,8 +22,7 @@ export const PATCH = withDirectorEditRoute(
 
     try {
       await renameSection(gameId, section, body.label);
-      await broadcastSections(gameId);
-      notifyGameChanged(gameId, ["results"]);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(
@@ -47,8 +45,7 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, section }) => {
   try {
     await deleteSection(gameId, section);
     await syncGameTableCount(gameId);
-    await broadcastSections(gameId);
-    notifyGameChanged(gameId, ["results"]);
+    notifyGameChanged(gameId, ["game", "results"]);
     return success({});
   } catch (err) {
     return respondToActionError(

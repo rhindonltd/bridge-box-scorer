@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-
-// The provider now calls useSWR twice: once for the schedule (keyed by seat)
-// and once for the game-wide pair list. Route each call by its key so tests can
-// control them independently; default both to "no data".
+// The provider reads two live resources: the seat's play state (for its
+// assignment id) and the game's pair list. Each is stubbed here; how they stay
+// live is tested in use-live-game-data.test.tsx and use-pairs.test.ts.
 let scheduleResult: { data: unknown; isLoading: boolean } = {
   data: undefined,
   isLoading: false,
@@ -13,44 +12,22 @@ let pairsResult: { data: unknown; isLoading: boolean } = {
   data: undefined,
   isLoading: false,
 };
-const mockUseSWR = vi.fn((key: string, ..._rest: unknown[]) => {
-  if (typeof key === "string" && key.includes("/participants")) {
-    return pairsResult;
-  }
-  return scheduleResult;
-});
-const mockGlobalMutate = vi.fn();
-vi.mock("swr", () => ({
-  default: (key: string, ...rest: unknown[]) => mockUseSWR(key, ...rest),
-  mutate: (...args: unknown[]) => mockGlobalMutate(...args),
-}));
-
-/** Set the schedule SWR return value (keyed by seat). */
+const live = vi.hoisted(() => vi.fn());
+const pairs = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-live-game-data", () => ({ useLiveGameData: live }));
+vi.mock("@/hooks/use-pairs", () => ({ usePairs: pairs }));
+vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
+/** Set the play-state read's answer (keyed by seat). */
 function setSchedule(data: unknown, isLoading = false) {
   scheduleResult = { data, isLoading };
 }
-/** Set the pair-list SWR return value (game-wide participants). */
+/** Set the pair list's answer (game-wide participants). */
 function setPairs(data: unknown, isLoading = false) {
   pairsResult = { data, isLoading };
 }
-
-const socketOn = vi.fn();
-const socketOff = vi.fn();
-vi.mock("@/lib/client/socket", () => ({
-  getSocket: () => ({ on: socketOn, off: socketOff, emit: vi.fn() }),
-}));
-
-vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
-
 import { AssignmentProvider, useAssignment } from "./AssignmentContext";
-import { SocketEvents } from "@/socket/socket-events";
+import { fetcher } from "@/lib/client/fetcher";
 import type { Seat } from "@/model/participants";
-
-function handlerFor(event: string) {
-  const call = socketOn.mock.calls.find((c) => c[0] === event);
-  return call![1] as (payload?: { section?: string }) => void;
-}
-
 function wrapper(children: ReactNode) {
   return (
     <AssignmentProvider gameId="g1" initialSeat={"A1NS" as Seat}>
@@ -58,7 +35,6 @@ function wrapper(children: ReactNode) {
     </AssignmentProvider>
   );
 }
-
 function makePlayer(
   id: number,
   firstName: string,
@@ -73,6 +49,8 @@ describe("AssignmentContext", () => {
     vi.clearAllMocks();
     setSchedule(undefined);
     setPairs(undefined);
+    live.mockImplementation(() => scheduleResult);
+    pairs.mockImplementation(() => pairsResult);
   });
 
   it("throws when used outside a provider", () => {
@@ -100,42 +78,20 @@ describe("AssignmentContext", () => {
     expect(result.current.assignment).toBeNull();
   });
 
-  it("subscribes to GAME_UPDATED / SECTION_UPDATED / CONNECT and cleans up", () => {
-    const { unmount } = renderHook(() => useAssignment(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    expect(socketOn).toHaveBeenCalled();
-    unmount();
-    expect(socketOff).toHaveBeenCalled();
-  });
-
-  it("resolves mySection to null when the initial seat is unparseable", () => {
-    renderHook(() => useAssignment(), {
-      wrapper: ({ children }) => (
-        <AssignmentProvider gameId="g1" initialSeat={"!!!" as Seat}>
-          {children}
-        </AssignmentProvider>
-      ),
-    });
-
-    // A section-less update still triggers revalidation, proving the provider
-    // rendered (mySection resolved to null via the catch) rather than throwing.
-    act(() => handlerFor(SocketEvents.SECTION_UPDATED)({}));
-    expect(mockGlobalMutate).toHaveBeenCalled();
-  });
-
-  it("does not retry a 404 but does retry other errors", () => {
+  it("reads the seat's play state, again when the game's setup changes, and does not retry a 404", () => {
     renderHook(() => useAssignment(), {
       wrapper: ({ children }) => wrapper(children),
     });
-
-    // The schedule useSWR (keyed by seat) carries the retry config.
-    const scheduleCall = (mockUseSWR.mock.calls as unknown as unknown[][]).find(
-      (c) => !String(c[0]).includes("/participants"),
-    )!;
-    const config = scheduleCall[2] as {
-      shouldRetryOnError: (e: Error & { status?: number }) => boolean;
+    expect(live).toHaveBeenCalledWith(
+      "g1",
+      "/api/games/g1/play-state/A1NS",
+      fetcher,
+      expect.objectContaining({ topics: ["game"] }),
+    );
+    const { config } = live.mock.calls[0][3] as {
+      config: {
+        shouldRetryOnError: (e: Error & { status?: number }) => boolean;
+      };
     };
     expect(
       config.shouldRetryOnError(
@@ -149,35 +105,11 @@ describe("AssignmentContext", () => {
     ).toBe(true);
   });
 
-  it("revalidates on GAME_UPDATED and CONNECT", () => {
+  it("reads the game's pair list", () => {
     renderHook(() => useAssignment(), {
       wrapper: ({ children }) => wrapper(children),
     });
-
-    // CONNECT is subscribed by both the schedule and the pair-list effects, so
-    // a single CONNECT triggers two revalidations; count only GAME_UPDATED here.
-    mockGlobalMutate.mockClear();
-    act(() => handlerFor(SocketEvents.GAME_UPDATED)());
-    expect(mockGlobalMutate).toHaveBeenCalledTimes(1);
-  });
-
-  it("revalidates on a SECTION_UPDATED matching this pair's section", () => {
-    // initialSeat "A1NS" -> section "A".
-    renderHook(() => useAssignment(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    act(() => handlerFor(SocketEvents.SECTION_UPDATED)({ section: "A" }));
-    expect(mockGlobalMutate).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores a SECTION_UPDATED for a different section", () => {
-    renderHook(() => useAssignment(), {
-      wrapper: ({ children }) => wrapper(children),
-    });
-
-    act(() => handlerFor(SocketEvents.SECTION_UPDATED)({ section: "B" }));
-    expect(mockGlobalMutate).not.toHaveBeenCalled();
+    expect(pairs).toHaveBeenCalledWith("g1");
   });
 
   describe("seated pair", () => {
@@ -259,30 +191,6 @@ describe("AssignmentContext", () => {
       });
 
       expect(result.current.pair).toBeNull();
-    });
-
-    it("revalidates the pair list on PARTICIPANTS", () => {
-      renderHook(() => useAssignment(), {
-        wrapper: ({ children }) => wrapper(children),
-      });
-
-      mockGlobalMutate.mockClear();
-      act(() => handlerFor(SocketEvents.PARTICIPANTS)());
-      expect(mockGlobalMutate).toHaveBeenCalledTimes(1);
-    });
-    it("unwraps the { pairs } envelope returned by the participants endpoint", async () => {
-      const { fetcher } = await import("@/lib/client/fetcher");
-      const pairs = [{ initialSeat: "A1NS" }];
-      vi.mocked(fetcher).mockResolvedValueOnce({ pairs });
-      renderHook(() => useAssignment(), {
-        wrapper: ({ children }) => wrapper(children),
-      });
-      const call = mockUseSWR.mock.calls.find(
-        (c) => typeof c[0] === "string" && c[0].includes("/participants"),
-      );
-      const pairsFetcher = call![1] as (url: string) => Promise<unknown>;
-      await expect(pairsFetcher("/api/x/participants")).resolves.toBe(pairs);
-      expect(fetcher).toHaveBeenCalledWith("/api/x/participants");
     });
   });
 });

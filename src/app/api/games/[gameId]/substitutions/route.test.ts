@@ -3,6 +3,7 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
 } from "@/db/test/route-fixture";
@@ -120,9 +121,8 @@ describe("PATCH /api/games/[gameId]/substitutions", () => {
       [1, "WITHOUT_STANDING", 0],
       [1, "ACTIVE", 0],
     ]);
-    expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
-      [`game:${gameId}`, "game:participants"],
-      [`game:${gameId}`, "game:changed"],
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["participants", "results"]),
     ]);
   });
 

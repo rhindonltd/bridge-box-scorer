@@ -1,28 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import useSWR from "swr";
 import type { DirectorTable } from "@/components/tables/DirectorTableControls";
 import type { ClientSection } from "@/hooks/use-sections";
-import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
+import { usePairs } from "@/hooks/use-pairs";
 import { useMovementResolution } from "@/hooks/use-movement-resolution";
 import { useSelectedMovementName } from "@/hooks/use-selected-movement-name";
-import { fetcher } from "@/lib/client/fetcher";
-import type { Pair } from "@/model/participants";
-import { SocketEvents } from "@/socket/socket-events";
-import { swrKeys } from "@/swr/swr-keys";
 import { buildDirectorTable } from "./build-director-table";
-
-/** Unwrap the `{ pairs }` envelope the pairs endpoint returns. */
-async function pairsFetcher(url: string): Promise<Pair[]> {
-  const response: { pairs: Pair[] } = await fetcher(url);
-  return response.pairs;
-}
 
 /**
  * The tables of one section as the director's Tables screen shows them: who is
  * seated, which pairs are stationary, where the round-1 boards go, and which
- * empty seats are expected late. Seated pairs stay live over the socket.
+ * empty seats are expected late. Seated pairs stay live (`usePairs`).
  *
  * Also reports how the section's movement fits: `movementName` for the summary
  * line, and `movementMismatch` when a movement is chosen but no longer matches
@@ -33,15 +22,7 @@ export function useDirectorTables(
   section: ClientSection | undefined,
   expectedLateSeats: Set<string>,
 ) {
-  const { data: pairs } = useSWR<Pair[], Error>(
-    swrKeys.pairs(gameId),
-    pairsFetcher,
-  );
-
-  useSocketSWRSync(SocketEvents.PARTICIPANTS, (p) => ({
-    key: swrKeys.pairs(gameId),
-    data: p.participants,
-  }));
+  const { data: pairs } = usePairs(gameId);
 
   // Stationary pair positions and board placement (round-1 boards, copy,
   // share/relay). Both are empty until a movement is chosen and loaded, and

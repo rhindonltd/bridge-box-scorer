@@ -13,8 +13,8 @@ vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(async () => ({ gameId: "g1" })),
 }));
 
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 vi.mock("@/socket/handlers/swiss/resume-timer-after-draw", () => ({
@@ -26,7 +26,7 @@ import {
   previewNextSwissRound,
   commitNextSwissRound,
 } from "@/services/draw-swiss-round-service";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
 import {
   registerDrawNextRoundHandler,
@@ -142,7 +142,7 @@ describe("registerPreviewNextRoundHandler", () => {
     });
     // A preview never broadcasts.
     expect(io.to).not.toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("acks a director-facing message when the preview is rejected", async () => {
@@ -244,8 +244,11 @@ describe("registerDrawNextRoundHandler (commit)", () => {
       null,
       null,
     );
-    expect(io.to).toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["game", "results"],
+      io,
+    );
     // The newly-drawn round's clock is resumed for the section.
     expect(resumeTimerAfterDraw).toHaveBeenCalledWith(io, "g1", "A");
     expect(ack).toHaveBeenCalledWith({
@@ -273,7 +276,7 @@ describe("registerDrawNextRoundHandler (commit)", () => {
       success: false,
       error: expect.stringContaining("valid"),
     });
-    expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("uses a default message for an unmapped rejection reason", async () => {

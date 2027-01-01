@@ -1,7 +1,6 @@
 import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
-import { Rooms } from "@/socket/rooms";
 import { getDb } from "@/db/games";
 import {
   recordResultEntry,
@@ -12,12 +11,12 @@ import type { Card } from "@/model/common";
 import { parseSeat, PairSeat } from "@/model/participants";
 import { seatSideAtBoard } from "@/db/games/queries/seat-side";
 import { getBoardState } from "@/db/games/queries/get-board-state";
-import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -115,71 +114,18 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
           return;
         }
 
-        if (outcome.status === "mismatch") {
-          // Both entries stay pending; tell both sides about the clash.
-          io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_MISMATCH, {
-            gameId,
-            section,
-            roundNumber,
-            tableNumber,
-            nsBoardNumber: outcome.ns.boardNumber,
-            nsResult: outcome.ns.result,
-            nsLead: outcome.ns.lead,
-            ewBoardNumber: outcome.ew.boardNumber,
-            ewResult: outcome.ew.result,
-            ewLead: outcome.ew.lead,
-          });
-          return;
-        }
-
-        // Confirmed: the result is on the board and the entries are gone.
-        await announceConfirmed(io, {
+        // Both entries stay pending and disagree: the seats at the table read
+        // their position again and show the clash. Confirmed: the result is on
+        // the board and the entries are gone, so the seats move on and the
+        // results screens read the results again. Either way only this
+        // section's seats are concerned.
+        notifyGameChanged(
           gameId,
-          section,
-          roundNumber,
-          tableNumber,
-          boardNumber: outcome.boardNumber,
-          result: outcome.result as BoardOutcome,
-        });
+          [outcome.status === "mismatch" ? "entries" : "results"],
+          io,
+          [section],
+        );
       },
     },
   );
-}
-
-/**
- * Tell devices a board's result is confirmed: `BOARD_CONFIRMED` and
- * `BOARD_RESULT_UPDATED` to the game room, then the recomputed leaderboard /
- * traveller snapshots (occupancy-gated inside the broadcaster). Called only
- * after the transaction that recorded the result and cleared the table's
- * entries has committed, so a device that re-reads on either event sees both.
- */
-async function announceConfirmed(
-  io: Server,
-  args: {
-    gameId: string;
-    section: string;
-    roundNumber: number;
-    tableNumber: number;
-    boardNumber: number;
-    result: BoardOutcome;
-  },
-) {
-  const { gameId, section, roundNumber, tableNumber, boardNumber, result } =
-    args;
-
-  io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_CONFIRMED, {
-    gameId,
-    section,
-    roundNumber,
-    tableNumber,
-    boardNumber,
-    result,
-  });
-  io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RESULT_UPDATED, {
-    gameId,
-    roundNumber,
-    tableNumber,
-    boardNumber,
-  });
-  await broadcastResultsChanged(io, gameId);
 }

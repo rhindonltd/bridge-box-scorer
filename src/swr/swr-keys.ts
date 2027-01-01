@@ -13,6 +13,7 @@ export const swrKeys = {
 
   startCheck: (gameId: string) => `/api/games/${gameId}/start-check`,
   finaliseCheck: (gameId: string) => `/api/games/${gameId}/finalise-check`,
+  swissDrawStatus: (gameId: string) => `/api/games/${gameId}/swiss-draw-status`,
 
   sections: (gameId: string) => `/api/games/${gameId}/sections`,
 

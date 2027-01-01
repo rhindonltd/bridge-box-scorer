@@ -16,8 +16,8 @@ export function isAwaitingAssignment(error: unknown): boolean {
 
 /**
  * SWR options for every read of `swrKeys.playState`. A 404 (no assignment yet,
- * see {@link isAwaitingAssignment}) is not retried: the `GAME_UPDATED`
- * broadcast at the start revalidates the key instead.
+ * see {@link isAwaitingAssignment}) is not retried: the start's
+ * `game:changed` notification reads the key again instead.
  */
 export const PLAY_STATE_SWR_OPTIONS: SWRConfiguration = {
   shouldRetryOnError: (error: FetchError) => !isAwaitingAssignment(error),

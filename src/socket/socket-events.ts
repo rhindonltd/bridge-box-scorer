@@ -1,14 +1,15 @@
 export const SocketEvents = {
   // Client initiated - Global
   // NOTE: game creation is an HTTP route (POST /api/games), not a socket event;
-  // it broadcasts JOINABLE_GAMES globally from that route.
+  // it notifies `games:changed` globally from that route.
   CONNECT: "connect",
 
   // Client initiated - Game specific
   JOIN_GAME: "game:join",
   CREATE_PARTICIPANT: "game:createParticipant",
   // Player-authed (the seat's own token), setup-only: a seated player vacates
-  // their seat before the game starts, freeing it. Broadcasts PARTICIPANTS.
+  // their seat before the game starts, freeing it. Notifies `game:changed`
+  // (participants, results).
   // (Director eviction is a separate director-authed HTTP DELETE.)
   LEAVE_TABLE: "game:leaveTable",
   // Player-authed seat handoff to another device (available any time). The old
@@ -47,14 +48,15 @@ export const SocketEvents = {
   SEAT_EVICTED: "game:seatEvicted",
   // NOTE: participant eviction is an HTTP route
   // (DELETE /api/games/[gameId]/participants/[seat]), not a socket event; it
-  // broadcasts PARTICIPANTS and SEAT_EVICTED from that route.
+  // notifies `game:changed` (participants, results) and sends SEAT_EVICTED
+  // from that route.
   // Client-initiated (director): set a seated contestant's EBU §2.4 standing
   // (WITHDRAWN / LATE / WITHOUT_STANDING / back to ACTIVE). A scored event, so
-  // it broadcasts PARTICIPANTS + a fresh leaderboard snapshot.
+  // it notifies `game:changed` (participants, results).
   SET_PARTICIPANT_STANDING: "game:setParticipantStanding",
   // Client-initiated (director): mark/unmark an EMPTY seat as "expected late"
   // (§2.4.7), so the game can start short with that seat unfilled. Broadcasts
-  // PARTICIPANTS + a leaderboard snapshot (opponents' indemnity changes).
+  // `game:changed` (participants, results: opponents' indemnity changes).
   SET_SEAT_EXPECTED_LATE: "game:setSeatExpectedLate",
   // Client-initiated (PLAYER-authed): the SAME-DEVICE variant of the §2.4.7
   // handover. The arriving pair takes over the earlier pair's own device: the
@@ -62,27 +64,26 @@ export const SocketEvents = {
   // pair's names, and the server runs the same handover engine but returns the
   // newly-minted secret so THIS device keeps playing as the arriving pair. No
   // options are entered here (deferred to the director's "Substitutions"
-  // screen). Broadcasts PARTICIPANTS + a fresh leaderboard snapshot.
+  // screen). Notifies `game:changed` (participants, results).
   HANDOVER_SAME_DEVICE: "game:handoverSameDevice",
   // Client-initiated (PLAYER-authed, design §11): the pair holding a seat
   // withdraws from the event from the round it is on. Its unplayed boards are
   // marked ABSENT; the director chooses AVE−/AVE+ or removal afterwards.
-  // Broadcasts SCHEDULE_CHANGED, GAME_UPDATED, PARTICIPANTS and a leaderboard.
+  // Notifies `game:changed` (schedule, participants, results).
   WITHDRAW_PAIR: "game:withdrawPair",
   // NOTE: starting a game is an HTTP route (POST /api/games/[gameId]/start),
-  // not a socket event; it promotes the timer and broadcasts GAME_UPDATED from
+  // not a socket event; it promotes the timer and notifies `game:changed` from
   // that route.
   // NOTE: table resize and section create/rename/delete/movement are HTTP
-  // routes (src/app/api/games/[gameId]/sections/*), not socket events. The
-  // resulting live updates broadcast GAME_UPDATED / SECTION_UPDATED /
-  // TIMER_CLEARED from those routes.
+  // routes (src/app/api/games/[gameId]/sections/*), not socket events. They
+  // notify `game:changed` (and send TIMER_CLEARED when a movement change
+  // resets a timer) from those routes.
   LEAVE_GAME: "game:leave",
-  // NOTE: director share codes are HTTP routes, not socket events — generating
-  // (POST /api/games/[gameId]/share-code, director-only) and claiming (POST
-  // /api/director-codes/claim, unauthenticated — the code is the credential).
-
-  // Server initiated - Global
-  JOINABLE_GAMES: "joinable-games",
+  // Server-initiated, to every connected socket, AFTER a change is committed:
+  // the list of games changed (one created, deleted, finalised or reopened, or
+  // its date changed). No payload. Only the lobby screens (the joinable and
+  // finalised game lists) ask again over HTTP; see `notifyGamesChanged`.
+  GAMES_CHANGED: "games:changed",
   // Client-initiated: a director device proves the director tokens it holds
   // and joins the director-alert rooms; recent alerts it may have missed come
   // back on the acknowledgement.
@@ -99,45 +100,21 @@ export const SocketEvents = {
   // call and is on the way.
   DIRECTOR_CALL_ANSWERED: "game:directorCallAnswered",
 
-  // Server initiated - Game specific
-  PARTICIPANTS: "game:participants",
-  GAME_UPDATED: "game:updated",
   // Server-initiated, to the game room, AFTER a change is committed: some of
   // the game's server-owned state changed, so screens showing it ask again over
-  // HTTP. Carries only what changed (`GameChanged`), never the new state. The
-  // one notification for every screen that reads results (leaderboard,
-  // travellers, scorecards, round results, a board's hands); see
-  // `notifyGameChanged` and `useLiveGameData`.
+  // HTTP. Carries only what changed (`GameChanged`: its topics, and the
+  // sections when known), never the new state. The one notification for every
+  // screen that shows a game's saved state: the game row and sections, the
+  // seating, the director's checks, a seat's play state, the Swiss draw
+  // status and the results screens. See `notifyGameChanged` and
+  // `useLiveGameData`.
   GAME_CHANGED: "game:changed",
-  // Server-initiated (design §11): board rows a pair can no longer play were
-  // marked ABSENT (a pair withdrew, or a late pair was seated). Every device in
-  // the game room re-reads its play state and re-derives its position from the
-  // server, so an opponent is moved past boards it would otherwise wait on.
-  SCHEDULE_CHANGED: "game:scheduleChanged",
-  // Server-initiated: the game was deleted (director-authed HTTP DELETE
-  // /api/games/[gameId]/delete). Broadcast to the game room BEFORE the row/db
-  // are removed, so every connected device — players, the director, and public
-  // room displays — learns the game is gone and shows the "not found" screen
-  // live, without waiting for a refresh.
-  GAME_DELETED: "game:deleted",
-  // Server initiated - Section specific (config/movement changed for a section)
-  SECTION_UPDATED: "game:sectionUpdated",
 
   // Client initiated - Board result submission
   SUBMIT_RESULT: "game:submitResult",
   // Client initiated - a pair withdraws its own pending (unconfirmed)
   // submission to re-enter it. Deletes only that side's row.
   WITHDRAW_SUBMISSION: "game:withdrawSubmission",
-
-  // Server initiated - Board results
-  BOARD_RESULT_UPDATED: "game:boardResultUpdated",
-
-  // Server initiated - Board result confirmation
-  BOARD_CONFIRMED: "game:boardConfirmed",
-  BOARD_MISMATCH: "game:boardMismatch",
-  // The director settled a board (override, cancel, teams board removal):
-  // players still entering it move on.
-  BOARD_RULED: "game:boardRuled",
 
   // Server initiated - Timer specific
   TIMER_SYNC: "timer:sync",
@@ -225,14 +202,6 @@ export const SocketEvents = {
   // review/edit it before accepting. The accompanying commit is
   // DRAW_NEXT_SWISS_ROUND, which now takes the (possibly edited) seating.
   PREVIEW_NEXT_SWISS_ROUND: "swiss:previewNextRound",
-  // Server-initiated, to the game's director room only: the draw status of
-  // each Swiss section ({ gameId, statuses }), sent after any result change
-  // and after a draw. Director screens prompt to draw the next round once a
-  // round's results are all in, and close the prompt when it no longer holds.
-  SWISS_DRAW_STATUS: "swiss:drawStatus",
-  // Client-initiated (director): request the same draw status on mount and on
-  // reconnect. The acknowledgement carries { statuses }.
-  REQUEST_SWISS_DRAW_STATUS: "swiss:requestDrawStatus",
 
   // Client-initiated (director): draw the next Swiss Teams round from the
   // current standings. Only valid once the current round is fully scored and
@@ -253,14 +222,35 @@ export const SocketEvents = {
 } as const;
 
 /**
- * What a `game:changed` notification names. `results` is everything the
- * results screens read: board results and rulings, hands, the pairs and their
- * standings, sections and movements, and the game's scoring settings.
+ * What a `game:changed` notification names. Each screen asks again only for
+ * the topics its data depends on.
+ *
+ * - `game`: the game's setup: its settings, sections, tables and movements,
+ *   the start, a Swiss round drawn, finalising and reopening, and deletion.
+ * - `participants`: who is seated where, their players and their standing.
+ * - `schedule`: boards a pair can no longer play were marked absent (a pair
+ *   withdrew or a late pair was seated). A seated device replaces its local
+ *   position with the server's.
+ * - `entries`: the pending result entries at a table changed in a way the
+ *   players must see (both pairs' entries disagree).
+ * - `results`: everything the results screens read: board results and
+ *   rulings, hands, the pairs and their standings, sections and movements,
+ *   and the game's scoring settings.
  */
-export type ChangeTopic = "results";
-
-/** The `game:changed` payload: which game, and what about it changed. */
+export type ChangeTopic =
+  "game" | "participants" | "schedule" | "entries" | "results";
+/**
+ * The `game:changed` payload: which game, and what about it changed.
+ *
+ * `sections` narrows the change to those sections. A screen that shows one
+ * section's data (a seat's play state) asks again only when its section is
+ * listed; a screen that shows the whole game ignores the field. Absent means
+ * the change may touch any section, so every section's screens ask again. A
+ * change to several sections lists them all; a change whose sections are not
+ * known for certain leaves the field out.
+ */
 export interface GameChanged {
   gameId: string;
   topics: ChangeTopic[];
+  sections?: string[];
 }

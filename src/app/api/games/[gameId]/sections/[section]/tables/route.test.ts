@@ -1,11 +1,11 @@
 import {
   apiRequest,
   broadcasts,
+  clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
-  clearBroadcasts,
-  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
@@ -51,14 +51,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/tables", () => {
     expect(res.status).toBe(200);
     expect(await tablesOf(gameId)).toBe(6);
     expect((await findGameById(gameId))?.tables).toBe(6);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId, tables: 6 }) },
-      },
-      resultsChanged(gameId),
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("shrinks the section when no seated pair is beyond the new count", async () => {

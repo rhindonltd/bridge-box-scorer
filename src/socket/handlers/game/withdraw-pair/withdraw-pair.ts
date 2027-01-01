@@ -2,7 +2,6 @@ import { Server, Socket } from "socket.io";
 import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
-import { Rooms } from "@/socket/rooms";
 import { getDb } from "@/db/games";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
@@ -14,9 +13,8 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { usesPairsAbsenceRules } from "@/model/event-format";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -87,12 +85,7 @@ export function registerWithdrawPairHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        io.to(Rooms.game(gameId)).emit(SocketEvents.SCHEDULE_CHANGED, {
-          gameId,
-        });
-        io.to(Rooms.game(gameId)).emit(SocketEvents.GAME_UPDATED, { game });
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
+        notifyGameChanged(gameId, ["schedule", "participants", "results"], io);
       },
     },
   );

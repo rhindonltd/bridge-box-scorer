@@ -3,9 +3,10 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
+  gamesChanged,
   routeParams,
   startTestGame,
-  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
@@ -93,16 +94,7 @@ describe("PATCH /api/games/[gameId]", () => {
     );
     expect(res.status).toBe(200);
     expect((await findGameById(gameId))?.combinedRanking).toBe(!before);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: {
-          game: expect.objectContaining({ gameId, combinedRanking: !before }),
-        },
-      },
-      resultsChanged(gameId),
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("updates the event details that do not change the structure, keeping the movement", async () => {
@@ -127,10 +119,7 @@ describe("PATCH /api/games/[gameId]", () => {
     });
     const sections = await findSections(await requireGameDb(gameId));
     expect(sections[0].selectedMovement).not.toBeNull();
-    expect(broadcasts().map((b) => b.event)).toEqual([
-      "game:updated",
-      "game:changed",
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("clears each section's movement and its timer when the game type changes", async () => {
@@ -145,11 +134,9 @@ describe("PATCH /api/games/[gameId]", () => {
     expect((await findGameById(gameId))?.gameType).toBe("TEAMS");
     const sections = await findSections(await requireGameDb(gameId));
     expect(sections.map((s) => s.selectedMovement)).toEqual([null]);
+    // The section's timer is reset on its own channel, then one notice.
     expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
       [`game:${gameId}:timer:A`, "timer:cleared"],
-      [`game:${gameId}:section:A`, "game:sectionUpdated"],
-      [`game:${gameId}`, "game:updated"],
-      [`game:${gameId}`, "game:updated"],
       [`game:${gameId}`, "game:changed"],
     ]);
   });
@@ -240,10 +227,9 @@ describe("PATCH /api/games/[gameId]", () => {
     expect(String((await findGameById(gameId))?.eventDate)).toContain(
       "2026-12-15",
     );
-    expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
-      [null, "joinable-games"],
-      [`game:${gameId}`, "game:updated"],
-      [`game:${gameId}`, "game:changed"],
+    expect(broadcasts()).toEqual([
+      gamesChanged(),
+      gameChanged(gameId, ["game", "results"]),
     ]);
   });
 
@@ -271,10 +257,7 @@ describe("PATCH /api/games/[gameId]", () => {
       directorToken,
     );
     expect(res.status).toBe(200);
-    expect(broadcasts().map((b) => b.event)).toEqual([
-      "game:updated",
-      "game:changed",
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 400 for an event date that is not date-only", async () => {

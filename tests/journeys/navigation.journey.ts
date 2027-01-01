@@ -9,8 +9,8 @@ import { newParticipant, gotoStable } from "./support";
  *
  * Covers the main menu links + settings cog, the manage/display game
  * selectors, SelectGame row content, select→navigate for join/display/manage,
- * the not-found screen for an unknown game, and the joinable-games live update
- * + reconnect refetch across two contexts.
+ * the not-found screen for an unknown game, and the live update of the joinable
+ * games list (`games:changed`) + reconnect refetch across two contexts.
  *
  * (The top-level error boundary is covered by a component unit test —
  * `src/app/error.test.tsx` — since there is no non-contrived UI route that
@@ -155,7 +155,7 @@ test.describe("Navigation & selection", () => {
     }
   });
 
-  test("the joinable-games list live-updates and recovers on reconnect", async ({
+  test("the joinable games list live-updates and recovers on reconnect", async ({
     browser,
   }) => {
     test.setTimeout(90_000);
@@ -172,7 +172,7 @@ test.describe("Navigation & selection", () => {
       ).toHaveCount(0);
 
       // Director creates a game; it appears in the viewer's list live
-      // (joinable-games broadcast).
+      // (`games:changed`, then a fresh read).
       const created = await createGame(directorPage, {
         eventName,
         recordOpeningLead: false,

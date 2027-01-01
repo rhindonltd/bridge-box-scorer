@@ -6,10 +6,8 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { deleteSubmissionsForBoard } from "@/db/games/actions/delete-submissions";
-import { Rooms } from "@/socket/rooms";
-import { SocketEvents } from "@/socket/socket-events";
 
 /**
  * The payload fields every director board-ruling shares: the game, the director
@@ -114,22 +112,22 @@ export function registerDirectorBoardRuling<TPayload extends BoardRulingBase>(
       ack({ success: true, data: null });
       if (settlesBoard) {
         const { section, roundNumber, tableNumber } = payload;
-        const board = { section, roundNumber, tableNumber, boardNumber };
-        await deleteSubmissionsForBoard(gameId, board);
-        io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RULED, {
-          gameId,
-          ...board,
-        });
-        // The same "a board's result changed" signal a confirmation sends, so
-        // the director's movement and finalise screens refresh.
-        io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RESULT_UPDATED, {
-          gameId,
+        await deleteSubmissionsForBoard(gameId, {
+          section,
           roundNumber,
           tableNumber,
           boardNumber,
         });
+        // One board's result changed, at one table of one section: the seats
+        // there read their position again and move on, and the game-wide
+        // results screens read the results again.
+        notifyGameChanged(gameId, ["results"], io, [section]);
+        return;
       }
-      await broadcastResultsChanged(io, gameId);
+      // A match-level ruling: its boards stay to be played, and the seats'
+      // positions do not change. Which sections it touches is not recorded
+      // here, so it is announced game-wide.
+      notifyGameChanged(gameId, ["results"], io);
     },
   });
 }

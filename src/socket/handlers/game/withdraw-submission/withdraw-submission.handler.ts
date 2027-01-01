@@ -29,8 +29,8 @@ const payloadSchema = z.object({
  *
  * Player-authed (the seat's own token). Deletes ONLY the caller's side of the
  * pending submission, and only while the board is not yet confirmed: once both
- * sides have agreed the result is final and the player is moved on by
- * BOARD_CONFIRMED instead. The other side's submission is left in place, so
+ * sides have agreed the result is final and the player is moved on when the
+ * play state is read again instead. The other side's submission is left in place, so
  * when the corrected entry arrives it reconciles against it as normal.
  */
 export function registerWithdrawSubmissionHandler(socket: Socket, io: Server) {

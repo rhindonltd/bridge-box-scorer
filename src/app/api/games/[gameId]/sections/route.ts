@@ -8,7 +8,6 @@ import { respondToActionError } from "@/lib/api/client-error";
 import { createSection } from "@/db/games/actions/create-section";
 import { findSections } from "@/db/games/queries/find-sections";
 import { parseSelectedMovement } from "@/model/selected-movement";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
 import { syncGameTableCount } from "@/services/game-table-count";
 
 /**
@@ -46,8 +45,7 @@ export const POST = withDirectorEditRoute(
     try {
       await createSection(gameId, { section, label, tables });
       await syncGameTableCount(gameId);
-      await broadcastSections(gameId);
-      notifyGameChanged(gameId, ["results"]);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

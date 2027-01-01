@@ -21,6 +21,7 @@ There is one entry, `@/modules/play-flow` ([`index.ts`](./index.ts)). It is brow
 | `teamOfPair`, `scoreBreakRounds`           | Score breaks        | Which team a pair belongs to; the rounds after which a team scores up. |
 | `boardsSinceScoreBreak`                    | Score breaks        | The boards played since the previous break, for the team summary.      |
 | `playReducer`, `playStateFromResolved`     | Screen flow         | The transition function; the state a resolved seat starts in.          |
+| `followServer`                             | Screen flow         | How a fresh read of the play state moves the seat's screen on.         |
 | `PlayState`, `PlayAction`, `Schedule`      | Screen flow (types) | The screen states, the actions and the schedule the reducer reads.     |
 
 ## How it fits
@@ -33,7 +34,8 @@ board_submissions ──► resolve-play-state ──► resolvePlayPhase ──
                                                                            │ HTTP (schedule route)
                                                                            ▼
                           usePlayFlow / usePlayStateSync ──► playStateFromResolved ──► PlayState
-                          useBoardResultEvents / UI taps  ──► playReducer(prev, action, schedule)
+                          each fresh read ──► followServer ──► playReducer(prev, action, schedule)
+                          UI taps         ──────────────────► playReducer(prev, action, schedule)
 
 submit-result handler ──► recordResultEntry (one transaction) ──► reconcileSubmissions ──► confirm / mismatch / wait
 ```
@@ -44,8 +46,8 @@ Callers:
 - [`src/services/resolve-play-state.ts`](../../services/resolve-play-state.ts) (`resolvePlayState`) calls `getSchedule`, then `resolvePlayPhase` with two reads: the section movement's planned round count and the table's pending submissions. It returns `null` when the pair has no rounds yet, so the route answers 404 and the client shows the waiting-to-start page.
 - [`src/services/movement-service.ts`](../../services/movement-service.ts) uses `isBoardEntered` to count played boards per table and round.
 - [`record-result-entry.ts`](../../db/games/actions/record-result-entry.ts) (`recordResultEntry`) stores a pair's entry, calls `reconcileSubmissions` on the table's pending rows and, on `confirmed`, writes the result and clears the entries, all in one transaction, so two devices entering at once confirm a board exactly once. It returns the verdict (the type is `Reconciliation`), or `closed` when the board no longer takes entries.
-- [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) calls `recordResultEntry` and, once it has committed, tells devices: on `mismatch` it emits `BOARD_MISMATCH`; on `confirmed` it emits `BOARD_CONFIRMED` and `BOARD_RESULT_UPDATED` and broadcasts; on `pending` it does nothing; on `closed` it refuses the entry.
-- [`src/hooks/use-play-flow.ts`](../../hooks/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved`. [`use-board-result-events.ts`](../../hooks/use-board-result-events.ts) turns `BOARD_CONFIRMED` and `BOARD_MISMATCH` events into `boardConfirmed` and `boardMismatch` actions. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) fetches the `ResolvedPlayState` and builds the `Schedule`.
+- [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) calls `recordResultEntry` and, once it has committed, tells devices: on `mismatch` it notifies `game:changed` with topic `entries` for the table's section; on `confirmed`, topic `results` for the section; on `pending` it does nothing; on `closed` it refuses the entry. Seats learn the verdict by reading their play state again.
+- [`src/hooks/use-play-flow.ts`](../../hooks/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved` to the first read, passes every later read through `followServer` (which turns a settled board or a clash into `boardConfirmed` and `boardMismatch` actions), and replaces the position after a schedule change. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) reads the `ResolvedPlayState` (again after each `game:changed` for its section) and builds the `Schedule`.
 - [`PlayStateRouter.tsx`](../../app/game/[gameId]/play/[initialSeat]/PlayStateRouter.tsx) picks a page for each `PlayState` and calls `boardsSinceScoreBreak` for the team results page. `RoundInfo.tsx` and `RoundInfoPage.tsx` render `ScheduleHalfMatch`.
 
 ### The player's screen flow
@@ -92,7 +94,7 @@ stateDiagram-v2
     gameComplete --> [*]
 ```
 
-`awaitingNextRound` has no reducer transition. `usePlayStateSync` replaces it with a fresh `playStateFromResolved` when the resolved state changes, which happens when the director draws the next round.
+`awaitingNextRound` has no reducer transition. `followServer` replaces it with a fresh `playStateFromResolved` when the resolved state changes, which happens when the director draws the next round.
 
 ## API
 
@@ -245,7 +247,7 @@ Key types:
 
 - `Schedule`: `{ assignmentId, side, rounds, handEntryEnabled?, teamRoundResults? }`. `handEntryEnabled` switches on the deal-entry step. `teamRoundResults` switches on the score break and team results screens.
 - `PlayState`: one of `loading`, `roundInfo`, `enterContract`, `waiting`, `mismatch`, `boardResults`, `scoreBreak`, `roundResults`, `enterDeals`, `moveInfo`, `awaitingNextRound`, `gameComplete`.
-- `PlayAction`: user actions (`enterRound`, `submit`, `reenter`, `boardResultsNext`, `scoreBreakContinue`, `roundResultsContinue`, `dealsContinue`, `moveInfoContinue`, `sitOutContinue`) and server events (`boardConfirmed`, `boardMismatch`).
+- `PlayAction`: user actions (`enterRound`, `submit`, `reenter`, `boardResultsNext`, `scoreBreakContinue`, `roundResultsContinue`, `dealsContinue`, `moveInfoContinue`, `sitOutContinue`) and the server's verdict on a board (`boardConfirmed`, `boardMismatch`), which `followServer` derives from a fresh read of the play state.
 
 ## Rules
 
@@ -311,7 +313,7 @@ Both sides of a table submit their own entry for the board. The socket handler s
 | Director override                                 | Not a reconcile verdict (see below) | The handler refuses further entries for the board.            |
 
 - On a mismatch the player can `reenter`. The hook first asks the server to drop that side's submission (`WITHDRAW_SUBMISSION`) and only then dispatches the action. When the corrected entry arrives, the reconcile runs again.
-- A mismatch can also be settled from the other direction: either side's `boardConfirmed` event moves a `waiting` or `mismatch` seat to `boardResults`.
+- A mismatch can also be settled from the other direction: a read showing the board settled (`boardConfirmed`) moves a `waiting` or `mismatch` seat to `boardResults`.
 - A director override or cancellation sets a result outside this module. The handler refuses a submission for any board that is not awaiting players (`isAwaitingPlayers` in `@/model/game-types`: `NOT_PLAYED` or `PENDING_CONFIRMATION` with no director override). The board's status becomes `OVERRIDDEN` or `CANCELLED`, which this module treats as finalised, and `isBoardEntered` treats a non-null `directorOverrideResult` as entered.
 - A reload mid-flow is covered by `resolvePlayPhase`: a seat that had submitted resumes on `waiting` or `mismatch`, and a seat that had not resumes at `roundInfo`.
 
@@ -371,6 +373,7 @@ The `boardConfirmed` handler checks the board number against `round.boards[board
 | [`round-status.ts`](./round-status.ts)                   | `isBoardEntered`.                                                                                          |
 | [`score-breaks.ts`](./score-breaks.ts)                   | `teamOfPair`, `scoreBreakRounds`, `boardsSinceScoreBreak`, `TeamMatchRounds`.                              |
 | [`play-state-machine.ts`](./play-state-machine.ts)       | `PlayState`, `PlayAction`, `Schedule`, `playReducer`, `playStateFromResolved`.                             |
+| [`follow-server.ts`](./follow-server.ts)                 | `followServer`: a fresh read of the play state, as reducer actions.                                        |
 
 Imports inside the module: `play-position` uses `schedule` and `reconcile-submissions`. `score-breaks` and `play-state-machine` use `schedule`, and `play-state-machine` uses `play-position` for the `ResolvedPlayState` type. From the kernel it uses `@/model/participants` (`PlayerRecord`), `@/model/score` (`BoardOutcome`) and `@/model/common` (`Card`).
 

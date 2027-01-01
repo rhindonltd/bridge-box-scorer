@@ -6,7 +6,6 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateSectionTables } from "@/db/games/actions/update-section-tables";
 import { findSections } from "@/db/games/queries/find-sections";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
 import { syncGameTableCount } from "@/services/game-table-count";
 import { failure } from "@/lib/api/failure";
 
@@ -32,8 +31,7 @@ export const PUT = withDirectorEditRoute(
       await updateSectionTables(gameId, section, body.tables);
       // The game lists show the game's table count from the game index.
       await syncGameTableCount(gameId);
-      await broadcastSections(gameId);
-      notifyGameChanged(gameId, ["results"]);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

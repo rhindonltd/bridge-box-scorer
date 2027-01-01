@@ -17,11 +17,8 @@ vi.mock("@/services/resolve-play-state", () => ({
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
-}));
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
@@ -30,8 +27,8 @@ import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
 import { resolvePlayState } from "@/services/resolve-play-state";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
 import { registerWithdrawPairHandler } from "./withdraw-pair";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 function handlerFor() {
   const socket = { data: {}, id: "s", on: vi.fn() };
@@ -76,7 +73,7 @@ describe("registerWithdrawPairHandler", () => {
   });
 
   it("withdraws from the round the pair is on and tells every device its schedule changed", async () => {
-    const { fn, io, emit } = handlerFor();
+    const { fn, io } = handlerFor();
     const cb = vi.fn();
     await fn(payload, cb);
 
@@ -88,11 +85,11 @@ describe("registerWithdrawPairHandler", () => {
     );
     expect(recordWithdrawal).toHaveBeenCalledWith("g1", "A1NS", 2);
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(io.to).toHaveBeenCalledWith("game:g1");
-    expect(emit).toHaveBeenCalledWith(SocketEvents.SCHEDULE_CHANGED, {
-      gameId: "g1",
-    });
-    expect(broadcastParticipants).toHaveBeenCalled();
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["schedule", "participants", "results"],
+      io,
+    );
   });
 
   it("does nothing for a device that does not hold the seat", async () => {
@@ -159,7 +156,7 @@ describe("registerWithdrawPairHandler", () => {
         error: "This pair has already withdrawn.",
       }),
     );
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
   it("fails when the game does not exist", async () => {
     vi.mocked(findGameById).mockResolvedValue(undefined as never);

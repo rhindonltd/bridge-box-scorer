@@ -26,13 +26,13 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerVoidPairsMatchHandler } from "./void-pairs-match.handler";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -102,7 +102,7 @@ describe("registerVoidPairsMatchHandler", () => {
 
     expect(db._set).toHaveBeenCalledWith({ ruling: "VOIDP:OFFENDER_EW" });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("rejects an invalid cause", async () => {
@@ -127,7 +127,7 @@ describe("registerVoidPairsMatchHandler", () => {
     await handler(validPayload, vi.fn());
 
     expect(getDb).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when the game db is missing", async () => {
@@ -142,6 +142,6 @@ describe("registerVoidPairsMatchHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

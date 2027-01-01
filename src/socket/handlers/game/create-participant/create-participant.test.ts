@@ -16,10 +16,6 @@ vi.mock("@/db/games/actions/create-pair-with-players", () => ({
   createPairWithPlayers: vi.fn(),
 }));
 
-vi.mock("@/db/games/queries/find-pairs", () => ({
-  findPairs: vi.fn(),
-}));
-
 vi.mock("@/db/games/queries/find-seated-national-ids", () => ({
   findSeatedNationalIds: vi.fn(),
 }));
@@ -32,16 +28,15 @@ vi.mock("@/db/games", () => ({
   getDb: vi.fn(),
 }));
 
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { findPairs } from "@/db/games/queries/find-pairs";
 import { findSeatedNationalIds } from "@/db/games/queries/find-seated-national-ids";
 import { findSections } from "@/db/games/queries/find-sections";
 import { getDb } from "@/db/games";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
@@ -107,32 +102,32 @@ describe("registerCreateParticipantHandler (unit)", () => {
         late ? { late: true, arrivalRound: 3 } : { late: false },
       );
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
       const socket = makeDirectorSocket();
-      const emitFn = vi.fn();
-      registerCreateParticipantHandler(socket as any, makeIo(emitFn) as any);
+      registerCreateParticipantHandler(socket as any, makeIo() as any);
       await socket.on.mock.calls[0][1](payload, vi.fn());
-      return emitFn;
     }
 
     it("records a pairs pair seated after the start as a late arrival and announces the schedule change", async () => {
-      const emitFn = await seatAfterStart(
+      await seatAfterStart(
         { gameType: "PAIRS", eventFormat: "STANDARD" },
         true,
       );
       expect(recordLateArrival).toHaveBeenCalledWith("game-1", "A1NS");
-      expect(emitFn).toHaveBeenCalledWith(SocketEvents.SCHEDULE_CHANGED, {
-        gameId: "game-1",
-      });
+      expect(notifyGameChanged).toHaveBeenCalledWith(
+        "game-1",
+        ["schedule", "participants", "results"],
+        expect.anything(),
+      );
     });
 
     it("does not announce a schedule change when the pair missed nothing", async () => {
-      const emitFn = await seatAfterStart(
+      await seatAfterStart(
         { gameType: "PAIRS", eventFormat: "STANDARD" },
         false,
       );
-      expect(emitFn).not.toHaveBeenCalledWith(
-        SocketEvents.SCHEDULE_CHANGED,
+      expect(notifyGameChanged).toHaveBeenCalledWith(
+        "game-1",
+        ["participants", "results"],
         expect.anything(),
       );
     });
@@ -148,7 +143,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
 
     it("does nothing before the start", async () => {
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
       const socket = makeDirectorSocket();
       registerCreateParticipantHandler(socket as any, makeIo() as any);
       await socket.on.mock.calls[0][1](payload, vi.fn());
@@ -157,7 +151,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
   });
 
   describe("PAIR participant", () => {
-    it("creates the pair (players + participant) transactionally, emits PARTICIPANTS, returns key", async () => {
+    it("creates the pair (players + participant) transactionally, notifies the seating change, returns key", async () => {
       const socket = makeDirectorSocket();
       const emitFn = vi.fn();
       const io = makeIo(emitFn);
@@ -167,7 +161,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const cb = vi.fn();
 
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
         {
@@ -194,14 +187,13 @@ describe("registerCreateParticipantHandler (unit)", () => {
         }),
       );
 
-      expect(emitFn).toHaveBeenCalledWith(
-        SocketEvents.PARTICIPANTS,
-        expect.objectContaining({ participants: expect.any(Array) }),
+      // The seating changed, and the newly seated pair must show on the
+      // leaderboard live, so both are announced.
+      expect(notifyGameChanged).toHaveBeenCalledWith(
+        "game-1",
+        ["participants", "results"],
+        io,
       );
-
-      // The newly-seated pair must show on the leaderboard live, so a fresh
-      // standings snapshot is pushed to the leaderboard room too.
-      expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(io, "game-1");
 
       expect(cb).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -232,7 +224,7 @@ describe("registerCreateParticipantHandler (unit)", () => {
         cb,
       );
 
-      expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+      expect(notifyGameChanged).not.toHaveBeenCalled();
     });
 
     it("forwards an optional team name to createPairWithPlayers", async () => {
@@ -244,7 +236,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const cb = vi.fn();
 
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
         {
@@ -302,7 +293,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const cb = vi.fn();
 
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
 
       await handler(
         {
@@ -426,7 +416,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const cb = vi.fn();
 
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
 
       await seatPair(handler, cb, { nationalId: null }, { nationalId: null });
 
@@ -444,7 +433,6 @@ describe("registerCreateParticipantHandler (unit)", () => {
       const cb = vi.fn();
 
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
 
       await seatPair(
         handler,

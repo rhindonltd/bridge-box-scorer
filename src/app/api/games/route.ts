@@ -10,7 +10,7 @@ import {
   isScoringTypeFor,
 } from "@/model/game-types";
 import { createGame } from "@/services/create-game-service";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import { notifyGamesChanged } from "@/socket/broadcast/game-changed";
 import { NextResponse } from "next/server";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";
 
@@ -65,7 +65,7 @@ export const POST = withBasicRoute(async ({ req, log }) => {
     // the create as failed: the director would make it again, and their lists
     // refresh on their next load anyway.
     try {
-      await broadcastJoinableGames();
+      notifyGamesChanged();
     } catch (err) {
       log.warn({ err, gameId: game.gameId }, "Could not announce the new game");
     }

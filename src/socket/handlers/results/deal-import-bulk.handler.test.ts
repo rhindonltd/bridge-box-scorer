@@ -16,14 +16,14 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { upsertDeals } from "@/db/games/actions/set-deal";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import {
   registerDealImportBulkHandler,
   MAX_IMPORT_BOARDS,
@@ -108,8 +108,8 @@ describe("registerDealImportBulkHandler", () => {
     expect(upsertDeals).toHaveBeenCalledWith({}, deals);
     expect(cb).toHaveBeenCalledWith({ success: true, data: { saved: 3 } });
     // One notification for the whole import, not one per board.
-    expect(broadcastResultsChanged).toHaveBeenCalledTimes(1);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledTimes(1);
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("rejects a non-director without writing", async () => {
@@ -117,7 +117,7 @@ describe("registerDealImportBulkHandler", () => {
     await run(payload([{ boardNumber: 1, deal: validDeal() }]));
 
     expect(upsertDeals).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects the whole batch when one deal is incomplete", async () => {
@@ -133,7 +133,7 @@ describe("registerDealImportBulkHandler", () => {
       error: "Board 2 is not a complete deal",
     });
     expect(upsertDeals).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects a duplicated board number", async () => {
@@ -190,6 +190,6 @@ describe("registerDealImportBulkHandler", () => {
       success: false,
       error: "Failed to save deals",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

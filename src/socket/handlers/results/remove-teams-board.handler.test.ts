@@ -29,13 +29,13 @@ vi.mock("@/socket/middleware/director-auth", () => ({
 vi.mock("@/db/games/actions/delete-submissions", () => ({
   deleteSubmissionsForBoard: vi.fn(),
 }));
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { deleteSubmissionsForBoard } from "@/db/games/actions/delete-submissions";
 import { registerRemoveTeamsBoardHandler } from "./remove-teams-board.handler";
 import { SocketEvents } from "@/socket/socket-events";
@@ -94,7 +94,6 @@ describe("registerRemoveTeamsBoardHandler", () => {
       status: "REMOVED_TEAMS",
     });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
     // The board is settled: its pending entries go and the table moves on.
     const board = {
       section: "A",
@@ -103,17 +102,14 @@ describe("registerRemoveTeamsBoardHandler", () => {
       boardNumber: 3,
     };
     expect(deleteSubmissionsForBoard).toHaveBeenCalledWith("g1", board);
-    expect(io.to).toHaveBeenCalledWith("game:g1");
-    expect(emit).toHaveBeenCalledWith(SocketEvents.BOARD_RULED, {
-      gameId: "g1",
-      ...board,
-    });
-    expect(emit).toHaveBeenCalledWith(SocketEvents.BOARD_RESULT_UPDATED, {
-      gameId: "g1",
-      roundNumber: 1,
-      tableNumber: 2,
-      boardNumber: 3,
-    });
+    // One notice, to the board's section, once the entries are gone.
+    expect(notifyGameChanged).toHaveBeenCalledTimes(1);
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io, [
+      board.section,
+    ]);
+    expect(
+      vi.mocked(deleteSubmissionsForBoard).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(notifyGameChanged).mock.invocationCallOrder[0]);
   });
 
   it("encodes each fault into its token", async () => {
@@ -152,7 +148,7 @@ describe("registerRemoveTeamsBoardHandler", () => {
     await handler(validPayload, vi.fn());
 
     expect(getDb).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when the game db is missing", async () => {
@@ -167,6 +163,6 @@ describe("registerRemoveTeamsBoardHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

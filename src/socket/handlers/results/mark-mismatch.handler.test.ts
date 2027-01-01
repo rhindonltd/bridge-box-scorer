@@ -26,13 +26,13 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerMarkMismatchHandler } from "./mark-mismatch.handler";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -106,7 +106,9 @@ describe("registerMarkMismatchHandler", () => {
     // its real result in the field, so the match stays scored normally.
     expect(db._set).toHaveBeenCalledWith({ ruling: "MM:NS:HIGHER:NOT" });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io, [
+      validPayload.section,
+    ]);
   });
 
   it("rejects an invalid direction", async () => {
@@ -131,7 +133,7 @@ describe("registerMarkMismatchHandler", () => {
     await handler(validPayload, vi.fn());
 
     expect(getDb).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when the game db is missing", async () => {
@@ -146,7 +148,7 @@ describe("registerMarkMismatchHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
   it("reports a failure and does not broadcast when writing the ruling throws", async () => {
     const db = {
@@ -164,6 +166,6 @@ describe("registerMarkMismatchHandler", () => {
       success: false,
       error: "Failed to mark mismatch",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

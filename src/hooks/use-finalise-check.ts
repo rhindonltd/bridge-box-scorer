@@ -1,34 +1,28 @@
 "use client";
 import { useCallback } from "react";
-import useSWR, { mutate as globalMutate } from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import type { FinaliseCheckResult } from "@/model/finalise-validator";
 
+const TOPICS = ["game", "results"] as const;
 /**
  * Fetches whether the game can currently be finalised (every result is in) and
- * keeps it live by revalidating when the game changes, a board result changes,
- * or the socket reconnects, matching the app's socket -> SWR sync pattern.
+ * keeps it live: read again when the game's setup or its results change
+ * (`game:changed`, topics `game` and `results`) and on reconnect.
  * Director-only: the request carries this device's director token.
  */
 export function useFinaliseCheck(gameId: string) {
-  const key = swrKeys.finaliseCheck(gameId);
-  const { data, isLoading, error } = useSWR<FinaliseCheckResult>(
-    key,
-    directorFetcher(gameId),
-  );
-
+  const { data, isLoading, error, mutate } =
+    useLiveGameData<FinaliseCheckResult>(
+      gameId,
+      swrKeys.finaliseCheck(gameId),
+      directorFetcher(gameId),
+      { topics: TOPICS },
+    );
   const revalidate = useCallback(() => {
-    void globalMutate(key);
-  }, [key]);
-
-  useSocketRevalidate(key, [
-    SocketEvents.GAME_UPDATED,
-    SocketEvents.BOARD_CONFIRMED,
-    SocketEvents.BOARD_RESULT_UPDATED,
-  ]);
+    void mutate();
+  }, [mutate]);
 
   return {
     canFinalise: data?.canFinalise ?? false,

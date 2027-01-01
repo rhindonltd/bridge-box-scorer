@@ -14,8 +14,9 @@ import { E2E_BASE_URL } from "./e2e-env";
  * Unit and integration tests run in one process and cannot see this; only the
  * built app can, so this runs on every pull request.
  *
- * Three routes, each broadcasting a different way: to every device (create),
- * to one game's room (update) and to the room as the game goes (delete).
+ * Three routes, each notifying a different way: every device (create,
+ * `games:changed`), one game's room (update, `game:changed`) and both once the
+ * game is gone (delete). Each device then reads over HTTP, as a screen does.
  */
 
 const WAIT_MS = 10_000;
@@ -59,11 +60,8 @@ test.describe("HTTP changes reach connected devices", () => {
     let gameId = "";
     let directorToken = "";
     try {
-      // Create: a global broadcast, so no room needed.
-      const listed = expectEvent<{ joinableGames: { gameId: string }[] }>(
-        device,
-        "joinable-games",
-      );
+      // Create: a global notification, so no room needed.
+      const listed = expectEvent(device, "games:changed");
       const created = await request.post("/api/games", {
         data: {
           eventName: `Broadcast ${Date.now()}`,
@@ -79,32 +77,45 @@ test.describe("HTTP changes reach connected devices", () => {
         game: { gameId },
         directorToken,
       } = (await created.json()).result);
+      expect(await listed).toBeUndefined();
+      // What the lobby does on the notification: read the list again.
+      const joinable = await request.get("/api/games/joinable");
       expect(
-        (await listed).joinableGames.some((g) => g.gameId === gameId),
+        ((await joinable.json()).result.games as { gameId: string }[]).some(
+          (g) => g.gameId === gameId,
+        ),
       ).toBe(true);
 
-      // Update: a broadcast to the game's room.
+      // Update: a notification to the game's room.
       await new Promise<void>((resolve) =>
         device.emit("game:join", { gameId }, () => resolve()),
       );
-      const updated = expectEvent<{ game: { tournamentLevel: string } }>(
+      const updated = expectEvent<{ gameId: string; topics: string[] }>(
         device,
-        "game:updated",
+        "game:changed",
       );
       const put = await request.put(`/api/games/${gameId}/tournament-level`, {
         headers: { "x-director-token": directorToken },
         data: { tournamentLevel: "NATIONAL_HEAT" },
       });
       expect(put.ok()).toBe(true);
-      expect((await updated).game.tournamentLevel).toBe("NATIONAL_HEAT");
+      expect(await updated).toEqual({ gameId, topics: ["game"] });
+      const read = await request.get(`/api/games/${gameId}`);
+      expect((await read.json()).result.game.tournamentLevel).toBe(
+        "NATIONAL_HEAT",
+      );
 
-      // Delete: the room hears the game is gone.
-      const deleted = expectEvent(device, "game:deleted");
+      // Delete: the room is told once the game is gone, and so is every
+      // lobby.
+      const deleted = expectEvent<{ gameId: string }>(device, "game:changed");
+      const delisted = expectEvent(device, "games:changed");
       const del = await request.delete(`/api/games/${gameId}/delete`, {
         headers: { "x-director-token": directorToken },
       });
       expect(del.ok()).toBe(true);
-      await deleted;
+      expect(await deleted).toEqual({ gameId, topics: ["game"] });
+      await delisted;
+      expect((await request.get(`/api/games/${gameId}`)).status()).toBe(404);
       gameId = "";
     } finally {
       device.disconnect();

@@ -6,7 +6,7 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { setSectionMovement } from "@/db/games/actions/set-section-movement";
 import { getSectionMovement } from "@/db/games/queries/get-section-movement";
-import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
+import { resetTimerIfMovementChanged } from "@/socket/broadcast/section-broadcast";
 import {
   selectedMovementSchema,
   withStationaryHistory,
@@ -59,13 +59,8 @@ export const PUT = withDirectorEditRoute(
       }
       await setSectionMovement(gameId, section, selected);
 
-      await broadcastSectionMovementChanged(
-        gameId,
-        section,
-        previous,
-        selected,
-      );
-      notifyGameChanged(gameId, ["results"]);
+      await resetTimerIfMovementChanged(gameId, section, previous, selected);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

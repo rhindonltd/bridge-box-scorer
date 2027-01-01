@@ -3,12 +3,11 @@ import { success } from "@/lib/api/success";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
 import { deleteParticipant } from "@/db/games/actions/delete-participant";
 import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { getIO } from "@/socket/websocket";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { isPairSeat, type Seat } from "@/model/participants";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /**
  * Extract the `[seat]` path segment from a participants route URL, i.e. the
@@ -48,7 +47,6 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, req }) => {
     }
 
     await deleteParticipant(gameId, seat as Seat);
-    await broadcastParticipants(gameId);
     const io = getIO();
     // Tell the evicted device (on its waiting screen) it has lost its seat. It
     // is not in any seat room, so this goes to the whole game room and each
@@ -57,10 +55,9 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, req }) => {
       gameId,
       seat,
     });
-    // The leaderboard lists the seated field from the start, so an evicted pair
-    // must drop off it live too — not only after a refresh. (Occupancy-gated
-    // inside, and a no-op when no socket server is available.)
-    if (io) await broadcastLeaderboardChanged(io, gameId);
+    // The seating changed, and the leaderboard lists the seated field from the
+    // start, so an evicted pair drops off it live too.
+    notifyGameChanged(gameId, ["participants", "results"], io);
   } catch (err) {
     return respondToActionError(
       err,

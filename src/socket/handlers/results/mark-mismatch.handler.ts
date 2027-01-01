@@ -9,7 +9,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -85,7 +85,7 @@ export function registerMarkMismatchHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        await broadcastResultsChanged(io, gameId);
+        notifyGameChanged(gameId, ["results"], io, [section]);
       },
     },
   );

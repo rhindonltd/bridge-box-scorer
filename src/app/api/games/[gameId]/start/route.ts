@@ -1,10 +1,12 @@
 import { withDirectorEditRoute } from "@/lib/api/director-route";
-import { notifyGameChanged } from "@/socket/broadcast/game-changed";
+import {
+  notifyGameChanged,
+  notifyGamesChanged,
+} from "@/socket/broadcast/game-changed";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { startGame } from "@/services/start-game-service";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
-import { broadcastGameStarted } from "@/socket/broadcast/game-broadcast";
 import { getIO } from "@/socket/websocket";
 import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
 import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
@@ -18,10 +20,10 @@ import { failure } from "@/lib/api/failure";
  * Re-runs the start-check server-side (never trusting the client) and, only when
  * the seating validly matches the selected movement, materializes the boards and
  * assignments (with any single sit-out applied). On success, promotes any timer
- * configured during setup and broadcasts GAME_UPDATED so clients transition into
- * the running game. A game set up on an earlier day has its event date moved to
- * today (and its BridgeWebs event cleared) before the broadcast, so exports
- * carry the day it was played.
+ * configured during setup and notifies the game's screens (`game:changed`) so
+ * they move into the running game. A game set up on an earlier day has its
+ * event date moved to today (and its BridgeWebs event cleared) before the
+ * notification, so exports carry the day it was played.
  *
  * Returns 409 with the blocking `problems` when the game is not in a startable
  * state.
@@ -47,6 +49,9 @@ export const POST = withDirectorEditRoute(async ({ gameId }) => {
       );
       if (changed) {
         logger.info({ gameId }, "Moved event date to today at game start");
+        // A game from an earlier day now joins the lobby's list of today's
+        // games.
+        notifyGamesChanged();
       }
     } catch (err) {
       logger.error({ err, gameId }, "Failed to move event date at game start");
@@ -58,8 +63,7 @@ export const POST = withDirectorEditRoute(async ({ gameId }) => {
       await promoteTimerAtGameStart(gameId, makeTimerBroadcaster(io));
     }
 
-    await broadcastGameStarted(gameId);
-    notifyGameChanged(gameId, ["results"]);
+    notifyGameChanged(gameId, ["game", "results"]);
 
     return success({});
   } catch (err) {

@@ -4,6 +4,8 @@ import {
   clearBroadcasts,
   confirmBoards,
   createTestGame,
+  gameChanged,
+  gamesChanged,
   routeParams,
   startTestGame,
 } from "@/db/test/route-fixture";
@@ -51,14 +53,10 @@ describe("POST /api/games/[gameId]/finalise", () => {
     const res = await call(POST, "POST", gameId, directorToken);
     expect(res.status).toBe(200);
     expect(await finalisedAt(gameId)).not.toBeNull();
-    const events = broadcasts();
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        room: `game:${gameId}`,
-        event: "game:updated",
-      }),
-    );
-    expect(events.length).toBeGreaterThan(1);
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["game"]),
+      gamesChanged(),
+    ]);
   });
   it("returns 409 and finalises nothing while results are outstanding", async () => {
     const { gameId, directorToken } = await startTestGame();
@@ -121,12 +119,10 @@ describe("DELETE /api/games/[gameId]/finalise", () => {
     const res = await call(DELETE, "DELETE", gameId, directorToken);
     expect(res.status).toBe(200);
     expect(await finalisedAt(gameId)).toBeNull();
-    expect(broadcasts()).toContainEqual(
-      expect.objectContaining({
-        room: `game:${gameId}`,
-        event: "game:updated",
-      }),
-    );
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["game"]),
+      gamesChanged(),
+    ]);
   });
   it("succeeds for a game that is already open", async () => {
     const { gameId, directorToken } = await createTestGame();

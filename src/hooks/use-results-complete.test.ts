@@ -1,84 +1,37 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-
-const mockOn = vi.fn();
-const mockOff = vi.fn();
-
-vi.mock("@/lib/client/socket", () => ({
-  getSocket: () => ({ on: mockOn, off: mockOff }),
-}));
-
-const mockUseSWR = vi.fn();
-const mockMutate = vi.fn();
-vi.mock("swr", () => ({
-  default: (...args: unknown[]) => mockUseSWR(...args),
-  mutate: (...args: unknown[]) => mockMutate(...args),
-}));
-
+const live = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-live-game-data", () => ({ useLiveGameData: live }));
 import { useResultsComplete } from "./use-results-complete";
-import { SocketEvents } from "@/socket/socket-events";
-
+const answer = (data: unknown, isLoading = false) =>
+  live.mockReturnValue({ data, isLoading, error: undefined });
 describe("useResultsComplete", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseSWR.mockReturnValue({
-      data: { totalPlayable: 4, finalized: 4, allResultsIn: true },
-      isLoading: false,
-      error: undefined,
-    });
+    answer({ playableBoards: 4, finalizedBoards: 4, allResultsIn: true });
   });
-
-  it("fetches the results-summary key", () => {
+  it("reads the results summary, again as results come in and the setup changes", () => {
     renderHook(() => useResultsComplete("g1"));
-    expect(mockUseSWR).toHaveBeenCalledWith(
+    expect(live).toHaveBeenCalledWith(
+      "g1",
       "/api/games/g1/results-summary",
       expect.any(Function),
+      { topics: ["game", "results"] },
     );
   });
-
   it("reports complete when all playable boards are finalized", () => {
     const { result } = renderHook(() => useResultsComplete("g1"));
     expect(result.current.allResultsIn).toBe(true);
   });
-
   it("reports not complete when results are outstanding", () => {
-    mockUseSWR.mockReturnValue({
-      data: { totalPlayable: 4, finalized: 3, allResultsIn: false },
-      isLoading: false,
-      error: undefined,
-    });
+    answer({ playableBoards: 4, finalizedBoards: 3, allResultsIn: false });
     const { result } = renderHook(() => useResultsComplete("g1"));
     expect(result.current.allResultsIn).toBe(false);
   });
-
   it("defaults to not complete when there is no data yet", () => {
-    mockUseSWR.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      error: undefined,
-    });
+    answer(undefined, true);
     const { result } = renderHook(() => useResultsComplete("g1"));
     expect(result.current.allResultsIn).toBe(false);
-  });
-
-  it("subscribes to GAME_UPDATED and CONNECT for revalidation", () => {
-    renderHook(() => useResultsComplete("g1"));
-    expect(mockOn).toHaveBeenCalledWith(
-      SocketEvents.GAME_UPDATED,
-      expect.any(Function),
-    );
-    expect(mockOn).toHaveBeenCalledWith(
-      SocketEvents.CONNECT,
-      expect.any(Function),
-    );
-  });
-
-  it("revalidates the results-summary key when the game updates", () => {
-    renderHook(() => useResultsComplete("g1"));
-    const gameUpdatedHandler = mockOn.mock.calls.find(
-      (c) => c[0] === SocketEvents.GAME_UPDATED,
-    )?.[1];
-    gameUpdatedHandler?.();
-    expect(mockMutate).toHaveBeenCalledWith("/api/games/g1/results-summary");
+    expect(result.current.isLoading).toBe(true);
   });
 });

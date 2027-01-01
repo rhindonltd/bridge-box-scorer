@@ -121,21 +121,18 @@ vi.mock("@/lib/client/standings", () => ({
   setSeatExpectedLate: vi.fn().mockResolvedValue(undefined),
 }));
 
-// Capture the sync selector so a test can invoke it directly.
-let syncSelector:
-  ((p: { participants: Pair[] }) => { key: string; data: Pair[] }) | null =
-  null;
-vi.mock("@/hooks/use-socket-swr-sync", () => ({
-  useSocketSWRSync: (
-    _event: unknown,
-    selector: (p: { participants: Pair[] }) => {
-      key: string;
-      data: Pair[];
-    },
-  ) => {
-    syncSelector = selector;
-  },
-}));
+// The live read goes straight to the SWR mock above: how it stays live is
+// tested in use-live-game-data.test.tsx.
+vi.mock("@/hooks/use-live-game-data", async () => {
+  const swr = await import("swr");
+  return {
+    useLiveGameData: (
+      _gameId: string,
+      key: string,
+      fetcher: (url: string) => Promise<unknown>,
+    ) => swr.default(key, fetcher as never),
+  };
+});
 
 // Sections list + current selection are configurable per test. useSetupSections
 // is mocked so the page's own grid/stepper/start behaviour is under test; the
@@ -266,7 +263,6 @@ describe("ShowTablesPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentPairs = [];
-    syncSelector = null;
     capturedFetcher = null;
     capturedLateFetcher = null;
     expectedLateUndefined = false;
@@ -298,7 +294,7 @@ describe("ShowTablesPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("maps participants into occupied tables and exposes a sync selector", () => {
+  it("maps participants into occupied tables", () => {
     currentPairs = [pairAt("A1NS"), pairAt("A1EW")];
 
     render(<ShowTablesPage />);
@@ -308,14 +304,6 @@ describe("ShowTablesPage", () => {
     expect(
       screen.getByRole("button", { name: "Manage table 1" }),
     ).toBeInTheDocument();
-
-    // Sync selector maps a PARTICIPANTS event to the pairs cache key.
-    expect(syncSelector).toBeTypeOf("function");
-    const next = [pairAt("A2NS")];
-    expect(syncSelector!({ participants: next })).toEqual({
-      key: expect.any(String),
-      data: next,
-    });
   });
 
   it("unwraps the pairs payload through its SWR fetcher", async () => {

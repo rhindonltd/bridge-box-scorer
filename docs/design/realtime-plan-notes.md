@@ -1,6 +1,6 @@
 # Notes carried into the real-time tasks
 
-Decisions and findings from Tasks 1 to 5 that later tasks must honour. Delete
+Decisions and findings from Tasks 1 to 8 that later tasks must honour. Delete
 this file when the tasks it names are done and the architecture doc says it all.
 
 ## Cache key (done in Task 6)
@@ -21,56 +21,135 @@ restarts with the server.
 
 Task 7 must not add a second cache, or key anything on socket notifications.
 
-## Results notifications (done in Task 7)
+## Notify, then read (Tasks 7 and 8)
 
-One event, `game:changed` with `{ gameId, topics: ["results"] }`, sent to the
-game's room after a commit by `notifyGameChanged`. One client hook,
-`useLiveGameData(gameId, key, fetcher, { topic, config })`: SWR, plus asking
-again on the notification (a fixed 100 ms window from the first one), and
-rejoining the game room then asking again on mount and on every reconnect.
-The leaderboard, traveller, scorecard, round-results and hands reads use it. The
-four socket snapshot features (their `*:requestState`, `*:sync` and `*:leave`
-events, rooms and `room-backed-request`) are gone. Measured: 30 devices
-refetching at once after one change cost 42 to 78 ms on an M2, so no client
-jitter was added; revisit with the Pi numbers.
+Every piece of server-owned state a screen shows follows one rule: the server
+commits, sends a small notification naming what changed, and each screen that
+shows it reads it again over HTTP. The timer is the one exception (below).
 
-## Left for Task 8
+### The notification
 
-Still on other patterns (each listed with what it is):
+`game:changed` with `{ gameId, topics, sections? }`, sent to the game's room
+after a commit by `notifyGameChanged` (`src/socket/broadcast/game-changed.ts`).
+It carries no state. The topics (`ChangeTopic` in `socket-events.ts`):
 
-- `game:updated` and `game:deleted`: the game row merged into SWR from the
-  payload (`GameContext`). No refetch on reconnect.
-- `game:participants` and `joinable-games`: lists merged from the payload
-  (`SelectSeatPage`, `use-director-tables`, `SelectGamePage`).
-- The play flow's raw listeners: `game:boardConfirmed`, `game:boardMismatch`,
-  `game:boardRuled`, `game:scheduleChanged` (`use-board-result-events`,
-  `use-play-state-sync`, `use-play-flow`).
-- `useSocketRevalidate` consumers: already "event, then refetch", but keyed on
-  their own domain events (`game:boardResultUpdated`, `game:sectionUpdated`,
-  participants...) rather than `game:changed` topics.
-- `swiss:drawStatus`: a snapshot pushed to director devices.
-- `game:sectionUpdated` to the section room, which nobody joins.
+| Topic          | What changed                                                                                                | Sent by                                                                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game`         | the game's setup: settings, sections, tables, movements, the start, a Swiss draw, finalise/reopen, deletion | the game PATCH, start, finalise, tournament-level, delete and section routes; the Swiss draw handlers                                                                            |
+| `participants` | who sits where, their players and standing                                                                  | self-seating, leave table, standing, expected late, same-device handover, seat transfer (when the roster changed), withdraw; the pairs, substitutions, eviction and split routes |
+| `schedule`     | boards a pair can no longer play were marked absent                                                         | a withdrawal (socket or pairs route), a late pair seated after the start, a seat transfer that changed the roster                                                                |
+| `entries`      | both pairs' entries at a table disagree                                                                     | result entry (a clash)                                                                                                                                                           |
+| `results`      | anything the results screens read                                                                           | result entry (confirmed), rulings, hands, mismatches marked, and every change above that moves standings                                                                         |
 
-Not to migrate: the timer (the accepted snapshot exception); acknowledged
-commands (result entry, rulings, draws); device-addressed events (director
-alerts and calls, seat taken over, evicted, renumbered).
+`sections`: present only when the change is known to touch just those sections
+(a result entered or a board ruled at one table, a director's mismatch mark).
+A screen that shows one section's data (a seat's play state) then reads again
+only for its own section. Absent means "may touch any section": every
+section's screens read again. HTTP routes never name sections. A match-level
+ruling and hands (boards shared across sections) do not either.
 
-## Reconnect and re-request (Tasks 7 and 8)
+`games:changed` (no payload) goes to every socket when the list of games
+changes: a game created, deleted, finalised or reopened, its date changed, or a
+game from an earlier day moved to today at the start. Only the two lobby
+screens listen (`useLobbyGames`). There is no lobby room.
 
-- Done for results in Task 7: `useLiveGameData` rejoins the game room, waits
-  for the acknowledgement, then asks again
-  (`src/socket/test/game-changed.int.test.ts`). `GameContext` still joins on
-  its own; Task 8 should make it use the same rule.
-- Done for results in Task 7: the socket requests that acked a missing game as
-  `{ success: true, data: null }` are gone; the HTTP routes answer 404 (and 500
-  when scoring fails), and `LeaderboardContext` exposes `failed`. The timer's
-  request still answers a missing game as "no snapshot".
-- Decide, and record, whether the unused section room is implemented or removed.
-  Only `GameContext` calls `game:join`, and it never sends a section, so
-  `SECTION_UPDATED` (and `Rooms.table`) reach nobody.
-- Done in Task 3: `BOARD_CONFIRMED` is sent only after the transaction that
-  records the result and deletes the table's entries has committed (tested in
-  `submit-result.real-db.int.test.ts`, "the order devices are told in").
+### The client
+
+- `useLiveGameData(gameId, key, fetcher, { topics, section, config })`: SWR,
+  plus reading again on a notification that `concerns` it (its game, one of
+  its topics, and its section when both it and the notification name one),
+  with a fixed 100 ms window from the first notification; and rejoining the
+  game room then reading again on mount and on every reconnect.
+- Who reads what:
+
+| Screen / hook                                                       | Reads                                                   | Topics                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
+| `GameContext`                                                       | `GET /api/games/[id]`                                   | `game` (404 means deleted: the game is null) |
+| `useSections`, `useGameStarted`                                     | sections, boards                                        | `game`                                       |
+| `useStartCheck`                                                     | start check                                             | `game`, `participants`                       |
+| `useFinaliseCheck`, `useResultsComplete`                            | finalise check, results summary                         | `game`, `results`                            |
+| `ManageMovementPage`                                                | the section's movement                                  | `game`, `results`                            |
+| `useSwissDrawPrompt`                                                | `GET .../swiss-draw-status`                             | `game`, `results`                            |
+| `usePairs` (seat picker, tables, `AssignmentContext`), both rosters | pairs, roster                                           | `participants`                               |
+| `AssignmentContext` (assignment id)                                 | play state                                              | `game`                                       |
+| `useResolvedSchedule` (the play flow)                               | play state, its section only                            | `game`, `participants`, `entries`, `results` |
+| results screens (Task 7)                                            | leaderboard, traveller, scorecard, round results, hands | `results`                                    |
+| `SelectGamePage`, `ExportSelectGamePage`                            | joinable, finalised games                               | `games:changed`                              |
+
+### The play flow
+
+The play state read over HTTP is the source of truth for a confirmation, a
+clash and a ruling. `usePlayStateSync` passes every fresh read through
+`followServer` (`@/modules/play-flow`), which turns it into the reducer's
+existing actions: a seat waiting on a board that is now settled (`CONFIRMED`,
+`OVERRIDDEN`, `CANCELLED`, `REMOVED_TEAMS`) gets `boardConfirmed`; a seat
+waiting at a table whose entries now disagree (whichever boards they name)
+gets `boardMismatch`; a seat between rounds takes the server's position. Any
+other screen is left alone, and an answer older than what the seat has seen
+cannot move it back. The reducer is unchanged. A `schedule` notification
+replaces the position outright (`resync`), as `SCHEDULE_CHANGED` did. The
+reconnect-while-waiting re-read in `usePlayFlow` is gone: the reconnect read of
+`useLiveGameData` goes through `followServer`, so a missed confirmation now
+shows the board's results instead of skipping to the round screen.
+
+### Removed in Task 8
+
+Events: `game:updated`, `game:deleted`, `game:participants`, `joinable-games`,
+`game:scheduleChanged`, `game:sectionUpdated`, `game:boardResultUpdated`,
+`game:boardConfirmed`, `game:boardMismatch`, `game:boardRuled`,
+`swiss:drawStatus`, `swiss:requestDrawStatus`. Rooms: `Rooms.section`,
+`Rooms.table` (and `game:join`'s section). Code: `game-broadcast`,
+`game-deleted-broadcast`, `joinable-broadcast`, `participant-broadcast`,
+`swiss-draw-status` (the push), `draw-status-request.handler`,
+`broadcastResultsChanged`, `broadcastLeaderboardChanged`,
+`use-board-result-events`, `useSocketRevalidate`, `useSocketSWRSync`,
+`requestSwissDrawStatus`. `section-broadcast` keeps only
+`resetTimerIfMovementChanged` (the timer's own `timer:cleared`).
+
+### Kept as socket events
+
+- Acknowledged commands (result entry, rulings, draws, seating, transfers).
+- Messages to one device: `game:seatTakenOver`, `game:seatEvicted`,
+  `game:seatRenumbered`, director alerts and calls.
+- The timer (`timer:*`): the accepted snapshot exception, unchanged.
+
+### Tests
+
+`src/socket/test/realtime-topics.int.test.ts` (topics and sections per change,
+the lobby notification, reads on arrival, a missed confirmation recovered on
+reconnect), `game-changed.int.test.ts`, `submit-result.real-db.int.test.ts`,
+`follow-server.test.ts`, `use-live-game-data.test.tsx` (topics, sections,
+`concerns`), `use-lobby-games.test.tsx`, `GameContext.test.tsx` (real SWR),
+`use-play-flow.test.ts`, `tests/socket-broadcast.spec.ts` (both bundles).
+Measured in Task 7: 30 devices refetching at once after one change cost 42 to
+78 ms on an M2, so no client jitter was added; revisit with the Pi numbers.
+
+## Known issues (left for a later task)
+
+- A device that is offline when its seat is renumbered (a section split) or
+  evicted is not told when it reconnects. `game:seatRenumbered` and
+  `game:seatEvicted` are one-off messages; nothing re-checks them on reconnect
+  (unlike `game:seatTakenOver`, which `watchSeat` re-checks). The device keeps
+  its old seat until a read fails or the player reloads.
+- Each live hook on a screen joins the game's room on mount (the join is
+  idempotent). A director screen with several live reads sends several joins.
+- `AssignmentContext` and the play flow read the same play-state key with
+  different topics, so a `game` notification can cost a seat two reads.
+- `resetTimerIfMovementChanged` does nothing without a running socket server,
+  so a movement change made with no server (a script) leaves the saved timer.
+  Unchanged from before Task 8.
+
+## Reconnect and re-request
+
+- `useLiveGameData` rejoins the game room, waits for the acknowledgement, then
+  reads again (`game-changed.int.test.ts`, `realtime-topics.int.test.ts`).
+  `GameContext` uses it, so a change or a deletion made while a device was
+  offline shows on reconnect. `useLobbyGames` reads again on reconnect.
+- The HTTP routes answer 404 for a missing game (and 500 when scoring fails).
+  The timer's request still answers a missing game as "no snapshot".
+- The unused section room was removed (Task 8).
+- `game:changed` is sent only after the change commits: a device that reads on
+  arrival sees it (tested for results, a clash, the seating and a deletion).
 
 ## The injected async boundary test stays
 
@@ -83,8 +162,10 @@ and is a plain `it`. Keep it: it is the robustness requirement.
 
 A handler or route writes in one transaction, then tells devices. Nothing is
 emitted before the write commits, and everything emitted describes committed
-state. `submit-result` no longer sends `SCHEDULE_CHANGED`; director rulings that
-settle a board send `BOARD_RULED` themselves.
+state. `submit-result` no longer sends a schedule change; a director ruling that
+settles a board drops the table's entries, then notifies (`results`, for its
+section). The delete route now notifies after the game is removed (it used to
+send `game:deleted` before).
 
 ## Hands (decided)
 

@@ -36,7 +36,8 @@ export function StartedGuard({
  * Only allow the page before the game has started. Redirects to the manage menu
  * by default; the setup flow passes `/` so that starting the game always lands
  * on the main menu (the Start Game screen navigates there, and this guard would
- * otherwise race it to the manage menu when GAME_UPDATED arrives first).
+ * otherwise race it to the manage menu when its read after the start's
+ * `game:changed` lands first).
  */
 export function NotStartedGuard({
   gameId,

@@ -12,16 +12,16 @@ import { closeSeatDevices, setUpStartedTwoTableGame } from "./support";
  * Asserts the room-join contract that the data-flow design depends on:
  *
  *   - `game:join` is a DUMB room-join. Joining a game must NOT replay any
- *     state: nothing (no `game:changed`, no `game:participants`) is pushed as
- *     a side effect of joining, even when results already exist.
+ *     state: nothing (no `game:changed`) is pushed as a side effect of
+ *     joining, even when results already exist.
  *   - The current state comes from HTTP (`GET .../leaderboard`), which is the
  *     source of truth; the socket only says when to ask again.
  *
- * The socket→SWR bridge (`useSocketSWRSync`) itself is a client-only React hook
- * with no server-observable behaviour of its own; it is unit-tested at
- * `src/hooks/use-socket-swr-sync.test.ts`. Its live effect (a pushed event updating
- * the SWR cache) is already exercised end to end by the seating-detail and
- * traveller journeys, so it is not re-driven here.
+ * The client side (`useLiveGameData`: a notification, then a read over HTTP)
+ * has no server-observable behaviour of its own; it is unit-tested at
+ * `src/hooks/use-live-game-data.test.tsx`. Its live effect is exercised end to
+ * end by the seating-detail, leaderboard and traveller journeys, so it is not
+ * re-driven here.
  */
 
 const SERVER = E2E_BASE_URL;
@@ -62,14 +62,17 @@ test.describe("Real-time internals: game:join does not replay feature state", ()
       socket = await connect();
 
       // Record any feature-state pushes that arrive as a side effect of
-      // joining. None should.
+      // joining. None should. `games:changed` goes to every connected device
+      // whenever any game is created or deleted (other tests run alongside),
+      // so it is not a reply to this join and is left out.
       const pushed: string[] = [];
-      socket.onAny((event: string) => pushed.push(event));
-
-      // Join the game room (and its section). The ack fires, proving the join
-      // succeeded — but it carries no feature state.
+      socket.onAny((event: string) => {
+        if (event !== "games:changed") pushed.push(event);
+      });
+      // Join the game room. The ack fires, proving the join succeeded — but it
+      // carries no feature state.
       const joinAck = await new Promise<{ success: boolean }>((resolve) => {
-        socket!.emit("game:join", { gameId, section: "A" }, resolve);
+        socket!.emit("game:join", { gameId }, resolve);
       });
       expect(joinAck.success).toBe(true);
 

@@ -2,9 +2,9 @@
  * Where a screen is about to navigate after an action that also changes the
  * game's state (finalise, reopen).
  *
- * The server broadcasts the changed game (GAME_UPDATED) before the HTTP reply
- * arrives, so a state guard on the current page can react first and redirect
- * somewhere else, beating the screen's own navigation. Recording the intended
+ * The server notifies the change (`game:changed`) as it commits, so a state
+ * guard on the current page can read the changed game and redirect somewhere
+ * else before the screen's own navigation runs. Recording the intended
  * destination before the request lets the guards send the user there instead.
  * Client-only, and cleared once used.
  */

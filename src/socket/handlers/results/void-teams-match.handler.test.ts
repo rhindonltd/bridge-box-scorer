@@ -26,13 +26,13 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerVoidTeamsMatchHandler } from "./void-teams-match.handler";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -103,7 +103,7 @@ describe("registerVoidTeamsMatchHandler", () => {
 
     expect(db._set).toHaveBeenCalledWith({ ruling: "VOID:SEATING_STANDARD" });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("encodes a §3.3.9 short-void cause", async () => {
@@ -140,7 +140,7 @@ describe("registerVoidTeamsMatchHandler", () => {
     await handler(validPayload, vi.fn());
 
     expect(getDb).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when the game db is missing", async () => {
@@ -155,6 +155,6 @@ describe("registerVoidTeamsMatchHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

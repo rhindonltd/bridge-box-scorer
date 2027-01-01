@@ -1,50 +1,18 @@
 "use client";
-
-import type { BridgeGame } from "@/db/game-index/schema";
-import { unwrapFetcher } from "@/lib/client/fetcher";
-import { getSocket } from "@/lib/client/socket";
-import { useEffect } from "react";
-import useSWR, { useSWRConfig } from "swr";
-import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
+import { useLobbyGames } from "@/hooks/use-lobby-games";
 import { SelectGame } from "@/components/common/SelectGame";
-
 interface Props {
   headerTitle: string;
   onGameSelected: (gameId: string) => void;
 }
-
+/** The games a device can join today, kept current (see `useLobbyGames`). */
 export default function SelectGamePage({ headerTitle, onGameSelected }: Props) {
-  const gamesFetcher = unwrapFetcher<BridgeGame[]>("games");
-
-  const { data, isLoading } = useSWR<BridgeGame[], Error>(
-    swrKeys.joinableGames,
-    gamesFetcher,
-  );
-  const { mutate } = useSWRConfig();
-
-  useEffect(() => {
-    function handleReconnect() {
-      mutate(swrKeys.joinableGames);
-    }
-
-    getSocket().on(SocketEvents.CONNECT, handleReconnect);
-
-    return () => {
-      getSocket().off(SocketEvents.CONNECT, handleReconnect);
-    };
-  }, [mutate]);
-
-  useSocketSWRSync(SocketEvents.JOINABLE_GAMES, (p) => ({
-    key: swrKeys.joinableGames(),
-    data: p.joinableGames,
-  }));
-
+  const { games, isLoading } = useLobbyGames(swrKeys.joinableGames());
   return (
     <SelectGame
       headerTitle={headerTitle}
-      games={data ?? []}
+      games={games}
       isLoading={isLoading}
       onGameSelected={onGameSelected}
     />

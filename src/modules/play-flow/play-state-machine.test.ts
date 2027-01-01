@@ -403,3 +403,86 @@ describe("opening-lead and result carry-through", () => {
     });
   });
 });
+
+describe("play reducer — the server's verdict on a board", () => {
+  const sch = schedule([round(1, [1, 2]), round(2, [3, 4])]);
+  const waiting: PlayState = { state: "waiting", roundIndex: 0, boardIndex: 1 };
+  const clash: PlayState = {
+    state: "mismatch",
+    roundIndex: 0,
+    boardIndex: 1,
+    nsBoardNumber: 2,
+    nsResult: "3NTN=",
+    ewBoardNumber: 2,
+    ewResult: "4SN=",
+  };
+  const confirmed = (over: Partial<Record<string, number>> = {}) => ({
+    type: "boardConfirmed" as const,
+    roundNumber: 1,
+    tableNumber: 1,
+    boardNumber: 2,
+    ...over,
+  });
+  const mismatch = (over: Partial<Record<string, number>> = {}) => ({
+    type: "boardMismatch" as const,
+    roundNumber: 1,
+    tableNumber: 1,
+    nsBoardNumber: 2,
+    nsResult: "3NTN=",
+    ewBoardNumber: 2,
+    ewResult: "4SN=",
+    ...over,
+  });
+
+  it.each([
+    ["waiting", waiting],
+    ["looking at a clash", clash],
+  ])("boardConfirmed shows the board's results to a seat %s", (_, prev) => {
+    expect(playReducer(prev, confirmed(), sch)).toEqual({
+      state: "boardResults",
+      roundIndex: 0,
+      boardIndex: 1,
+    });
+  });
+
+  it.each([
+    ["a seat not waiting", { state: "roundInfo", roundIndex: 0 }, confirmed()],
+    ["another round", waiting, confirmed({ roundNumber: 2 })],
+    ["another table", waiting, confirmed({ tableNumber: 9 })],
+    ["another board", waiting, confirmed({ boardNumber: 1 })],
+  ] as const)("boardConfirmed is ignored for %s", (_, prev, action) => {
+    expect(playReducer(prev as PlayState, action, sch)).toBe(prev);
+  });
+
+  it("boardMismatch shows the clash to a seat waiting on that round's table", () => {
+    expect(playReducer(waiting, mismatch(), sch)).toEqual({
+      state: "mismatch",
+      roundIndex: 0,
+      boardIndex: 1,
+      nsBoardNumber: 2,
+      nsResult: "3NTN=",
+      ewBoardNumber: 2,
+      ewResult: "4SN=",
+    });
+  });
+
+  it.each([
+    ["a seat not waiting", { state: "roundInfo", roundIndex: 0 }, mismatch()],
+    ["a seat already on the clash", clash, mismatch()],
+    ["another round", waiting, mismatch({ roundNumber: 2 })],
+    ["another table", waiting, mismatch({ tableNumber: 9 })],
+  ] as const)("boardMismatch is ignored for %s", (_, prev, action) => {
+    expect(playReducer(prev as PlayState, action, sch)).toBe(prev);
+  });
+
+  it.each([
+    ["boardConfirmed", confirmed()],
+    ["boardMismatch", mismatch()],
+  ] as const)(
+    "%s changes nothing with no schedule, or when the round has vanished",
+    (_, action) => {
+      expect(playReducer(waiting, action, null)).toBe(waiting);
+      expect(playReducer(waiting, action, schedule([]))).toBe(waiting);
+    },
+  );
+});

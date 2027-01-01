@@ -2,8 +2,8 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
-  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 
@@ -74,14 +74,7 @@ describe("POST /api/games/[gameId]/sections", () => {
       },
     ]);
     expect((await findGameById(gameId))?.tables).toBe(7);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId, tables: 7 }) },
-      },
-      resultsChanged(gameId),
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 401 and adds nothing without the game's director token", async () => {

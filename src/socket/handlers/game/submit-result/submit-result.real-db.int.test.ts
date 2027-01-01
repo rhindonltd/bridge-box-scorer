@@ -47,13 +47,11 @@ vi.mock("@/db/games/queries/seat-side", async (importOriginal) => {
   };
 });
 
-const EVENTS = [
-  SocketEvents.BOARD_CONFIRMED,
-  SocketEvents.BOARD_MISMATCH,
-  SocketEvents.BOARD_RULED,
-  SocketEvents.BOARD_RESULT_UPDATED,
-  SocketEvents.SCHEDULE_CHANGED,
-];
+const EVENTS = [SocketEvents.GAME_CHANGED];
+/** The notice a confirmed result or a ruling on one of section A's boards sends. */
+const RESULT_A = "results@A";
+/** The notice a clash at one of section A's tables sends. */
+const CLASH_A = "entries@A";
 
 describe("submit-result on real SQLite and a real Socket.IO server", () => {
   let stack: RealStack;
@@ -80,18 +78,22 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
 
   afterAll(() => stack.stop());
 
-  /** Events heard about one board since `from`. */
-  const about = (
-    board: { boardNumber: number; tableNumber: number },
-    from = 0,
-  ) =>
+  /**
+   * The `game:changed` notifications heard since `from`, each as its topics
+   * and the sections it names (`"results@A"`). They name no board: each test
+   * checks what was heard while it ran.
+   */
+  const notices = (from = 0) =>
     seen.seen
       .slice(from)
-      .filter(
+      .map(
         (s) =>
-          s.payload.boardNumber === board.boardNumber &&
-          s.payload.tableNumber === board.tableNumber,
+          `${s.payload.topics.join("+")}` +
+          (s.payload.sections ? `@${s.payload.sections.join(",")}` : ""),
       );
+  /** The notifications since `from` that tell seated devices to re-place. */
+  const reschedules = (from = 0) =>
+    notices(from).filter((n) => n.includes("schedule"));
 
   describe("both pairs enter the same result at the same moment", () => {
     it("confirms each board exactly once, with no reschedule sent to the game", async () => {
@@ -108,14 +110,9 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
       expect(acks.every((a) => a.success)).toBe(true);
       await sleep(250);
 
+      // One notice per confirmed board, for its section, and nothing else.
+      expect(notices(before)).toEqual([RESULT_A, RESULT_A, RESULT_A]);
       for (const board of trials) {
-        const heard = about(board, before);
-        expect(
-          heard.filter((s) => s.event === SocketEvents.BOARD_CONFIRMED),
-        ).toHaveLength(1);
-        expect(
-          heard.filter((s) => s.event === SocketEvents.BOARD_RESULT_UPDATED),
-        ).toHaveLength(1);
         expect(await stack.boardState(board)).toMatchObject({
           status: "CONFIRMED",
           confirmedResult: "3NTN=",
@@ -123,11 +120,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         expect(await stack.pendingEntries(board)).toEqual([]);
       }
       // Nothing was ruled, so nobody is told the schedule changed.
-      expect(
-        seen.seen
-          .slice(before)
-          .filter((s) => s.event === SocketEvents.SCHEDULE_CHANGED),
-      ).toHaveLength(0);
+      expect(reschedules(before)).toEqual([]);
     });
   });
 
@@ -152,11 +145,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         confirmedResult: "4SN+1",
       });
       expect(await stack.pendingEntries(board)).toEqual([]);
-      expect(
-        about(board, before).filter(
-          (s) => s.event === SocketEvents.BOARD_CONFIRMED,
-        ),
-      ).toHaveLength(1);
+      expect(notices(before)).toEqual([RESULT_A]);
     });
 
     // Before Task 3 the second handler confirmed from a stale read, found the
@@ -176,11 +165,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         interleave.waitMs = 0;
       }
 
-      expect(
-        seen.seen
-          .slice(before)
-          .filter((s) => s.event === SocketEvents.SCHEDULE_CHANGED),
-      ).toHaveLength(0);
+      expect(reschedules(before)).toEqual([]);
     });
   });
 
@@ -205,7 +190,8 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
       expect(await stack.pendingEntries(board)).toEqual([
         { side: "NS", result: "3NTN+1" },
       ]);
-      expect(about(board, before)).toEqual([]);
+      // An entry still waiting for the other pair tells nobody.
+      expect(notices(before)).toEqual([]);
 
       await stack.submit(ew, board.ew, board, "3NTN+1");
       await sleep(100);
@@ -213,11 +199,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         status: "CONFIRMED",
         confirmedResult: "3NTN+1",
       });
-      expect(
-        about(board, before).filter(
-          (s) => s.event === SocketEvents.BOARD_CONFIRMED,
-        ),
-      ).toHaveLength(1);
+      expect(notices(before)).toEqual([RESULT_A]);
 
       // Once confirmed, neither side can enter it again.
       expect(await stack.submit(ns, board.ns, board, "3NTN=")).toEqual({
@@ -237,20 +219,9 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
       await stack.submit(ew, board.ew, board, "4SN+1");
       await sleep(100);
 
-      // A clash names each side's board (`nsBoardNumber`, `ewBoardNumber`).
-      const clash = seen.seen
-        .slice(before)
-        .filter(
-          (s) =>
-            s.event === SocketEvents.BOARD_MISMATCH &&
-            s.payload.tableNumber === board.tableNumber &&
-            s.payload.roundNumber === board.roundNumber,
-        );
-      expect(clash).toHaveLength(1);
-      expect(clash[0].payload).toMatchObject({
-        nsResult: "3NTN=",
-        ewResult: "4SN+1",
-      });
+      // One notice for the clash, to the table's section. The seats read both
+      // entries from their play state, which is built from these rows.
+      expect(notices(before)).toEqual([CLASH_A]);
       expect(await stack.pendingEntries(board)).toEqual([
         { side: "EW", result: "4SN+1" },
         { side: "NS", result: "3NTN=" },
@@ -268,7 +239,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
   });
 
   describe("entries for different boards", () => {
-    it("are a clash too, naming each side's board, and confirm nothing", async () => {
+    it("are a clash too, announced to the section, and confirm nothing", async () => {
       // Table 7's second board, and its first (which a later test uses, so
       // this one leaves it unplayed and the table's entries cleared).
       const [boardB, boardA] = stack.groups[7];
@@ -278,14 +249,11 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
       await stack.submit(ew, boardB.ew, boardB, "2SN+1");
       await sleep(100);
 
-      const clash = seen.seen
-        .slice(before)
-        .filter((s) => s.event === SocketEvents.BOARD_MISMATCH);
-      expect(clash).toHaveLength(1);
-      expect(clash[0].payload).toMatchObject({
-        nsBoardNumber: boardA.boardNumber,
-        ewBoardNumber: boardB.boardNumber,
-      });
+      expect(notices(before)).toEqual([CLASH_A]);
+      expect(await stack.pendingEntries(boardA)).toEqual([
+        { side: "EW", result: "2SN+1" },
+        { side: "NS", result: "2SN+1" },
+      ]);
       expect((await stack.boardState(boardA)).confirmedResult).toBeNull();
       expect((await stack.boardState(boardB)).confirmedResult).toBeNull();
 
@@ -316,21 +284,16 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         confirmedResult: null,
       });
       expect(await stack.pendingEntries(board)).toEqual([]);
-      expect(
-        about(board, before).filter(
-          (s) => s.event === SocketEvents.BOARD_RULED,
-        ),
-      ).toHaveLength(1);
+      // The ruling's one notice; the waiting entry sent none.
+      expect(notices(before)).toEqual([RESULT_A]);
 
       expect(await stack.submit(ew, board.ew, board, "3NTN=")).toEqual({
         success: false,
         error: "This board already has a result",
       });
-      expect(
-        about(board, before).filter(
-          (s) => s.event === SocketEvents.BOARD_CONFIRMED,
-        ),
-      ).toHaveLength(0);
+      await sleep(50);
+      // The refused entry tells nobody.
+      expect(notices(before)).toEqual([RESULT_A]);
     });
 
     it("stands even when it lands between the pairs' entries and the server's check", async () => {
@@ -359,11 +322,8 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         confirmedResult: null,
       });
       expect(await stack.pendingEntries(board)).toEqual([]);
-      expect(
-        about(board, before).filter(
-          (s) => s.event === SocketEvents.BOARD_CONFIRMED,
-        ),
-      ).toHaveLength(0);
+      // Only the ruling's notice: neither refused entry sent one.
+      expect(notices(before)).toEqual([RESULT_A]);
     });
 
     it("stands when it lands just after the players' result was confirmed", async () => {
@@ -388,24 +348,16 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         confirmedResult: "3NTN=",
       });
       expect(await stack.pendingEntries(board)).toEqual([]);
-      const heard = about(board, before).map((s) => s.event);
-      expect(
-        heard.filter((e) => e === SocketEvents.BOARD_CONFIRMED),
-      ).toHaveLength(1);
-      expect(heard.filter((e) => e === SocketEvents.BOARD_RULED)).toHaveLength(
-        1,
-      );
-      expect(heard.indexOf(SocketEvents.BOARD_CONFIRMED)).toBeLessThan(
-        heard.indexOf(SocketEvents.BOARD_RULED),
-      );
+      // The confirmation's notice, then the ruling's.
+      expect(notices(before)).toEqual([RESULT_A, RESULT_A]);
     });
   });
 
   describe("the order devices are told in", () => {
-    it("clears the entries and records the result before BOARD_CONFIRMED is sent", async () => {
+    it("clears the entries and records the result before the notice is sent", async () => {
       // A device that re-reads the board or the table's entries as soon as it
-      // hears BOARD_CONFIRMED must find them settled. Before Task 3 the event
-      // went out first and the entries were deleted after it.
+      // is told must find them settled. Before Task 3 the event went out first
+      // and the entries were deleted after it.
       const board = stack.groups[4][1];
       const listener = await stack.connect();
       await new Promise<void>((resolve) =>
@@ -419,7 +371,7 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
         entries: unknown[];
         state: { status: string | null; confirmedResult: string | null };
       }>((resolve) => {
-        listener.once(SocketEvents.BOARD_CONFIRMED, async () => {
+        listener.once(SocketEvents.GAME_CHANGED, async () => {
           resolve({
             entries: await stack.pendingEntries(board),
             state: await stack.boardState(board),
@@ -465,14 +417,13 @@ describe("submit-result on real SQLite and a real Socket.IO server", () => {
       const outsider = await stack.connect();
       const heardOutside = recordEvents(outsider, EVENTS);
       const board = stack.groups[1][1];
+      const before = seen.seen.length;
 
       await stack.submit(ns, board.ns, board, "3NTN=");
       await stack.submit(ew, board.ew, board, "3NTN=");
       await sleep(100);
 
-      expect(
-        about(board).filter((s) => s.event === SocketEvents.BOARD_CONFIRMED),
-      ).toHaveLength(1);
+      expect(notices(before)).toEqual([RESULT_A]);
       expect(heardOutside.seen).toEqual([]);
       expect(
         stack.io.sockets.adapter.rooms.get(Rooms.game(stack.gameId))?.size,

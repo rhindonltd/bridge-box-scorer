@@ -11,9 +11,8 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
 import { isPairSeat, type PairSeat } from "@/model/participants";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -62,8 +61,7 @@ export function registerSetSeatExpectedLateHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
+        notifyGameChanged(gameId, ["participants", "results"], io);
       },
     },
   );

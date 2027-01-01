@@ -103,8 +103,9 @@ export async function confirmBoardPassOut(
 
   await enterPassOut(ewPage, gameId, ewSeat, boardNumber);
 
-  // The BOARD_CONFIRMED socket event flips the still-waiting NS page straight
-  // to Board Results; asserting on NS proves the live confirmation propagated.
+  // The confirmation's `game:changed` makes the still-waiting NS page read its
+  // play state again, which flips it straight to Board Results; asserting on
+  // NS proves the live confirmation propagated.
   await expect(nsPage.getByText("Board Results")).toBeVisible({
     timeout: 15000,
   });

@@ -26,13 +26,13 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerSetSeatsSwappedHandler } from "./set-seats-swapped.handler";
 import { SocketEvents } from "@/socket/socket-events";
 
@@ -86,7 +86,7 @@ describe("registerSetSeatsSwappedHandler", () => {
 
     expect(db._set).toHaveBeenCalledWith({ seatsSwapped: true });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("clears the flag when swapped is false", async () => {
@@ -141,7 +141,7 @@ describe("registerSetSeatsSwappedHandler", () => {
     await handler(validPayload, vi.fn());
 
     expect(getDb).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when the game db is missing", async () => {
@@ -158,6 +158,6 @@ describe("registerSetSeatsSwappedHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

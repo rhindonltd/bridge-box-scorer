@@ -82,8 +82,13 @@ test.describe("Results cache across the two bundles", () => {
         result: "7NTN-7",
       });
       expect(ruled).toEqual({ success: true, data: null });
-      // The device is told (no state in the message)...
-      expect(await told).toEqual({ gameId: game.gameId, topics: ["results"] });
+      // The device is told (no state in the message, only what changed and
+      // the ruled board's section)...
+      expect(await told).toEqual({
+        gameId: game.gameId,
+        topics: ["results"],
+        sections: ["A"],
+      });
 
       // ...and the route bundle scores afresh: a new body and a new ETag.
       const after = await request.get(url, {

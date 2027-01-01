@@ -6,8 +6,10 @@ import {
   finaliseGame,
   reopenGame,
 } from "@/db/game-index/actions/set-finalised";
-import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import {
+  notifyGameChanged,
+  notifyGamesChanged,
+} from "@/socket/broadcast/game-changed";
 import { failure } from "@/lib/api/failure";
 
 /**
@@ -27,8 +29,8 @@ export const POST = withDirectorRoute(async ({ gameId, db }) => {
       });
     }
     await finaliseGame(gameId);
-    await broadcastGameUpdated(gameId);
-    await broadcastJoinableGames();
+    notifyGameChanged(gameId, ["game"]);
+    notifyGamesChanged();
     return success({});
   } catch (err) {
     return respondToActionError(err, `Failed to finalise game ${gameId}:`);
@@ -43,8 +45,8 @@ export const POST = withDirectorRoute(async ({ gameId, db }) => {
 export const DELETE = withDirectorRoute(async ({ gameId }) => {
   try {
     await reopenGame(gameId);
-    await broadcastGameUpdated(gameId);
-    await broadcastJoinableGames();
+    notifyGameChanged(gameId, ["game"]);
+    notifyGamesChanged();
     return success({});
   } catch (err) {
     return respondToActionError(err, `Failed to reopen game ${gameId}:`);

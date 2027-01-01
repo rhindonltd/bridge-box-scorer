@@ -3,6 +3,7 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
   startTestGame,
@@ -145,11 +146,10 @@ describe("PATCH /api/games/[gameId]/pairs", () => {
       A1NS: "WITHDRAWN",
       A1EW: "ACTIVE",
     });
-    expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
-      [`game:${gameId}`, "game:scheduleChanged"],
-      [`game:${gameId}`, "game:updated"],
-      [`game:${gameId}`, "game:participants"],
-      [`game:${gameId}`, "game:changed"],
+    // One notice: seated devices re-place (their opponents' boards are now
+    // absent), and the seating and results screens read again.
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["schedule", "participants", "results"]),
     ]);
   });
 
@@ -341,10 +341,8 @@ describe("PATCH /api/games/[gameId]/pairs", () => {
     );
     expect(res.status).toBe(200);
     expect((await occupancyOf(gameId, "A1NS"))?.standing).toBe("WITHDRAWN");
-    expect(broadcasts().map((b) => b.event)).toEqual([
-      "game:scheduleChanged",
-      "game:participants",
-      "game:changed",
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["schedule", "participants", "results"]),
     ]);
   });
   it("still withdraws the pair when there is no live socket server", async () => {

@@ -17,14 +17,39 @@ import {
  * more than this behind, plus the request itself.
  */
 export const COALESCE_MS = 100;
+const DEFAULT_TOPICS: readonly ChangeTopic[] = ["results"];
+/**
+ * Whether a `game:changed` notification concerns a screen: it is for the
+ * screen's game, names one of its topics, and either names no sections, or the
+ * screen shows the whole game (`section` undefined), or it names the screen's
+ * section.
+ */
+export function concerns(
+  payload: GameChanged | undefined,
+  gameId: string,
+  topics: readonly ChangeTopic[],
+  section?: string | null,
+): boolean {
+  if (payload?.gameId !== gameId) return false;
+  if (!payload.topics?.some((t) => topics.includes(t))) return false;
+  if (section === undefined || !payload.sections) return true;
+  return section !== null && payload.sections.includes(section);
+}
 
 /**
  * Server-owned game state, read over HTTP and kept current.
  *
  * It is SWR for `key` with `fetcher`, plus one rule for staying in step: ask
- * the server again whenever it announces that `topic` changed for this game
- * (`game:changed`, sent to the game's room after each committed change). The
- * answer is always what HTTP returns; the notification carries no state.
+ * the server again whenever it announces that one of `topics` changed for
+ * this game (`game:changed`, sent to the game's room after each committed
+ * change). The answer is always what HTTP returns; the notification carries no
+ * state.
+ *
+ * - `topics` defaults to `["results"]`.
+ * - `section` is for data about one section (a seat's play state): a
+ *   notification that names its sections is then ignored unless it names this
+ *   one. Without `section` the screen shows the whole game and asks again
+ *   whatever sections a notification names.
  *
  * - Several notifications close together cost one request (see
  *   {@link COALESCE_MS}). One arriving while a request is in flight starts
@@ -40,18 +65,26 @@ export const COALESCE_MS = 100;
  * - `config` is passed to SWR (e.g. not to retry a refusal).
  *
  * Listeners and the pending timer are removed on unmount and whenever the
- * game, key or topic changes.
+ * game, key, topics or section changes.
  */
 export function useLiveGameData<T>(
   gameId: string,
   key: string | null,
   fetcher: (url: string) => Promise<T>,
   {
-    topic = "results",
+    topics = DEFAULT_TOPICS,
+    section,
     config,
-  }: { topic?: ChangeTopic; config?: SWRConfiguration<T> } = {},
+  }: {
+    topics?: readonly ChangeTopic[];
+    section?: string | null;
+    config?: SWRConfiguration<T>;
+  } = {},
 ): SWRResponse<T> {
   const swr = useSWR<T>(key, fetcher, config);
+  // The listener re-subscribes only when the topics themselves change, not
+  // when a caller passes a new array with the same topics.
+  const topicsKey = topics.join(",");
   const revalidate = useEffectEvent(() => {
     void swr.mutate();
   });
@@ -70,10 +103,9 @@ export function useLiveGameData<T>(
         revalidate();
       }, COALESCE_MS);
     };
+    const wanted = topicsKey.split(",") as ChangeTopic[];
     const onChanged = (payload: GameChanged) => {
-      if (payload?.gameId === gameId && payload.topics?.includes(topic)) {
-        askSoon();
-      }
+      if (concerns(payload, gameId, wanted, section)) askSoon();
     };
     const rejoinThenAsk = () => {
       emitWithAck(SocketEvents.JOIN_GAME, { gameId })
@@ -93,7 +125,7 @@ export function useLiveGameData<T>(
       socket.off(SocketEvents.GAME_CHANGED, onChanged);
       socket.off(SocketEvents.CONNECT, rejoinThenAsk);
     };
-  }, [gameId, key, topic]);
+  }, [gameId, key, topicsKey, section]);
 
   return swr;
 }

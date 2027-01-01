@@ -17,8 +17,8 @@ import { newParticipant } from "./support";
  *  - PlayerSearch shows a "Searching..." affordance, then a result list; the
  *    chosen player becomes a green confirmation card whose X clears it.
  *  - Seat occupancy is live: a pair seated in one context disables that seat in
- *    another already-open join page, via the PARTICIPANTS socket sync (not a
- *    reload). This is the socket→SWR bridge on swrKeys.pairs.
+ *    another already-open join page, via the seating notification and a fresh
+ *    read of swrKeys.pairs (`usePairs`), not a reload.
  */
 
 test.describe("Player join & seating detail", () => {
@@ -172,8 +172,8 @@ test.describe("Player join & seating detail", () => {
         SEEDED_EBU.davidCollier,
       );
 
-      // Without reloading, the watcher's join page receives the PARTICIPANTS
-      // push and disables the now-occupied seat.
+      // Without reloading, the watcher's join page is told the seating changed,
+      // reads it again and disables the now-occupied seat.
       await expect(watchedSeat).toBeDisabled({ timeout: 15000 });
     } finally {
       if (watcher) await watcher.context().close();

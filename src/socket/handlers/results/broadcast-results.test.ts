@@ -1,7 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-vi.mock("@/socket/broadcast/swiss-draw-status", () => ({
-  pushSwissDrawStatus: vi.fn(),
-}));
 vi.mock("@/services/board-service", () => ({
   getBoardInstances: vi.fn(),
   buildTeamTravellerMatches: vi.fn(),
@@ -14,62 +11,9 @@ import {
   buildTeamTravellerMatches,
 } from "@/services/board-service";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
-import {
-  broadcastLeaderboardChanged,
-  broadcastResultsChanged,
-  buildTravellerPayload,
-} from "./broadcast-results";
-import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
-import { SocketEvents } from "@/socket/socket-events";
-
-function makeIo() {
-  const emit = vi.fn();
-  const to = vi.fn(() => ({ emit }));
-  return { to, _emit: emit } as any;
-}
+import { buildTravellerPayload } from "./broadcast-results";
 
 const db = {} as never;
-
-describe("broadcastResultsChanged", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("tells the game's room its results changed, and nothing more", async () => {
-    const io = makeIo();
-    await broadcastResultsChanged(io, "g1");
-
-    expect(io.to).toHaveBeenCalledWith("game:g1");
-    expect(io._emit.mock.calls).toEqual([
-      [SocketEvents.GAME_CHANGED, { gameId: "g1", topics: ["results"] }],
-    ]);
-  });
-
-  it("tells director devices the Swiss draw status", async () => {
-    const io = makeIo();
-    await broadcastResultsChanged(io, "g1");
-    expect(pushSwissDrawStatus).toHaveBeenCalledWith(io, "g1");
-  });
-});
-
-describe("broadcastLeaderboardChanged", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("tells the game's room its results changed", async () => {
-    const io = makeIo();
-    await broadcastLeaderboardChanged(io, "g1");
-
-    expect(io.to).toHaveBeenCalledWith("game:g1");
-    expect(io._emit.mock.calls).toEqual([
-      [SocketEvents.GAME_CHANGED, { gameId: "g1", topics: ["results"] }],
-    ]);
-    expect(pushSwissDrawStatus).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when there is no socket server (a script, a test)", async () => {
-    await expect(
-      broadcastLeaderboardChanged(null, "g1"),
-    ).resolves.toBeUndefined();
-  });
-});
 
 describe("buildTravellerPayload", () => {
   beforeEach(() => {

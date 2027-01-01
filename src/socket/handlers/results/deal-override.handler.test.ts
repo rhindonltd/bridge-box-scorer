@@ -16,14 +16,14 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { getDb } from "@/db/games";
 import { upsertDeal } from "@/db/games/actions/set-deal";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerDealOverrideHandler } from "./deal-override.handler";
 import { SocketEvents } from "@/socket/socket-events";
 import type { Card, Deal, Rank } from "@/model/common";
@@ -90,7 +90,7 @@ describe("registerDealOverrideHandler", () => {
 
     expect(upsertDeal).toHaveBeenCalledWith({}, 7, validPayload.deal);
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
   });
 
   it("rejects a non-director", async () => {
@@ -103,7 +103,7 @@ describe("registerDealOverrideHandler", () => {
     await handler(validPayload, cb);
 
     expect(upsertDeal).not.toHaveBeenCalled();
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects an incomplete deal", async () => {
@@ -138,7 +138,7 @@ describe("registerDealOverrideHandler", () => {
       success: false,
       error: "Game not found",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("acks a failure and does not broadcast when the upsert throws", async () => {
@@ -154,6 +154,6 @@ describe("registerDealOverrideHandler", () => {
       success: false,
       error: "Failed to save deal",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

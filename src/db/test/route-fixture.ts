@@ -23,6 +23,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { NextRequest } from "next/server";
 import type { BoardOutcome } from "@/model/score";
+import type { ChangeTopic } from "@/socket/socket-events";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "bbs-route-"));
 const dataDir = path.join(root, "data");
@@ -70,15 +71,27 @@ export function broadcasts(): Broadcast[] {
 }
 
 /**
- * The `game:changed` notification a route sends after changing something the
- * results screens read.
+ * The `game:changed` notification a route sends to a game's room after a
+ * change, naming its topics. HTTP routes never name sections: their changes
+ * may touch any section.
  */
-export function resultsChanged(gameId: string): Broadcast {
+export function gameChanged(gameId: string, topics: ChangeTopic[]): Broadcast {
   return {
     room: `game:${gameId}`,
     event: "game:changed",
-    payload: { gameId, topics: ["results"] },
+    payload: { gameId, topics },
   };
+}
+/**
+ * The `game:changed` notification a route sends after changing something the
+ * results screens read, and nothing else.
+ */
+export function resultsChanged(gameId: string): Broadcast {
+  return gameChanged(gameId, ["results"]);
+}
+/** The `games:changed` notification to every device: the game list changed. */
+export function gamesChanged(): Broadcast {
+  return { room: null, event: "games:changed", payload: undefined };
 }
 
 export function clearBroadcasts(): void {

@@ -38,13 +38,13 @@ vi.mock("drizzle-orm", () => ({
 vi.mock("@/db/games/actions/delete-submissions", () => ({
   deleteSubmissionsForBoard: vi.fn(),
 }));
-vi.mock("./broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { getDb } from "@/db/games";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerTravellerOverrideHandler } from "./traveller-override.handler";
 
 const validPayload = {
@@ -97,9 +97,11 @@ describe("registerTravellerOverrideHandler (integration)", () => {
         directorOverrideResult: "3NTN=",
       }),
     );
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(notifyGameChanged).toHaveBeenCalledWith(
       "g1",
+      ["results"],
+      expect.anything(),
+      ["A"],
     );
   });
 
@@ -161,7 +163,7 @@ describe("registerTravellerOverrideHandler (integration)", () => {
     );
 
     expect(response).toMatchObject({ success: false, error: "Game not found" });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("returns an error when the DB write throws (catch block)", async () => {
@@ -185,7 +187,7 @@ describe("registerTravellerOverrideHandler (integration)", () => {
       success: false,
       error: "Failed to override result",
     });
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
     errSpy.mockRestore();
   });
 });

@@ -241,10 +241,7 @@ type Team = {
   pair1: Pair;
   pair2: Pair;
 };
-
 export type NewParticipant = NewPair;
-
-export type Participant = Pair | Team;
 
 /* ---------- assignment ---------- */
 

@@ -11,7 +11,8 @@ import { newParticipant } from "./support";
  *
  * Before a game starts, a seated player can leave their seat from the
  * "waiting to start" screen; the seat frees and the change propagates live to
- * any other device viewing the seat grid (a PARTICIPANTS broadcast). This is
+ * any other device viewing the seat grid (a `game:changed` notification for the
+ * seating, then a fresh read). This is
  * the player-initiated counterpart to director eviction (an HTTP DELETE, tested
  * in table-management.journey.ts).
  */

@@ -1,10 +1,9 @@
 "use client";
 
-import useSWR from "swr";
 import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+const TOPICS = ["game", "results"] as const;
 import type { ResultsSummary } from "@/db/games/queries/get-results-summary";
 
 /**
@@ -12,20 +11,18 @@ import type { ResultsSummary } from "@/db/games/queries/get-results-summary";
  *
  * Derived from the results-summary endpoint, which counts playable boards
  * (excluding sit-outs) and how many are finalized. `allResultsIn` is the signal
- * used to enable USEBIO export. Kept live by revalidating whenever the game
- * changes or the connection is re-established — matching the app's socket->SWR
- * sync pattern (and mirroring useGameStarted). Director-only: the request
- * carries this device's director token.
+ * used to enable USEBIO export. Read again when the game's setup or its
+ * results change (`game:changed`, topics `game` and `results`) and on
+ * reconnect, so the export unlocks as the last result comes in. Director-only:
+ * the request carries this device's director token.
  */
 export function useResultsComplete(gameId: string) {
-  const key = swrKeys.resultsSummary(gameId);
-
-  const { data, isLoading, error } = useSWR<ResultsSummary>(
-    key,
+  const { data, isLoading, error } = useLiveGameData<ResultsSummary>(
+    gameId,
+    swrKeys.resultsSummary(gameId),
     directorFetcher(gameId),
+    { topics: TOPICS },
   );
-
-  useSocketRevalidate(key, [SocketEvents.GAME_UPDATED]);
 
   return {
     allResultsIn: data?.allResultsIn ?? false,

@@ -4,8 +4,7 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { getIO } from "@/socket/websocket";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { failure } from "@/lib/api/failure";
 import { usesPairsAbsenceRules } from "@/model/event-format";
 
@@ -39,8 +38,7 @@ export const PATCH = withDirectorEditRoute(
       if (!updated) {
         return failure("That seat has no late arrival or withdrawal.", 404);
       }
-      const io = getIO();
-      if (io) await broadcastLeaderboardChanged(io, gameId);
+      notifyGameChanged(gameId, ["results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

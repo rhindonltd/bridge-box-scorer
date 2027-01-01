@@ -23,10 +23,6 @@ vi.mock("@/db/games/actions/create-game", () => ({
   createGameDb: vi.fn(),
 }));
 
-vi.mock("@/db/game-index/queries/find-joinable-games", () => ({
-  findJoinableGames: vi.fn(),
-}));
-
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
 }));
@@ -41,10 +37,6 @@ vi.mock("@/db/games/queries/find-sections", () => ({
 
 vi.mock("@/db/games/actions/create-pair-with-players", () => ({
   createPairWithPlayers: vi.fn(),
-}));
-
-vi.mock("@/db/games/queries/find-pairs", () => ({
-  findPairs: vi.fn(),
 }));
 
 vi.mock("@/db/games/actions/delete-participant", () => ({
@@ -83,7 +75,6 @@ vi.mock("@/services/timer/scheduler", () => ({
 
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { findPairs } from "@/db/games/queries/find-pairs";
 import { findSections } from "@/db/games/queries/find-sections";
 import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { getEngine } from "@/services/timer/game-store";
@@ -138,24 +129,20 @@ describe("Multi-client Socket.IO scenarios", () => {
   /* ----------------------------------------------------------
      GAME CREATION — broadcast to all connected clients
   ---------------------------------------------------------- */
-  // Game creation moved to POST /api/games; its global JOINABLE_GAMES broadcast
-  // is covered by the joinable-broadcast unit test and the route test.
+  // Game creation moved to POST /api/games; its global `games:changed`
+  // notification is covered by the route test and game-changed.int.test.ts.
 
   /* ----------------------------------------------------------
      ROOM-SCOPED BROADCASTS — only room members receive events
   ---------------------------------------------------------- */
   describe("Room-scoped participant broadcasts", () => {
-    it("only clients in the game room receive PARTICIPANTS updates", async () => {
+    it("only clients in the game room are told the seating changed", async () => {
       vi.mocked(findLoginSession).mockReturnValue({
         token: "tok",
         role: "DIRECTOR",
         gameId: "g1",
       } as any);
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([
-        { type: "PAIR", initialSeat: "A1NS" },
-      ] as any);
-
       const { client, close, addClient } = await createFullServer();
       closeServer = close;
 
@@ -169,12 +156,12 @@ describe("Multi-client Socket.IO scenarios", () => {
       // Set up listeners
       const inRoomReceived = waitForEvent(
         playerInRoom,
-        SocketEvents.PARTICIPANTS,
+        SocketEvents.GAME_CHANGED,
         2000,
       ).catch(() => "timeout");
       const outsideReceived = waitForEvent(
         playerOutsideRoom,
-        SocketEvents.PARTICIPANTS,
+        SocketEvents.GAME_CHANGED,
         500,
       ).catch(() => "timeout");
 
@@ -202,7 +189,10 @@ describe("Multi-client Socket.IO scenarios", () => {
       // Player in room should receive the broadcast
       const inResult = await inRoomReceived;
       expect(inResult).not.toBe("timeout");
-      expect(inResult).toMatchObject({ participants: expect.any(Array) });
+      expect(inResult).toEqual({
+        gameId: "g1",
+        topics: ["participants", "results"],
+      });
 
       // Player outside room should NOT receive it
       const outResult = await outsideReceived;
@@ -213,13 +203,10 @@ describe("Multi-client Socket.IO scenarios", () => {
   /* ----------------------------------------------------------
      TABLE COUNT UPDATE — broadcast to game room
   ---------------------------------------------------------- */
-  // Table resize moved to the HTTP route
-  // PUT /api/games/[gameId]/sections/[section]/tables; its GAME_UPDATED
-  // broadcast is covered by the section-broadcast unit test and the route test.
-
-  // Eviction moved to the HTTP DELETE .../participants/[seat] route; its
-  // PARTICIPANTS broadcast is covered by the participant-broadcast unit test
-  // and the route test.
+  // Table resize (PUT .../sections/[section]/tables) and eviction
+  // (DELETE .../participants/[seat]) are HTTP routes; their `game:changed`
+  // notifications are covered by the route tests and
+  // realtime-topics.int.test.ts.
 
   /* ----------------------------------------------------------
      TIMER SYNC — all room members receive timer:sync
@@ -304,8 +291,6 @@ describe("Multi-client Socket.IO scenarios", () => {
       } as any);
       // CREATE_PARTICIPANT is used as the broadcast trigger for this test.
       vi.mocked(createPairWithPlayers).mockResolvedValue({ ok: true });
-      vi.mocked(findPairs).mockResolvedValue([]);
-
       const { client, close, addClient } = await createFullServer();
       closeServer = close;
 
@@ -320,12 +305,12 @@ describe("Multi-client Socket.IO scenarios", () => {
 
       const firstBroadcast = waitForEvent(
         player,
-        SocketEvents.PARTICIPANTS,
+        SocketEvents.GAME_CHANGED,
         1000,
       );
 
-      // A CREATE_PARTICIPANT (still a socket event) broadcasts PARTICIPANTS to
-      // the room — used here purely as a broadcast trigger to prove membership.
+      // A CREATE_PARTICIPANT (still a socket event) notifies the room — used
+      // here purely as a broadcast trigger to prove membership.
       const newParticipant = {
         type: "PAIR",
         initialSeat: "A1NS",
@@ -337,19 +322,16 @@ describe("Multi-client Socket.IO scenarios", () => {
         newParticipant,
       });
 
-      expect(await firstBroadcast).toMatchObject({ participants: [] });
+      expect(await firstBroadcast).toMatchObject({ gameId: "g1" });
 
       // Player leaves → should NOT receive further broadcasts
       await emitWithAck(player, SocketEvents.LEAVE_GAME, { gameId: "g1" });
 
       const secondBroadcast = waitForEvent(
         player,
-        SocketEvents.PARTICIPANTS,
+        SocketEvents.GAME_CHANGED,
         500,
       ).catch(() => "timeout");
-
-      vi.mocked(findPairs).mockResolvedValue([{ type: "PAIR" }] as any);
-
       await emitWithAck(client, SocketEvents.CREATE_PARTICIPANT, {
         gameId: "g1",
         newParticipant,

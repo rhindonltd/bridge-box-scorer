@@ -3,7 +3,7 @@ import { GameContext } from "@/context/GameContext";
 import { BridgeGame } from "@/db/game-index/schema";
 import { KeyedMutator } from "swr";
 
-const mockMutateGame: KeyedMutator<BridgeGame> = async () => {
+const mockMutateGame: KeyedMutator<BridgeGame | null> = async () => {
   return undefined;
 };
 

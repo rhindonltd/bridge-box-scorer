@@ -17,7 +17,13 @@ import type { AddressInfo } from "node:net";
 import { and, asc, eq } from "drizzle-orm";
 import { io as Client, type Socket as ClientSocket } from "socket.io-client";
 import type { Server } from "socket.io";
-import { startTestGame } from "@/db/test/route-fixture";
+import {
+  apiRequest,
+  routeParams,
+  startTestGame,
+} from "@/db/test/route-fixture";
+import * as playStateRoute from "@/app/api/games/[gameId]/play-state/[seat]/route";
+import type { ResolvedPlayState } from "@/modules/play-flow";
 import { requireGameDb } from "@/db/games";
 import { boards } from "@/db/games/tables/boards";
 import { boardSubmissions } from "@/db/games/tables/submissions";
@@ -75,6 +81,11 @@ export interface RealStack {
   pendingEntries(
     board: BoardRef,
   ): Promise<{ side: string; result: string | null }[]>;
+  /**
+   * A seat's play state as its device reads it: through the real HTTP route,
+   * with the seat's own token.
+   */
+  playState(seat: string): Promise<ResolvedPlayState>;
   stop(): Promise<void>;
 }
 
@@ -199,6 +210,17 @@ export async function startRealStack(): Promise<RealStack> {
           ),
         )
         .orderBy(asc(boardSubmissions.side));
+    },
+
+    async playState(seat) {
+      const res = await playStateRoute.GET(
+        apiRequest(`/api/games/${gameId}/play-state/${seat}`, {
+          headers: { "x-player-token": tokens[seat] },
+        }),
+        routeParams({ gameId, seat }),
+      );
+      const body = (await res.json()) as { result: ResolvedPlayState };
+      return body.result;
     },
 
     async stop() {

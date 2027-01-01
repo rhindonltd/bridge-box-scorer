@@ -16,12 +16,8 @@ vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
 
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
-}));
-
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 vi.mock("@/db/games", () => ({
@@ -33,8 +29,7 @@ import {
   removeExpectedLateSeat,
 } from "@/db/games/queries/expected-late-seats";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { getDb } from "@/db/games";
 import { registerSetSeatExpectedLateHandler } from "./set-seat-expected-late";
 
@@ -75,8 +70,11 @@ describe("registerSetSeatExpectedLateHandler (unit)", () => {
 
     expect(addExpectedLateSeat).toHaveBeenCalledWith({}, "A3EW");
     expect(removeExpectedLateSeat).not.toHaveBeenCalled();
-    expect(broadcastParticipants).toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).toHaveBeenCalled();
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["participants", "results"],
+      expect.anything(),
+    );
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
   });
 
@@ -124,7 +122,7 @@ describe("registerSetSeatExpectedLateHandler (unit)", () => {
     );
 
     expect(addExpectedLateSeat).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
   it("fails when the game database cannot be found", async () => {
     vi.mocked(getDb).mockReturnValue(undefined as any);
@@ -138,6 +136,6 @@ describe("registerSetSeatExpectedLateHandler (unit)", () => {
       expect.objectContaining({ success: false, error: "Game not found" }),
     );
     expect(addExpectedLateSeat).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 });

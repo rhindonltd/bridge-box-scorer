@@ -12,7 +12,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastResultsChanged } from "./broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /** Upper bound on boards per import; far above any real board set. */
 export const MAX_IMPORT_BOARDS = 100;
@@ -102,7 +102,7 @@ export function registerDealImportBulkHandler(socket: Socket, io: Server) {
 
         // One notification for the whole import: every board's hands changed
         // in the one transaction.
-        await broadcastResultsChanged(io, gameId);
+        notifyGameChanged(gameId, ["results"], io);
       },
     },
   );

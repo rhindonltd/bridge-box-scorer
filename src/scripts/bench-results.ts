@@ -12,7 +12,7 @@
  *   - each of those both with nothing changed since the last call and just
  *     after a write (which the score cache must not survive);
  *   - a burst: N board results landing back to back, each a real write to the
- *     game, the real `broadcastResultsChanged` (a `game:changed` notification),
+ *     game, the real `notifyGameChanged` (a `game:changed` notification),
  *     then every open screen asking again through the real HTTP route, with 0, 5 and 10 scorecards open plus one
  *     leaderboard display. `better-sqlite3` is synchronous and the awaits in
  *     that path only yield to microtasks, so each result's recompute is one
@@ -229,8 +229,9 @@ async function runSize(spec: SizeSpec) {
   const { buildLeaderboards } = await import("@/services/leaderboard-service");
   const { buildPairScorecard } = await import("@/services/scorecard-service");
   const { getBoardInstances } = await import("@/services/board-service");
-  const { buildTravellerPayload, broadcastResultsChanged } =
+  const { buildTravellerPayload } =
     await import("@/socket/handlers/results/broadcast-results");
+  const { notifyGameChanged } = await import("@/socket/broadcast/game-changed");
   const { NextRequest } = await import("next/server");
   const leaderboardRoute =
     await import("@/app/api/games/[gameId]/leaderboard/route");
@@ -335,7 +336,7 @@ async function runSize(spec: SizeSpec) {
   console.log(table.join("\n"));
 
   // The burst: BURST results land back to back. Each is a real write, then
-  // the real `broadcastResultsChanged` (a `game:changed` notification), then
+  // the real `notifyGameChanged` (a `game:changed` notification), then
   // every open screen asks again over HTTP through the real route: the
   // leaderboard display, and K pairs each on their own scorecard. This is the
   // worst case, with each result far enough apart that no two share a
@@ -353,10 +354,7 @@ async function runSize(spec: SizeSpec) {
   const params = <T extends Record<string, string>>(p: T) => ({
     params: Promise.resolve(p),
   });
-  const noIo = {
-    to: () => ({ emit: () => true }),
-    sockets: { adapter: { rooms: new Map() } },
-  };
+  const noIo = { to: () => ({ emit: () => true }) };
   for (const open of SCORECARD_SEATS_OPEN) {
     if (open > 0 && !pairsGame) continue;
     const viewers = seatNames.slice(0, open);
@@ -368,7 +366,7 @@ async function runSize(spec: SizeSpec) {
       const start = performance.now();
       for (let b = 1; b <= BURST; b++) {
         await writeResult();
-        await broadcastResultsChanged(noIo as never, game.gameId);
+        notifyGameChanged(game.gameId, ["results"], noIo as never, ["A"]);
         const board = await leaderboardRoute.GET(
           new NextRequest(
             `http://localhost/api/games/${game.gameId}/leaderboard`,

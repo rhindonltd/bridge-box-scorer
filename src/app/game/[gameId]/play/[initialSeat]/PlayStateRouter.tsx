@@ -251,8 +251,8 @@ export function PlayStateRouter({
 
     case "awaitingNextRound":
       // Between rounds, waiting for the director to draw the next round (Swiss).
-      // No Continue — the player can't advance until the draw; the flow
-      // revalidates on GAME_UPDATED (Stage 4) and moves on by itself.
+      // No Continue — the player can't advance until the draw; the flow reads
+      // the play state again when the draw is announced and moves on by itself.
       return (
         <AwaitingNextRoundPage
           completedRound={playState.completedRound}

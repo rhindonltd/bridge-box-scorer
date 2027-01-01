@@ -53,6 +53,7 @@ const ACCESS: Record<string, Access> = {
   "POST /api/games/[gameId]/ebu/upload": "director",
   "GET /api/games/[gameId]/expected-late-seats": "director",
   "GET /api/games/[gameId]/finalise-check": "director",
+  "GET /api/games/[gameId]/swiss-draw-status": "director",
   // The standings are shown to the whole room.
   "GET /api/games/[gameId]/leaderboard": "public",
   "POST /api/games/[gameId]/finalise": "director",
