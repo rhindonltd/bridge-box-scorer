@@ -253,6 +253,53 @@ describe("GET /api/games/[gameId]/boards/[boardNumber]/deal", () => {
     const res = await get("0".repeat(32), 1);
     expect(res.status).toBe(404);
   });
+
+  describe("ETag", () => {
+    it("answers 304 while the hands are unchanged, and the new hands once they change", async () => {
+      const { gameId, directorToken, db, played } = await gameWithHands();
+      const headers = { "x-director-token": directorToken };
+      const etag = (
+        await get(gameId, played.boardNumber, { headers })
+      ).headers.get("etag")!;
+
+      expect(
+        (
+          await get(gameId, played.boardNumber, {
+            headers: { ...headers, "if-none-match": etag },
+          })
+        ).status,
+      ).toBe(304);
+
+      const rotated = dealt();
+      await upsertDeals(db, [
+        {
+          boardNumber: played.boardNumber,
+          deal: { N: rotated.E, E: rotated.S, S: rotated.W, W: rotated.N },
+        },
+      ]);
+      const changed = await get(gameId, played.boardNumber, {
+        headers: { ...headers, "if-none-match": etag },
+      });
+      expect(changed.status).toBe(200);
+      expect((await changed.json()).result.deal.N).toEqual(rotated.E);
+    });
+
+    it("refuses a pair that has not played the board even if its ETag is right", async () => {
+      // A 304 would tell the pair the hands are the ones it already holds.
+      const { gameId, directorToken, tokens, notYet } = await gameWithHands();
+      const etag = (
+        await get(gameId, notYet.boardNumber, {
+          headers: { "x-director-token": directorToken },
+        })
+      ).headers.get("etag")!;
+
+      const res = await get(gameId, notYet.boardNumber, {
+        headers: { "x-player-token": tokens.A1NS, "if-none-match": etag },
+        seat: "A1NS",
+      });
+      expect(res.status).toBe(403);
+    });
+  });
 });
 
 type Tokens = { tokens: Record<string, string> };

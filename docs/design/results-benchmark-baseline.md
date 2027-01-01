@@ -102,3 +102,41 @@ Burst of 15 results, leaderboard display open, server blocked for:
 What is left in each scorecard is one full event score (3 to 5 ms), repeated
 for every open scorecard on every result. Sharing that one score between
 scorecards is the job of the cache in Task 6.
+
+## After Task 6: the event score is cached until the data changes
+
+Same machine. From Task 6 on, the burst writes a real change to the game before
+each of its 15 results, so no result can be answered from the cache; the Task 5
+burst re-broadcast unchanged data. "Cache off" is the same benchmark run with
+the cache disabled (the revision forced to "cannot vouch"), so the two columns
+differ only by the cache.
+
+Burst of 15 results, each a real write, leaderboard display and 10 scorecards
+open, server blocked for:
+
+| Game                 | Task 5 (no writes, no cache) | Cache off |   Cache on |
+| -------------------- | ---------------------------: | --------: | ---------: |
+| 13 tables, 26 boards |                       620 ms |    671 ms | **289 ms** |
+| 21 tables, 63 boards |                       787 ms |    893 ms | **301 ms** |
+| 25 tables, 25 boards |                       1.00 s |    1.10 s | **450 ms** |
+| 31 tables, 93 boards |                       1.05 s |    1.17 s | **367 ms** |
+| 2 sections of 11     |                       819 ms |    893 ms | **360 ms** |
+
+SQL statements for that burst: 3,285 with the cache off, 2,085 with it on.
+With 5 scorecards open: 371 to 625 ms off, 188 to 260 ms on. With none open
+(the leaderboard alone) the burst is unchanged, 45 to 90 ms, because every
+result is a change and the leaderboard must be scored again after each.
+
+Per call (median), 13 and 31 tables:
+
+| Call                                 |           Cache off |            Cache on |
+| ------------------------------------ | ------------------: | ------------------: |
+| Leaderboard, just after a write      | 2.8 / 5.3 ms, 8 SQL | 3.4 / 5.7 ms, 8 SQL |
+| Leaderboard, nothing changed         | 3.5 / 5.4 ms, 8 SQL | under 0.1 ms, 0 SQL |
+| Scorecard, just after a write        |    4.7 / 7.3 ms, 21 |    4.8 / 7.6 ms, 21 |
+| Scorecard, nothing changed           |    4.8 / 7.0 ms, 21 |    1.9 / 1.7 ms, 13 |
+| Every seat's scorecard after a write |        114 / 445 ms |         49 / 118 ms |
+
+The first reader after a change pays for scoring once; everyone after it, in
+either app bundle, is served from memory until the next change. A scorecard
+still reads its own schedule and boards (13 statements).

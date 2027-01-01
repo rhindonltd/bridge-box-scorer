@@ -82,4 +82,44 @@ describe("GET /api/games/[gameId]/leaderboard", () => {
     expect(res.status).toBe(500);
     expect((await res.json()).success).toBe(false);
   });
+
+  describe("ETag", () => {
+    it("answers 304 while the standings are unchanged, and the new standings once they change", async () => {
+      const { gameId } = await startTestGame();
+      await confirmBoards(gameId, { count: 2 });
+
+      const first = await get(gameId);
+      const etag = first.headers.get("etag")!;
+      expect(etag).toBeTruthy();
+
+      const unchanged = await get(gameId, { "if-none-match": etag });
+      expect(unchanged.status).toBe(304);
+      expect(await unchanged.text()).toBe("");
+
+      await confirmBoards(gameId);
+      const changed = await get(gameId, { "if-none-match": etag });
+      expect(changed.status).toBe(200);
+      expect(changed.headers.get("etag")).not.toBe(etag);
+      const { result } = await changed.json();
+      expect(result).toEqual(
+        JSON.parse(
+          JSON.stringify(
+            withoutNationalIds(
+              await buildLeaderboards(requireGameDb(gameId), gameId),
+            ),
+          ),
+        ),
+      );
+    });
+
+    it("gives each game its own ETag", async () => {
+      const a = await startTestGame({ eventName: "Game A" });
+      const b = await startTestGame({ eventName: "Game B" });
+      await confirmBoards(a.gameId);
+      const etagA = (await get(a.gameId)).headers.get("etag")!;
+      expect((await get(b.gameId, { "if-none-match": etagA })).status).toBe(
+        200,
+      );
+    });
+  });
 });

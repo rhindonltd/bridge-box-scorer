@@ -1,5 +1,5 @@
 import { withGameRoute } from "@/lib/api/game-route";
-import { success } from "@/lib/api/success";
+import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { identifyParticipant } from "@/lib/api/participant-access";
 import { getDealHands } from "@/db/games/queries/get-deal";
@@ -35,5 +35,7 @@ export const GET = withGameRoute(async ({ req, db, gameId, boardNumber }) => {
       403,
     );
   }
-  return success({ deal: await getDealHands(db, boardNumber!) });
+  return successWithETag(req, {
+    deal: await getDealHands(db, boardNumber!),
+  });
 });

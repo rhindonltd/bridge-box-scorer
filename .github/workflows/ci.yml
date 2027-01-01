@@ -58,6 +58,8 @@ jobs:
       # - the smoke and API-contract specs;
       # - socket-broadcast: an HTTP change must reach a connected device, which
       #   fails if the two bundles stop sharing the Socket.IO server;
+      # - results-cache: a result written over the socket must reach the HTTP
+      #   leaderboard, whose bundle keeps its own score cache;
       # - four multi-device journeys on the phone project (same webkit browser):
       #   mismatch (two devices enter, clash, re-enter and confirm),
       #   leaderboard-live and traveller-live (a confirmation and a director
@@ -70,6 +72,7 @@ jobs:
           tests/smoke.spec.ts
           tests/api-contract.spec.ts
           tests/socket-broadcast.spec.ts
+          tests/results-cache.spec.ts
           tests/journeys/mismatch.journey.ts
           tests/journeys/leaderboard-live.journey.ts
           tests/journeys/traveller-live.journey.ts

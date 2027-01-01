@@ -1,5 +1,5 @@
 import { withGameRoute } from "@/lib/api/game-route";
-import { success } from "@/lib/api/success";
+import { successWithETag } from "@/lib/api/etag";
 import { buildLeaderboards } from "@/services/leaderboard-service";
 
 /**
@@ -11,6 +11,6 @@ import { buildLeaderboards } from "@/services/leaderboard-service";
  * A game whose results cannot be scored answers 500, not an empty ranking, so
  * a screen can tell "no standings yet" from "the server failed".
  */
-export const GET = withGameRoute(async ({ db, gameId }) => {
-  return success(await buildLeaderboards(db, gameId));
+export const GET = withGameRoute(async ({ req, db, gameId }) => {
+  return successWithETag(req, await buildLeaderboards(db, gameId));
 });

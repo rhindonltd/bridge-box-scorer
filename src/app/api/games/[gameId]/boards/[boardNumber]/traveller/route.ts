@@ -1,5 +1,5 @@
 import { withGameRoute } from "@/lib/api/game-route";
-import { success } from "@/lib/api/success";
+import { successWithETag } from "@/lib/api/etag";
 import { refuseNonParticipant } from "@/lib/api/participant-access";
 import { buildTravellerPayload } from "@/socket/handlers/results/broadcast-results";
 
@@ -18,5 +18,5 @@ import { buildTravellerPayload } from "@/socket/handlers/results/broadcast-resul
 export const GET = withGameRoute(async ({ req, db, gameId, boardNumber }) => {
   const refused = await refuseNonParticipant(req, gameId);
   if (refused) return refused;
-  return success(await buildTravellerPayload(db, boardNumber!));
+  return successWithETag(req, await buildTravellerPayload(db, boardNumber!));
 });

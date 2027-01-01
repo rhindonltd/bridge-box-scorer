@@ -3,18 +3,23 @@
 Decisions and findings from Tasks 1 to 5 that later tasks must honour. Delete
 this file when the tasks it names are done and the architecture doc says it all.
 
-## Cache key (Task 6)
+## Cache key (done in Task 6)
 
-One small, tested helper builds every results cache key. No feature builds its
-own. The key holds, for both databases the scoring reads:
+`gameDataRevision` (`src/db/data-revision.ts`) is the one helper that builds the
+key; only `scoreGame` uses it. Tests: `data-revision.int.test.ts`,
+`score-cache.int.test.ts`, `tests/results-cache.spec.ts` (both bundles). The key
+holds, for both databases the scoring reads:
 
 - the game database: connection identity, `total_changes()`, `PRAGMA data_version`;
 - the game-index database: connection identity, `total_changes()`, `PRAGMA data_version`.
 
-It must be correct across a reopened connection, a write through another
-connection, and a game-index change. The evidence and the hazards are in
-`src/db/total-changes-spike.int.test.ts`. If any test shows a way to serve stale
-results, stop and revisit the design. Do not add triggers beforehand.
+It is null (do not cache) while either connection is in a transaction. The
+cache keeps one entry per game (the latest revision) and at most 8 games,
+least recently used first out. Cached scores are deep-frozen. ETags are a hash
+of the exact response body (`successWithETag`), never the revision, which
+restarts with the server.
+
+Task 7 must not add a second cache, or key anything on socket notifications.
 
 ## Reconnect and re-request (Tasks 7 and 8)
 

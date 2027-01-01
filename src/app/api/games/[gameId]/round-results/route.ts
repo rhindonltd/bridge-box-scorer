@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { withGameRoute } from "@/lib/api/game-route";
-import { success } from "@/lib/api/success";
+import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { refuseNonParticipant } from "@/lib/api/participant-access";
 import { getBoardInstances } from "@/services/board-service";
@@ -30,5 +30,5 @@ export const GET = withGameRoute(async ({ req, db, gameId }) => {
       instances: await getBoardInstances(db, boardNumber),
     })),
   );
-  return success({ boards });
+  return successWithETag(req, { boards });
 });

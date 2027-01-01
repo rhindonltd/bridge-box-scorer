@@ -1,5 +1,5 @@
 import { withGameRoute } from "@/lib/api/game-route";
-import { success } from "@/lib/api/success";
+import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { validatePlayerToken } from "@/services/security/validate-player-token";
 import { buildPairScorecard } from "@/services/scorecard-service";
@@ -24,5 +24,5 @@ export const GET = withGameRoute(async ({ req, db, gameId, seat }) => {
   }
   const scorecard = await buildPairScorecard(db, gameId, seat);
   if (!scorecard) return failure("Scorecard not found", 404);
-  return success(scorecard);
+  return successWithETag(req, scorecard);
 });

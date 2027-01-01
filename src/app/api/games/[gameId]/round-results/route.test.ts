@@ -99,4 +99,24 @@ describe("GET /api/games/[gameId]/round-results", () => {
     const res = await get("0".repeat(32), { query: "?boards=1" });
     expect(res.status).toBe(404);
   });
+
+  describe("ETag", () => {
+    it("answers 304 for the same boards unchanged, and 200 for other boards or once they change", async () => {
+      const { gameId, directorToken } = await startTestGame();
+      const headers = { "x-director-token": directorToken };
+      const etag = (
+        await get(gameId, { headers, query: "?boards=1,2" })
+      ).headers.get("etag")!;
+      const ask = (query: string) =>
+        get(gameId, { headers: { ...headers, "if-none-match": etag }, query });
+
+      expect((await ask("?boards=1,2")).status).toBe(304);
+      // Another set (or the same set in another order) is another body.
+      expect((await ask("?boards=2,1")).status).toBe(200);
+      expect((await ask("?boards=1")).status).toBe(200);
+
+      await confirmBoards(gameId);
+      expect((await ask("?boards=1,2")).status).toBe(200);
+    });
+  });
 });

@@ -10,6 +10,7 @@ import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
 import { readAbsences } from "@/db/games/queries/absences";
 import { readSeatOccupancies } from "@/db/games/queries/seat-occupancy";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
+import { gameDataRevision } from "@/db/data-revision";
 import type { BridgeGame } from "@/db/game-index/schema";
 import { getAnySectionMovement } from "@/db/games/queries/get-section-movement";
 import { findTeams } from "@/db/games/queries/find-teams";
@@ -149,11 +150,9 @@ export async function readScoringInputs(
 }
 
 /**
- * Read the game's scoring type, board rows and pairs ONCE, then compute both
- * the combined and per-section leaderboards from that single read. This is the
- * entry point to use when both are needed (e.g. the leaderboard snapshot),
- * avoiding the duplicate full-table reads that calling the two `compute*`
- * functions separately would incur.
+ * The combined and per-section standings, from the same scoring run as
+ * {@link scoreGame} (so from its cache when nothing has changed). This is the
+ * leaderboard every screen shows.
  */
 export async function buildLeaderboards(
   db: Db,
@@ -162,26 +161,77 @@ export async function buildLeaderboards(
   leaderboard: Standings | null;
   sections: SectionStandings[];
 }> {
-  const { event, ruled, participants } = await readLeaderboardInputs(
-    db,
-    gameId,
-  );
-  const { overall, sections } = scoreEvent(event, ruled, participants);
+  const { overall, sections } = await scoreGame(db, gameId);
   return { leaderboard: overall, sections };
 }
 
 /**
- * Score the game exactly as {@link buildLeaderboards} does, returning the whole
- * event score: the standings plus each pair's adjusted board scores (for the
- * personal scorecard, which must show the figures its total is built from).
- * Kept separate so the leaderboard payload sent to every screen stays small.
+ * The whole event score: the standings plus each pair's adjusted board scores
+ * (for the personal scorecard, which must show the figures its total is built
+ * from).
+ *
+ * Scoring a game reads every board and rescores the whole event, and every
+ * open leaderboard and scorecard needs the same answer, so the answer is kept
+ * (see {@link remembered}) until the game's data may have changed. The answer is
+ * frozen: callers read it and must not change it.
  */
 export async function scoreGame(db: Db, gameId: string): Promise<EventScore> {
+  const before = gameDataRevision(db);
+  const kept = remembered.get(gameId);
+  if (before !== null && kept?.revision === before) {
+    // Most recently used goes last, so the oldest game is evicted first.
+    remembered.delete(gameId);
+    remembered.set(gameId, kept);
+    return kept.score;
+  }
+
   const { event, ruled, participants } = await readLeaderboardInputs(
     db,
     gameId,
   );
-  return scoreEvent(event, ruled, participants);
+  const score = deepFreeze(scoreEvent(event, ruled, participants));
+
+  // Keep it under the revision read BEFORE the rows were. If anything was
+  // written while they were being read, the revision has moved on, and it only
+  // ever moves on (a new connection gets a new number), so this entry can never
+  // be served. A null revision (a transaction was open) is never kept.
+  if (before !== null) {
+    remembered.delete(gameId);
+    remembered.set(gameId, { revision: before, score });
+    while (remembered.size > MAX_REMEMBERED_GAMES) {
+      remembered.delete(remembered.keys().next().value!);
+    }
+  }
+  return score;
+}
+
+/**
+ * How many games' scores are kept. One per game (a newer revision replaces the
+ * older), so repeated changes to a game never grow it; the least recently used
+ * game goes first when more games than this are being viewed.
+ */
+const MAX_REMEMBERED_GAMES = 8;
+
+/**
+ * The latest event score per game, with the data revision it was scored from
+ * (`gameDataRevision`). Module state, one per app bundle: it is a memo, not
+ * shared state, so each bundle keeping its own is correct (see the
+ * cross-bundle rule in docs/architecture.md).
+ */
+const remembered = new Map<string, { revision: string; score: EventScore }>();
+
+/** How many games' scores are kept right now (for tests). */
+export function rememberedScoreCount(): number {
+  return remembered.size;
+}
+
+/** Freeze `value` and everything in it, so a shared answer cannot be changed. */
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const field of Object.values(value)) deepFreeze(field);
+  }
+  return value;
 }
 
 /**

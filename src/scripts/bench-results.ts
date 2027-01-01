@@ -9,8 +9,10 @@
  *     `getBoardInstances`;
  *   - JSON size of what each call returns (an approximation of what Socket.IO
  *     or an HTTP response would carry);
- *   - a burst: N board results landing back to back through the real
- *     `broadcastResultsChanged`, with 0, 5 and 10 scorecards open plus one
+ *   - each of those both with nothing changed since the last call and just
+ *     after a write (which the score cache must not survive);
+ *   - a burst: N board results landing back to back, each a real write to the
+ *     game followed by the real `broadcastResultsChanged`, with 0, 5 and 10 scorecards open plus one
  *     leaderboard display. `better-sqlite3` is synchronous and the awaits in
  *     that path only yield to microtasks, so each result's recompute is one
  *     uninterrupted block: the server handles no other request or socket
@@ -180,6 +182,37 @@ async function measure(fn: () => Promise<unknown>): Promise<Stat> {
   };
 }
 
+/**
+ * Like {@link measure}, but with a write to the game before every call, so no
+ * call can be answered from the score cache: the cost right after a result.
+ */
+async function measureCold(
+  fn: () => Promise<unknown>,
+  write: () => Promise<unknown>,
+): Promise<Stat> {
+  await write();
+  await fn();
+  await write();
+  const before = counter.prepares;
+  const sample = await fn();
+  const queries = counter.prepares - before;
+  const times: number[] = [];
+  for (let i = 0; i < RUNS; i++) {
+    await write();
+    const start = performance.now();
+    await fn();
+    times.push(performance.now() - start);
+  }
+  times.sort((a, b) => a - b);
+  return {
+    medianMs: percentile(times, 0.5),
+    p95Ms: percentile(times, 0.95),
+    maxMs: times[times.length - 1],
+    queries,
+    bytes: JSON.stringify(sample ?? null).length,
+  };
+}
+
 const fmt = (n: number) => (n >= 100 ? n.toFixed(0) : n.toFixed(1));
 const kb = (bytes: number) => (bytes / 1024).toFixed(1);
 
@@ -243,6 +276,16 @@ async function runSize(spec: SizeSpec) {
     })
     .from(boards);
   const seatNames = Object.keys(game.seats);
+  // A real change to the game, as a result or a ruling would make: flips one
+  // board's director result between two contracts.
+  const { overrideBoardResult } =
+    await import("@/db/games/actions/set-board-result");
+  const [someRow] = await db.select().from(boards).limit(1);
+  let flip = false;
+  const writeResult = () => {
+    flip = !flip;
+    return overrideBoardResult(db, someRow, (flip ? "4SN=" : "3NTN=") as never);
+  };
   console.log(
     `Seeded in ${((performance.now() - seedStart) / 1000).toFixed(1)} s: ` +
       `${seatNames.length} seats, ${shape.distinctBoards} boards, ` +
@@ -261,8 +304,14 @@ async function runSize(spec: SizeSpec) {
   };
 
   const leaderboard = await measure(() => buildLeaderboards(db, game.gameId));
-  table.push(row("buildLeaderboards", leaderboard));
+  table.push(row("buildLeaderboards, nothing changed", leaderboard));
   raw.leaderboard = leaderboard;
+  const leaderboardCold = await measureCold(
+    () => buildLeaderboards(db, game.gameId),
+    writeResult,
+  );
+  table.push(row("buildLeaderboards, just after a write", leaderboardCold));
+  raw.leaderboardCold = leaderboardCold;
 
   if (game.gameType === "PAIRS") {
     // First, middle and last seat: the scorecard cost does not depend much on
@@ -274,9 +323,15 @@ async function runSize(spec: SizeSpec) {
     ];
     for (const seat of sample) {
       const s = await measure(() => buildPairScorecard(db, game.gameId, seat));
-      table.push(row(`buildPairScorecard (${seat})`, s));
+      table.push(row(`buildPairScorecard (${seat}), nothing changed`, s));
+      const c = await measureCold(
+        () => buildPairScorecard(db, game.gameId, seat),
+        writeResult,
+      );
+      table.push(row(`buildPairScorecard (${seat}), just after a write`, c));
     }
     // All seats once each: what opening every scorecard costs in one go.
+    await writeResult();
     const allStart = performance.now();
     const allBefore = counter.prepares;
     for (const seat of seatNames) {
@@ -285,7 +340,7 @@ async function runSize(spec: SizeSpec) {
     const allMs = performance.now() - allStart;
     const allQueries = counter.prepares - allBefore;
     table.push(
-      `| buildPairScorecard, all ${seatNames.length} seats once | ${fmt(allMs)} | | | ${allQueries} | |`,
+      `| buildPairScorecard, all ${seatNames.length} seats once after a write | ${fmt(allMs)} | | | ${allQueries} | |`,
     );
     raw.scorecardAllSeats = { ms: allMs, queries: allQueries };
   }
@@ -327,6 +382,9 @@ async function runSize(spec: SizeSpec) {
       const before = counter.prepares;
       const start = performance.now();
       for (let b = 1; b <= BURST; b++) {
+        // Each result really changes the game, so nothing is served from a
+        // cache that the change should have invalidated.
+        await writeResult();
         await broadcastResultsChanged(
           io as never,
           game.gameId,

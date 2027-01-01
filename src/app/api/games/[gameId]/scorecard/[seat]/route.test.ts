@@ -112,4 +112,55 @@ describe("GET /api/games/[gameId]/scorecard/[seat]", () => {
     expect(res.status).toBe(404);
     expect((await res.json()).error).toBe("Scorecard not found");
   });
+
+  describe("ETag", () => {
+    it("answers 304 while the scorecard is unchanged, and the new one once a result lands", async () => {
+      const { gameId, tokens } = await startTestGame();
+      await confirmBoards(gameId, { count: 2 });
+      const headers = { "x-player-token": tokens.A1NS };
+
+      const first = await get(gameId, "A1NS", headers);
+      const etag = first.headers.get("etag")!;
+      expect(
+        (await get(gameId, "A1NS", { ...headers, "if-none-match": etag }))
+          .status,
+      ).toBe(304);
+
+      await confirmBoards(gameId);
+      const changed = await get(gameId, "A1NS", {
+        ...headers,
+        "if-none-match": etag,
+      });
+      expect(changed.status).toBe(200);
+      expect(changed.headers.get("etag")).not.toBe(etag);
+    });
+
+    it("gives each seat's scorecard its own ETag", async () => {
+      const { gameId, tokens } = await startTestGame();
+      await confirmBoards(gameId);
+      const ns = await get(gameId, "A1NS", { "x-player-token": tokens.A1NS });
+      const ew = await get(gameId, "A1EW", {
+        "x-player-token": tokens.A1EW,
+        "if-none-match": ns.headers.get("etag")!,
+      });
+      expect(ew.status).toBe(200);
+      expect(ew.headers.get("etag")).not.toBe(ns.headers.get("etag"));
+    });
+
+    it("refuses a caller without the seat's token even if its ETag is right", async () => {
+      // A 304 would confirm what the pair's scorecard holds.
+      const { gameId, tokens } = await startTestGame();
+      await confirmBoards(gameId);
+      const etag = (
+        await get(gameId, "A1NS", { "x-player-token": tokens.A1NS })
+      ).headers.get("etag")!;
+
+      const res = await get(gameId, "A1NS", {
+        "x-player-token": tokens.A2NS,
+        "if-none-match": etag,
+      });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("etag")).toBeNull();
+    });
+  });
 });

@@ -117,4 +117,52 @@ describe("GET /api/games/[gameId]/boards/[boardNumber]/traveller", () => {
     const res = await get("0".repeat(32), "1");
     expect(res.status).toBe(404);
   });
+
+  describe("ETag", () => {
+    it("answers 304 while the board is unchanged, and the new lines once it changes", async () => {
+      const { gameId, directorToken } = await startTestGame();
+      const headers = { "x-director-token": directorToken };
+      const etag = (await get(gameId, "1", { headers })).headers.get("etag")!;
+
+      expect(
+        (
+          await get(gameId, "1", {
+            headers: { ...headers, "if-none-match": etag },
+          })
+        ).status,
+      ).toBe(304);
+
+      await confirmBoards(gameId);
+      const changed = await get(gameId, "1", {
+        headers: { ...headers, "if-none-match": etag },
+      });
+      expect(changed.status).toBe(200);
+      expect((await changed.json()).result.instances[0].currentResult).toBe(
+        "3NTN=",
+      );
+    });
+
+    it("gives each board its own ETag", async () => {
+      const { gameId, directorToken } = await startTestGame();
+      await confirmBoards(gameId);
+      const headers = { "x-director-token": directorToken };
+      const one = (await get(gameId, "1", { headers })).headers.get("etag")!;
+      const two = await get(gameId, "2", {
+        headers: { ...headers, "if-none-match": one },
+      });
+      expect(two.status).toBe(200);
+    });
+
+    it("refuses an unknown caller even if its ETag is right", async () => {
+      const { gameId, directorToken } = await startTestGame();
+      const etag = (
+        await get(gameId, "1", {
+          headers: { "x-director-token": directorToken },
+        })
+      ).headers.get("etag")!;
+      expect(
+        (await get(gameId, "1", { headers: { "if-none-match": etag } })).status,
+      ).toBe(401);
+    });
+  });
 });

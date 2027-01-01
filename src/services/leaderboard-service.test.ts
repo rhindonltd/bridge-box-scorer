@@ -9,6 +9,13 @@ vi.mock("@/db/games", () => ({
   getDb: vi.fn(),
 }));
 
+// These tests are about which scorer runs, against a stand-in database. Say
+// the data cannot be vouched for, so every call scores afresh and nothing is
+// kept between tests (the cache has its own real-SQLite tests).
+vi.mock("@/db/data-revision", () => ({
+  gameDataRevision: () => null,
+}));
+
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
 }));
