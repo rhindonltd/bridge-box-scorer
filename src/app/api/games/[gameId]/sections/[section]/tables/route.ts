@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -32,6 +33,7 @@ export const PUT = withDirectorEditRoute(
       // The game lists show the game's table count from the game index.
       await syncGameTableCount(gameId);
       await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

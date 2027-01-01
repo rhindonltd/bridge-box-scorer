@@ -12,7 +12,8 @@
  *   - each of those both with nothing changed since the last call and just
  *     after a write (which the score cache must not survive);
  *   - a burst: N board results landing back to back, each a real write to the
- *     game followed by the real `broadcastResultsChanged`, with 0, 5 and 10 scorecards open plus one
+ *     game, the real `broadcastResultsChanged` (a `game:changed` notification),
+ *     then every open screen asking again through the real HTTP route, with 0, 5 and 10 scorecards open plus one
  *     leaderboard display. `better-sqlite3` is synchronous and the awaits in
  *     that path only yield to microtasks, so each result's recompute is one
  *     uninterrupted block: the server handles no other request or socket
@@ -220,32 +221,6 @@ function row(label: string, s: Stat): string {
   return `| ${label} | ${fmt(s.medianMs)} | ${fmt(s.p95Ms)} | ${fmt(s.maxMs)} | ${s.queries} | ${kb(s.bytes)} |`;
 }
 
-interface FakeIo {
-  io: unknown;
-  emitted: { room: string; bytes: number }[];
-}
-
-/**
- * The part of a Socket.IO server `broadcastResultsChanged` uses: which rooms
- * have members, and where an emit goes. Emits are sized, not delivered.
- */
-function fakeIo(rooms: string[]): FakeIo {
-  const emitted: { room: string; bytes: number }[] = [];
-  const roomMap = new Map<string, Set<string>>(
-    rooms.map((r) => [r, new Set(["viewer"])]),
-  );
-  const io = {
-    sockets: { adapter: { rooms: roomMap } },
-    to: (room: string) => ({
-      emit: (_event: string, payload?: unknown) => {
-        emitted.push({ room, bytes: JSON.stringify(payload ?? null).length });
-        return true;
-      },
-    }),
-  };
-  return { io, emitted };
-}
-
 async function runSize(spec: SizeSpec) {
   const { seedGame } = await import("@/scripts/e2e/seed-game");
   const { requireGameDb } = await import("@/db/games");
@@ -256,7 +231,11 @@ async function runSize(spec: SizeSpec) {
   const { getBoardInstances } = await import("@/services/board-service");
   const { buildTravellerPayload, broadcastResultsChanged } =
     await import("@/socket/handlers/results/broadcast-results");
-  const { Rooms } = await import("@/socket/rooms");
+  const { NextRequest } = await import("next/server");
+  const leaderboardRoute =
+    await import("@/app/api/games/[gameId]/leaderboard/route");
+  const scorecardRoute =
+    await import("@/app/api/games/[gameId]/scorecard/[seat]/route");
 
   console.log(`\n## ${spec.name}: ${spec.label}\n`);
   const seedStart = performance.now();
@@ -355,47 +334,61 @@ async function runSize(spec: SizeSpec) {
 
   console.log(table.join("\n"));
 
-  // The burst: BURST results land back to back. Each goes through the real
-  // broadcastResultsChanged, with a leaderboard display open and K scorecards.
+  // The burst: BURST results land back to back. Each is a real write, then
+  // the real `broadcastResultsChanged` (a `game:changed` notification), then
+  // every open screen asks again over HTTP through the real route: the
+  // leaderboard display, and K pairs each on their own scorecard. This is the
+  // worst case, with each result far enough apart that no two share a
+  // refetch (the client coalesces notifications within 100 ms).
   console.log(
-    `\nBurst of ${BURST} results through broadcastResultsChanged ` +
-      `(leaderboard display open, ${RUNS > 3 ? 3 : RUNS} repeats, median shown):\n`,
+    `\nBurst of ${BURST} results, each followed by every open screen asking ` +
+      `again over HTTP (leaderboard display open, 3 repeats, median shown):\n`,
   );
   const burstTable = [
-    "| Scorecards open | total ms (server blocked) | per result ms | SQL statements | KB emitted |",
+    "| Scorecards open | total ms (server blocked) | per result ms | SQL statements | KB sent |",
     "| ---: | ---: | ---: | ---: | ---: |",
   ];
   const burstRaw: unknown[] = [];
   const pairsGame = game.gameType === "PAIRS";
+  const params = <T extends Record<string, string>>(p: T) => ({
+    params: Promise.resolve(p),
+  });
+  const noIo = {
+    to: () => ({ emit: () => true }),
+    sockets: { adapter: { rooms: new Map() } },
+  };
   for (const open of SCORECARD_SEATS_OPEN) {
     if (open > 0 && !pairsGame) continue;
-    const rooms = [
-      Rooms.leaderboard(game.gameId),
-      ...seatNames
-        .slice(0, open)
-        .map((seat) => Rooms.scorecard(game.gameId, seat)),
-    ];
+    const viewers = seatNames.slice(0, open);
     const totals: number[] = [];
     let last = { queries: 0, kb: 0 };
     for (let rep = 0; rep < 3; rep++) {
-      const { io, emitted } = fakeIo(rooms);
+      let bytes = 0;
       const before = counter.prepares;
       const start = performance.now();
       for (let b = 1; b <= BURST; b++) {
-        // Each result really changes the game, so nothing is served from a
-        // cache that the change should have invalidated.
         await writeResult();
-        await broadcastResultsChanged(
-          io as never,
-          game.gameId,
-          ((b - 1) % shape.distinctBoards) + 1,
+        await broadcastResultsChanged(noIo as never, game.gameId);
+        const board = await leaderboardRoute.GET(
+          new NextRequest(
+            `http://localhost/api/games/${game.gameId}/leaderboard`,
+          ),
+          params({ gameId: game.gameId }),
         );
+        bytes += (await board.text()).length;
+        for (const seat of viewers) {
+          const card = await scorecardRoute.GET(
+            new NextRequest(
+              `http://localhost/api/games/${game.gameId}/scorecard/${seat}`,
+              { headers: { "x-player-token": game.seats[seat].token } },
+            ),
+            params({ gameId: game.gameId, seat }),
+          );
+          bytes += (await card.text()).length;
+        }
       }
       totals.push(performance.now() - start);
-      last = {
-        queries: counter.prepares - before,
-        kb: emitted.reduce((sum, e) => sum + e.bytes, 0) / 1024,
-      };
+      last = { queries: counter.prepares - before, kb: bytes / 1024 };
     }
     totals.sort((a, b) => a - b);
     const total = totals[Math.floor(totals.length / 2)];

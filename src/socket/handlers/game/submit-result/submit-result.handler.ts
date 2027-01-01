@@ -181,5 +181,5 @@ async function announceConfirmed(
     tableNumber,
     boardNumber,
   });
-  await broadcastResultsChanged(io, gameId, boardNumber);
+  await broadcastResultsChanged(io, gameId);
 }

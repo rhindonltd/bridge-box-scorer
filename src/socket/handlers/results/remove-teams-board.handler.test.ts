@@ -94,7 +94,7 @@ describe("registerRemoveTeamsBoardHandler", () => {
       status: "REMOVED_TEAMS",
     });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 3);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
     // The board is settled: its pending entries go and the table moves on.
     const board = {
       section: "A",

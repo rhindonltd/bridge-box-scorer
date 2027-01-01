@@ -100,7 +100,6 @@ describe("registerTravellerOverrideHandler (integration)", () => {
     expect(broadcastResultsChanged).toHaveBeenCalledWith(
       expect.anything(),
       "g1",
-      7,
     );
   });
 

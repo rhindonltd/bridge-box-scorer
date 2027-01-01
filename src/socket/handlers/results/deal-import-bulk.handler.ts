@@ -100,9 +100,9 @@ export function registerDealImportBulkHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: { saved: deals.length } });
 
-        for (const { boardNumber } of deals) {
-          await broadcastResultsChanged(io, gameId, boardNumber);
-        }
+        // One notification for the whole import: every board's hands changed
+        // in the one transaction.
+        await broadcastResultsChanged(io, gameId);
       },
     },
   );

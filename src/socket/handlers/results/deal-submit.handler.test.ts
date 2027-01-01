@@ -92,7 +92,7 @@ describe("registerDealSubmitHandler", () => {
 
     expect(insertDealIfAbsent).toHaveBeenCalledWith({}, 5, validPayload.deal);
     expect(cb).toHaveBeenCalledWith({ success: true, data: { stored: true } });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 5);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
   });
 
   it("acks stored:false and does not broadcast when a deal already exists", async () => {

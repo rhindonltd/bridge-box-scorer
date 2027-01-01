@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/client/api-request";
+import { getPlayerToken } from "@/lib/client/player-token";
 
 /**
  * The message for a failed read whose response says nothing of its own (the
@@ -27,6 +28,29 @@ export function directorFetcher<T = unknown>(
 ): (url: string) => Promise<T> {
   return (url) =>
     apiRequest<T>(url, { asDirectorOf: gameId, errorMessage: LOAD_FAILED });
+}
+
+/**
+ * {@link fetcher} for the reads a game's director or a seated pair may make
+ * (a traveller, round results, a board's hands): sends this device's director
+ * token and its seat's player token for the game, whichever it holds. Routes
+ * that take the player token also need the seat, as `?seat=` in the key (see
+ * {@link playerSeat}).
+ */
+export function participantFetcher<T = unknown>(
+  gameId: string,
+): (url: string) => Promise<T> {
+  return (url) =>
+    apiRequest<T>(url, {
+      asDirectorOf: gameId,
+      asPlayerOf: gameId,
+      errorMessage: LOAD_FAILED,
+    });
+}
+
+/** The seat this device holds in the game, or null (a director, a display). */
+export function playerSeat(gameId: string): string | null {
+  return getPlayerToken(gameId)?.startingPosition ?? null;
 }
 
 /**

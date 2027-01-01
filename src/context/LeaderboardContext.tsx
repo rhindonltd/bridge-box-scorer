@@ -1,13 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import {
   DirectionalLeaderboard,
   OverallScoreAndParticipant,
 } from "@/model/leaderboard";
-import { SocketEvents } from "@/socket/socket-events";
 import { useRequiredGame } from "@/context/GameContext";
-import { useFeatureSnapshot } from "@/hooks/use-feature-snapshot";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+import { fetcher } from "@/lib/client/fetcher";
+import { swrKeys } from "@/swr/swr-keys";
 
 /**
  * One leaderboard "view" as delivered in a snapshot: the pooled ranking, plus —
@@ -33,6 +34,11 @@ interface LeaderboardContextType {
   leaderboard: LeaderboardView | null;
   sections: SectionLeaderboard[];
   isLoading: boolean;
+  /**
+   * The server could not give the standings (the game is gone, or scoring
+   * failed), as opposed to there being none yet. Nothing shows it today.
+   */
+  failed: boolean;
 }
 
 const LeaderboardContext = createContext<LeaderboardContextType | undefined>(
@@ -40,38 +46,25 @@ const LeaderboardContext = createContext<LeaderboardContextType | undefined>(
 );
 
 /**
- * Feature-scoped provider for the live leaderboard. On mount (and on reconnect)
- * it requests the current leaderboard snapshot via the acknowledged
- * `leaderboard:requestState` event — which also joins the game's leaderboard
- * room server-side — then applies pushed `leaderboard:sync` snapshots on top.
- * On unmount it emits `leaderboard:leave` so the server stops recomputing for a
- * client that is no longer watching.
+ * The live leaderboard: `GET /api/games/[gameId]/leaderboard`, asked again
+ * whenever the game's results change (see `useLiveGameData`).
  */
 export function LeaderboardProvider({ children }: { children: ReactNode }) {
   const { game } = useRequiredGame();
   const gameId = game.gameId;
-
-  const [snapshot, setSnapshot] = useState<LeaderboardSnapshot | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useFeatureSnapshot<LeaderboardSnapshot, LeaderboardSnapshot>({
-    requestEvent: SocketEvents.REQUEST_STATE_LEADERBOARD,
-    syncEvent: SocketEvents.LEADERBOARD_SYNC,
-    leaveEvent: SocketEvents.LEAVE_LEADERBOARD,
-    params: { gameId },
-    apply: (data) => {
-      if (data) setSnapshot(data);
-      setIsLoading(false);
-    },
-    onRequestError: () => setIsLoading(false),
-  });
+  const { data, error, isLoading } = useLiveGameData<LeaderboardSnapshot>(
+    gameId,
+    swrKeys.leaderboard(gameId),
+    fetcher,
+  );
 
   return (
     <LeaderboardContext.Provider
       value={{
-        leaderboard: snapshot?.leaderboard ?? null,
-        sections: snapshot?.sections ?? [],
+        leaderboard: data?.leaderboard ?? null,
+        sections: data?.sections ?? [],
         isLoading,
+        failed: error !== undefined,
       }}
     >
       {children}

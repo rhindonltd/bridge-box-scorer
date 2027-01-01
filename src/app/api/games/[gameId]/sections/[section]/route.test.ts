@@ -5,6 +5,7 @@ import {
   createTestGame,
   routeParams,
   seatPair,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real actions, which one test each makes fail to reach the 500 path.
@@ -75,6 +76,7 @@ describe("PATCH /api/games/[gameId]/sections/[section]", () => {
         event: "game:updated",
         payload: { game: expect.objectContaining({ gameId }) },
       },
+      resultsChanged(gameId),
     ]);
   });
 
@@ -162,6 +164,7 @@ describe("DELETE /api/games/[gameId]/sections/[section]", () => {
         event: "game:updated",
         payload: { game: expect.objectContaining({ gameId, tables: 4 }) },
       },
+      resultsChanged(gameId),
     ]);
   });
 

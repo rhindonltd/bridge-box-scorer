@@ -7,9 +7,8 @@ import { test, expect } from "@playwright/test";
  * Most require an existing game, so we test error handling for non-existent
  * games.
  *
- * Note: the leaderboard and board-result override are now socket-only
- * (leaderboard:requestState / traveller:overrideResult); their HTTP routes were
- * removed, so they are not asserted here.
+ * The results reads (leaderboard, traveller, scorecard, round results, hands)
+ * are covered by their route tests and by results-cache.spec.ts.
  */
 
 test.describe("Game API Endpoints", () => {

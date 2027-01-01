@@ -40,6 +40,8 @@ interface BoardRef {
 export interface RealStack {
   gameId: string;
   directorToken: string;
+  /** Each seat's player token. */
+  tokens: Record<string, string>;
   io: Server;
   /**
    * The session's boards grouped by table and round, each group in board
@@ -127,6 +129,7 @@ export async function startRealStack(): Promise<RealStack> {
   return {
     gameId,
     directorToken,
+    tokens,
     io,
     groups,
 

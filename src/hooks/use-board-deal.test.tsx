@@ -2,6 +2,27 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
+const socket = vi.hoisted(() => {
+  const listeners = new Map<string, Set<(payload?: unknown) => void>>();
+  return {
+    connected: true,
+    on(event: string, fn: (payload?: unknown) => void) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(fn);
+    },
+    off(event: string, fn: (payload?: unknown) => void) {
+      listeners.get(event)?.delete(fn);
+    },
+    fire(event: string, payload?: unknown) {
+      for (const fn of [...(listeners.get(event) ?? [])]) fn(payload);
+    },
+  };
+});
+vi.mock("@/lib/client/socket", () => ({
+  getSocket: () => socket,
+  emitWithAck: async () => undefined,
+}));
+
 import { useBoardDeal } from "./use-board-deal";
 import { setPlayerToken } from "@/lib/client/player-token";
 import { setDirectorToken } from "@/lib/client/director-token";
@@ -91,9 +112,11 @@ describe("useBoardDeal", () => {
 
       await waitFor(() => expect(result.current.withheld).toBe(true));
       expect(result.current.deal).toBeNull();
-      // SWR's error retry waits seconds; a refusal must not schedule one.
-      await new Promise((r) => setTimeout(r, 50));
-      expect(fetch).toHaveBeenCalledTimes(1);
+      // Once on mount and once after joining the game room; SWR's error retry
+      // would add more a few seconds later. Nothing more is asked.
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 100));
+      expect(fetch).toHaveBeenCalledTimes(2);
     },
   );
 
@@ -110,18 +133,23 @@ describe("useBoardDeal", () => {
     expect(result.current.deal).toBeNull();
   });
 
-  it("asks again when told to, and shows the hands once they are allowed", async () => {
+  it("asks again when the game's results change, and shows the hands once they are allowed", async () => {
     setPlayerToken("g1", { startingPosition: "A2EW", token: "secret" });
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(respond(403, { success: false, error: "no" }))
-      .mockResolvedValue(
-        respond(200, { success: true, result: { deal: DEAL } }),
-      );
+    let allowed = false;
+    vi.mocked(fetch).mockImplementation(async () =>
+      allowed
+        ? respond(200, { success: true, result: { deal: DEAL } })
+        : respond(403, { success: false, error: "no" }),
+    );
 
     const { result } = renderHook(() => useBoardDeal("g1", 7), { wrapper });
     await waitFor(() => expect(result.current.withheld).toBe(true));
 
-    act(() => result.current.revalidate());
+    // The pair finishes the board: the server says the results changed.
+    allowed = true;
+    act(() =>
+      socket.fire("game:changed", { gameId: "g1", topics: ["results"] }),
+    );
 
     await waitFor(() => expect(result.current.deal).toEqual(DEAL));
     expect(result.current.withheld).toBe(false);

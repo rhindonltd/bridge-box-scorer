@@ -86,7 +86,7 @@ describe("registerSetSeatsSwappedHandler", () => {
 
     expect(db._set).toHaveBeenCalledWith({ seatsSwapped: true });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 3);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
   });
 
   it("clears the flag when swapped is false", async () => {

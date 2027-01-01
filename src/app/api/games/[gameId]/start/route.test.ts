@@ -5,6 +5,7 @@ import {
   routeParams,
   seatPair,
   type TestGameDetails,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { afterEach, describe, it, expect, vi } from "vitest";
 // The real actions, which single tests make fail to reach the failure paths.
@@ -77,6 +78,8 @@ describe("POST /api/games/[gameId]/start", () => {
     expect(broadcasts()).toContainEqual(
       expect.objectContaining({ room: `game:${gameId}` }),
     );
+    // The boards now exist, so every results screen asks again.
+    expect(broadcasts()).toContainEqual(resultsChanged(gameId));
   });
   it("promotes a timer configured during setup into a running one", async () => {
     const { gameId, directorToken } = await startableGame();

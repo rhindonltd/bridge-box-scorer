@@ -107,10 +107,9 @@ describe("registerDealImportBulkHandler", () => {
 
     expect(upsertDeals).toHaveBeenCalledWith({}, deals);
     expect(cb).toHaveBeenCalledWith({ success: true, data: { saved: 3 } });
-    expect(broadcastResultsChanged).toHaveBeenCalledTimes(3);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 1);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 2);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 5);
+    // One notification for the whole import, not one per board.
+    expect(broadcastResultsChanged).toHaveBeenCalledTimes(1);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
   });
 
   it("rejects a non-director without writing", async () => {

@@ -149,6 +149,7 @@ describe("PATCH /api/games/[gameId]/pairs", () => {
       [`game:${gameId}`, "game:scheduleChanged"],
       [`game:${gameId}`, "game:updated"],
       [`game:${gameId}`, "game:participants"],
+      [`game:${gameId}`, "game:changed"],
     ]);
   });
 
@@ -343,6 +344,7 @@ describe("PATCH /api/games/[gameId]/pairs", () => {
     expect(broadcasts().map((b) => b.event)).toEqual([
       "game:scheduleChanged",
       "game:participants",
+      "game:changed",
     ]);
   });
   it("still withdraws the pair when there is no live socket server", async () => {

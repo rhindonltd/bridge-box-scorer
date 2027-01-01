@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { BoardInstance, TeamTravellerMatch } from "@/model/participants";
 import { Deal } from "@/model/common";
-import { SocketEvents } from "@/socket/socket-events";
 import { useRequiredGame } from "@/context/GameContext";
-import { useFeatureSnapshot } from "@/hooks/use-feature-snapshot";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { useBoardDeal } from "@/hooks/use-board-deal";
+import { participantFetcher, playerSeat } from "@/lib/client/fetcher";
+import { swrKeys } from "@/swr/swr-keys";
 
 interface TravellerSnapshot {
   instances: BoardInstance[];
@@ -36,13 +37,10 @@ const TravellerContext = createContext<TravellerContextType | undefined>(
 );
 
 /**
- * Feature-scoped provider for a single board's traveller. Parameterised by
- * `boardNumber`: when the viewer switches boards, the provider leaves the old
- * board's traveller room and requests/joins the new one. On mount (and on
- * reconnect) it requests the current instances via the acknowledged
- * `traveller:requestState` event (which joins the per-board room server-side),
- * then applies pushed `traveller:sync` snapshots on top. Leaves the room on
- * unmount / board switch so the server stops recomputing for it.
+ * One board's traveller: `GET .../boards/[n]/traveller` for its lines and
+ * `GET .../boards/[n]/deal` for its hands (which this device may see only once
+ * its pair has played the board), each asked again whenever the game's results
+ * change (see `useLiveGameData`). Switching `boardNumber` reads the new board.
  */
 export function TravellerProvider({
   boardNumber,
@@ -53,53 +51,24 @@ export function TravellerProvider({
 }) {
   const { game } = useRequiredGame();
   const gameId = game.gameId;
-
-  // The board the currently-held instances belong to. Until a snapshot for the
-  // active `boardNumber` has arrived, the view is loading. Tracking the loaded
-  // board (rather than a synchronous `setLoading(true)` on board change) keeps
-  // the effect free of cascading synchronous setState.
-  const [loaded, setLoaded] = useState<{
-    board: number;
-    instances: BoardInstance[];
-    teamMatches: TeamTravellerMatch[];
-  } | null>(null);
-
-  // The hands do not travel with the snapshot, which goes to every device in
-  // the board's room. They come from their own request, asked again whenever
-  // the board's results change.
-  const {
-    deal: dealFetched,
-    loading: dealLoading,
-    revalidate: refetchDeal,
-  } = useBoardDeal(gameId, boardNumber);
-
-  useFeatureSnapshot<TravellerSnapshot, TravellerSnapshot>({
-    requestEvent: SocketEvents.REQUEST_STATE_TRAVELLER,
-    syncEvent: SocketEvents.TRAVELLER_SYNC,
-    leaveEvent: SocketEvents.LEAVE_TRAVELLER,
-    params: { gameId, boardNumber },
-    apply: (data) => {
-      if (!data) return;
-      setLoaded({
-        board: boardNumber,
-        instances: data.instances,
-        teamMatches: data.teamMatches ?? [],
-      });
-      refetchDeal();
-    },
-  });
-
-  const isForCurrentBoard = loaded?.board === boardNumber;
-  const instances = isForCurrentBoard ? loaded!.instances : [];
-  const deal = isForCurrentBoard ? dealFetched : null;
-  const teamMatches = isForCurrentBoard ? loaded!.teamMatches : [];
-  // Not ready until the hands have been answered for too: a screen that fills
-  // itself from the hands when it first renders would otherwise miss them.
-  const isLoading = !isForCurrentBoard || dealLoading;
+  const { data, isLoading } = useLiveGameData<TravellerSnapshot>(
+    gameId,
+    swrKeys.traveller(gameId, boardNumber, playerSeat(gameId)),
+    participantFetcher(gameId),
+  );
+  const { deal, loading: dealLoading } = useBoardDeal(gameId, boardNumber);
 
   return (
     <TravellerContext.Provider
-      value={{ instances, deal, teamMatches, isLoading }}
+      value={{
+        instances: data?.instances ?? [],
+        // Until the lines are in, show no hands either.
+        deal: data ? deal : null,
+        teamMatches: data?.teamMatches ?? [],
+        // Not ready until the hands have been answered too: a screen that
+        // fills itself from the hands when it first renders would miss them.
+        isLoading: isLoading || dealLoading,
+      }}
     >
       {children}
     </TravellerContext.Provider>

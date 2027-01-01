@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -54,6 +55,7 @@ export const POST = withDirectorEditRoute(
       const moves = await splitSection(gameId, body);
       await syncGameTableCount(gameId);
       await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["results"]);
       // Seated pairs changed section, so refresh the participant list too.
       await broadcastParticipants(gameId);
 

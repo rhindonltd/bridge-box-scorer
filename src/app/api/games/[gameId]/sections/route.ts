@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withGameRoute } from "@/lib/api/game-route";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
@@ -46,6 +47,7 @@ export const POST = withDirectorEditRoute(
       await createSection(gameId, { section, label, tables });
       await syncGameTableCount(gameId);
       await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

@@ -106,7 +106,7 @@ describe("registerMarkMismatchHandler", () => {
     // its real result in the field, so the match stays scored normally.
     expect(db._set).toHaveBeenCalledWith({ ruling: "MM:NS:HIGHER:NOT" });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 3);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
   });
 
   it("rejects an invalid direction", async () => {

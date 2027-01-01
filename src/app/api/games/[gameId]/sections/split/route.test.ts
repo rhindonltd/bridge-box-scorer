@@ -5,6 +5,7 @@ import {
   createTestGame,
   routeParams,
   seatPair,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
 import { getDb } from "@/db/games";
@@ -85,6 +86,8 @@ describe("POST /api/games/[gameId]/sections/split", () => {
     expect(await seatsOf(gameId)).toEqual(["A1NS", "B1NS", "B2EW"]);
     expect((await findGameById(gameId))?.tables).toBe(4);
     const sent = broadcasts();
+    // Seats were renumbered, so every results screen asks again.
+    expect(sent).toContainEqual(resultsChanged(gameId));
     expect(sent).toContainEqual({
       room: `game:${gameId}`,
       event: "game:updated",

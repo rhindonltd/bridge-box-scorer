@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -64,6 +65,7 @@ export const PUT = withDirectorEditRoute(
         previous,
         selected,
       );
+      notifyGameChanged(gameId, ["results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

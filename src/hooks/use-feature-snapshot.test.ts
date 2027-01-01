@@ -161,6 +161,28 @@ describe("useFeatureSnapshot", () => {
     expect(onRequestError).not.toHaveBeenCalled();
   });
 
+  it("drops a late request failure that arrives after unmount", async () => {
+    const onRequestError = vi.fn();
+    let reject!: (e: unknown) => void;
+    mockEmitWithAck.mockReturnValue(
+      new Promise((_, rej) => {
+        reject = rej;
+      }),
+    );
+    let unmount!: () => void;
+    await act(async () => {
+      const r = renderHook(() =>
+        useFeatureSnapshot(baseConfig({ onRequestError })),
+      );
+      unmount = r.unmount;
+    });
+    act(() => unmount());
+    await act(async () => {
+      reject(new Error("Timeout"));
+      await Promise.resolve();
+    });
+    expect(onRequestError).not.toHaveBeenCalled();
+  });
   it("leaves the old room and requests the new one when the params change", async () => {
     let rerender!: (props: { gameId: string }) => void;
     await act(async () => {

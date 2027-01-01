@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
@@ -23,6 +24,7 @@ export const PATCH = withDirectorEditRoute(
     try {
       await renameSection(gameId, section, body.label);
       await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["results"]);
       return success({});
     } catch (err) {
       return respondToActionError(
@@ -46,6 +48,7 @@ export const DELETE = withDirectorEditRoute(async ({ gameId, section }) => {
     await deleteSection(gameId, section);
     await syncGameTableCount(gameId);
     await broadcastSections(gameId);
+    notifyGameChanged(gameId, ["results"]);
     return success({});
   } catch (err) {
     return respondToActionError(

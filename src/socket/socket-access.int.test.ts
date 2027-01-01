@@ -51,17 +51,9 @@ const ACCESS: Record<string, Access> = {
   "timer:start": "director",
   "timer:previous": "director",
   "timer:adjustTime": "director",
-  // Read-only snapshots shown on public screens (timer, leaderboard, ...).
+  // The timer, the one screen state still read over the socket.
   "timer:requestState": "public",
   "timer:leave": "public",
-  "leaderboard:requestState": "public",
-  "leaderboard:leave": "public",
-  "traveller:requestState": "public",
-  "traveller:leave": "public",
-  "roundResults:requestState": "public",
-  "roundResults:leave": "public",
-  "scorecard:requestState": "public",
-  "scorecard:leave": "public",
   "traveller:overrideResult": "director",
   "traveller:cancelBoard": "director",
   "traveller:setSeatsSwapped": "director",

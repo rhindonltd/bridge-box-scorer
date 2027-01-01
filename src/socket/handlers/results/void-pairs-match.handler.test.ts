@@ -102,7 +102,7 @@ describe("registerVoidPairsMatchHandler", () => {
 
     expect(db._set).toHaveBeenCalledWith({ ruling: "VOIDP:OFFENDER_EW" });
     expect(cb).toHaveBeenCalledWith({ success: true, data: null });
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1", 3);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g1");
   });
 
   it("rejects an invalid cause", async () => {

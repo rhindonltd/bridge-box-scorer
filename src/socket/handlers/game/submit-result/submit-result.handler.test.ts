@@ -289,7 +289,7 @@ describe("registerSubmitResultHandler", () => {
         { gameId: "g3", roundNumber: 1, tableNumber: 1, boardNumber: 1 },
       ],
     ]);
-    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g3", 1);
+    expect(broadcastResultsChanged).toHaveBeenCalledWith(io, "g3");
     expect(order).toEqual([
       SocketEvents.BOARD_CONFIRMED,
       SocketEvents.BOARD_RESULT_UPDATED,

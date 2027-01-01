@@ -5,6 +5,7 @@ import {
   createTestGame,
   loadMovementCatalog,
   routeParams,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi, beforeAll } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
@@ -91,6 +92,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
         event: "game:updated",
         payload: { game: expect.objectContaining({ gameId }) },
       },
+      resultsChanged(gameId),
     ]);
   });
 
@@ -373,6 +375,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     expect(res.status).toBe(200);
     expect(await findTimerState(gameId, "A")).not.toBeNull();
     expect(broadcasts().map((b) => b.event)).not.toContain("timer:cleared");
+    expect(broadcasts()).toContainEqual(resultsChanged(gameId));
   });
 
   it("returns 401 and changes nothing without the game's director token", async () => {

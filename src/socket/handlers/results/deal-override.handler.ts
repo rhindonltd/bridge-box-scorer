@@ -68,7 +68,7 @@ export function registerDealOverrideHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        await broadcastResultsChanged(io, gameId, boardNumber);
+        await broadcastResultsChanged(io, gameId);
       },
     },
   );

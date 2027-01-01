@@ -43,29 +43,13 @@ describe("registerResultsHandlers (integration)", () => {
     await closeServer?.();
   });
 
-  it("wires the leaderboard, traveller, and override handlers", async () => {
+  it("wires the director ruling handlers", async () => {
     const { client, close } = await createSocketTestServer((io) => {
       io.on("connection", (socket: Socket) => {
         registerResultsHandlers(socket, io);
       });
     });
     closeServer = close;
-
-    // leaderboard:requestState -> registerLeaderboardRequestHandler
-    const leaderboard: any = await emitWithAck(
-      client,
-      SocketEvents.REQUEST_STATE_LEADERBOARD,
-      { gameId: "g1" },
-    );
-    expect(leaderboard.success).toBe(true);
-
-    // traveller:requestState -> registerTravellerRequestHandler
-    const traveller: any = await emitWithAck(
-      client,
-      SocketEvents.REQUEST_STATE_TRAVELLER,
-      { gameId: "g1", boardNumber: 1 },
-    );
-    expect(traveller.success).toBe(true);
 
     // traveller:overrideResult -> registerTravellerOverrideHandler
     // (rejected here since findLoginSession returns null, proving it's wired).

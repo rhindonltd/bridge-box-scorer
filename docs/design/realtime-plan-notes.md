@@ -21,15 +21,50 @@ restarts with the server.
 
 Task 7 must not add a second cache, or key anything on socket notifications.
 
+## Results notifications (done in Task 7)
+
+One event, `game:changed` with `{ gameId, topics: ["results"] }`, sent to the
+game's room after a commit by `notifyGameChanged`. One client hook,
+`useLiveGameData(gameId, key, fetcher, { topic, config })`: SWR, plus asking
+again on the notification (a fixed 100 ms window from the first one), and
+rejoining the game room then asking again on mount and on every reconnect.
+The leaderboard, traveller, scorecard, round-results and hands reads use it. The
+four socket snapshot features (their `*:requestState`, `*:sync` and `*:leave`
+events, rooms and `room-backed-request`) are gone. Measured: 30 devices
+refetching at once after one change cost 42 to 78 ms on an M2, so no client
+jitter was added; revisit with the Pi numbers.
+
+## Left for Task 8
+
+Still on other patterns (each listed with what it is):
+
+- `game:updated` and `game:deleted`: the game row merged into SWR from the
+  payload (`GameContext`). No refetch on reconnect.
+- `game:participants` and `joinable-games`: lists merged from the payload
+  (`SelectSeatPage`, `use-director-tables`, `SelectGamePage`).
+- The play flow's raw listeners: `game:boardConfirmed`, `game:boardMismatch`,
+  `game:boardRuled`, `game:scheduleChanged` (`use-board-result-events`,
+  `use-play-state-sync`, `use-play-flow`).
+- `useSocketRevalidate` consumers: already "event, then refetch", but keyed on
+  their own domain events (`game:boardResultUpdated`, `game:sectionUpdated`,
+  participants...) rather than `game:changed` topics.
+- `swiss:drawStatus`: a snapshot pushed to director devices.
+- `game:sectionUpdated` to the section room, which nobody joins.
+
+Not to migrate: the timer (the accepted snapshot exception); acknowledged
+commands (result entry, rulings, draws); device-addressed events (director
+alerts and calls, seat taken over, evicted, renumbered).
+
 ## Reconnect and re-request (Tasks 7 and 8)
 
-- `game:join` is a separate step from `*:requestState`. A reconnected device is
-  in no room until it joins again. The re-request design must include the game
-  room, not only the feature rooms (`src/socket/test/reconnect.int.test.ts`).
-- A request for a game that does not exist is acked `{ success: true, data: null }`
-  today, the same as "nothing yet". Make a missing game distinguishable from a
-  successful empty answer. The new HTTP routes already do (404, and 500 when
-  scoring fails).
+- Done for results in Task 7: `useLiveGameData` rejoins the game room, waits
+  for the acknowledgement, then asks again
+  (`src/socket/test/game-changed.int.test.ts`). `GameContext` still joins on
+  its own; Task 8 should make it use the same rule.
+- Done for results in Task 7: the socket requests that acked a missing game as
+  `{ success: true, data: null }` are gone; the HTTP routes answer 404 (and 500
+  when scoring fails), and `LeaderboardContext` exposes `failed`. The timer's
+  request still answers a missing game as "no snapshot".
 - Decide, and record, whether the unused section room is implemented or removed.
   Only `GameContext` calls `game:join`, and it never sends a section, so
   `SECTION_UPDATED` (and `Rooms.table`) reach nobody.

@@ -85,7 +85,7 @@ export function registerDealSubmitHandler(socket: Socket, io: Server) {
         ack({ success: true, data: { stored: result.status === "inserted" } });
 
         if (result.status === "inserted") {
-          await broadcastResultsChanged(io, gameId, boardNumber);
+          await broadcastResultsChanged(io, gameId);
         }
       },
     },

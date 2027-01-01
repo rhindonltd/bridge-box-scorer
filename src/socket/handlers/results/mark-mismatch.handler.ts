@@ -85,7 +85,7 @@ export function registerMarkMismatchHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: null });
 
-        await broadcastResultsChanged(io, gameId, boardNumber);
+        await broadcastResultsChanged(io, gameId);
       },
     },
   );

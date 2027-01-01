@@ -5,6 +5,7 @@ import {
   createTestGame,
   routeParams,
   seatPair,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
@@ -68,6 +69,7 @@ describe("DELETE /api/games/[gameId]/participants/[seat]", () => {
         event: "game:seatEvicted",
         payload: { gameId, seat: "A1NS" },
       },
+      resultsChanged(gameId),
     ]);
     expect(
       (broadcasts()[0].payload as { participants: unknown[] }).participants,

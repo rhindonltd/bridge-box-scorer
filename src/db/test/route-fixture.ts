@@ -69,6 +69,18 @@ export function broadcasts(): Broadcast[] {
   return [...sent];
 }
 
+/**
+ * The `game:changed` notification a route sends after changing something the
+ * results screens read.
+ */
+export function resultsChanged(gameId: string): Broadcast {
+  return {
+    room: `game:${gameId}`,
+    event: "game:changed",
+    payload: { gameId, topics: ["results"] },
+  };
+}
+
 export function clearBroadcasts(): void {
   sent.length = 0;
 }

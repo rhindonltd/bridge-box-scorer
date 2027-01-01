@@ -129,7 +129,7 @@ export function registerDirectorBoardRuling<TPayload extends BoardRulingBase>(
           boardNumber,
         });
       }
-      await broadcastResultsChanged(io, gameId, boardNumber);
+      await broadcastResultsChanged(io, gameId);
     },
   });
 }

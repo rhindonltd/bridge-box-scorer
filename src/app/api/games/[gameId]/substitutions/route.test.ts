@@ -122,6 +122,7 @@ describe("PATCH /api/games/[gameId]/substitutions", () => {
     ]);
     expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
       [`game:${gameId}`, "game:participants"],
+      [`game:${gameId}`, "game:changed"],
     ]);
   });
 

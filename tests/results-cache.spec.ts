@@ -68,6 +68,10 @@ test.describe("Results cache across the two bundles", () => {
     // were, and then a 304 is the right answer.)
     const device = await connect();
     try {
+      await ask(device, "game:join", { gameId: game.gameId });
+      const told = new Promise<unknown>((resolve) =>
+        device.once("game:changed", resolve),
+      );
       const ruled = await ask(device, "traveller:overrideResult", {
         gameId: game.gameId,
         directorToken: game.directorToken,
@@ -78,8 +82,10 @@ test.describe("Results cache across the two bundles", () => {
         result: "7NTN-7",
       });
       expect(ruled).toEqual({ success: true, data: null });
+      // The device is told (no state in the message)...
+      expect(await told).toEqual({ gameId: game.gameId, topics: ["results"] });
 
-      // The route bundle scores afresh: a new body and a new ETag.
+      // ...and the route bundle scores afresh: a new body and a new ETag.
       const after = await request.get(url, {
         headers: { "if-none-match": etag },
       });
@@ -87,15 +93,6 @@ test.describe("Results cache across the two bundles", () => {
       expect(after.headers()["etag"]).not.toBe(etag);
       const changed = (await after.json()).result;
       expect(changed).not.toEqual(before);
-
-      // Both bundles agree on the standings.
-      const viaSocket = await ask<{ success: boolean; data: unknown }>(
-        device,
-        "leaderboard:requestState",
-        { gameId: game.gameId },
-      );
-      expect(viaSocket.success).toBe(true);
-      expect(viaSocket.data).toEqual(changed);
     } finally {
       device.disconnect();
       await request.delete(`/api/games/${game.gameId}/delete`, {

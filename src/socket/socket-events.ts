@@ -102,6 +102,13 @@ export const SocketEvents = {
   // Server initiated - Game specific
   PARTICIPANTS: "game:participants",
   GAME_UPDATED: "game:updated",
+  // Server-initiated, to the game room, AFTER a change is committed: some of
+  // the game's server-owned state changed, so screens showing it ask again over
+  // HTTP. Carries only what changed (`GameChanged`), never the new state. The
+  // one notification for every screen that reads results (leaderboard,
+  // travellers, scorecards, round results, a board's hands); see
+  // `notifyGameChanged` and `useLiveGameData`.
+  GAME_CHANGED: "game:changed",
   // Server-initiated (design §11): board rows a pair can no longer play were
   // marked ABSENT (a pair withdrew, or a late pair was seated). Every device in
   // the game room re-reads its play state and re-derives its position from the
@@ -160,38 +167,6 @@ export const SocketEvents = {
   // Client-initiated: leave a section's timer room (on unmount / section change).
   LEAVE_TIMER: "timer:leave",
 
-  // Server initiated - Leaderboard specific
-  LEADERBOARD_SYNC: "leaderboard:sync",
-  // Client-initiated: request the current leaderboard snapshot (returned on the
-  // ack) and join the leaderboard room; matching leave event on unmount.
-  REQUEST_STATE_LEADERBOARD: "leaderboard:requestState",
-  LEAVE_LEADERBOARD: "leaderboard:leave",
-
-  // Server initiated - Traveller specific (per board)
-  TRAVELLER_SYNC: "traveller:sync",
-  // Client-initiated: request a board's traveller snapshot (returned on the
-  // ack) and join that board's traveller room; matching leave on switch/unmount.
-  REQUEST_STATE_TRAVELLER: "traveller:requestState",
-  LEAVE_TRAVELLER: "traveller:leave",
-
-  // Server initiated - a pair's personal Scorecard (per seat)
-  SCORECARD_SYNC: "scorecard:sync",
-  // Client-initiated: request this seat's scorecard snapshot (returned on the
-  // ack) and join that seat's scorecard room; matching leave on unmount. Any
-  // board result can move this pair's score on that board, so results changes
-  // push a fresh snapshot to every OCCUPIED scorecard room for the game.
-  REQUEST_STATE_SCORECARD: "scorecard:requestState",
-  LEAVE_SCORECARD: "scorecard:leave",
-  // Server-initiated: a board's results changed while someone is viewing the
-  // end-of-round team results summary. Carries the single changed board's
-  // instances; the client merges it into the boards it is showing.
-  ROUND_RESULTS_SYNC: "roundResults:sync",
-  // Client-initiated (player, teams): request the board instances for a set of
-  // boards at once (returned on the ack) and join the game's round-results
-  // room, so a late result from the other room updates the summary live.
-  // Matching leave on unmount.
-  REQUEST_STATE_ROUND_RESULTS: "roundResults:requestState",
-  LEAVE_ROUND_RESULTS: "roundResults:leave",
   // Client-initiated (director): override a board result.
   OVERRIDE_RESULT_TRAVELLER: "traveller:overrideResult",
   // Client-initiated (director): cancel a board copy that could not be played
@@ -276,3 +251,16 @@ export const SocketEvents = {
   // commit is DRAW_NEXT_SWISS_TEAMS_ROUND, which takes the accepted matches.
   PREVIEW_NEXT_SWISS_TEAMS_ROUND: "swissTeams:previewNextRound",
 } as const;
+
+/**
+ * What a `game:changed` notification names. `results` is everything the
+ * results screens read: board results and rulings, hands, the pairs and their
+ * standings, sections and movements, and the game's scoring settings.
+ */
+export type ChangeTopic = "results";
+
+/** The `game:changed` payload: which game, and what about it changed. */
+export interface GameChanged {
+  gameId: string;
+  topics: ChangeTopic[];
+}

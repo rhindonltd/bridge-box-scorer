@@ -3,6 +3,7 @@ import {
   broadcasts,
   createTestGame,
   routeParams,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 
@@ -79,6 +80,7 @@ describe("POST /api/games/[gameId]/sections", () => {
         event: "game:updated",
         payload: { game: expect.objectContaining({ gameId, tables: 7 }) },
       },
+      resultsChanged(gameId),
     ]);
   });
 

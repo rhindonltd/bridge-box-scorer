@@ -1,6 +1,6 @@
 import { BridgeGame } from "@/db/game-index/schema";
 import { Participant } from "@/model/participants";
-import { SocketEvents } from "@/socket/socket-events";
+import { SocketEvents, type GameChanged } from "@/socket/socket-events";
 
 export type SocketEventMap = {
   [SocketEvents.PARTICIPANTS]: {
@@ -15,6 +15,7 @@ export type SocketEventMap = {
     game: BridgeGame;
   };
 
+  [SocketEvents.GAME_CHANGED]: GameChanged;
   [SocketEvents.GAME_DELETED]: {
     gameId: string;
   };

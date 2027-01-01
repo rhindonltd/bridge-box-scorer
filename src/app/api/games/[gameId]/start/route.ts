@@ -1,4 +1,5 @@
 import { withDirectorEditRoute } from "@/lib/api/director-route";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { startGame } from "@/services/start-game-service";
@@ -58,6 +59,7 @@ export const POST = withDirectorEditRoute(async ({ gameId }) => {
     }
 
     await broadcastGameStarted(gameId);
+    notifyGameChanged(gameId, ["results"]);
 
     return success({});
   } catch (err) {
