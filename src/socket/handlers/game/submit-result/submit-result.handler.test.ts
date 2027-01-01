@@ -12,12 +12,12 @@ import { SocketEvents } from "@/socket/socket-events";
  * are in `submit-result.real-db.int.test.ts`.
  */
 const mockDb = {};
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(() => mockDb),
 }));
 // The handler reads the target board's status; default to a board still
 // waiting for the players. Individual tests override it.
-vi.mock("@/db/games/queries/get-board-state", () => ({
+vi.mock("@/db/game/queries/get-board-state", () => ({
   getBoardState: vi.fn(async () => ({
     status: "NOT_PLAYED",
     directorOverrideResult: null,
@@ -25,10 +25,10 @@ vi.mock("@/db/games/queries/get-board-state", () => ({
 }));
 // The side comes from where the pair sits on the board row; default to the
 // seat's own direction, as for most movements.
-vi.mock("@/db/games/queries/seat-side", () => ({
+vi.mock("@/db/game/queries/seat-side", () => ({
   seatSideAtBoard: vi.fn(async (_db: unknown, seat: string) => seat.slice(-2)),
 }));
-vi.mock("@/db/games/actions/record-result-entry", () => ({
+vi.mock("@/db/game/actions/record-result-entry", () => ({
   recordResultEntry: vi.fn(),
 }));
 vi.mock("@/socket/middleware/participant-auth", () => ({
@@ -47,11 +47,11 @@ vi.mock("@/lib/log", () => ({
   logger: mockLog,
   childLogger: () => mockLog,
 }));
-import { getBoardState } from "@/db/games/queries/get-board-state";
-import { getDb } from "@/db/games";
-import { recordResultEntry } from "@/db/games/actions/record-result-entry";
+import { getBoardState } from "@/db/game/queries/get-board-state";
+import { getDb } from "@/db/game";
+import { recordResultEntry } from "@/db/game/actions/record-result-entry";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
 import { registerSubmitResultHandler } from "./submit-result.handler";
 
 function makeSocket() {

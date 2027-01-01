@@ -6,7 +6,7 @@ import { isSeatInSections } from "@/model/section";
 import { useState } from "react";
 import EnterPlayerNames from "@/app/game/[gameId]/join/EnterPlayerNames";
 import { usePairs } from "@/hooks/use-pairs";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 import { createParticipant } from "@/lib/client/seats";
 import SelectTable from "@/app/game/[gameId]/join/SelectTable";
 import { ClaimSeatTransfer } from "@/app/game/[gameId]/join/ClaimSeatTransfer";

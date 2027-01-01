@@ -3,7 +3,7 @@ import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
+import { setAbsenceTreatment } from "@/db/game/actions/set-absence-treatment";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { failure } from "@/lib/api/failure";
 import { usesPairsAbsenceRules } from "@/model/event-format";

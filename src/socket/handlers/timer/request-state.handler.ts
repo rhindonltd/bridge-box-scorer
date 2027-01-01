@@ -4,7 +4,7 @@ import { SocketEvents } from "@/socket/socket-events";
 import { getEngine } from "@/services/timer/engine-store";
 import { Rooms } from "@/socket/rooms";
 import { registerHandler } from "@/socket/handlers/handler-wrapper";
-import { buildTimerSyncPayload } from "./broadcast-timer";
+import { buildTimerSyncPayload } from "../../broadcast/timer-sync";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),

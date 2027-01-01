@@ -4,19 +4,19 @@ import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { getSectionMovement } from "@/db/games/queries/get-section-movement";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { getSectionMovement } from "@/db/game/queries/get-section-movement";
 import { resetTimerIfMovementChanged } from "@/socket/broadcast/reset-timer-if-movement-changed";
 import {
   selectedMovementSchema,
   swissRoundCountChange,
   withStationaryHistory,
 } from "@/model/selected-movement";
-import { highestRoundInSection } from "@/db/games/queries/boards";
+import { highestRoundInSection } from "@/db/game/queries/boards";
 import { applyTimerRoundCount } from "@/services/timer/apply-round-count";
-import { getIO } from "@/socket/websocket";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
-import { getSwissBoardHistory } from "@/db/games/queries/swiss-board-history";
+import { getIO } from "@/socket/io";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { getSwissBoardHistory } from "@/db/game/queries/swiss-board-history";
 import { movementProblem } from "@/modules/movement-catalog/server";
 import { failure } from "@/lib/api/failure";
 

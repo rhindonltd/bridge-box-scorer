@@ -1,7 +1,7 @@
 import "server-only";
 
-import { getDb as getGameDb } from "@/db/games";
-import { getResultsSummary } from "@/db/games/queries/get-results-summary";
+import { getDb as getGameDb } from "@/db/game";
+import { getResultsSummary } from "@/db/game/queries/get-results-summary";
 
 /**
  * Whether a game is "completed" — i.e. every playable board has a final

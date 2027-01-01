@@ -9,9 +9,9 @@ import Database from "better-sqlite3";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createTestGame, startTestGame } from "@/db/test/route-fixture";
-import { closeDb, getDb, requireGameDb } from "@/db/games";
+import { closeDb, getDb, requireGameDb } from "@/db/game";
 import { getDb as getGameIndexDb } from "@/db/game-index";
-import { boards } from "@/db/games/tables/boards";
+import { boards } from "@/db/game/tables/boards";
 import { games } from "@/db/game-index/schema";
 import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";
 import { confirmBoards } from "@/db/test/route-fixture";
@@ -169,7 +169,7 @@ describe("gameDataRevision", () => {
     // The route bundle and the socket bundle each load their own copy of every
     // module, and share one connection per file through `globalThis`.
     vi.resetModules();
-    const otherBundle = await import("@/db/games");
+    const otherBundle = await import("@/db/game");
     const otherDb = otherBundle.requireGameDb(gameId);
     await otherDb
       .update(boards)

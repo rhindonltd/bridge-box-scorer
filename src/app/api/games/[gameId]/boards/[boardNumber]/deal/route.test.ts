@@ -5,10 +5,10 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
 import { asc, or, eq } from "drizzle-orm";
-import { requireGameDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { confirmBoardResult } from "@/db/games/actions/set-board-result";
-import { upsertDeals } from "@/db/games/actions/set-deal";
+import { requireGameDb } from "@/db/game";
+import { boards } from "@/db/game/tables/boards";
+import { confirmBoardResult } from "@/db/game/actions/set-board-result";
+import { upsertDeals } from "@/db/game/actions/set-deal";
 import type { Card, Deal, Rank } from "@/model/common";
 import type { BoardOutcome } from "@/model/score";
 import { GET } from "./route";

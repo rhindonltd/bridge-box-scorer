@@ -2,7 +2,7 @@
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 import Button from "@/components/common/Button";
 
 interface Props {

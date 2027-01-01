@@ -3,8 +3,8 @@ import { z } from "zod";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import {
   buildConfiguredTimerState,
   breakConfigSchema,
@@ -13,7 +13,7 @@ import {
 import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { broadcastTimerConfigSaved } from "@/socket/broadcast/timer-config-saved";
-import { getSectionMovement } from "@/db/games/queries/get-section-movement";
+import { getSectionMovement } from "@/db/game/queries/get-section-movement";
 import { isSwissMovement } from "@/model/event-format";
 import { expectedRounds } from "@/model/selected-movement";
 import { failure } from "@/lib/api/failure";

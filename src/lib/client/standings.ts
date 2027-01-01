@@ -11,7 +11,7 @@ import { SocketEvents } from "@/socket/socket-events";
  *  - WITHOUT_STANDING and ACTIVE carry no extra data.
  *
  * This is a client-safe copy of the server-only union in
- * `@/db/games/actions/withdraw-participant` (which must not be imported into
+ * `@/db/game/actions/withdraw-participant` (which must not be imported into
  * client bundles); keep the two in sync.
  */
 export type StandingChange =

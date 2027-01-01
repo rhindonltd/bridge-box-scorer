@@ -3,28 +3,28 @@ import { SocketEvents } from "@/socket/socket-events";
 
 // ---- mocks ----
 
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: vi.fn(async () => false),
 }));
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
 }));
-vi.mock("@/db/games/actions/record-late-arrival", () => ({
+vi.mock("@/db/game/actions/record-late-arrival", () => ({
   recordLateArrival: vi.fn(),
 }));
-vi.mock("@/db/games/actions/create-pair-with-players", () => ({
+vi.mock("@/db/game/actions/create-pair-with-players", () => ({
   createPairWithPlayers: vi.fn(),
 }));
 
-vi.mock("@/db/games/queries/find-seated-national-ids", () => ({
+vi.mock("@/db/game/queries/find-seated-national-ids", () => ({
   findSeatedNationalIds: vi.fn(),
 }));
 
-vi.mock("@/db/games/queries/find-sections", () => ({
+vi.mock("@/db/game/queries/find-sections", () => ({
   findSections: vi.fn(),
 }));
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
@@ -32,14 +32,14 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { findSeatedNationalIds } from "@/db/games/queries/find-seated-national-ids";
-import { findSections } from "@/db/games/queries/find-sections";
-import { getDb } from "@/db/games";
+import { createPairWithPlayers } from "@/db/game/actions/create-pair-with-players";
+import { findSeatedNationalIds } from "@/db/game/queries/find-seated-national-ids";
+import { findSections } from "@/db/game/queries/find-sections";
+import { getDb } from "@/db/game";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
+import { recordLateArrival } from "@/db/game/actions/record-late-arrival";
 import { registerCreateParticipantHandler } from "./create-participant";
 
 function makeDirectorSocket() {

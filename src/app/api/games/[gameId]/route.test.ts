@@ -23,9 +23,9 @@ vi.mock(
 import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { findSections } from "@/db/games/queries/find-sections";
-import { requireGameDb } from "@/db/games";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { findSections } from "@/db/game/queries/find-sections";
+import { requireGameDb } from "@/db/game";
 import { GET, PATCH } from "./route";
 
 /** Run `fn` with no live socket server, as when the route is reached before one starts. */

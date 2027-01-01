@@ -2,8 +2,8 @@ import "server-only";
 
 import type { Server } from "socket.io";
 
-import { getIO } from "@/socket/websocket";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { getIO } from "@/socket/io";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import type { TimerState } from "@/modules/timer";
 import type { SectionLetter } from "@/model/participants";
 

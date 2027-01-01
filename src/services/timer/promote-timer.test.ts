@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 
-vi.mock("@/db/games/queries/find-timer-state", () => ({
+vi.mock("@/db/game/queries/find-timer-state", () => ({
   findAllTimerStates: vi.fn(),
   findTimerState: vi.fn(),
 }));
 
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
 
@@ -19,8 +19,8 @@ vi.mock("@/services/timer/scheduler", () => ({
   scheduleGame: vi.fn(),
 }));
 
-import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findAllTimerStates } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { createEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";

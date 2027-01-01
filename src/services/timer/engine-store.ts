@@ -1,6 +1,6 @@
 import { BridgeTimerEngine, TimerState } from "@/modules/timer";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { SectionLetter } from "@/model/participants";
 
 /**

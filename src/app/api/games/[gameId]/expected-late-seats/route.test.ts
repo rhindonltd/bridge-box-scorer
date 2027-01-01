@@ -4,8 +4,8 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { requireGameDb } from "@/db/games";
-import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
+import { requireGameDb } from "@/db/game";
+import { addExpectedLateSeat } from "@/db/game/queries/expected-late-seats";
 import { GET } from "./route";
 function get(gameId: string, token?: string) {
   return GET(

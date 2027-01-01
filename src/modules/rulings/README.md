@@ -2,7 +2,7 @@
 
 `rulings` holds every rewrite of results that happens before scoring. It decides which pair a board row is credited to (the §2.4.7 handover ids and the "played the wrong way round" seat swap), how a board missed through absence is treated, and who is left out of the ranking or credited for unplayed boards. It also holds the rules for who occupies a seat after a §2.4.7 handover: the handover decision, the board split, and the picks of the ranked, device and merged-line occupants.
 
-The module scores nothing. It never computes a matchpoint, IMP or percentage. It returns rewritten rows plus two facts for the scorers (`excludedFromRanking`, `withdrawals`), and `@/modules/scoring` does the arithmetic. It performs no I/O: the database reads and writes stay in `src/db/games` and `src/services`.
+The module scores nothing. It never computes a matchpoint, IMP or percentage. It returns rewritten rows plus two facts for the scorers (`excludedFromRanking`, `withdrawals`), and `@/modules/scoring` does the arithmetic. It performs no I/O: the database reads and writes stay in `src/db/game` and `src/services`.
 
 Like every pure module it imports only the kernel (`@/model`) and itself, is imported from outside only through `@/modules/rulings`, and holds no module-level state. See [`../README.md`](../README.md) for those shared rules.
 
@@ -37,10 +37,10 @@ flowchart LR
 
 Callers outside the module:
 
-- [`src/services/leaderboard-service.ts`](../../services/leaderboard-service.ts) calls `applyRulings` and `appliesPairsAbsences`. The `RuledEvent` it gets back goes to `scoreEvent`.
-- [`src/services/traveller-service.ts`](../../services/traveller-service.ts) calls `ruledBoardInstances` for the traveller.
-- [`src/db/games/actions/handover-seat.ts`](../../db/games/actions/handover-seat.ts) calls `chooseHandover`, `teamHandoverRejection`, `newPairBoards` and `returningPairBoards`, then writes the result.
-- Queries under [`src/db/games/queries/`](../../db/games/queries) use the occupant picks and `applySeatSwaps` (`find-pairs`, `seat-occupancy`, `find-substitution-seats`, `find-participant-secret`, `assignment-players`, `get-outstanding-boards`), `isAbsentRow` (`board-resolution`, `find-absent-pairs`) and `MAX_PAIRS_PER_TEAM` (`find-teams-roster`). Actions `reinstate-pair`, `record-withdrawal` and `rotate-participant-secret` use `arrivalAnchorOf`.
+- [`src/services/results/leaderboard-service.ts`](../../services/results/leaderboard-service.ts) calls `applyRulings` and `appliesPairsAbsences`. The `RuledEvent` it gets back goes to `scoreEvent`.
+- [`src/services/results/traveller-service.ts`](../../services/results/traveller-service.ts) calls `ruledBoardInstances` for the traveller.
+- [`src/db/game/actions/handover-seat.ts`](../../db/game/actions/handover-seat.ts) calls `chooseHandover`, `teamHandoverRejection`, `newPairBoards` and `returningPairBoards`, then writes the result.
+- Queries under [`src/db/game/queries/`](../../db/game/queries) use the occupant picks and `applySeatSwaps` (`find-pairs`, `seat-occupancy`, `find-substitution-seats`, `find-participant-secret`, `assignment-players`, `get-outstanding-boards`), `isAbsentRow` (`board-resolution`, `find-absent-pairs`) and `MAX_PAIRS_PER_TEAM` (`find-teams-roster`). Actions `reinstate-pair`, `record-withdrawal` and `rotate-participant-secret` use `arrivalAnchorOf`.
 
 The kernel types the module reads and produces are in `src/model`: [`absence.ts`](../../model/absence.ts) (`Absence`, `Absences`), [`standings.ts`](../../model/standings.ts) (`OccupancyRecord`, `ParticipantStandingRow`, `WithdrawalRecord`), [`ruled-event.ts`](../../model/ruled-event.ts) (`RuledEvent`, `RuledInstance`), [`result-row.ts`](../../model/result-row.ts) and [`participants.ts`](../../model/participants.ts) (`scoredIdFor`, `baseSeatOf`). Background on the rules is in [`docs/design/seat-occupancy-handover.md`](../../../docs/design/seat-occupancy-handover.md) and [`docs/design/withdrawals-late-arrivals.md`](../../../docs/design/withdrawals-late-arrivals.md).
 
@@ -245,7 +245,7 @@ All files are in `src/modules/rulings/`.
 
 ## Tests
 
-Tests sit beside the code as `*.test.ts` and run in the `unit` project with plain object fixtures and small local builders such as `occ(...)`; there is no database. The handover rules also run end to end in the `src/db/games/actions` tests.
+Tests sit beside the code as `*.test.ts` and run in the `unit-node` project with plain object fixtures and small local builders such as `occ(...)`; there is no database. The handover rules also run end to end in the `src/db/game/actions` tests.
 
 - [`apply-rulings.test.ts`](./apply-rulings.test.ts): the traveller and the leaderboard agree on absent rows.
 - [`absence.test.ts`](./absence.test.ts): `resolveAbsentRow` and `isAbsentRow` across kinds and treatments.
@@ -255,7 +255,7 @@ Tests sit beside the code as `*.test.ts` and run in the `unit` project with plai
 - [`occupants.test.ts`](./occupants.test.ts): the anchor fallback and the scored-id resolver edge cases.
 
 ```bash
-npx vitest --project unit run src/modules/rulings
+npx vitest --project unit-node run src/modules/rulings
 ```
 
 The repository coverage gate (`npm run coverage`) requires 100% statements, branches, functions and lines. Genuinely unreachable code carries a `/* v8 ignore … -- <reason> */` comment, as in `oneLineSecondaryByAnchorId`.
@@ -284,6 +284,6 @@ Adding a new ruling:
 Also update when the shape changes:
 
 - The kernel types (`OccupancyRecord`, `Absence`, `WithdrawalRecord`, `RuledEvent`) and `src/modules/scoring` if it reads a new field.
-- The reads in `src/services/leaderboard-service.ts` and `src/services/traveller-service.ts`.
-- The handover action `src/db/games/actions/handover-seat.ts` and the `seat-occupancy` queries if a rule or column changes.
+- The reads in `src/services/results/leaderboard-service.ts` and `src/services/results/traveller-service.ts`.
+- The handover action `src/db/game/actions/handover-seat.ts` and the `seat-occupancy` queries if a rule or column changes.
 - The design documents linked above if the described behaviour changes.

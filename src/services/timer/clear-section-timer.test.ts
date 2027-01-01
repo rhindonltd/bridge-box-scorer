@@ -6,14 +6,14 @@ vi.mock("@/services/timer/scheduler", () => ({
 vi.mock("@/services/timer/engine-store", () => ({
   clearEngine: vi.fn(() => order.push("engine")),
 }));
-vi.mock("@/db/games/actions/clear-timer-state", () => ({
+vi.mock("@/db/game/actions/clear-timer-state", () => ({
   clearTimerState: vi.fn(async () => {
     order.push("saved state");
   }),
 }));
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { clearEngine } from "@/services/timer/engine-store";
-import { clearTimerState } from "@/db/games/actions/clear-timer-state";
+import { clearTimerState } from "@/db/game/actions/clear-timer-state";
 import { clearSectionTimer } from "./clear-section-timer";
 describe("clearSectionTimer", () => {
   beforeEach(() => {

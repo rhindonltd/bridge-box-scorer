@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockResolve = vi.fn();
-vi.mock("@/services/resolve-play-state", () => ({
+vi.mock("@/services/play/resolve-play-state", () => ({
   resolvePlayState: (...a: unknown[]) => mockResolve(...a),
 }));
 const mockPairs = vi.fn();
-vi.mock("@/db/games/queries/find-pairs", () => ({
+vi.mock("@/db/game/queries/find-pairs", () => ({
   findPairs: () => mockPairs(),
 }));
 const mockSections = vi.fn();
-vi.mock("@/db/games/queries/find-sections", () => ({
+vi.mock("@/db/game/queries/find-sections", () => ({
   findSections: () => mockSections(),
 }));
 

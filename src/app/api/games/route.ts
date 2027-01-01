@@ -9,7 +9,7 @@ import {
   defaultScoringTypeFor,
   isScoringTypeFor,
 } from "@/model/game-types";
-import { createGame } from "@/services/create-game-service";
+import { createGame } from "@/services/setup/create-game-service";
 import { notifyGamesChanged } from "@/socket/broadcast/game-changed";
 import { NextResponse } from "next/server";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";

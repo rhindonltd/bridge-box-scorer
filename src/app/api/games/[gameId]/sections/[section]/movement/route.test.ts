@@ -9,20 +9,20 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi, beforeAll } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/set-section-movement", async (importOriginal) => {
+vi.mock("@/db/game/actions/set-section-movement", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/set-section-movement")
+      typeof import("@/db/game/actions/set-section-movement")
     >();
   return { setSectionMovement: vi.fn(real.setSectionMovement) };
 });
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { listTeamMovements } from "@/modules/movement-catalog/server";
 import { buildConfiguredTimerState } from "@/modules/timer";
-import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { materializeSwissRound } from "@/services/swiss/materialize-swiss-round";
 import { GET as listSections } from "../../route";
 import { PUT } from "./route";
 

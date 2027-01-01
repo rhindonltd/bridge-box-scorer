@@ -32,7 +32,7 @@ Source of truth for the rules: `docs/reference/ebu-white-book-scoring.md`
 > **Superseded:** the AVE− rule for the real pair's early boards in this section
 > (and in "The real pair's gap" below) is no longer how the app scores a
 > handover. An arriving pair is ranked only on the boards it played
-> (`readLeaderboardInputs` in `src/services/leaderboard-service.ts`; e2e checks
+> (`readLeaderboardInputs` in `src/services/results/leaderboard-service.ts`; e2e checks
 > SUB-9 and SUB-10 in `docs/e2e/03-manage-game.md`), and the `unplayedBoards`
 > field that carried the gap has been removed. Scoring those boards AVE− again
 > would be a new feature.

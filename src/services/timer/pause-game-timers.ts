@@ -1,5 +1,5 @@
 import "server-only";
-import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
+import { findAllTimerStates } from "@/db/game/queries/find-timer-state";
 import { saveTimer } from "@/services/timer/save-timer";
 import { getEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";

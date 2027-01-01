@@ -225,8 +225,8 @@ requires so swings never fall in the gaps of the VP scale.
 
 ### B17 — Withdrawals / late or non-arrival — OK
 
-**§2.4.3–§2.4.7.** `src/services/leaderboard-service.ts` (`withdrawalCreditBoards`)
-plus `src/db/games/queries/ranking-exclusions.ts` (`resolveStandings`) implement:
+**§2.4.3–§2.4.7.** `src/services/results/leaderboard-service.ts` (`withdrawalCreditBoards`)
+plus `src/db/game/queries/ranking-exclusions.ts` (`resolveStandings`) implement:
 withdrawal part-way through a session (§2.4.4) — opponent gets AVE+ after half,
 score cancelled before half, split on boards actually played; the withdrawer's
 own score (§2.4.5) — PENALISED gets `(40 − fine)%` capped at half the event,

@@ -21,7 +21,7 @@ interface Props {
 }
 
 import TableCompassLayout from "@/components/layout/TableCompassLayout";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 
 export default function CardTable({
   players,

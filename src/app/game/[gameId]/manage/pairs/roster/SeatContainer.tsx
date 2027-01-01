@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 import { STATUS_BADGE } from "@/app/game/[gameId]/manage/roster/status-badge";
 import { RosterRowActions } from "./RosterRowActions";
 import { seatLabel, statusDetail } from "./roster-layout";

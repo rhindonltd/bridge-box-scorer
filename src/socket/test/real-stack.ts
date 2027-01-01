@@ -25,9 +25,9 @@ import {
 } from "@/db/test/route-fixture";
 import * as playStateRoute from "@/app/api/games/[gameId]/play-state/[seat]/route";
 import type { ResolvedPlayState } from "@/modules/play-flow";
-import { requireGameDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { boardSubmissions } from "@/db/games/tables/submissions";
+import { requireGameDb } from "@/db/game";
+import { boards } from "@/db/game/tables/boards";
+import { boardSubmissions } from "@/db/game/tables/submissions";
 import { SocketEvents } from "@/socket/socket-events";
 import { closeSocketServer, startSocketServer } from "@/socket/websocket";
 import { emitWithAck } from "./socket-helpers";

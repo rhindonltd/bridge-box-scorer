@@ -1,7 +1,7 @@
 import "server-only";
 
-import { requireGameDb } from "@/db/games";
-import { NewPlayer, Player, players } from "@/db/games/tables/players";
+import { requireGameDb } from "@/db/game";
+import { NewPlayer, Player, players } from "@/db/game/tables/players";
 
 export async function createPlayer(
   gameId: string,

@@ -5,10 +5,10 @@ import {
 } from "@/socket/broadcast/game-changed";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { startGame } from "@/services/start-game-service";
+import { startGame } from "@/services/setup/start-game-service";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
-import { getIO } from "@/socket/websocket";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { getIO } from "@/socket/io";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
 import { localDateOnly } from "@/model/event-date";
 import { logger } from "@/lib/log";

@@ -1,6 +1,6 @@
 import { withGameRoute } from "@/lib/api/game-route";
 import { successWithETag } from "@/lib/api/etag";
-import { buildLeaderboards } from "@/services/leaderboard-service";
+import { buildLeaderboards } from "@/services/results/leaderboard-service";
 
 /**
  * GET /api/games/[gameId]/leaderboard — the standings: `{ leaderboard,

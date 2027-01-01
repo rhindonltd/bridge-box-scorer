@@ -1,6 +1,6 @@
 import "server-only";
 import type Database from "better-sqlite3";
-import type { Db } from "@/db/games";
+import type { Db } from "@/db/game";
 import { getDb as getGameIndexDb } from "@/db/game-index";
 
 /**

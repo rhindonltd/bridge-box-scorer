@@ -41,7 +41,7 @@ flowchart LR
 
 ### USEBIO export
 
-[`src/services/usebio-service.ts`](../../services/usebio-service.ts) (`generateUsebio`) is the only caller. It:
+[`src/services/export/usebio-service.ts`](../../services/export/usebio-service.ts) (`generateUsebio`) is the only caller. It:
 
 1. reads the game with `readScoringInputs` and scores it with `scoreEvent`;
 2. chooses the fields to write: for a multi-section game with a combined ranking, one pooled field with section-qualified pair numbers; otherwise one field per section;
@@ -58,11 +58,11 @@ The XML string is used in three places:
 
 ### PBN export
 
-[`src/services/pbn-service.ts`](../../services/pbn-service.ts) (`generatePbnExport`) reads every entered deal with `getAllDealHands` (a `Map<number, Deal>`) and calls `generatePbn` with the event name, date and club name (used as `Site`). The string is served by `GET /api/games/[gameId]/pbn` and is sent to BridgeWebs as the deal file.
+[`src/services/export/pbn-service.ts`](../../services/export/pbn-service.ts) (`generatePbnExport`) reads every entered deal with `getAllDealHands` (a `Map<number, Deal>`) and calls `generatePbn` with the event name, date and club name (used as `Site`). The string is served by `GET /api/games/[gameId]/pbn` and is sent to BridgeWebs as the deal file.
 
 ### PBN import
 
-`ImportDealsPage.tsx` calls `parsePbnFile` on the file text in the browser, shows the `errors`, and lets the director confirm the `boards`. The socket handler [`deal-import-bulk.handler.ts`](../../socket/handlers/results/deal-import-bulk.handler.ts) receives the boards and re-validates every deal with `isCompleteDeal`. It does not import this module and trusts nothing the client parsed. `EnterDealsWizard.tsx` imports only the `ParsedPbnBoard` type.
+`ImportDealsPage.tsx` calls `parsePbnFile` on the file text in the browser, shows the `errors`, and lets the director confirm the `boards`. The socket handler [`deal-import-bulk.handler.ts`](../../socket/handlers/deals/deal-import-bulk.handler.ts) receives the boards and re-validates every deal with `isCompleteDeal`. It does not import this module and trusts nothing the client parsed. `EnterDealsWizard.tsx` imports only the `ParsedPbnBoard` type.
 
 ## API
 
@@ -321,10 +321,10 @@ The caller's roster includes each stand-in pair under its own scored id. In pair
 
 ## Tests
 
-Tests sit next to their source and run in the `unit` project:
+Tests sit next to their source and run in the `unit-node` project:
 
 ```bash
-npx vitest --project unit run src/modules/interchange
+npx vitest --project unit-node run src/modules/interchange
 ```
 
 | File                                                                                                                                                                                 | Covers                                                                                                   |
@@ -337,7 +337,7 @@ npx vitest --project unit run src/modules/interchange
 
 The tests build their data by hand. They do not validate against the DTD, and the repository does not hold the DTD. Check the output against the EBU's `usebio_v1_2.dtd` with an external validator whenever the XML layout changes.
 
-The core side is tested elsewhere: `src/services/usebio-service.int.test.ts` runs the real read, rulings and scoring through to XML, and `src/services/pbn-service.test.ts`, `ebu-upload-service.test.ts` and `bridgewebs-upload-service.test.ts` cover the callers.
+The core side is tested elsewhere: `src/services/export/usebio-service.int.test.ts` runs the real read, rulings and scoring through to XML, and `src/services/export/pbn-service.test.ts`, `ebu-upload-service.test.ts` and `bridgewebs-upload-service.test.ts` cover the callers.
 
 The coverage gate requires 100% statements, branches, functions and lines (`npm run coverage`). Unreachable defensive branches are marked `/* v8 ignore … -- <reason> */` and each one states why.
 

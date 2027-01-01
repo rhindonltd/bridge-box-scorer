@@ -27,12 +27,12 @@ import {
   waitForEvent,
 } from "@/socket/test/socket-helpers";
 import { SocketEvents } from "@/socket/socket-events";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
 import { getAllEngines } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import type { TimerState } from "@/modules/timer";
 
 type Device = Awaited<ReturnType<RealStack["connect"]>>;

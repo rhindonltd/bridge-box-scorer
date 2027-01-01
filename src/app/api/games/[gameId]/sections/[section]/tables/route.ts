@@ -4,9 +4,9 @@ import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { updateSectionTables } from "@/db/games/actions/update-section-tables";
-import { findSections } from "@/db/games/queries/find-sections";
-import { syncGameTableCount } from "@/services/game-table-count";
+import { updateSectionTables } from "@/db/game/actions/update-section-tables";
+import { findSections } from "@/db/game/queries/find-sections";
+import { syncGameTableCount } from "@/services/setup/game-table-count";
 import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({ tables: z.number().int().min(1) });

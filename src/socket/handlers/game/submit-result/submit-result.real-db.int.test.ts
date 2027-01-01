@@ -29,9 +29,9 @@ import { Rooms } from "@/socket/rooms";
  */
 const interleave = vi.hoisted(() => ({ waitMs: 0 }));
 
-vi.mock("@/db/games/queries/seat-side", async (importOriginal) => {
+vi.mock("@/db/game/queries/seat-side", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/db/games/queries/seat-side")>();
+    await importOriginal<typeof import("@/db/game/queries/seat-side")>();
   return {
     ...actual,
     seatSideAtBoard: async (

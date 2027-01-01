@@ -135,6 +135,14 @@ const NO_UPWARD_IMPORTS = {
     "services, lib and db may not import the socket layer, hooks, contexts, components or app code (only @/socket/socket-events and @/socket/socket-response). Take a callback from the caller instead.",
 };
 
+// HTTP routes and socket handlers are both transport entry points: neither
+// calls the other. What they share is below them (services, db) or the
+// notification layer (socket/broadcast), which both send through.
+const NO_SOCKET_HANDLERS = {
+  group: ["@/socket/handlers/*"],
+  message:
+    "Route handlers, server pages and socket/broadcast may not import socket handlers. Shared work belongs in services/; shared notifications in socket/broadcast/.",
+};
 // Services decide what to do; the queries and writes they use live in db/.
 // Row types (`import type`) are fine.
 const SERVICES_NO_QUERIES = {
@@ -415,6 +423,22 @@ const eslintConfig = defineConfig([
         {
           patterns: [MODULE_ENTRY_ONLY, NO_UPWARD_IMPORTS, SERVICES_NO_QUERIES],
         },
+      ],
+    },
+  },
+  // Routes and server pages, and the notification layer, never reach into a
+  // socket handler (see NO_SOCKET_HANDLERS).
+  {
+    files: [
+      "src/app/api/**/*.{ts,tsx}",
+      "src/app/**/{route,page,layout}.{ts,tsx}",
+      "src/socket/broadcast/**/*.{ts,tsx}",
+    ],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [MODULE_ENTRY_ONLY, NO_SOCKET_HANDLERS] },
       ],
     },
   },

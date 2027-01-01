@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/db/games/queries/find-participant-secret", () => ({
+vi.mock("@/db/game/queries/find-participant-secret", () => ({
   findParticipantSecret: vi.fn(),
 }));
 
 import { logger } from "@/lib/log";
-import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
+import { findParticipantSecret } from "@/db/game/queries/find-participant-secret";
 import { validatePlayerToken } from "./validate-player-token";
 
 describe("validatePlayerToken", () => {

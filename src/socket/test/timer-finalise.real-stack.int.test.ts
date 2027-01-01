@@ -32,10 +32,10 @@ import {
   waitForEvent,
 } from "@/socket/test/socket-helpers";
 import { SocketEvents } from "@/socket/socket-events";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import { promoteTimerAtGameStart } from "@/services/timer/promote-timer";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import { FINALISED_MESSAGE } from "@/lib/finalised-message";
 import type { TimerState } from "@/modules/timer";
 

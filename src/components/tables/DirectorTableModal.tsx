@@ -4,7 +4,7 @@ import { Modal, ModalDescription, ModalTitle } from "@/components/common/Modal";
 
 import Button from "@/components/common/Button";
 import { Toggle } from "@/components/common/Toggle";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import type { Seat } from "@/model/participants";
 import type { DirectorTable } from "@/components/tables/DirectorTableControls";
 

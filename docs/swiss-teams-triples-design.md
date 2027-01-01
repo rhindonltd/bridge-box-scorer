@@ -53,7 +53,7 @@ Relevant current code (to be reworked):
 - Draw engine: `chooseTeamTriangle`, `expandTeamTriangle`, `drawSwissTeamsRound`
   (`src/movement/swiss-teams/swiss-teams-pairing.ts`).
 - Round board range: `swissRoundBoardRange(roundNumber, boardsPerRound)`
-  (`src/services/materialize-swiss-round.ts`) — round R plays boards
+  (`src/services/swiss/materialize-swiss-round.ts`) — round R plays boards
   `(R-1)*bpr+1 .. R*bpr`, every table the same set.
 - Materialize: `materializeSwissTeamsRound` / `swissTeamsRoundToMaterializable`.
 - Reconstruction + scoring: `team-match.ts` (`groupTeamTriangles`,
@@ -121,7 +121,7 @@ Today every round plays a fixed `boardsPerRound` on fresh, growing board numbers
 - **Short triple — THREE half-sized board sets A, B, C (RESOLVED, Q12).** The
   round's `boardsPerRound` splits into two halves of `halfSize =
 floor(boardsPerRound / 2)` exactly as Swiss Pairs (`swissHalfMatchBoardSplit`
-  in `src/services/materialize-swiss-round.ts` — the odd board is dropped, e.g.
+  in `src/services/swiss/materialize-swiss-round.ts` — the odd board is dropped, e.g.
   a 7-board round → halves of 3). **Sets A and B are the round's two halves**,
   the same boards the **rest of the room** plays as its normal round. The triple
   needs a **third** set **C**, also `halfSize` boards, that **no one else in the

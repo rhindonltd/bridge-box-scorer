@@ -9,7 +9,7 @@ import { useAssignment } from "@/context/AssignmentContext";
 import { handoverSameDevice } from "@/lib/client/seats";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
 import { useSeatTakenOver } from "@/hooks/use-seat-taken-over";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 
 type Step = "choose" | "same" | "different";
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 import { withGame } from "@storybook/decorators/GameDecorator";
 import { mockGame } from "@/mocks/fixtures/game";
-import type { TeamRosterEntry } from "@/db/games/queries/find-teams-roster";
+import type { TeamRosterEntry } from "@/db/game/queries/find-teams-roster";
 import { TeamsRosterPage } from "./TeamsRosterPage";
 
 const team = (

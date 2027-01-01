@@ -4,8 +4,8 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { getDb } from "@/db/games";
-import { matches } from "@/db/games/tables/matches";
+import { getDb } from "@/db/game";
+import { matches } from "@/db/game/tables/matches";
 import { createBoard } from "@/db/test/create-board";
 import { GET } from "./route";
 

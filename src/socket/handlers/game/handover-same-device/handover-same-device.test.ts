@@ -3,7 +3,7 @@ import { SocketEvents } from "@/socket/socket-events";
 
 // ---- mocks ----
 
-vi.mock("@/db/games/actions/handover-seat", () => ({
+vi.mock("@/db/game/actions/handover-seat", () => ({
   handoverSeat: vi.fn(),
 }));
 
@@ -15,7 +15,7 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
@@ -23,11 +23,11 @@ vi.mock("@/db/game-index/queries/is-teams-game", () => ({
   isTeamsGame: vi.fn(),
 }));
 
-import { handoverSeat } from "@/db/games/actions/handover-seat";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { registerHandoverSameDeviceHandler } from "./handover-same-device";
 
 function makeSocket() {

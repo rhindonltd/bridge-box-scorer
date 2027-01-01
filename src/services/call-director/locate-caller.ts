@@ -1,8 +1,8 @@
-import type { Db } from "@/db/games";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { findSections } from "@/db/games/queries/find-sections";
+import type { Db } from "@/db/game";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { findSections } from "@/db/game/queries/find-sections";
 import { parseSeat, type PairSeat } from "@/model/participants";
-import { resolvePlayState } from "@/services/resolve-play-state";
+import { resolvePlayState } from "@/services/play/resolve-play-state";
 import type { CallingTable } from "@/model/director-alert";
 
 /**

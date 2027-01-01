@@ -4,7 +4,7 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { GET } from "./route";
 function get(gameId: string, section: string | null, token?: string) {
   const query = section === null ? "" : `?section=${section}`;

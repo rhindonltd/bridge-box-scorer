@@ -38,12 +38,12 @@ import {
   waitForEvent,
 } from "@/socket/test/socket-helpers";
 import { SocketEvents } from "@/socket/socket-events";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
 import { getAllEngines } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
-import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import type { TimerState } from "@/modules/timer";
 
 type Device = Awaited<ReturnType<RealStack["connect"]>>;
@@ -257,7 +257,12 @@ describe("the Swiss timer lifecycle (real stack)", () => {
   it("a repeated acceptance changes nothing and tells nobody", async () => {
     const before = await saved();
     const heard = recordEvents(display, [SocketEvents.TIMER_SYNC]);
-    await acceptDrawInTimer(stack.io, stack.gameId, "A", 2);
+    await acceptDrawInTimer(
+      stack.gameId,
+      "A",
+      2,
+      makeTimerBroadcaster(stack.io),
+    );
     // A second commit while round 2 is unplayed is refused by the draw itself.
     expect(await acceptNextDraw(false)).toEqual({
       success: false,

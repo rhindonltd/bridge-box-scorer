@@ -1,4 +1,4 @@
-import { NewPlayer } from "@/db/games/tables/players";
+import { NewPlayer } from "@/db/game/tables/players";
 import { findPlayer } from "@/db/players/queries/find-player";
 import { withBasicRoute } from "@/lib/api/basic-route";
 import { success } from "@/lib/api/success";

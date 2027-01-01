@@ -11,8 +11,8 @@
  */
 import { sql } from "drizzle-orm";
 import { apiRequest, routeParams } from "@/db/test/route-fixture";
-import { requireGameDb } from "@/db/games";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { requireGameDb } from "@/db/game";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import type { BreakConfig, TimerState } from "@/modules/timer";
 import type { SelectedMovement } from "@/model/selected-movement";
 import { cancelGameSchedule } from "@/services/timer/scheduler";

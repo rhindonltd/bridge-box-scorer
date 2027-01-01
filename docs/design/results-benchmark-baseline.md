@@ -52,7 +52,7 @@ statements. With none open it runs 120.
   result is not a problem on this machine.
 - The scorecard costs 10 to 17 ms because it runs a full `scoreGame` and then
   about 5 statements per board played (the N+1 loop in
-  `src/services/scorecard-service.ts`). It is 90% of the burst cost.
+  `src/services/results/scorecard-service.ts`). It is 90% of the burst cost.
 - Cost grows linearly with the number of open scorecards, because each result
   recomputes every open scorecard.
 - Earlier estimates from reading the code (10 to 30 s for the same burst) were
@@ -78,7 +78,7 @@ Same machine and settings, run with `npm run bench:results`. The scorecard used
 to read each board it shows with a query of its own; it now reads them all at
 once (`getRuledInstancesByBoard`). Every figure it shows is unchanged: 20
 golden scenarios covering every seat match exactly
-(`src/services/scorecard-golden.int.test.ts`).
+(`src/services/results/scorecard-golden.int.test.ts`).
 
 | Game                 | Scorecard SQL statements | Scorecard ms | All seats once, ms |
 | -------------------- | -----------------------: | -----------: | -----------------: |
@@ -89,7 +89,7 @@ golden scenarios covering every seat match exactly
 | 2 sections of 11     |            128 to **21** |  12 to **5** |     546 to **226** |
 
 The statement count is now the same for every session size, and a test holds it
-there (`src/services/scorecard-queries.int.test.ts`).
+there (`src/services/results/scorecard-queries.int.test.ts`).
 
 Burst of 15 results, leaderboard display open, server blocked for:
 

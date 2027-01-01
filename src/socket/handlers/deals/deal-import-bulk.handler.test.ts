@@ -1,0 +1,195 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+// The game is open: the finalised guard (tested on its own) lets events through.
+vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
+  isGameFinalised: vi.fn().mockResolvedValue(false),
+}));
+
+vi.mock("@/db/game", () => ({
+  getDb: vi.fn(),
+}));
+
+vi.mock("@/db/game/actions/set-deal", () => ({
+  upsertDeals: vi.fn(),
+}));
+
+vi.mock("@/socket/middleware/director-auth", () => ({
+  assertDirector: vi.fn(),
+}));
+
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
+}));
+
+import { getDb } from "@/db/game";
+import { upsertDeals } from "@/db/game/actions/set-deal";
+import { assertDirector } from "@/socket/middleware/director-auth";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
+import {
+  registerDealImportBulkHandler,
+  MAX_IMPORT_BOARDS,
+} from "./deal-import-bulk.handler";
+import { SocketEvents } from "@/socket/socket-events";
+import type { Card, Deal, Rank } from "@/model/common";
+
+function createMockSocket() {
+  return { on: vi.fn() } as any;
+}
+
+function validDeal(): Deal {
+  const ranks: Rank[] = [
+    "A",
+    "K",
+    "Q",
+    "J",
+    "T",
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3",
+    "2",
+  ];
+  return {
+    N: ranks.map((r): Card => `S${r}`),
+    E: ranks.map((r): Card => `H${r}`),
+    S: ranks.map((r): Card => `D${r}`),
+    W: ranks.map((r): Card => `C${r}`),
+  };
+}
+
+function brokenDeal(): Deal {
+  return { ...validDeal(), N: validDeal().N.slice(0, 12) };
+}
+
+function payload(deals: { boardNumber: number; deal: Deal }[]) {
+  return { gameId: "g1", directorToken: "tok", deals };
+}
+
+async function run(
+  data: unknown,
+  io: unknown = {},
+): Promise<ReturnType<typeof vi.fn>> {
+  const socket = createMockSocket();
+  registerDealImportBulkHandler(socket, io as never);
+  const handler = socket.on.mock.calls[0][1];
+  const cb = vi.fn();
+  await handler(data, cb);
+  return cb;
+}
+
+describe("registerDealImportBulkHandler", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(assertDirector).mockReturnValue(true);
+    vi.mocked(getDb).mockReturnValue({} as any);
+    vi.mocked(upsertDeals).mockResolvedValue(undefined);
+  });
+
+  it("registers the handler on DEAL_IMPORT_BULK", () => {
+    const socket = createMockSocket();
+    registerDealImportBulkHandler(socket, {} as never);
+    expect(socket.on).toHaveBeenCalledWith(
+      SocketEvents.DEAL_IMPORT_BULK,
+      expect.any(Function),
+    );
+  });
+
+  it("saves every deal, acks the count and broadcasts each board", async () => {
+    const io = {};
+    const deals = [
+      { boardNumber: 1, deal: validDeal() },
+      { boardNumber: 2, deal: validDeal() },
+      { boardNumber: 5, deal: validDeal() },
+    ];
+    const cb = await run(payload(deals), io);
+
+    expect(upsertDeals).toHaveBeenCalledWith({}, deals);
+    expect(cb).toHaveBeenCalledWith({ success: true, data: { saved: 3 } });
+    // One notification for the whole import, not one per board.
+    expect(notifyGameChanged).toHaveBeenCalledTimes(1);
+    expect(notifyGameChanged).toHaveBeenCalledWith("g1", ["results"], io);
+  });
+
+  it("rejects a non-director without writing", async () => {
+    vi.mocked(assertDirector).mockReturnValue(false);
+    await run(payload([{ boardNumber: 1, deal: validDeal() }]));
+
+    expect(upsertDeals).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
+  });
+
+  it("rejects the whole batch when one deal is incomplete", async () => {
+    const cb = await run(
+      payload([
+        { boardNumber: 1, deal: validDeal() },
+        { boardNumber: 2, deal: brokenDeal() },
+      ]),
+    );
+
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "Board 2 is not a complete deal",
+    });
+    expect(upsertDeals).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
+  });
+
+  it("rejects a duplicated board number", async () => {
+    const cb = await run(
+      payload([
+        { boardNumber: 3, deal: validDeal() },
+        { boardNumber: 3, deal: validDeal() },
+      ]),
+    );
+
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "Board 3 appears more than once",
+    });
+    expect(upsertDeals).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty batch and one over the cap", async () => {
+    const empty = await run(payload([]));
+    expect(empty).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false }),
+    );
+
+    const tooMany = await run(
+      payload(
+        Array.from({ length: MAX_IMPORT_BOARDS + 1 }, (_, i) => ({
+          boardNumber: i + 1,
+          deal: validDeal(),
+        })),
+      ),
+    );
+    expect(tooMany).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false }),
+    );
+    expect(upsertDeals).not.toHaveBeenCalled();
+  });
+
+  it("acks a failure when the game db is missing", async () => {
+    vi.mocked(getDb).mockReturnValue(null);
+    const cb = await run(payload([{ boardNumber: 1, deal: validDeal() }]));
+
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "Game not found",
+    });
+    expect(upsertDeals).not.toHaveBeenCalled();
+  });
+
+  it("acks a failure and does not broadcast when the save throws", async () => {
+    vi.mocked(upsertDeals).mockRejectedValue(new Error("locked"));
+    const cb = await run(payload([{ boardNumber: 1, deal: validDeal() }]));
+
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "Failed to save deals",
+    });
+    expect(notifyGameChanged).not.toHaveBeenCalled();
+  });
+});

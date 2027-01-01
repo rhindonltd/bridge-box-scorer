@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { Logger } from "pino";
-import { Db, getDb } from "@/db/games";
+import { Db, getDb } from "@/db/game";
 import { parseJsonBody, type BodyOptions } from "@/lib/api/body";
 import { failure } from "@/lib/api/failure";
 import { runRoute } from "@/lib/api/route-core";

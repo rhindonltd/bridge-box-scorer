@@ -7,7 +7,7 @@ import { stampClientAddress } from "@/lib/net/client-address";
 import { runsInProduction, serverHost, serverPort } from "@/lib/config";
 import { startSessionPurge } from "@/services/security/session-purge";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 
 // Port is configurable via env (matches what PM2 passes) and defaults to 3000.
 const port = serverPort();

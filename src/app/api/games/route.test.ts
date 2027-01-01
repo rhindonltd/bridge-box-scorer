@@ -7,9 +7,9 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real actions, which some tests make fail part-way through a create.
-vi.mock("@/db/games/actions/create-game-db", async (importOriginal) => {
+vi.mock("@/db/game/actions/create-game-db", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/create-game-db")>();
+    await importOriginal<typeof import("@/db/game/actions/create-game-db")>();
   return { createGameDb: vi.fn(real.createGameDb) };
 });
 vi.mock("@/db/system/actions/create-login-session", async (importOriginal) => {
@@ -24,7 +24,7 @@ vi.mock("@/socket/broadcast/game-changed", async (importOriginal) => {
     await importOriginal<typeof import("@/socket/broadcast/game-changed")>();
   return { ...real, notifyGamesChanged: vi.fn(real.notifyGamesChanged) };
 });
-import { createGameDb } from "@/db/games/actions/create-game-db";
+import { createGameDb } from "@/db/game/actions/create-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
 import { notifyGamesChanged } from "@/socket/broadcast/game-changed";
 import fs from "fs";
@@ -33,7 +33,7 @@ import { eq } from "drizzle-orm";
 import { games } from "@/db/game-index/schema";
 import { getDb as getIndexDb } from "@/db/game-index";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { localDateOnly } from "@/model/event-date";
 import { POST } from "./route";
 import { POST as addSection } from "./[gameId]/sections/route";

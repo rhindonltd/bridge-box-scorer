@@ -1,0 +1,10 @@
+export { boards } from "@/db/game/tables/boards";
+export { matches } from "@/db/game/tables/matches";
+export { metadata } from "@/db/game/tables/metadata";
+export { players } from "@/db/game/tables/players";
+export { seatOccupancy } from "@/db/game/tables/seat-occupancy";
+export { boardSubmissions } from "@/db/game/tables/submissions";
+export { sections } from "@/db/game/tables/sections";
+export { teams } from "@/db/game/tables/teams";
+export { deals } from "@/db/game/tables/deals";
+export { expectedLateSeats } from "@/db/game/tables/expected-late-seats";

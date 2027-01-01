@@ -306,7 +306,7 @@ is a direct payoff of that work, as the matches-table design predicted.
    `REMOVE` withdrawal. _Testable in isolation with a seeded without-standing
    pair._
    - **DONE (live leaderboard + VP/teams USEBIO).** `readRankingExclusions`
-     (`src/db/games/queries/ranking-exclusions.ts`) builds the id set;
+     (`src/db/game/queries/ranking-exclusions.ts`) builds the id set;
      `applyRankingExclusion` (`src/scoring/overall/exclude-ranking.ts`) drops
      excluded lines and re-ranks the survivors, applied at the four
      leaderboard-service entry points; the four VP/teams USEBIO assemblers skip
@@ -383,7 +383,7 @@ fine)/100` of the board top on the withdrawer's seat (AVE− at 0% fine, 0 at
      `text` column, so widening the enum is a type-level change only) that
      reuses the `withdrawalTreatment`/`withdrawalFinePercent` columns. The one
      new rule — the half-boards retain-standing test — lives in
-     `resolveStandings` (`src/db/games/queries/ranking-exclusions.ts`): it reads
+     `resolveStandings` (`src/db/game/queries/ranking-exclusions.ts`): it reads
      each contestant's standing + the board rows and, for a `LATE` arrival,
      counts boards actually played against `⌈total / 2⌉`. A latecomer that
      reached half is scored normally (not excluded, not credited); one that fell
@@ -885,7 +885,7 @@ auth path.
 
 **Withdrawal kills the old token.**
 
-- `recordWithdrawal` (`src/db/games/actions/record-withdrawal.ts`) rotates the
+- `recordWithdrawal` (`src/db/game/actions/record-withdrawal.ts`) rotates the
   withdrawn occupancy's `secretKey` to a fresh `crypto.randomUUID()` **inside the
   same transaction** that flips the standing. The device that held the old secret
   no longer matches, so its submissions are rejected — no stale token lingers.
@@ -908,7 +908,7 @@ handover re-auth friction we avoid elsewhere. Instead:
   server-side. The returning pair opens the game on their device, chooses "Move a
   seat to this device", and enters the code.
 - Claiming runs `reinstatePair(gameId, seat, secretKey)`
-  (`src/db/games/actions/reinstate-pair.ts`): standing back to `ACTIVE`,
+  (`src/db/game/actions/reinstate-pair.ts`): standing back to `ACTIVE`,
   `withdrawnInRound` / `withdrawalTreatment` cleared, the seat's `ABSENT` rows
   returned to `NOT_PLAYED`, and the freshly-minted secret installed on the
   claiming device. `inspectSeatTransferCode` reports `isHandover: false` for a

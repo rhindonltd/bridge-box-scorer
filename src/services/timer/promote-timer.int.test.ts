@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
 
@@ -46,9 +46,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("promotes each configured section into an independent running timer", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
     const { scheduleGame } = await import("@/services/timer/scheduler");
@@ -85,9 +85,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("promotes only the section that was configured", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
 
@@ -119,9 +119,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("does not re-promote a section that is already running", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
 

@@ -30,7 +30,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
 }));
 
 import { PairsRosterPage } from "./PairsRosterPage";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 
 const actions = () => ({
   onSaveSubstitution: vi.fn().mockResolvedValue(undefined),

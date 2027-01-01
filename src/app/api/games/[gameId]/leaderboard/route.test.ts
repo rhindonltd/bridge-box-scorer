@@ -7,14 +7,16 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real function, which one test makes fail to reach the 500 path.
-vi.mock("@/services/leaderboard-service", async (importOriginal) => {
+vi.mock("@/services/results/leaderboard-service", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/services/leaderboard-service")>();
+    await importOriginal<
+      typeof import("@/services/results/leaderboard-service")
+    >();
   return { ...real, buildLeaderboards: vi.fn(real.buildLeaderboards) };
 });
-import { buildLeaderboards } from "@/services/leaderboard-service";
-import { requireGameDb } from "@/db/games";
-import { players } from "@/db/games/tables/players";
+import { buildLeaderboards } from "@/services/results/leaderboard-service";
+import { requireGameDb } from "@/db/game";
+import { players } from "@/db/game/tables/players";
 import { withoutNationalIds } from "@/lib/privacy/strip-national-ids";
 import { GET } from "./route";
 

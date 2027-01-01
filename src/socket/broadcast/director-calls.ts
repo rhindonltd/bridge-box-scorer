@@ -1,5 +1,5 @@
 import type { Server } from "socket.io";
-import { getIO } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import {
   raiseDirectorAlert,
   updateDirectorAlert,

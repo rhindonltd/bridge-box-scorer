@@ -8,16 +8,16 @@ import {
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { getDb } from "@/db/games";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { findSections } from "@/db/games/queries/find-sections";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { getDb } from "@/db/game";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { findSections } from "@/db/game/queries/find-sections";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { buildConfiguredTimerState } from "@/modules/timer";
-import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { materializeSwissRound } from "@/services/swiss/materialize-swiss-round";
 import { POST } from "./route";
 
 /** Run `fn` with no live socket server, as when the route is reached before one starts. */

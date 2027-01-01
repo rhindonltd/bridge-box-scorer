@@ -3,20 +3,20 @@ import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
 
-import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { findSeatedNationalIds } from "@/db/games/queries/find-seated-national-ids";
-import { findSections } from "@/db/games/queries/find-sections";
+import { createPairWithPlayers } from "@/db/game/actions/create-pair-with-players";
+import { findSeatedNationalIds } from "@/db/game/queries/find-seated-national-ids";
+import { findSections } from "@/db/game/queries/find-sections";
 
 import { NewParticipant } from "@/model/participants";
 import { isSeatInSections } from "@/model/section";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
+import { recordLateArrival } from "@/db/game/actions/record-late-arrival";
 import { usesPairsAbsenceRules } from "@/model/event-format";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 

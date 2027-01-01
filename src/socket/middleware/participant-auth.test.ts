@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/db/games/queries/find-participant-secret", () => ({
+vi.mock("@/db/game/queries/find-participant-secret", () => ({
   findParticipantSecret: vi.fn(),
 }));
 
@@ -15,7 +15,7 @@ vi.mock("@/lib/log", () => ({
   childLogger: () => mockLog,
 }));
 
-import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
+import { findParticipantSecret } from "@/db/game/queries/find-participant-secret";
 import { assertPlayer } from "./participant-auth";
 
 describe("assertPlayer", () => {

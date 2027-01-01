@@ -9,7 +9,7 @@ import {
 } from "@/lib/client/seats";
 import { ClaimSeatTransferView } from "./ClaimSeatTransferView";
 import { ClaimHandoverNamesView } from "./ClaimHandoverNamesView";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 
 type Step = "code" | "names";
 

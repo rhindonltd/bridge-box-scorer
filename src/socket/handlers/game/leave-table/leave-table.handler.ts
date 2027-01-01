@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
 import { PairSeat } from "@/model/participants";
 import {
   registerHandler,

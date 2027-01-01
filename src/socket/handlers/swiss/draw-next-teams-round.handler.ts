@@ -10,7 +10,7 @@ import { validateDirectorToken } from "@/services/security/validate-director-tok
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "@/services/draw-swiss-teams-round-service";
+} from "@/services/swiss/draw-swiss-teams-round-service";
 import {
   broadcastAfterDrawCommit,
   COMMON_DRAW_REJECTION_MESSAGE,

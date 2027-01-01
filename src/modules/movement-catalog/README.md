@@ -35,8 +35,8 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 | `src/app/api/movements/detail/[movementId]/route.ts`                                                                                  | `getMovementDetail`                                                                             |
 | `src/app/api/movements/teams/detail/[movementId]/route.ts`                                                                            | `getTeamMovementDetail`                                                                         |
 | `src/app/api/games/[gameId]/sections/[section]/movement/route.ts`                                                                     | `movementProblem`, to refuse an impossible selection when it is chosen                          |
-| `src/services/start-game-service.ts`                                                                                                  | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
-| `src/services/schedule-service.ts`                                                                                                    | `declaredScoreBreakRounds`                                                                      |
+| `src/services/setup/start-game-service.ts`                                                                                            | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
+| `src/services/play/schedule-service.ts`                                                                                               | `declaredScoreBreakRounds`                                                                      |
 | `components/manage/sections/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`                  | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
 | `components/manage/sections/TeamsMovementPicker.tsx`                                                                                  | `teamsMovementOptions`, `teamsOptionSelection`, `TeamsMovementOption`, `TeamsMovementRef`       |
 | `components/manage/sections/MovementPreviewDialog.tsx`                                                                                | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
@@ -48,7 +48,7 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 
 The director's choice is stored on the section as a `SelectedMovement` (`src/model/selected-movement/`), a union keyed by `source`: `SPEC`, `TEAMS_SPEC`, `MITCHELL`, `AMERICAN_WHIST_TEAMS`, `CIRCULATION_TEAMS`, `THURNER_TEAMS`, `STAGGER_TEAMS`, `HEAD_TO_HEAD_TEAMS`, plus `SWISS` and `SWISS_TEAMS`. The module handles every source except the two Swiss ones (the type `FixedSelectedMovement`). A selection stores only a spec, not a schedule. The schedule is regenerated, or read from `movements.db`, each time it is needed.
 
-The result is a `MovementPlan` (`src/model/movement-plan.ts`): an array of `PlannedTable`, each with `PlannedRound` rows holding `ns`, `ew`, `boardStart`, `boardEnd`, and optional `firstBoard`, `sharesWith`, `sitOut`, `boardCopy` and `match`. `services/materialize-movement.ts` turns that into database rows.
+The result is a `MovementPlan` (`src/model/movement-plan.ts`): an array of `PlannedTable`, each with `PlannedRound` rows holding `ns`, `ew`, `boardStart`, `boardEnd`, and optional `firstBoard`, `sharesWith`, `sitOut`, `boardCopy` and `match`. `services/setup/materialize-movement.ts` turns that into database rows.
 
 ### Describe, then plan
 
@@ -443,10 +443,10 @@ Notable fixtures and checks:
 - `storage/recommendations/recommendation-spec-map.test.ts` compares the committed JSON snapshot to a freshly derived one. If it fails, regenerate the snapshot: write `JSON.stringify(buildRecommendationSpecMap(), null, 2)` plus a trailing newline to `recommendations/recommendation-spec-map.json`, then run Prettier on it.
 - `storage/recommendations/recommendation-coverage.test.ts` resolves every entry of `scripts/recommendations.json`, and checks every resolved `MITCHELL` descriptor builds and every `SPEC` descriptor names exactly one stored movement.
 
-Run the module's tests (the `unit` project includes `*.int.test.ts`):
+Run the module's tests (the `unit-node` project includes `*.int.test.ts`):
 
 ```bash
-npx vitest --project unit run src/modules/movement-catalog
+npx vitest --project unit-node run src/modules/movement-catalog
 ```
 
 The repository enforces 100% statements, branches, functions and lines (`npm run coverage`). Mark only genuinely unreachable code with `/* v8 ignore … -- <reason> */`, as the module already does for defensive guards.

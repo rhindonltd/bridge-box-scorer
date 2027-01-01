@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { PlayerSearchView } from "@/app/game/[gameId]/join/PlayerSearchView";
-import { NewPlayer } from "@/db/games/tables/players";
+import { NewPlayer } from "@/db/game/tables/players";
 
 const player = (over: Partial<NewPlayer> = {}): NewPlayer =>
   ({

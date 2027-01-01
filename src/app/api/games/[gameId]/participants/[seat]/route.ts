@@ -1,9 +1,9 @@
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { ClientError, respondToActionError } from "@/lib/api/client-error";
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { getIO } from "@/socket/websocket";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { getIO } from "@/socket/io";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { isPairSeat, type Seat } from "@/model/participants";

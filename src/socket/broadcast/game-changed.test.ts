@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/socket/websocket", () => ({ getIO: vi.fn() }));
+vi.mock("@/socket/io", () => ({ getIO: vi.fn() }));
 
-import { getIO } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import { SocketEvents } from "@/socket/socket-events";
 import { notifyGameChanged, notifyGamesChanged } from "./game-changed";
 

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 vi.mock("@/lib/log", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/lib/log", () => ({
   }),
 }));
 
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { withGameRoute, type GameRouteContext } from "./game-route";
 
 const fakeDb = { marker: "db" } as never;

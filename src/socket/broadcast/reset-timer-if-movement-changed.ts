@@ -1,7 +1,7 @@
 import "server-only";
-import { getIO } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import { clearSectionTimer } from "@/services/timer/clear-section-timer";
-import { broadcastTimerCleared } from "@/socket/handlers/timer/broadcast-timer";
+import { broadcastTimerCleared } from "@/socket/broadcast/timer-sync";
 import {
   SelectedMovement,
   selectedMovementsEqual,

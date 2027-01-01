@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/db/games/queries/find-timer-state", () => ({
+vi.mock("@/db/game/queries/find-timer-state", () => ({
   findTimerState: vi.fn(),
 }));
 
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
 
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import {
   clearEngine,
   createEngine,

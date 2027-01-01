@@ -251,7 +251,7 @@ export async function startTestGame(
 }> {
   const game = await createTestGame({ ...details, tables: 3 });
   const { setSectionMovement } =
-    await import("@/db/games/actions/set-section-movement");
+    await import("@/db/game/actions/set-section-movement");
   await setSectionMovement(
     game.gameId,
     "A",
@@ -289,10 +289,10 @@ export async function confirmBoards(
   gameId: string,
   { count, leave = 0 }: { count?: number; leave?: number } = {},
 ): Promise<void> {
-  const { requireGameDb } = await import("@/db/games");
-  const { boards } = await import("@/db/games/tables/boards");
+  const { requireGameDb } = await import("@/db/game");
+  const { boards } = await import("@/db/game/tables/boards");
   const { confirmBoardResult } =
-    await import("@/db/games/actions/set-board-result");
+    await import("@/db/game/actions/set-board-result");
   const db = await requireGameDb(gameId);
   const rows = await db.select().from(boards);
   for (const row of rows.slice(0, count ?? rows.length - leave)) {
@@ -309,8 +309,8 @@ export async function addPlayedBoard(
   gameId: string,
   confirmedResult: BoardOutcome | null = null,
 ): Promise<void> {
-  const { requireGameDb } = await import("@/db/games");
-  const { matches } = await import("@/db/games/tables/matches");
+  const { requireGameDb } = await import("@/db/game");
+  const { matches } = await import("@/db/game/tables/matches");
   const { createBoard } = await import("@/db/test/create-board");
   const db = await requireGameDb(gameId);
   const [match] = await db

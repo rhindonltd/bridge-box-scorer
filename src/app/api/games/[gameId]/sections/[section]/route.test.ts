@@ -9,19 +9,19 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real actions, which one test each makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/rename-section", async (importOriginal) => {
+vi.mock("@/db/game/actions/rename-section", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/rename-section")>();
+    await importOriginal<typeof import("@/db/game/actions/rename-section")>();
   return { renameSection: vi.fn(real.renameSection) };
 });
-vi.mock("@/db/games/actions/delete-section", async (importOriginal) => {
+vi.mock("@/db/game/actions/delete-section", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/delete-section")>();
+    await importOriginal<typeof import("@/db/game/actions/delete-section")>();
   return { deleteSection: vi.fn(real.deleteSection) };
 });
-import { renameSection } from "@/db/games/actions/rename-section";
-import { deleteSection } from "@/db/games/actions/delete-section";
-import { createSection } from "@/db/games/actions/create-section";
+import { renameSection } from "@/db/game/actions/rename-section";
+import { deleteSection } from "@/db/game/actions/delete-section";
+import { createSection } from "@/db/game/actions/create-section";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET as listSections } from "../route";

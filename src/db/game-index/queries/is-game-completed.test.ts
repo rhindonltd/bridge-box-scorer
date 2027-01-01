@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/games/queries/get-results-summary", () => ({
+vi.mock("@/db/game", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/game/queries/get-results-summary", () => ({
   getResultsSummary: vi.fn(),
 }));
 
-import { getDb } from "@/db/games";
-import { getResultsSummary } from "@/db/games/queries/get-results-summary";
+import { getDb } from "@/db/game";
+import { getResultsSummary } from "@/db/game/queries/get-results-summary";
 import { isGameCompleted } from "./is-game-completed";
 
 describe("isGameCompleted", () => {

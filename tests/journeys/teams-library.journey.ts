@@ -20,7 +20,7 @@ import { closeSeatDevices, newParticipant } from "./support";
  * What each teams movement tells its players (tables, boards and their order,
  * shared boards, score breaks) and the scoring of a library movement whose
  * rooms play in different rounds are checked without a browser in
- * src/services/teams-movement-play.int.test.ts; the movement picker in
+ * src/services/results/teams-movement-play.int.test.ts; the movement picker in
  * TeamsMovementPicker.test.tsx and its stories.
  */
 

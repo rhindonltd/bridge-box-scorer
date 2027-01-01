@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
 
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/game", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
 }));
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: vi.fn(),
 }));
-vi.mock("@/db/games/actions/record-withdrawal", () => ({
+vi.mock("@/db/game/actions/record-withdrawal", () => ({
   recordWithdrawal: vi.fn(),
 }));
-vi.mock("@/services/resolve-play-state", () => ({
+vi.mock("@/services/play/resolve-play-state", () => ({
   resolvePlayState: vi.fn(),
 }));
 vi.mock("@/socket/middleware/participant-auth", () => ({
@@ -21,11 +21,11 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { resolvePlayState } from "@/services/resolve-play-state";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { resolvePlayState } from "@/services/play/resolve-play-state";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { registerWithdrawPairHandler } from "./withdraw-pair";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";

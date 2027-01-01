@@ -14,7 +14,7 @@ It does not read the database, decide who is excluded or absent, apply director 
 
 Two separate paths use the module.
 
-**Whole-event standings (server).** `src/services/leaderboard-service.ts` reads the board and match rows and the director's decisions (`readScoringInputs`), calls `applyRulings` from `@/modules/rulings` to get a `RuledEvent`, then calls `scoreEvent`. `scoreGame` returns the whole `EventScore`; `computeLeaderboard`, `computeSectionLeaderboards` and `computeSectionLeaderboardsAsOf` ask for a scope. `scorecard-service.ts` reuses `scoreGame` for each pair's adjusted board figures. `usebio-service.ts` reuses the same run for the USEBIO file, so the file and the screen cannot disagree.
+**Whole-event standings (server).** `src/services/results/leaderboard-service.ts` reads the board and match rows and the director's decisions (`readScoringInputs`), calls `applyRulings` from `@/modules/rulings` to get a `RuledEvent`, then calls `scoreEvent`. `scoreGame` returns the whole `EventScore`; `computeLeaderboard`, `computeSectionLeaderboards` and `computeSectionLeaderboardsAsOf` ask for a scope. `scorecard-service.ts` reuses `scoreGame` for each pair's adjusted board figures. `usebio-service.ts` reuses the same run for the USEBIO file, so the file and the screen cannot disagree.
 
 **One board (client or server).** `use-scored-board.ts` (play screen) and `scorecard-service.ts` call `scoreBoard` on a single traveller. `traveller-service.ts` calls `teamRoomsImps` for the per-board teams margin. `PlayStateRouter.tsx` and `RoundResultsPage.tsx` call `teamBoardResult`.
 
@@ -341,13 +341,13 @@ The Swiss scorers import `scoreMP` and the passes from `traveller/`, and `rank` 
 
 ## Tests
 
-- Unit tests sit beside their source as `*.test.ts` and run in the `unit` project. There are no `*.int.test.ts` files in the module. Services have integration tests that go through the module (`ruling-scoring`, `matches-parity`, `teams-withdrawal-scoring`).
+- Unit tests sit beside their source as `*.test.ts` and run in the `unit-node` project. There are no `*.int.test.ts` files in the module. Services have integration tests that go through the module (`ruling-scoring`, `matches-parity`, `teams-withdrawal-scoring`).
 - Fixtures: `@/mocks/fixtures/mp-travellers` and `@/mocks/fixtures/ximp-travellers` feed the plugin tests. Other tests build rows inline. There are no stored golden captures.
 - Some tests use two helpers that live in `swiss/` ([swiss/team-match.test-helpers.ts](swiss/team-match.test-helpers.ts), [swiss/swiss-vp.test-helpers.ts](swiss/swiss-vp.test-helpers.ts)). They derive `matches` rows from board-row scenarios, because production rows come from the materialiser.
 - Run only this module:
 
   ```bash
-  npx vitest --project unit run src/modules/scoring
+  npx vitest --project unit-node run src/modules/scoring
   ```
 
 - The repo enforces 100% statements, branches, functions and lines (`npm run coverage`). The type-only files [plugins/types.ts](plugins/types.ts), [overall/scored-traveller.ts](overall/scored-traveller.ts) and [traveller/pair/common.ts](traveller/pair/common.ts) are excluded in `vitest.config.mts`. Unreachable defensive branches carry `/* v8 ignore … -- <reason> */`.

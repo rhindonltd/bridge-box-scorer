@@ -21,12 +21,12 @@ Paths are under `src/` unless they start with another top-level folder.
 | HTTP entry    | `app/api/**/route.ts`, wrapped by `lib/api/*-route.ts` | Validates, checks access (director, admin, player), calls a service, answers `success()` / `failure()`, then notifies.                        |
 | Socket entry  | `socket/handlers/<area>/`, `socket/middleware/`        | One file per event, registered by `socket/websocket.ts` (`startSocketServer`) through `handler-wrapper.ts`.                                   |
 | Notifications | `socket/broadcast/`                                    | What routes and handlers send after a write: `game:changed`, `games:changed`, director alerts and calls, timer pushes.                        |
-| Services      | `services/`                                            | The work behind an entry: read, call a module, write.                                                                                         |
+| Services      | `services/<domain>/`                                   | The work behind an entry: read, call a module, write. Shared by routes and handlers.                                                          |
 | Domain rules  | `modules/<name>/`, kernel `model/`                     | Pure bridge logic: movements, Swiss draw, seating check, play flow, rulings, scoring, results tables, file formats, timer.                    |
 | Data          | `db/<database>/{queries,actions,tables}`               | Named reads and writes per SQLite database (below).                                                                                           |
 
 The databases (`db/`): `game-index` (the list of games and their settings),
-`games` (one file per game: sections, seating, boards, results, timer state),
+`game` (one file per game: sections, seating, boards, results, timer state),
 `system` (login sessions, share codes, club, settings, credentials), `players`
 (the EBU member directory), and `movements.db`, owned by
 `modules/movement-catalog/storage/`.
@@ -60,13 +60,13 @@ in `architecture.md`.
   `app/game/[gameId]/create/` (`SetupGamePage`: event details, Tables,
   Movements, Timer, Start).
 - **Create:** `lib/client/game.ts` `createGame` → `POST app/api/games/route.ts`
-  → `services/create-game-service.ts`: the game-index row
+  → `services/setup/create-game-service.ts`: the game-index row
   (`db/game-index/actions/create-game.ts`), the game's own database
-  (`db/games/actions/create-game-db.ts`) and the creator's director session.
+  (`db/game/actions/create-game-db.ts`) and the creator's director session.
 - **Sections and tables:** `lib/client/sections.ts` → `app/api/games/[gameId]/sections/**`
-  → `db/games/actions/` (`create-section`, `split-section`,
+  → `db/game/actions/` (`create-section`, `split-section`,
   `update-section-tables`, …); the game list's table count follows
-  (`services/game-table-count.ts`).
+  (`services/setup/game-table-count.ts`).
 - **Movement choice:** `app/api/movements/**` lists what fits
   (`modules/movement-catalog`, server entry); the choice is saved per section
   by `app/api/games/[gameId]/sections/[section]/movement/route.ts`. Changing it
@@ -79,7 +79,7 @@ in `architecture.md`.
   seat, enter names); director view `app/game/[gameId]/manage/pairs|teams/`.
 - **Taking a seat:** `lib/client/seats.ts` `createParticipant` → socket
   `game:createParticipant` → `socket/handlers/game/create-participant/`
-  → `db/games/actions/create-pair-with-players.ts`. The device keeps a player
+  → `db/game/actions/create-pair-with-players.ts`. The device keeps a player
   token (`lib/client/player-token.ts`).
 - **Moving a seat:** another device (`game:createSeatTransfer`,
   `game:claimSeatTransfer`, `socket/handlers/game/seat-transfer/`), the same
@@ -97,11 +97,11 @@ in `architecture.md`.
 - **Screen:** `app/game/[gameId]/create/StartGameScreen.tsx`; the check it shows
   comes from `app/api/games/[gameId]/start-check`.
 - **Start:** `lib/client/game.ts` `startGame` → `app/api/games/[gameId]/start/route.ts`
-  → `services/start-game-service.ts`: the seat check (`modules/seating`), the
+  → `services/setup/start-game-service.ts`: the seat check (`modules/seating`), the
   plan (`modules/movement-catalog` `planMovement`, or Swiss round 1 from
-  `modules/swiss`), the board write (`services/materialize-movement.ts`,
+  `modules/swiss`), the board write (`services/setup/materialize-movement.ts`,
   `materialize-swiss-round.ts`, `materialize-swiss-teams-round.ts`, all Swiss
-  rounds through `services/append-round.ts`). The route then promotes each
+  rounds through `services/swiss/append-round.ts`). The route then promotes each
   configured timer (`services/timer/promote-timer.ts`).
 
 ### Play a board and enter the result
@@ -111,18 +111,18 @@ in `architecture.md`.
   contract entry, waiting, sit-out, results, game complete).
 - **Where the seat is:** `hooks/use-play-flow.ts` runs `playReducer`
   (`modules/play-flow`) over the seat's position, read from
-  `app/api/games/[gameId]/play-state/[seat]` → `services/resolve-play-state.ts`
-  → `services/schedule-service.ts`.
+  `app/api/games/[gameId]/play-state/[seat]` → `services/play/resolve-play-state.ts`
+  → `services/play/schedule-service.ts`.
 - **Entering a result:** `ContractWizard` → `hooks/use-play-flow.ts` → socket
   `game:submitResult` →
-  `socket/handlers/game/submit-result/` → `db/games/actions/record-result-entry.ts`,
+  `socket/handlers/game/submit-result/` → `db/game/actions/record-result-entry.ts`,
   which records this side's entry and, in the same transaction, confirms the
   board when both sides agree (`reconcileSubmissions`, `modules/play-flow`) or
   records a clash. Then `game:changed` (`entries`, `results`).
 - **Hands:** a seat enters the deal it played (`deal:submit`, sent by
   `hooks/use-play-flow.ts`) and reads a board's hands from
   `app/api/games/[gameId]/boards/[boardNumber]/deal` (who may see them:
-  `services/deal-access.ts`).
+  `services/play/deal-access.ts`).
 
 ### Results: scoring, leaderboard, travellers, scorecards
 
@@ -130,17 +130,17 @@ in `architecture.md`.
   `app/game/[gameId]/display/leaderboard/`, the scorecard
   (`play/[initialSeat]/scorecard`).
 - **Leaderboard:** `context/LeaderboardContext.tsx` → `app/api/games/[gameId]/leaderboard`
-  → `services/leaderboard-service.ts`: reads the rows and the director's
+  → `services/results/leaderboard-service.ts`: reads the rows and the director's
   decisions, `applyRulings` (`modules/rulings`), `scoreEvent`
   (`modules/scoring`); cached on the database's change counters
   (`db/data-revision.ts`). The browser lays it out with `modules/results-views`.
 - **Traveller:** `context/TravellerContext.tsx` →
   `app/api/games/[gameId]/boards/[boardNumber]/traveller` →
-  `socket/handlers/results/traveller-payload.ts` → `services/traveller-service.ts`
+  `services/results/traveller-payload.ts` → `services/results/traveller-service.ts`
   (every table's line, rulings applied, names; team-match framing).
 - **Round results and scorecards:** `app/api/games/[gameId]/round-results`
-  (`services/traveller-service.ts`), `scorecard/[seat]`
-  (`services/scorecard-service.ts`, the same scoring run as the leaderboard).
+  (`services/results/traveller-service.ts`), `scorecard/[seat]`
+  (`services/results/scorecard-service.ts`, the same scoring run as the leaderboard).
 
 ### Director rulings and corrections
 
@@ -148,7 +148,7 @@ in `architecture.md`.
   a board or match), `manage/mismatches/`.
 - **Rulings:** `manage/travellers/director-ruling.ts` → socket `traveller:*`
   (override, cancel, seats swapped, void a match, remove a teams board, mark a
-  mismatch) → `socket/handlers/results/<ruling>.handler.ts`, all through
+  mismatch) → `socket/handlers/rulings/<ruling>.handler.ts`, all through
   `director-board-ruling.ts` (director check, write, `game:changed` `results`).
 - **How rulings change scores:** `modules/rulings` rewrites the rows before
   `modules/scoring` runs; see its README.
@@ -161,14 +161,14 @@ in `architecture.md`.
 - **Draw:** `lib/client/swiss.ts` → socket `swiss:previewNextRound` /
   `swiss:drawNextRound` (teams: `swissTeams:*`) →
   `socket/handlers/swiss/draw-next-round.handler.ts` →
-  `services/draw-swiss-round-service.ts` (standings from the leaderboard, the
+  `services/swiss/draw-swiss-round-service.ts` (standings from the leaderboard, the
   draw from `modules/swiss`, boards written by `materialize-swiss-round.ts`).
   After the commit, `broadcast-after-draw-commit.ts` notifies and tells the
-  timer (`accept-draw-in-timer.ts`).
+  timer (`services/timer/accept-draw-in-timer.ts`).
 - **When the next round may be drawn:** `app/api/games/[gameId]/swiss-draw-status`
-  → `services/swiss-draw-status-service.ts` and `swiss-round-completion.ts`.
+  → `services/swiss/swiss-draw-status-service.ts` and `swiss-round-completion.ts`.
 - **Mismatches (EBU §3.5):** `app/api/games/[gameId]/mismatch-candidates`
-  → `services/detect-swiss-mismatch-service.ts`.
+  → `services/swiss/detect-swiss-mismatch-service.ts`.
 
 ### The session timer
 
@@ -180,7 +180,7 @@ in `architecture.md`.
 - **Controls:** socket `timer:start|pause|nextRound|previous|adjustTime` →
   `socket/handlers/timer/*.handler.ts` through `with-director-timer.ts`.
   Snapshots: `timer:requestState`, pushed as `timer:sync` to the section's
-  timer room (`broadcast-timer.ts`).
+  timer room (`socket/broadcast/timer-sync.ts`).
 - **Server state:** the live engines (`services/timer/engine-store.ts`) and
   their phase changes (`scheduler.ts`), on `globalThis`. Every save goes through
   `save-timer.ts`, which puts the timer back to what is saved if the save fails.
@@ -220,12 +220,12 @@ in `architecture.md`.
 - **Screens:** `app/game/[gameId]/manage/finalise/`, `app/game/[gameId]/export/`
   (and `app/export/` to pick a finalised game).
 - **Finalise:** `app/api/games/[gameId]/finalise-check` and `finalise` →
-  `services/finalise-game-service.ts`; the route pauses running timers.
+  `services/export/finalise-game-service.ts`; the route pauses running timers.
 - **Files and uploads:** USEBIO (`app/api/games/[gameId]/usebio` →
-  `services/usebio-service.ts` → `modules/interchange/usebio`), PBN
-  (`pbn` → `services/pbn-service.ts` → `modules/interchange`), BridgeWebs
-  (`bridgewebs/upload` → `services/bridgewebs-upload-service.ts` →
-  `lib/bridgewebs/`), EBU (`ebu/upload` → `services/ebu-upload-service.ts` →
+  `services/export/usebio-service.ts` → `modules/interchange/usebio`), PBN
+  (`pbn` → `services/export/pbn-service.ts` → `modules/interchange`), BridgeWebs
+  (`bridgewebs/upload` → `services/export/bridgewebs-upload-service.ts` →
+  `lib/bridgewebs/`), EBU (`ebu/upload` → `services/export/ebu-upload-service.ts` →
   `lib/ebu/`).
 - **Deals for the whole set:** `app/game/[gameId]/manage/deals/` (enter them,
   or import a PBN file, parsed in the browser by `modules/interchange`) →
@@ -256,12 +256,13 @@ Each handler file registers one event. Areas map to folders under
 | `game:setParticipantStanding`, `game:setSeatExpectedLate`, `game:withdrawPair`                             | `game/set-participant-standing/`, `game/set-seat-expected-late/`, `game/withdraw-pair/` |
 | `game:submitResult`, `game:withdrawSubmission`                                                             | `game/submit-result/`, `game/withdraw-submission/`                                      |
 | `game:callDirector`, `director:answerCall`, `director:watch`                                               | `game/call-director/`, `director/`                                                      |
-| `traveller:*` (rulings), `deal:*`                                                                          | `results/`                                                                              |
+| `traveller:*` (rulings)                                                                                    | `rulings/`                                                                              |
+| `deal:*`                                                                                                   | `deals/`                                                                                |
 | `swiss:*`, `swissTeams:*`                                                                                  | `swiss/`                                                                                |
 | `timer:*`                                                                                                  | `timer/`                                                                                |
 
 Sent by the server: `game:changed` and `games:changed` (`socket/broadcast/game-changed.ts`),
-`timer:sync` and `timer:cleared` (`socket/handlers/timer/broadcast-timer.ts`),
+`timer:sync` and `timer:cleared` (`socket/broadcast/timer-sync.ts`),
 `game:seatTakenOver`, `game:seatRenumbered`, `game:seatEvicted`,
 `game:directorCallAnswered`, `director:alert`. The names are in
 `socket/socket-events.ts`; rooms in `socket/rooms.ts`.

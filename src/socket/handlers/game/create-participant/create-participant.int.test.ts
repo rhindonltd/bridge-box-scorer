@@ -7,11 +7,11 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock(
-  "@/db/games/actions/create-pair-with-players",
+  "@/db/game/actions/create-pair-with-players",
   async (importOriginal) => {
     const real =
       await importOriginal<
-        typeof import("@/db/games/actions/create-pair-with-players")
+        typeof import("@/db/game/actions/create-pair-with-players")
       >();
     return {
       ...real,
@@ -19,9 +19,9 @@ vi.mock(
     };
   },
 );
-import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { closeDb, gameDbFile, requireGameDb } from "@/db/games";
-import { findPairs } from "@/db/games/queries/find-pairs";
+import { createPairWithPlayers } from "@/db/game/actions/create-pair-with-players";
+import { closeDb, gameDbFile, requireGameDb } from "@/db/game";
+import { findPairs } from "@/db/game/queries/find-pairs";
 import { SocketEvents } from "@/socket/socket-events";
 import { startRealStack, type RealStack } from "@/socket/test/real-stack";
 import { emitWithAck, waitForEvent } from "@/socket/test/socket-helpers";

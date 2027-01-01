@@ -167,15 +167,17 @@ beforeAll(async () => {
   const groups = await Promise.all([
     import("@/socket/handlers/game/game.handlers"),
     import("@/socket/handlers/timer/timer.handlers"),
-    import("@/socket/handlers/results/results.handlers"),
+    import("@/socket/handlers/rulings/rulings.handlers"),
     import("@/socket/handlers/swiss/swiss.handlers"),
     import("@/socket/handlers/director/director.handlers"),
+    import("@/socket/handlers/deals/deals.handlers"),
   ]);
   groups[0].registerGameHandlers(stub.socket as never, io as never);
   groups[1].registerTimerHandlers(stub.socket as never, io as never);
-  groups[2].registerResultsHandlers(stub.socket as never, io as never);
+  groups[2].registerRulingHandlers(stub.socket as never, io as never);
   groups[3].registerSwissHandlers(stub.socket as never, io as never);
   groups[4].registerDirectorHandlers(stub.socket as never, io as never);
+  groups[5].registerDealHandlers(stub.socket as never, io as never);
 });
 
 afterAll(() => cleanUp());

@@ -1,16 +1,16 @@
 import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import {
   recordResultEntry,
   type EntryOutcome,
-} from "@/db/games/actions/record-result-entry";
+} from "@/db/game/actions/record-result-entry";
 import { BoardOutcome } from "@/model/score";
 import type { Card } from "@/model/common";
 import { parseSeat, PairSeat } from "@/model/participants";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
-import { getBoardState } from "@/db/games/queries/get-board-state";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
+import { getBoardState } from "@/db/game/queries/get-board-state";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import {
   registerHandler,

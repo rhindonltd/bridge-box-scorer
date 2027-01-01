@@ -2,7 +2,7 @@ import { withGameRoute } from "@/lib/api/game-route";
 import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { validatePlayerToken } from "@/services/security/validate-player-token";
-import { buildPairScorecard } from "@/services/scorecard-service";
+import { buildPairScorecard } from "@/services/results/scorecard-service";
 
 /**
  * GET /api/games/[gameId]/scorecard/[seat] — the personal scorecard of the pair

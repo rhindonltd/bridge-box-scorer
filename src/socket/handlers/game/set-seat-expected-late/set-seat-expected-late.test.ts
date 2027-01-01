@@ -7,7 +7,7 @@ import { SocketEvents } from "@/socket/socket-events";
 
 // ---- mocks ----
 
-vi.mock("@/db/games/queries/expected-late-seats", () => ({
+vi.mock("@/db/game/queries/expected-late-seats", () => ({
   addExpectedLateSeat: vi.fn(),
   removeExpectedLateSeat: vi.fn(),
 }));
@@ -20,17 +20,17 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
 import {
   addExpectedLateSeat,
   removeExpectedLateSeat,
-} from "@/db/games/queries/expected-late-seats";
+} from "@/db/game/queries/expected-late-seats";
 import { assertDirector } from "@/socket/middleware/director-auth";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { registerSetSeatExpectedLateHandler } from "./set-seat-expected-late";
 
 function makeSocket() {

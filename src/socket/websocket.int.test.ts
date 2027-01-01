@@ -1,5 +1,6 @@
 /**
- * The Socket.IO bootstrap (`startSocketServer`, `getIO`, `closeSocketServer`)
+ * The Socket.IO bootstrap (`startSocketServer`, `closeSocketServer`, and the
+ * shared server it records for `getIO`)
  * on a real HTTP server and a real client, as `server.ts` uses it.
  */
 import { EventEmitter } from "node:events";
@@ -7,11 +8,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { io as Client, type Socket as ClientSocket } from "socket.io-client";
-import {
-  closeSocketServer,
-  getIO,
-  startSocketServer,
-} from "@/socket/websocket";
+import { closeSocketServer, startSocketServer } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import { SocketEvents } from "@/socket/socket-events";
 import { emitWithAck, waitForEvent } from "@/socket/test/socket-helpers";
 

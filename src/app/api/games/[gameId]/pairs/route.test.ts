@@ -10,20 +10,20 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/record-withdrawal", async (importOriginal) => {
+vi.mock("@/db/game/actions/record-withdrawal", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/record-withdrawal")
+      typeof import("@/db/game/actions/record-withdrawal")
     >();
   return { recordWithdrawal: vi.fn(real.recordWithdrawal) };
 });
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
 
-import { confirmBoardResult } from "@/db/games/actions/set-board-result";
+import { confirmBoardResult } from "@/db/game/actions/set-board-result";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { requireGameDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { requireGameDb } from "@/db/game";
+import { boards } from "@/db/game/tables/boards";
+import { seatOccupancy } from "@/db/game/tables/seat-occupancy";
 import { getDb as getGameIndexDb } from "@/db/game-index";
 import { games } from "@/db/game-index/schema";
 import { eq } from "drizzle-orm";
@@ -327,8 +327,8 @@ describe("PATCH /api/games/[gameId]/pairs", () => {
     // The row goes after the event-type check and before the game is re-read.
     vi.mocked(recordWithdrawal).mockImplementationOnce(async (...args) => {
       const result = await vi
-        .importActual<typeof import("@/db/games/actions/record-withdrawal")>(
-          "@/db/games/actions/record-withdrawal",
+        .importActual<typeof import("@/db/game/actions/record-withdrawal")>(
+          "@/db/game/actions/record-withdrawal",
         )
         .then((real) => real.recordWithdrawal(...args));
       getGameIndexDb().delete(games).where(eq(games.gameId, gameId)).run();

@@ -4,7 +4,7 @@ import { SocketEvents } from "@/socket/socket-events";
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/game", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
 }));
@@ -16,7 +16,7 @@ vi.mock("@/socket/broadcast/director-calls", () => ({
 }));
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { locateCaller } from "@/services/call-director/locate-caller";
 import { callDirector } from "@/socket/broadcast/director-calls";

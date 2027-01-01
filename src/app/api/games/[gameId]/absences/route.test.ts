@@ -9,21 +9,21 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/set-absence-treatment", async (importOriginal) => {
+vi.mock("@/db/game/actions/set-absence-treatment", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/set-absence-treatment")
+      typeof import("@/db/game/actions/set-absence-treatment")
     >();
   return { setAbsenceTreatment: vi.fn(real.setAbsenceTreatment) };
 });
-import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
+import { setAbsenceTreatment } from "@/db/game/actions/set-absence-treatment";
 
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { addExpectedLateSeat } from "@/db/game/queries/expected-late-seats";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { requireGameDb } from "@/db/games";
-import { expectedLateSeats } from "@/db/games/tables/expected-late-seats";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { requireGameDb } from "@/db/game";
+import { expectedLateSeats } from "@/db/game/tables/expected-late-seats";
+import { seatOccupancy } from "@/db/game/tables/seat-occupancy";
 import { eq } from "drizzle-orm";
 import type { PairSeat } from "@/model/participants";
 

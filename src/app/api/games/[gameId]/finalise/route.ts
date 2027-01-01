@@ -1,7 +1,7 @@
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { checkFinalise } from "@/services/finalise-game-service";
+import { checkFinalise } from "@/services/export/finalise-game-service";
 import {
   finaliseGame,
   reopenGame,
@@ -12,8 +12,8 @@ import {
 } from "@/socket/broadcast/game-changed";
 import { failure } from "@/lib/api/failure";
 import { pauseGameTimers } from "@/services/timer/pause-game-timers";
-import { getIO } from "@/socket/websocket";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { getIO } from "@/socket/io";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 
 /**
  * POST /api/games/[gameId]/finalise — finalise a game (director-only).

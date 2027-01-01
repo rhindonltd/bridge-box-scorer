@@ -1,6 +1,6 @@
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
-import { readSwissDrawStatus } from "@/services/swiss-draw-status-service";
+import { readSwissDrawStatus } from "@/services/swiss/swiss-draw-status-service";
 /**
  * GET /api/games/[gameId]/swiss-draw-status — whether each Swiss section's next
  * round can be drawn now (director-only). Director screens read it to prompt

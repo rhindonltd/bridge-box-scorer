@@ -1,5 +1,5 @@
 import "server-only";
-import { clearTimerState } from "@/db/games/actions/clear-timer-state";
+import { clearTimerState } from "@/db/game/actions/clear-timer-state";
 import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import type { SectionLetter } from "@/model/participants";

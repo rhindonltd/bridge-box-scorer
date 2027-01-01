@@ -2,11 +2,11 @@ import { Server, Socket } from "socket.io";
 import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { resolvePlayState } from "@/services/resolve-play-state";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { resolvePlayState } from "@/services/play/resolve-play-state";
 import type { PairSeat } from "@/model/participants";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import {

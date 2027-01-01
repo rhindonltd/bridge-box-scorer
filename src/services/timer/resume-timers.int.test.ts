@@ -21,7 +21,7 @@ describe("resumeTimersAtStartup (real games db)", () => {
     await harness.setup();
     // Listed in the game index, and started: its boards are written.
     await indexGame(harness.gameId);
-    const { requireGameDb } = await import("@/db/games");
+    const { requireGameDb } = await import("@/db/game");
     const { createBoard } = await import("@/db/test/create-board");
     seedFixtureMatch(requireGameDb(harness.gameId));
     await createBoard(
@@ -66,9 +66,9 @@ describe("resumeTimersAtStartup (real games db)", () => {
 
   it("re-arms a section with time left and pauses one that ran out", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { scheduleGame } = await import("@/services/timer/scheduler");
     const { resumeTimersAtStartup } =
       await import("@/services/timer/resume-timers");

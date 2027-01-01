@@ -5,10 +5,10 @@ import { withGameRoute } from "@/lib/api/game-route";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { createSection } from "@/db/games/actions/create-section";
-import { findSections } from "@/db/games/queries/find-sections";
+import { createSection } from "@/db/game/actions/create-section";
+import { findSections } from "@/db/game/queries/find-sections";
 import { parseSelectedMovement } from "@/model/selected-movement";
-import { syncGameTableCount } from "@/services/game-table-count";
+import { syncGameTableCount } from "@/services/setup/game-table-count";
 
 /**
  * GET /api/games/[gameId]/sections — list the game's sections with each

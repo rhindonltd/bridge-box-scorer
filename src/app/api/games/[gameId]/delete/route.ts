@@ -1,5 +1,5 @@
 import { deleteBridgeGame } from "@/db/game-index/actions/delete-game";
-import { removeGameDb } from "@/db/games/actions/remove-game-db";
+import { removeGameDb } from "@/db/game/actions/remove-game-db";
 import { deleteDirectorSessionsForGame } from "@/db/system/actions/purge-login-sessions";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";

@@ -2,8 +2,8 @@ import { withGameRoute } from "@/lib/api/game-route";
 import { successWithETag } from "@/lib/api/etag";
 import { failure } from "@/lib/api/failure";
 import { identifyParticipant } from "@/lib/api/participant-access";
-import { getDealHands } from "@/db/games/queries/get-deal";
-import { hasPairPlayedBoard } from "@/services/deal-access";
+import { getDealHands } from "@/db/game/queries/get-deal";
+import { hasPairPlayedBoard } from "@/services/play/deal-access";
 
 /**
  * GET /api/games/[gameId]/boards/[boardNumber]/deal — the four hands of a

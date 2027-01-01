@@ -6,9 +6,9 @@ import {
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { findGameRoster } from "@/db/games/queries/find-game-roster";
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { resolvePlayState } from "@/services/resolve-play-state";
+import { findGameRoster } from "@/db/game/queries/find-game-roster";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { resolvePlayState } from "@/services/play/resolve-play-state";
 import type { PairSeat } from "@/model/participants";
 import { failure } from "@/lib/api/failure";
 import { usesPairsAbsenceRules } from "@/model/event-format";

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Server } from "socket.io";
-import { getIO } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents, type GameChanged } from "@/socket/socket-events";
 

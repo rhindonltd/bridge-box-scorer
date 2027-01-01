@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PillToggle } from "@/components/common/PillToggle";
 import { errorMessage } from "@/lib/client/error-message";
-import type { AbsentPair } from "@/db/games/queries/find-absent-pairs";
+import type { AbsentPair } from "@/db/game/queries/find-absent-pairs";
 import type { AbsenceTreatment } from "@/model/absence";
 
 /**

@@ -1,5 +1,5 @@
-import type { AbsentPair } from "@/db/games/queries/find-absent-pairs";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { AbsentPair } from "@/db/game/queries/find-absent-pairs";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 
 /** One section's worth of roster entries. */
 export interface SectionGroup {

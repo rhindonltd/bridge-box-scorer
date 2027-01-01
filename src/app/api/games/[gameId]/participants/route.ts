@@ -1,4 +1,4 @@
-import { findPairs } from "@/db/games/queries/find-pairs";
+import { findPairs } from "@/db/game/queries/find-pairs";
 import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
 

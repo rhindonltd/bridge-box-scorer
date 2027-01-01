@@ -23,7 +23,7 @@ import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeD
 import { swrKeys } from "@/swr/swr-keys";
 import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { FullScreenSpinner } from "@/components/common/Spinner";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 import type { BridgeGame } from "@/db/game-index/schema";
 import type { AbsenceTreatment } from "@/model/absence";
 

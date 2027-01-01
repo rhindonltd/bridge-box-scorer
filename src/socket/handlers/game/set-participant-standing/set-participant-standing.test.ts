@@ -7,7 +7,7 @@ import { SocketEvents } from "@/socket/socket-events";
 
 // ---- mocks ----
 
-vi.mock("@/db/games/actions/withdraw-participant", () => ({
+vi.mock("@/db/game/actions/withdraw-participant", () => ({
   withdrawParticipant: vi.fn(),
 }));
 
@@ -19,14 +19,14 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
-import { withdrawParticipant } from "@/db/games/actions/withdraw-participant";
+import { withdrawParticipant } from "@/db/game/actions/withdraw-participant";
 import { assertDirector } from "@/socket/middleware/director-auth";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { registerSetParticipantStandingHandler } from "./set-participant-standing";
 
 function makeSocket() {

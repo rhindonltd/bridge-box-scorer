@@ -9,14 +9,14 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/update-section-tables", async (importOriginal) => {
+vi.mock("@/db/game/actions/update-section-tables", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/update-section-tables")
+      typeof import("@/db/game/actions/update-section-tables")
     >();
   return { updateSectionTables: vi.fn(real.updateSectionTables) };
 });
-import { updateSectionTables } from "@/db/games/actions/update-section-tables";
+import { updateSectionTables } from "@/db/game/actions/update-section-tables";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET as listSections } from "../../route";

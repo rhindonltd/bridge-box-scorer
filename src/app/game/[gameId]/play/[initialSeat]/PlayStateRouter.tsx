@@ -9,7 +9,7 @@ import { RoundInfoPage } from "@/app/game/[gameId]/play/[initialSeat]/RoundInfoP
 import { GameComplete } from "@/app/game/[gameId]/play/[initialSeat]/GameComplete";
 import { EnterDealsPage } from "@/app/game/[gameId]/play/[initialSeat]/EnterDealsPage";
 import { ScoringType, GameType } from "@/model/game-types";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import { SitOutPage } from "@/app/game/[gameId]/play/[initialSeat]/SitOutPage";
 import { usePlayFlow } from "@/hooks/use-play-flow";
 import {

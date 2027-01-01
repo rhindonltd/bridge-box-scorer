@@ -5,8 +5,8 @@ import {
   startTestGame,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { materializeSwissRound } from "@/services/swiss/materialize-swiss-round";
 import { GET } from "./route";
 
 function get(gameId: string, token?: string) {

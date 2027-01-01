@@ -1,11 +1,11 @@
 import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import {
   addExpectedLateSeat,
   removeExpectedLateSeat,
-} from "@/db/games/queries/expected-late-seats";
+} from "@/db/game/queries/expected-late-seats";
 import { assertDirector } from "@/socket/middleware/director-auth";
 import {
   registerHandler,

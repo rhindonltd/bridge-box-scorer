@@ -170,7 +170,7 @@ One row per committed match in a round, for every movement; every board gains a
 `matchId`. (Shape, not final DDL.)
 
 ```ts
-// src/db/games/tables/matches.ts
+// src/db/game/tables/matches.ts
 export const matches = sqliteTable(
   "matches",
   {
@@ -221,7 +221,7 @@ export const matches = sqliteTable(
 And on `boards`:
 
 ```ts
-// src/db/games/tables/boards.ts (added)
+// src/db/game/tables/boards.ts (added)
 matchId: integer("match_id").notNull().references(() => matches.id),
 ```
 
@@ -246,15 +246,15 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.1 Write path — NEWLY COUPLED (cheap; structure already in hand)
 
-- `src/services/materialize-movement.ts` (`buildSectionRows`) — now also emits a
+- `src/services/setup/materialize-movement.ts` (`buildSectionRows`) — now also emits a
   `matches` row per table-round (kind `PAIRS`, `scoredAsUnit:false` for a
   matchpoint/XIMP pairs game) and stamps `matchId` on each board row. The
   seating is already in hand per table-round; this is a mechanical addition.
-- `src/services/draw-swiss-round-service.ts` (`commitNextSwissRound`) — writes
+- `src/services/swiss/draw-swiss-round-service.ts` (`commitNextSwissRound`) — writes
   `matches` rows (PAIRS/HALF_MATCH/BYE, `scoredAsUnit:true`) + `matchId` on
   boards, in the same transaction. Already has `seating`, `sitOutPairId`,
   `halfMatch`.
-- `src/services/draw-swiss-teams-round-service.ts` /
+- `src/services/swiss/draw-swiss-teams-round-service.ts` /
   `materialize-swiss-teams-round.ts` — writes `matches` rows (TEAMS / TRIPLE
   comparisons / BYE) + `matchId`. Already has `matches`, `byeTeamId`, `triple`.
 - Fixed teams movements (American Whist Teams and the teams library) — write
@@ -279,7 +279,7 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
   `swiss-teams-committed.ts` — `playedOpponents` / `hadBye` / `hadHalfMatch` /
   `hadTriple` and the committed-opponent readers become `SELECT`s over
   `matches`. The duplicated anchor heuristic is deleted.
-- `src/services/traveller-service.ts` — **both** reducers simplify:
+- `src/services/results/traveller-service.ts` — **both** reducers simplify:
   `buildTeamTravellerMatches` is **deleted** (teams framing reads `matches`), and
   `getBoardInstances` joins each board to its match for the per-table pairing +
   participants rather than parsing seats. Pairs and teams share one path.
@@ -290,13 +290,13 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.3 Match-level rulings — SIMPLIFIED (storage moves off boards)
 
-- `src/db/games/actions/set-board-result.ts` — `voidTeamsMatch`,
+- `src/db/game/actions/set-board-result.ts` — `voidTeamsMatch`,
   `voidPairsMatch`, `markMismatch` stop stamping tokens across every board row;
   they write/clear `matches.ruling` on the one match row. Home-relative side
   inversion and the dedup-across-rows chore disappear. **New headroom:** a
   whole-table arrow-switch / cancel becomes a single match-level ruling instead
   of a sweep over board rows (§2.3).
-- `src/db/games/types/board-status.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
+- `src/db/game/types/board-status.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
   statuses and the `boards.matchRuling` column are removed. The board's own
   result + ordinary statuses (`CONFIRMED`, `OVERRIDDEN`, `CANCELLED`, `SIT_OUT`,
   `HALF_AVERAGE`, `NOT_PLAYED`) stay.
@@ -305,7 +305,7 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.4 Live-update layer — NEWLY COUPLED
 
-- `src/socket/handlers/results/traveller-payload.ts` — today a ruling change
+- `src/services/results/traveller-payload.ts` — today a ruling change
   rides on a board-row change, so the existing per-board broadcast already
   revalidates. With rulings on `matches`, the ruling handlers must invoke
   `broadcastResultsChanged` (or a match-aware variant) on a **match-row** change,

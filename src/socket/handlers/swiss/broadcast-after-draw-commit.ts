@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import type { SectionLetter } from "@/model/participants";
 
 /**
@@ -27,7 +28,7 @@ export async function broadcastAfterDrawCommit(
   round: number,
 ): Promise<void> {
   notifyGameChanged(gameId, ["game", "results"], io);
-  await acceptDrawInTimer(io, gameId, section, round);
+  await acceptDrawInTimer(gameId, section, round, makeTimerBroadcaster(io));
 }
 
 /**

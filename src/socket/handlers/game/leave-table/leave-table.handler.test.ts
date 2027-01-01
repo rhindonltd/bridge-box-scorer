@@ -4,10 +4,10 @@ import { SocketEvents } from "@/socket/socket-events";
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: vi.fn(),
 }));
-vi.mock("@/db/games/actions/delete-participant", () => ({
+vi.mock("@/db/game/actions/delete-participant", () => ({
   deleteParticipant: vi.fn(),
 }));
 vi.mock("@/socket/broadcast/game-changed", () => ({
@@ -15,8 +15,8 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
 }));
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerLeaveTableHandler } from "./leave-table.handler";
 

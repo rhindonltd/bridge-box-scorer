@@ -4,7 +4,7 @@ import { directorFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { useLiveGameData } from "@/hooks/use-live-game-data";
 const TOPICS = ["game", "results"] as const;
-import type { ResultsSummary } from "@/db/games/queries/get-results-summary";
+import type { ResultsSummary } from "@/db/game/queries/get-results-summary";
 
 /**
  * Whether every playable board in a game has a final result recorded.

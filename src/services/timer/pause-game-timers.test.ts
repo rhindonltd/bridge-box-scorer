@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/db/games/queries/find-timer-state", () => ({
+vi.mock("@/db/game/queries/find-timer-state", () => ({
   findAllTimerStates: vi.fn(),
   findTimerState: vi.fn(async () => null),
 }));
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(async () => undefined),
 }));
 vi.mock("@/services/timer/scheduler", () => ({
@@ -13,8 +13,8 @@ vi.mock("@/services/timer/scheduler", () => ({
 const mockLog = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock("@/lib/log", () => ({ logger: mockLog }));
 
-import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { findAllTimerStates } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import {

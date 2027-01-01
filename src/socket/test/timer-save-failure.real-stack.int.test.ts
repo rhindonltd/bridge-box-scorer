@@ -15,15 +15,15 @@
  *   change that failed.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { clearSectionTimer } from "@/services/timer/clear-section-timer";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
 import { pauseGameTimers } from "@/services/timer/pause-game-timers";
 import { applyTimerRoundCount } from "@/services/timer/apply-round-count";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
-import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import { SocketEvents } from "@/socket/socket-events";
 import { recordEvents, sleep } from "@/socket/test/socket-helpers";
 import {
@@ -245,13 +245,23 @@ describe("a timer change that cannot be saved (real stack)", () => {
       failTimerSaves(t.gameId);
 
       // The draw is committed elsewhere; the timer's record of it fails.
-      await acceptDrawInTimer(t.stack.io, t.gameId, "A", 2);
+      await acceptDrawInTimer(
+        t.gameId,
+        "A",
+        2,
+        makeTimerBroadcaster(t.stack.io),
+      );
 
       expect(await t.saved()).toEqual(waiting);
       await expectDevicesShow(waiting);
 
       allowTimerSaves(t.gameId);
-      await acceptDrawInTimer(t.stack.io, t.gameId, "A", 2);
+      await acceptDrawInTimer(
+        t.gameId,
+        "A",
+        2,
+        makeTimerBroadcaster(t.stack.io),
+      );
       expect(await t.saved()).toMatchObject({
         phase: "move",
         round: 2,

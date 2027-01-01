@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import DirectorTableControls, {
   type DirectorTable,
 } from "./DirectorTableControls";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import type { Seat } from "@/model/participants";
 
 function player(firstName: string): Player {

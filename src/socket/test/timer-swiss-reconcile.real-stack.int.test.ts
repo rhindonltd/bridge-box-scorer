@@ -23,8 +23,8 @@ import { clearEngine } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { clearSectionTimer } from "@/services/timer/clear-section-timer";
 import { resumeTimersAtStartup } from "@/services/timer/resume-timers";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
-import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import { SocketEvents } from "@/socket/socket-events";
 import { emitWithAck, recordEvents, sleep } from "@/socket/test/socket-helpers";
 import {
@@ -198,7 +198,7 @@ describe("a Swiss timer recovering a draw it missed (real stack)", () => {
     // Everything that reconciles, again: Start, the draw told to the timer
     // again, and a restart.
     await t.command(SocketEvents.START_TIMER);
-    await acceptDrawInTimer(t.stack.io, t.gameId, "A", 2);
+    await acceptDrawInTimer(t.gameId, "A", 2, makeTimerBroadcaster(t.stack.io));
     await restart();
 
     expect(await t.saved()).toEqual(started);

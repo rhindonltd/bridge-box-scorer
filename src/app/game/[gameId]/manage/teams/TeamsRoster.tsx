@@ -12,7 +12,7 @@ import { swrKeys } from "@/swr/swr-keys";
 import { useSections } from "@/hooks/use-sections";
 import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { FullScreenSpinner } from "@/components/common/Spinner";
-import type { TeamRosterEntry } from "@/db/games/queries/find-teams-roster";
+import type { TeamRosterEntry } from "@/db/game/queries/find-teams-roster";
 
 /**
  * Container for the director's "Teams" roster: loads every team's standing and

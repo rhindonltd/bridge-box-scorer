@@ -4,7 +4,7 @@ vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
-vi.mock("@/services/draw-swiss-teams-round-service", () => ({
+vi.mock("@/services/swiss/draw-swiss-teams-round-service", () => ({
   previewNextSwissTeamsRound: vi.fn(),
   commitNextSwissTeamsRound: vi.fn(),
 }));
@@ -17,7 +17,7 @@ vi.mock("@/socket/broadcast/game-changed", () => ({
   notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/socket/handlers/swiss/accept-draw-in-timer", () => ({
+vi.mock("@/services/timer/accept-draw-in-timer", () => ({
   acceptDrawInTimer: vi.fn(),
 }));
 
@@ -25,9 +25,9 @@ import { validateDirectorToken } from "@/services/security/validate-director-tok
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "@/services/draw-swiss-teams-round-service";
+} from "@/services/swiss/draw-swiss-teams-round-service";
 import { notifyGameChanged } from "@/socket/broadcast/game-changed";
-import { acceptDrawInTimer } from "@/socket/handlers/swiss/accept-draw-in-timer";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import {
   registerDrawNextTeamsRoundHandler,
   registerPreviewNextTeamsRoundHandler,
@@ -245,7 +245,12 @@ describe("registerDrawNextTeamsRoundHandler (commit)", () => {
       io,
     );
     // The newly-drawn round's clock is resumed for the section.
-    expect(acceptDrawInTimer).toHaveBeenCalledWith(io, "g1", "A", 2);
+    expect(acceptDrawInTimer).toHaveBeenCalledWith(
+      "g1",
+      "A",
+      2,
+      expect.any(Function),
+    );
     expect(ack).toHaveBeenCalledWith({
       success: true,
       data: { roundNumber: 2 },

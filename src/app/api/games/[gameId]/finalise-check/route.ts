@@ -1,4 +1,4 @@
-import { checkFinalise } from "@/services/finalise-game-service";
+import { checkFinalise } from "@/services/export/finalise-game-service";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 

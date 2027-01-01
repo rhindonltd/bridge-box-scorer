@@ -1,7 +1,7 @@
-import { getDb } from "@/db/games";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { findSections } from "@/db/games/queries/find-sections";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { getDb } from "@/db/game";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { findSections } from "@/db/game/queries/find-sections";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { parseSeat } from "@/model/participants";
 import { validatePlayerToken } from "@/services/security/validate-player-token";

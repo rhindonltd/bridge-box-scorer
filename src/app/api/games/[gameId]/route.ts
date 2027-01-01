@@ -10,9 +10,9 @@ import {
   changesStructure,
   updateEventDetails,
 } from "@/db/game-index/actions/update-event-details";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { failure } from "@/lib/api/failure";
-import { clearSectionMovements } from "@/services/clear-section-movements";
+import { clearSectionMovements } from "@/services/setup/clear-section-movements";
 import { resetTimerIfMovementChanged } from "@/socket/broadcast/reset-timer-if-movement-changed";
 import {
   GameTypes,

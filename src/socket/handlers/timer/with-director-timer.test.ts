@@ -8,10 +8,10 @@ vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(() => true),
 }));
 // No saved timers: the store serves only engines a test puts in it.
-vi.mock("@/db/games/queries/find-timer-state", () => ({
+vi.mock("@/db/game/queries/find-timer-state", () => ({
   findTimerState: vi.fn(async () => null),
 }));
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(async () => undefined),
 }));
 vi.mock("@/services/timer/scheduler", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/services/timer/scheduler", () => ({
 
 import { BridgeTimerEngine, buildConfiguredTimerState } from "@/modules/timer";
 import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { HandlerError } from "@/socket/handlers/handler-wrapper";
 import { makeDirectorTimerRunner } from "./with-director-timer";

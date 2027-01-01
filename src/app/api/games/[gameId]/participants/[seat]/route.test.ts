@@ -9,19 +9,19 @@ import {
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/delete-participant", async (importOriginal) => {
+vi.mock("@/db/game/actions/delete-participant", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/delete-participant")
+      typeof import("@/db/game/actions/delete-participant")
     >();
   return { deleteParticipant: vi.fn(real.deleteParticipant) };
 });
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { requireGameDb } from "@/db/games";
-import { players } from "@/db/games/tables/players";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { requireGameDb } from "@/db/game";
+import { players } from "@/db/game/tables/players";
 import { POST as startGame } from "@/app/api/games/[gameId]/start/route";
 import { DELETE } from "./route";
 

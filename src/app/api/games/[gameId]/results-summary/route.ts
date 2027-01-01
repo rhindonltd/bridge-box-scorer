@@ -1,4 +1,4 @@
-import { getResultsSummary } from "@/db/games/queries/get-results-summary";
+import { getResultsSummary } from "@/db/game/queries/get-results-summary";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 

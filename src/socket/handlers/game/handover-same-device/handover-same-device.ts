@@ -2,8 +2,8 @@ import { Server, Socket } from "socket.io";
 import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
+import { getDb } from "@/db/game";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 import type { PairSeat } from "@/model/participants";
 import { assertPlayer } from "@/socket/middleware/participant-auth";

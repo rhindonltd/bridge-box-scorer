@@ -3,7 +3,7 @@
 import { useState } from "react";
 import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 import Button from "@/components/common/Button";
 
 export interface HandoverPlayersPageProps {

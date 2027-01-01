@@ -5,8 +5,8 @@ import {
   startTestGame,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { buildPairScorecard } from "@/services/scorecard-service";
-import { requireGameDb } from "@/db/games";
+import { buildPairScorecard } from "@/services/results/scorecard-service";
+import { requireGameDb } from "@/db/game";
 import { GET } from "./route";
 
 function get(

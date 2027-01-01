@@ -15,30 +15,30 @@
 import { randomUUID } from "node:crypto";
 
 import { createBridgeGame } from "@/db/game-index/actions/create-game";
-import { createGameDb } from "@/db/games/actions/create-game-db";
+import { createGameDb } from "@/db/game/actions/create-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { setSelectedMovement } from "@/db/game-index/actions/set-selected-movement";
-import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
-import { startGame } from "@/services/start-game-service";
-import { confirmBoardResult } from "@/db/games/actions/set-board-result";
-import { createSection } from "@/db/games/actions/create-section";
-import { recordLateArrival } from "@/db/games/actions/record-late-arrival";
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
-import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
-import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { createPairWithPlayers } from "@/db/game/actions/create-pair-with-players";
+import { startGame } from "@/services/setup/start-game-service";
+import { confirmBoardResult } from "@/db/game/actions/set-board-result";
+import { createSection } from "@/db/game/actions/create-section";
+import { recordLateArrival } from "@/db/game/actions/record-late-arrival";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
+import { setAbsenceTreatment } from "@/db/game/actions/set-absence-treatment";
+import { addExpectedLateSeat } from "@/db/game/queries/expected-late-seats";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { updateCombinedRanking } from "@/db/game-index/actions/update-combined-ranking";
 import { buildConfiguredTimerState } from "@/modules/timer";
-import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
+import { findParticipantSecret } from "@/db/game/queries/find-participant-secret";
 import {
   listPairMovements,
   listTeamMovements,
 } from "@/modules/movement-catalog/server";
 import { recommendMovements } from "@/modules/movement-catalog";
-import { requireGameDb } from "@/db/games";
-import { boards } from "@/db/games/tables/boards";
+import { requireGameDb } from "@/db/game";
+import { boards } from "@/db/game/tables/boards";
 import { and, eq, isNotNull, max, or } from "drizzle-orm";
 import {
   parseScenarioArgs,

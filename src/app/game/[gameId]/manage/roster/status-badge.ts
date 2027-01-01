@@ -1,4 +1,4 @@
-import type { RosterStatus } from "@/db/games/queries/find-game-roster";
+import type { RosterStatus } from "@/db/game/queries/find-game-roster";
 
 /**
  * The badge label and colour for each roster status, including the green

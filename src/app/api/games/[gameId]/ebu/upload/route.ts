@@ -2,7 +2,7 @@ import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
-import { uploadResultsToEbu } from "@/services/ebu-upload-service";
+import { uploadResultsToEbu } from "@/services/export/ebu-upload-service";
 import { failure } from "@/lib/api/failure";
 
 /**

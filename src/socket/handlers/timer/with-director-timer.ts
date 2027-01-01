@@ -1,12 +1,12 @@
 import { Server } from "socket.io";
 import { BridgeTimerEngine } from "@/modules/timer";
 import { getEngine, isCurrentEngine } from "@/services/timer/engine-store";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { scheduleGame, cancelGameSchedule } from "@/services/timer/scheduler";
 import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { HandlerError } from "@/socket/handlers/handler-wrapper";
 import { assertNotFinalised } from "@/socket/middleware/finalised-guard";
-import { makeTimerBroadcaster } from "./broadcast-timer";
+import { makeTimerBroadcaster } from "../../broadcast/timer-sync";
 import { saveTimer } from "@/services/timer/save-timer";
 import { SectionLetter } from "@/model/participants";
 

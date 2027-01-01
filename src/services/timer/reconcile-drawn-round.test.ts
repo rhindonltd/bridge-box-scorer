@@ -8,12 +8,12 @@ const mockLog = vi.hoisted(() => ({
 vi.mock("@/lib/log", () => ({ logger: mockLog, childLogger: () => mockLog }));
 // The branches here are the reads' outcomes; the real-stack tests
 // (timer-swiss-reconcile.real-stack.int.test.ts) cover it on real draws.
-vi.mock("@/db/games", () => ({ getDb: vi.fn(() => ({})) }));
-vi.mock("@/db/games/queries/boards", () => ({
+vi.mock("@/db/game", () => ({ getDb: vi.fn(() => ({})) }));
+vi.mock("@/db/game/queries/boards", () => ({
   highestRoundInSection: vi.fn(async () => 2),
 }));
-import { getDb } from "@/db/games";
-import { highestRoundInSection } from "@/db/games/queries/boards";
+import { getDb } from "@/db/game";
+import { highestRoundInSection } from "@/db/game/queries/boards";
 import { BridgeTimerEngine, buildConfiguredTimerState } from "@/modules/timer";
 import { clearEngine, getAllEngines } from "./engine-store";
 import { reconcileDrawnRound } from "./reconcile-drawn-round";

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockGetIO = vi.fn();
-vi.mock("@/socket/websocket", () => ({ getIO: () => mockGetIO() }));
+vi.mock("@/socket/io", () => ({ getIO: () => mockGetIO() }));
 
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";

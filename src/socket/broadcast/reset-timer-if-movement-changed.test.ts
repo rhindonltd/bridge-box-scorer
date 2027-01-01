@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 const mockGetIO = vi.fn();
-vi.mock("@/socket/websocket", () => ({ getIO: () => mockGetIO() }));
+vi.mock("@/socket/io", () => ({ getIO: () => mockGetIO() }));
 const mockClearSectionTimer = vi.fn();
 vi.mock("@/services/timer/clear-section-timer", () => ({
   clearSectionTimer: (...a: unknown[]) => mockClearSectionTimer(...a),
 }));
 const mockBroadcastTimerCleared = vi.fn();
-vi.mock("@/socket/handlers/timer/broadcast-timer", () => ({
+vi.mock("@/socket/broadcast/timer-sync", () => ({
   broadcastTimerCleared: (...a: unknown[]) => mockBroadcastTimerCleared(...a),
 }));
 import { resetTimerIfMovementChanged } from "./reset-timer-if-movement-changed";

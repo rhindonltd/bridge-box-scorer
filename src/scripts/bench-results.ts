@@ -223,14 +223,17 @@ function row(label: string, s: Stat): string {
 
 async function runSize(spec: SizeSpec) {
   const { seedGame } = await import("@/scripts/e2e/seed-game");
-  const { requireGameDb } = await import("@/db/games");
-  const { boards } = await import("@/db/games/tables/boards");
+  const { requireGameDb } = await import("@/db/game");
+  const { boards } = await import("@/db/game/tables/boards");
   const { count, countDistinct } = await import("drizzle-orm");
-  const { buildLeaderboards } = await import("@/services/leaderboard-service");
-  const { buildPairScorecard } = await import("@/services/scorecard-service");
-  const { getBoardInstances } = await import("@/services/traveller-service");
+  const { buildLeaderboards } =
+    await import("@/services/results/leaderboard-service");
+  const { buildPairScorecard } =
+    await import("@/services/results/scorecard-service");
+  const { getBoardInstances } =
+    await import("@/services/results/traveller-service");
   const { buildTravellerPayload } =
-    await import("@/socket/handlers/results/traveller-payload");
+    await import("@/services/results/traveller-payload");
   const { notifyGameChanged } = await import("@/socket/broadcast/game-changed");
   const { NextRequest } = await import("next/server");
   const leaderboardRoute =
@@ -259,7 +262,7 @@ async function runSize(spec: SizeSpec) {
   // A real change to the game, as a result or a ruling would make: flips one
   // board's director result between two contracts.
   const { overrideBoardResult } =
-    await import("@/db/games/actions/set-board-result");
+    await import("@/db/game/actions/set-board-result");
   const [someRow] = await db.select().from(boards).limit(1);
   let flip = false;
   const writeResult = () => {

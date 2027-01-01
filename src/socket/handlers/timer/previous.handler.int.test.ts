@@ -10,15 +10,15 @@ vi.mock("@/services/timer/scheduler", async (importOriginal) => {
     await importOriginal<typeof import("@/services/timer/scheduler")>();
   return { ...real, scheduleGame: vi.fn(real.scheduleGame) };
 });
-vi.mock("@/db/games/actions/update-timer-state", async (importOriginal) => {
+vi.mock("@/db/game/actions/update-timer-state", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/update-timer-state")
+      typeof import("@/db/game/actions/update-timer-state")
     >();
   return { ...real, updateTimerState: vi.fn(real.updateTimerState) };
 });
 import { scheduleGame } from "@/services/timer/scheduler";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { SocketEvents } from "@/socket/socket-events";
 import { startTimerStack, type TimerStack } from "@/socket/test/timer-stack";
 import { emitWithAck } from "@/socket/test/socket-helpers";

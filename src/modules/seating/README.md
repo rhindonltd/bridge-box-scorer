@@ -2,7 +2,7 @@
 
 The pure rules that decide whether a game can start with the pairs that have sat down. For each section it compares the occupied seats with the seats the section's movement expects in round 1, layers on format rules (teams structure, the Swiss "2 half matches" group size), and combines the sections all-or-nothing into the result the start-check screen shows.
 
-The module does not seat anyone, read the database, choose or plan a movement, or write boards. It takes seats and counts as arguments and returns a verdict with a list of problems. `src/services/start-game-service.ts` does the reading, the planning and the writing.
+The module does not seat anyone, read the database, choose or plan a movement, or write boards. It takes seats and counts as arguments and returns a verdict with a list of problems. `src/services/setup/start-game-service.ts` does the reading, the planning and the writing.
 
 For the rules shared by every module (import boundary, purity, no module-level state) see [`../README.md`](../README.md).
 
@@ -26,7 +26,7 @@ Import only from `@/modules/seating` ([`index.ts`](./index.ts)). It is browser-s
 
 Callers outside the module:
 
-- [`src/services/start-game-service.ts`](../../services/start-game-service.ts) imports all six functions.
+- [`src/services/setup/start-game-service.ts`](../../services/setup/start-game-service.ts) imports all six functions.
 - [`src/hooks/use-start-check.ts`](../../hooks/use-start-check.ts) uses `StartValidationResult` as the type of the start-check response.
 - [`src/app/game/[gameId]/create/StartGameScreen.tsx`](../../app/game/[gameId]/create/StartGameScreen.tsx) uses `StartProblem` to group problems by `section`.
 
@@ -298,10 +298,10 @@ The internal files import each other by the `@/modules/seating/<file>` path. Tha
 
 ## Tests
 
-Tests sit beside the code as `*.test.ts`: `start-validator.test.ts`, `expected-seats.test.ts`, `teams-structure.test.ts` and `validate-sections.test.ts`. `half-match-field.ts` has no test file of its own here. Its behaviour is covered by the service tests (`src/services/start-game-service.test.ts`).
+Tests sit beside the code as `*.test.ts`: `start-validator.test.ts`, `expected-seats.test.ts`, `teams-structure.test.ts` and `validate-sections.test.ts`. `half-match-field.ts` has no test file of its own here. Its behaviour is covered by the service tests (`src/services/setup/start-game-service.test.ts`).
 
 ```bash
-npx vitest --project unit run src/modules/seating
+npx vitest --project unit-node run src/modules/seating
 ```
 
 The repository enforces 100% statements, branches, functions and lines through `npm run coverage`. Unreachable branches are marked `/* v8 ignore … -- <reason> */` with the reason (see the equal-seat comparison in `seatSort` and the board-range fallback in `pairMovementToTables`).
@@ -329,9 +329,9 @@ Adding a format:
 1. Write the format rule as a function of `(StartValidationResult, <counts>)` that returns a `StartValidationResult`, in its own file. Append problems rather than replacing the base ones.
 2. Add any new problem `code` to the union in `start-validator.ts`.
 3. Export it from `index.ts`, with a test file covering every branch (the coverage gate is 100%).
-4. Call it from the matching `resolve…Start` function in `src/services/start-game-service.ts`. Add its expected-seat source there too if the format has its own round-1 layout.
+4. Call it from the matching `resolve…Start` function in `src/services/setup/start-game-service.ts`. Add its expected-seat source there too if the format has its own round-1 layout.
 
 Also update:
 
 - [`StartGameScreen.tsx`](../../app/game/[gameId]/create/StartGameScreen.tsx) and the components it uses, if a problem needs its own wording or grouping. They read `message`, `seats` and `section`.
-- `src/services/start-game-service.int.test.ts` and `src/app/api/games/[gameId]/start/route.test.ts` for new end-to-end cases.
+- `src/services/setup/start-game-service.int.test.ts` and `src/app/api/games/[gameId]/start/route.test.ts` for new end-to-end cases.
