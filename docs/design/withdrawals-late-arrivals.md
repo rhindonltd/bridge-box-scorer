@@ -306,8 +306,8 @@ is a direct payoff of that work, as the matches-table design predicted.
    `REMOVE` withdrawal. _Testable in isolation with a seeded without-standing
    pair._
    - **DONE (live leaderboard + VP/teams USEBIO).** `readRankingExclusions`
-     (`src/db/game/queries/ranking-exclusions.ts`) builds the id set;
-     `applyRankingExclusion` (`src/scoring/overall/exclude-ranking.ts`) drops
+     (`src/modules/rulings/standings.ts`) builds the id set;
+     `applyRankingExclusion` (`src/modules/scoring/overall/exclude-ranking.ts`) drops
      excluded lines and re-ranks the survivors, applied at the four
      leaderboard-service entry points; the four VP/teams USEBIO assemblers skip
      excluded ids in `buildRanking`. `computeSectionLeaderboardsAsOf`
@@ -332,7 +332,7 @@ fine)/100` of the board top on the withdrawer's seat (AVE− at 0% fine, 0 at
      no withdrawers (draw-replay fidelity).
    - **DONE (teams-VP withdrawer).** The teams-VP withdrawer score is
      match-level: `applyTeamWithdrawalRulings`
-     (`src/scoring/swiss/team-withdrawal.ts`) synthesises a `VOID:SHORT_OFFENDER_*`
+     (`src/modules/scoring/swiss/team-withdrawal.ts`) synthesises a `VOID:SHORT_OFFENDER_*`
      ruling (home-relative: NS when the withdrawer is the match home, EW when the
      opponent) on every UNPLAYED (`boardsPlayed === 0`) TEAMS match row the
      withdrawn team was drawn into, which the existing teams-VP scorer honours via
@@ -383,7 +383,7 @@ fine)/100` of the board top on the withdrawer's seat (AVE− at 0% fine, 0 at
      `text` column, so widening the enum is a type-level change only) that
      reuses the `withdrawalTreatment`/`withdrawalFinePercent` columns. The one
      new rule — the half-boards retain-standing test — lives in
-     `resolveStandings` (`src/db/game/queries/ranking-exclusions.ts`): it reads
+     `resolveStandings` (`src/modules/rulings/standings.ts`): it reads
      each contestant's standing + the board rows and, for a `LATE` arrival,
      counts boards actually played against `⌈total / 2⌉`. A latecomer that
      reached half is scored normally (not excluded, not credited); one that fell
@@ -794,7 +794,7 @@ AVE+/AVE− are 60%/40% at matchpoints and ±3 IMPs at IMPs and Cross-IMPs, then
 the existing "better than average" pass applies: AVE+ = max(60%, the pair's
 average), AVE− = min(40%, average); at IMPs max(+3, average) / min(−3, average).
 The average is over the pair's real played boards in the session. The ±3 lives
-in one constant (`ARTIFICIAL_IMP_AWARD`, `src/scoring/artificial-score.ts`)
+in one constant (`ARTIFICIAL_IMP_AWARD`, `src/model/artificial-score.ts`)
 used by the per-board scorer and the uplift alike, so a ±2 variant is a
 one-line change (or a future setting).
 

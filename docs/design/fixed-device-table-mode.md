@@ -166,7 +166,7 @@ rewrite.
 
 3. **"Expected here each round" — REUSES the existing round-info screen.** No new
    UI. The play flow already has a `roundInfo` state
-   (`src/hooks/play-state-machine.ts`) that shows the table, boards and
+   (`src/modules/play-flow/play-state-machine.ts`) that shows the table, boards and
    opponents, and is already the shared entry for playable, sit-out and
    expected-late rounds — it already reads `round.opponentExpectedLate` to render
    a "running late" note. A fixed device simply enters `roundInfo` each round for

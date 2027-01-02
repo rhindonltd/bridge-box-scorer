@@ -21,6 +21,8 @@
     "test": "vitest --project unit --project unit-node",
     "test:storybook": "vitest --project storybook run",
     "check:page-stories": "node scripts/check-page-stories.mjs",
+    "check:cycles": "node scripts/check-import-cycles.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "licences": "node scripts/third-party-licences.mjs",
     "coverage": "vitest --project unit --project unit-node run --coverage --reporter=default --reporter=html",
     "e2e_ui": "npx playwright test --ui",

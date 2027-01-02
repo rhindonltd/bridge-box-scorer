@@ -453,13 +453,13 @@ The repository enforces 100% statements, branches, functions and lines (`npm run
 
 ## Changing this module
 
-- **Open decision: Blackpool and Double Hesitation.** The generators support them (`generateBlackpool`, `generateDoubleHesitationMitchell`, through `VARIANT_GENERATORS`), but a game cannot use them yet. Offering them needs the four fields (`blackpool`, `doubleHesitation`, `revengeRounds`, `modified`) added to `mitchellSpecSchema` in `src/model/selected-movement.ts`, the variants added to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, and sit-out support (`planMovement` refuses a sit-out for any variant).
+- **Open decision: Blackpool and Double Hesitation.** The generators support them (`generateBlackpool`, `generateDoubleHesitationMitchell`, through `VARIANT_GENERATORS`), but a game cannot use them yet. Offering them needs the four fields (`blackpool`, `doubleHesitation`, `revengeRounds`, `modified`) added to `mitchellSpecSchema` in `src/model/selected-movement/index.ts`, the variants added to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, and sit-out support (`planMovement` refuses a sit-out for any variant).
 
 ### Add a Mitchell variant
 
 1. Add `pairs/<variant>/<variant>.ts` with `generate<Variant>(spec)`. If it is table-based, call `buildMitchell` with `ewTable` and `boardSet` (and `boardCopy` if needed). Validate the spec first, and throw a clear message.
 2. Add the flag to `MitchellMovementSpec` in `pairs/mitchell/mitchell-utils.ts`, and an entry to `VARIANT_GENERATORS` and the `VariantFlag` union in `pairs/mitchell/mitchell.ts`. Order matters because the first set flag wins.
-3. To make the variant selectable in the app, also add the flag to `mitchellSpecSchema` and `selectedMovementsEqual` in `src/model/selected-movement.ts`. The section movement route validates its body with `mitchellSpecSchema`, and `parseSelectedMovement` strips unknown keys, so a flag missing from the schema never reaches the generator.
+3. To make the variant selectable in the app, also add the flag to `mitchellSpecSchema` and `selectedMovementsEqual` in `src/model/selected-movement/index.ts`. The section movement route validates its body with `mitchellSpecSchema`, and `parseSelectedMovement` strips unknown keys, so a flag missing from the schema never reaches the generator.
 4. Decide whether the variant supports a sit-out. `planMovement` allows it only for a plain Standard Mitchell, so a new variant needs its flag added to the `isStandardMitchell` check (or its own branch).
 5. If recommendations should offer it, add a subtype to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, handle it in `descriptorToSelectedMovement`, `mitchellFamily` and `describeMitchell` in `spec-map-recommendations.ts`, add a label rule to `resolveRecommendationDescriptor`, then regenerate the snapshot.
 6. Add tests beside the generator (every table count and rounds the validator accepts or rejects) and a dispatch case in `mitchell.test.ts`.

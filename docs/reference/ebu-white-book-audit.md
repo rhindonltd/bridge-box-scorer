@@ -66,7 +66,7 @@ conclusions of any earlier audit or of `ebu-white-book-scoring.md`.
 
 ### B1 — Teams-of-four IMP→VP discrete scale — OK
 
-**§3.1.1.** `src/scoring/swiss/imp-vp-table.ts` is ported verbatim from the EBU's
+**§3.1.1.** `src/modules/scoring/swiss/imp-vp-table.ts` is ported verbatim from the EBU's
 own VP generator (`vps.js`): golden-ratio decay constant `R`, the `imap` inverse
 curve, `discrete` band construction (`blitz = 15·√boards`), and the `discreteCC`
 concavity-correction pass. `impVpWinner` / `impVpSided` read the bands; the loser
@@ -78,11 +78,11 @@ rounding a continuous curve.
 **§3.1.2 / §3.4.3.** The 10-VP pool is the same `imp-vp-table.ts` machinery with
 the EBU "triangular" board indexing (`boardArg` uses `H/2`). Teams triples pick
 the pool via `tripleVpPool` (10 SHORT / 20 LONG) in
-`src/scoring/swiss/team-match.ts`.
+`src/modules/scoring/swiss/team-match.ts`.
 
 ### B3 — Cross-IMP XIMPQ normaliser — OK
 
-**§3.1.3 / §4.2.6.3.** In `src/scoring/swiss/swiss-vp-round.ts`
+**§3.1.3 / §4.2.6.3.** In `src/modules/scoring/swiss/swiss-vp-round.ts`
 (`buildXimpByBoard`) the per-board normaliser is `Math.sqrt((r * c) / 2)` with
 `r` = results and `c = r − 1`, matching `XIMP / √(rc/2)` exactly. The round total
 is rounded to a whole IMP (halves away from zero, `roundHalfAwayFromZero`) before
@@ -90,7 +90,7 @@ the VP lookup, per §4.2.6.3.
 
 ### B4 — Swiss pairs %→VP tables + borderline — OK
 
-**§3.1.7.** `src/scoring/swiss/mp-vp-table.ts` holds the board-count-banded
+**§3.1.7.** `src/modules/scoring/swiss/mp-vp-table.ts` holds the board-count-banded
 threshold tables (full 20-VP and half 10-VP). The lookup is "not exceeding"
 (`pct <= threshold` keeps the lower band) and the percentage is rounded to 2 dp
 first, matching the published precision. Below 50% a pair mirrors
@@ -146,7 +146,7 @@ scored-Swiss variant (§3.5.3) is not applicable — see D3.
 
 ### B10 — AVE+/AVE− "better than average" at matchpoints — OK
 
-**§4.1.1.1.** `src/scoring/traveller/pair/better-than-average.ts`: AVE+ =
+**§4.1.1.1.** `src/modules/scoring/traveller/pair/better-than-average.ts`: AVE+ =
 `max(60%, pair's windowed average)`, AVE− = `min(40%, average)`, computed over
 the pair's real boards in the window (the Swiss match's round, or the session
 otherwise) and applied to the standings only (the per-board traveller keeps the
@@ -158,7 +158,7 @@ B10b.)
 
 **§4.1.1.1.** The same principle on the IMP scale: a pair averaging +5 IMPs
 given AVE+ keeps +5, not a flat +3 (the White Book example: +4 average → +4 for
-AVE+). `src/scoring/traveller/pair/better-than-average-imp.ts`
+AVE+). `src/modules/scoring/traveller/pair/better-than-average-imp.ts`
 (`applyBetterThanAverageImpBoards` / `applyBetterThanAverageXimpBoards`) uplifts
 AVE+ to `max(+3, pair's windowed average IMP)` and AVE− to `min(−3, average)`,
 over the pair's real played boards, standings only — mirroring the matchpoint
@@ -182,7 +182,7 @@ are unbounded).
 
 ### B12 — Neuberg's formula + condition — OK
 
-**§4.2.3.2.** `src/scoring/traveller/pair/neuberg-across-boards.ts`: Neuberg is
+**§4.2.3.2.** `src/modules/scoring/traveller/pair/neuberg-across-boards.ts`: Neuberg is
 used unless the small-sub-field rule applies —
 `useSmallSubField = (a === 2 || a === 3) && a*3 <= e`, i.e. Neuberg when
 `A > 3` **or** `A > E/3`. The formula `((M+1)/A)·E − 1` is applied via the `E/A`
@@ -208,7 +208,7 @@ contestant playing fewer boards is compared fairly.
 
 ### B15 — No mid-calculation rounding; halves away from average — OK
 
-**§4.2.6.1.** `src/scoring/traveller/pair/round-mp-boards.ts`
+**§4.2.6.1.** `src/modules/scoring/traveller/pair/round-mp-boards.ts`
 (`roundHalfAwayFromAverage`, around `avg = max/2`) runs **last** in the pipeline —
 after Neuberg equalisation and the better-than-average uplift, all of which run
 at full precision. Only NS is rounded; EW is kept as `max − roundedNs` so the two
@@ -226,7 +226,7 @@ requires so swings never fall in the gaps of the VP scale.
 ### B17 — Withdrawals / late or non-arrival — OK
 
 **§2.4.3–§2.4.7.** `src/services/results/leaderboard-service.ts` (`withdrawalCreditBoards`)
-plus `src/db/game/queries/ranking-exclusions.ts` (`resolveStandings`) implement:
+plus `src/modules/rulings/standings.ts` (`resolveStandings`) implement:
 withdrawal part-way through a session (§2.4.4) — opponent gets AVE+ after half,
 score cancelled before half, split on boards actually played; the withdrawer's
 own score (§2.4.5) — PENALISED gets `(40 − fine)%` capped at half the event,
@@ -254,7 +254,7 @@ point-a-board count-back; (f) random ballot. §3.2.7.2/§3.2.7.3 give the
 analogous order for three or more.
 
 **Code.** The only ranking primitive is `rank` in
-`src/scoring/overall/rank.ts`: it sorts on a **single numeric key**, groups
+`src/modules/scoring/overall/rank.ts`: it sorts on a **single numeric key**, groups
 values within an epsilon, and gives tied contestants a **shared rank** with a
 `tied: true` flag. There is no secondary ordering — no head-to-head, no
 matches-won, no Swiss-points, no basic-method fallback, no point-a-board
@@ -280,7 +280,7 @@ datum for each board (the mean of the field's scores, with top/bottom optionally
 discarded), **rounds the datum to the nearest 10** (exact 5s away from average),
 and IMPs each result against it.
 
-**Code.** The pairs `IMP` scoring type (`src/scoring/traveller/pair/imp.ts`,
+**Code.** The pairs `IMP` scoring type (`src/modules/scoring/traveller/pair/imp.ts`,
 `scoreIMP`) is **datum-less Butler**: each table's raw score is IMPed against a
 notional zero (`computeImps(score)`), not against a field datum. No datum is
 computed anywhere, so the "round the datum to the nearest 10" step does not

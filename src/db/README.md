@@ -4,7 +4,9 @@ The app keeps its data in five SQLite databases. Each has one folder here (the
 movement catalogue's is in its module), its own schema, migrations in
 `drizzle/<name>` and a `drizzle.config.<name>.ts`. Every one is opened through
 `open-database.ts`, which sets the durability options and shares each
-connection between the two bundles (see `docs/architecture.md`).
+connection between the two bundles (see `docs/architecture.md`). Where the
+files live on the box, backups and power-loss behaviour are in
+[Deployment and operations](../../docs/durability-and-operations.md#databases-and-persistence).
 
 | Folder                                 | Database                                                 | What it holds                                                                                                                                                                                                             | Opened with                                                        |
 | -------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -28,6 +30,34 @@ game-index's table is called `games`; the folder for a game's own database is
 The operational names keep the plural: the per-game files are in
 `DATABASE_GAMES_URL`, their migrations in `drizzle/games`, and the scripts are
 `generate_games_migration` and `run_games_migration`.
+
+## Migrations
+
+Each database's migrations are SQL files in `drizzle/<name>/`, with Drizzle's
+journal and snapshots in `drizzle/<name>/meta/`. They run forward only; there
+are no down migrations.
+
+| Database                                       | When its migrations run                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game-index`, `movements`, `players`, `system` | At build time, in `prebuild` (`src/scripts/migrate.ts`), which also seeds the admin key on first run. Not at server start-up, and not by `npm run dev`            |
+| `game` (each `<gameId>.db`)                    | When the game is created (`create-game-db.ts`) and every time its database is opened (`getDb(gameId)`), so a game from an earlier release catches up on first use |
+
+`resolveMigrationsFolder` finds `drizzle/<name>` from the app root whatever the
+working directory the process was started in.
+
+To change a schema:
+
+1. Edit the table in `<folder>/tables/` (or `schema.ts`).
+2. `npm run generate_<name>_migration` (`game_index`, `games`, `movements`,
+   `players`, `system`), which writes the SQL and updates `meta/`.
+3. Read the generated SQL; SQLite cannot alter every column in place, and
+   Drizzle then rebuilds the table.
+4. Commit the schema change, the SQL and `meta/` together.
+
+`npm run check:migrations` (run in CI) runs `drizzle-kit generate` for all
+five and fails if it writes anything, that is, if a schema changed without
+its migration. A migration must also work on a game database created by the
+oldest release still in use, because old games are migrated when opened.
 
 ## Inside each folder
 

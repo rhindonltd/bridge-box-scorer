@@ -120,6 +120,34 @@ const CLIENT_DB_TYPES_ONLY = {
     "Client code may import only types from @/db (use `import type`), so no database code reaches the browser.",
 };
 
+// Browser code may not load server code: services, the socket server, the API
+// route wrappers, the appliance and third-party helpers, config and the logger,
+// or a module's server entry. Their types are fine (erased at build). The event
+// names and payload types the client sends and reads are shared on purpose.
+// This holds whether or not the server file carries the `server-only` marker.
+const CLIENT_NO_SERVER_CODE = {
+  group: [
+    "@/services/*",
+    "@/socket/*",
+    "!@/socket/socket-events",
+    "!@/socket/socket-response",
+    "!@/socket/socket-event-map",
+    "@/lib/api/*",
+    "@/lib/system/*",
+    "@/lib/security/*",
+    "@/lib/net/*",
+    "@/lib/privacy/*",
+    "@/lib/ebu/*",
+    "@/lib/bridgewebs/*",
+    "@/lib/config",
+    "@/lib/log",
+    "@/modules/movement-catalog/server",
+    "@/modules/interchange/usebio",
+  ],
+  allowTypeImports: true,
+  message:
+    "Browser code may import only types from server code (services, socket server, lib/api, lib/system, config, log, a module's server entry). Call the server through lib/client instead.",
+};
 // Shared UI (components, contexts, hooks, SWR helpers) is used by the screens
 // under app/, never the other way round. A screen's own parts live beside it.
 const SHARED_UI_NO_APP = {
@@ -396,7 +424,11 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          patterns: [MODULE_ENTRY_ONLY, CLIENT_DB_TYPES_ONLY],
+          patterns: [
+            MODULE_ENTRY_ONLY,
+            CLIENT_DB_TYPES_ONLY,
+            CLIENT_NO_SERVER_CODE,
+          ],
         },
       ],
     },
@@ -414,7 +446,12 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          patterns: [MODULE_ENTRY_ONLY, CLIENT_DB_TYPES_ONLY, SHARED_UI_NO_APP],
+          patterns: [
+            MODULE_ENTRY_ONLY,
+            CLIENT_DB_TYPES_ONLY,
+            CLIENT_NO_SERVER_CODE,
+            SHARED_UI_NO_APP,
+          ],
         },
       ],
     },
@@ -481,6 +518,24 @@ const eslintConfig = defineConfig([
             MODULE_ENTRY_ONLY,
             NO_UPWARD_IMPORTS,
             CLIENT_DB_TYPES_ONLY,
+          ],
+        },
+      ],
+    },
+  },
+  // lib/client runs only in the browser, so it also takes the client rule.
+  {
+    files: ["src/lib/client/**/*.{ts,tsx}"],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            MODULE_ENTRY_ONLY,
+            NO_UPWARD_IMPORTS,
+            CLIENT_DB_TYPES_ONLY,
+            CLIENT_NO_SERVER_CODE,
           ],
         },
       ],

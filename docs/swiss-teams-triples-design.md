@@ -9,7 +9,7 @@ and long triples, seat → start → score → draw → leaderboard).
 
 Companion document: Swiss **Pairs** has deviated enough that its odd-field
 handling is a separate feature with its own terminology ("2 half matches") —
-see `docs/swiss-pairs-half-matches-design.md`. This document is **Teams only**.
+see [2 half matches](../src/modules/swiss/README.md#2-half-matches-pairs-odd-field) in the Swiss module's README (its own design document is no longer in the repository). This document is **Teams only**. The current rules for triples are in the same README, [Teams triples](../src/modules/swiss/README.md#teams-triples); file paths below are as of the implementation and some have moved (see the [feature map](feature-map.md)).
 
 ## 1. Background: what a triple is (teams)
 
@@ -51,7 +51,7 @@ Relevant current code (to be reworked):
 - Spec/schema: `swissTeamsSpecSchema` (`src/model/selected-movement/swiss-teams-spec.ts`),
   `oddHandling: "BYE" | "TRIANGLE"`.
 - Draw engine: `chooseTeamTriangle`, `expandTeamTriangle`, `drawSwissTeamsRound`
-  (`src/movement/swiss-teams/swiss-teams-pairing.ts`).
+  (`src/modules/swiss/teams/swiss-teams-pairing.ts`).
 - Round board range: `swissRoundBoardRange(roundNumber, boardsPerRound)`
   (`src/services/swiss/materialize-swiss-round.ts`) — round R plays boards
   `(R-1)*bpr+1 .. R*bpr`, every table the same set.
@@ -63,7 +63,7 @@ Relevant current code (to be reworked):
   conversion in `teams-vp-overall.ts` (and the USEBIO export in
   `assemble-swiss-teams.ts`) no longer uses the continuous WBF formula — it now
   routes every IMP→VP through the EBU discrete scale in
-  `src/scoring/swiss/imp-vp-table.ts` (`impVpWinner` for a head-to-head margin,
+  `src/modules/scoring/swiss/imp-vp-table.ts` (`impVpWinner` for a head-to-head margin,
   `impVpSided` for a per-team independent cross-IMP total), yielding
   whole-integer VP. The triple's three-way credit already goes through
   `impVpSided(crossImps, boardsPlayed, 20)`. The old `wbf-vp.ts` has been

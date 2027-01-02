@@ -48,9 +48,12 @@ in `architecture.md`.
   must be acknowledged): screen → `lib/client/<area>.ts` → `socket/handlers/...`
   → a service or `db/` action → acknowledgement, then the same notification.
 - **Staying live:** a screen reads with `useLiveGameData(key, { topics })`;
-  when `game:changed` names one of its topics it reads again over HTTP. The
-  game list reads again on `games:changed` (`components/lobby/use-lobby-games.ts`). The
-  timer is the one exception: it is pushed as a snapshot (`timer:sync`).
+  when `game:changed` names one of its topics it reads again over HTTP, and it
+  rejoins and reads again on every reconnect. The game lists read again on
+  `games:changed` (`components/lobby/use-lobby-games.ts`). The timer is the one
+  exception: it is pushed as a snapshot (`timer:sync`). The topics, who reads
+  what, the score cache and the timer lifecycle are in
+  [Real-time updates](realtime.md).
 
 ## Capabilities
 
@@ -123,7 +126,10 @@ in `architecture.md`.
   `app/game/[gameId]/play/[initialSeat]/use-play-flow.ts`) and reads a board's hands from
   `app/api/games/[gameId]/boards/[boardNumber]/deal` (who may see them:
   `services/play/deal-access.ts` reads the rows, `hasPlayedBoard` in
-  `modules/play-flow` decides).
+  `modules/play-flow` decides: the director for any board, a pair once it has
+  played it, nobody else). Hands are never in a traveller payload. Showing
+  everyone the hands after a session is an open policy question; only the PBN
+  download does so, once the game is finalised.
 
 ### Results: scoring, leaderboard, travellers, scorecards
 
@@ -276,4 +282,5 @@ Sent by the server: `game:changed` and `games:changed` (`socket/broadcast/game-c
   a real socket server with a started game: `socket/test/real-stack.ts`, with a
   live timer: `socket/test/timer-stack.ts`.
 - End-to-end journeys: `tests/journeys/` (Playwright); hand-run checks:
-  `docs/manual-e2e-test-plan.md`.
+  [`docs/e2e/`](e2e/README.md).
+- How to run each kind, and what CI runs: the [README](../README.md#testing).

@@ -26,6 +26,10 @@ jobs:
       - run: npm run typecheck
       # Every page component (`*Page.tsx` / `*Flow.tsx` under src/app) has a story.
       - run: npm run check:page-stories
+      # No runtime import cycles under src/ (type-only imports ignored). Under a second.
+      - run: npm run check:cycles
+      # Every Drizzle schema matches its committed migrations (about 4 seconds).
+      - run: npm run check:migrations
       # Fails below the 100% thresholds in vitest.config.mts.
       - run: npm run coverage
       - name: Upload the coverage report

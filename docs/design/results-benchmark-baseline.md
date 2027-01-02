@@ -1,5 +1,13 @@
 # Results benchmark: baseline before the real-time changes
 
+> **Status:** a historical record. The "burst" figures below were taken when
+> each result pushed recomputed results to open screens
+> (`broadcastResultsChanged`, removed in Task 8). Today a result sends
+> `game:changed` and screens read again, with the score shared through the
+> cache ([Real-time updates](../realtime.md#results-the-score-cache-and-etags));
+> `npm run bench:results` now measures that path. No figure here was taken on a
+> Bridge Box.
+
 Measured with `npm run bench:results` (`src/scripts/bench-results.ts`) on the
 code as it stood before any real-time or scorecard change. Later tasks compare
 against these numbers.

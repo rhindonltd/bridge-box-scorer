@@ -69,7 +69,7 @@ multiple readers. We discard structure we have, then pay to guess it back.
 
 | Derivation                                                                                                          | Lives in                                                                                                                        | Why it is fragile                                                              |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Triple detection (SHORT = a table with ≥2 opponents; LONG = merge two consecutive non-mutual 3-cycles for one trio) | `detectTriples` (`src/scoring/swiss/team-match.ts`)                                                                             | Pure structural inference, no stored flag; the subtlest logic in the codebase  |
+| Triple detection (SHORT = a table with ≥2 opponents; LONG = merge two consecutive non-mutual 3-cycles for one trio) | `detectTriples` (`src/modules/scoring/swiss/team-match.ts`)                                                                     | Pure structural inference, no stored flag; the subtlest logic in the codebase  |
 | Half-match **anchor** recovery ("faced two different opponents at one table in one round")                          | **duplicated** in `getSwissBoardHistory` (`swiss-board-history.ts`) and `getSwissCommittedRound` (`swiss-committed-seating.ts`) | A real bug already hit here — the per-table vs per-(table,pair) keying mistake |
 | Match-level rulings smeared as tokens across **every** board row of the match                                       | `set-board-result.ts` writers; read by `matchVoidCause`, `matchMismatch`, `creditMismatch`, `voidPairRounds`                    | Home-relative side inversion + dedup-across-rows; a ruling has no single home  |
 | A **second, independent** teams-match reducer                                                                       | `traveller-service.buildTeamTravellerMatches` (does not reuse `groupTeamMatches`)                                               | Classic duplicate-derivation drift risk                                        |
@@ -264,14 +264,14 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.2 Read path — SIMPLIFIED
 
-- `src/scoring/swiss/team-match.ts` — `groupTeamMatches`, `groupTeamTriples`,
+- `src/modules/scoring/swiss/team-match.ts` — `groupTeamMatches`, `groupTeamTriples`,
   `detectTriples`, `tripleTeamStakes`, `matchVoidCause`, `matchMismatch`,
   `teamByeRounds` → replaced by reads of `matches`. **`detectTriples` and its
   SHORT/LONG inference are deleted.**
-- `src/scoring/swiss/swiss-vp-round.ts` — the head-to-head half enumeration
+- `src/modules/scoring/swiss/swiss-vp-round.ts` — the head-to-head half enumeration
   (`buildMatches` / `segmentsForPair`) and `creditMismatch` / `voidPairRounds`
   read `matches` for structure + ruling instead of re-splitting rows.
-- `src/scoring/swiss/swiss-half-match.ts` — the structural half-match
+- `src/modules/scoring/swiss/swiss-half-match.ts` — the structural half-match
   re-splitter shrinks (the group is now a row); the AVE-fraction math stays.
 - Overall scorers `teams-vp-overall.ts`, `teams-board-comparison-overall.ts`,
   `swiss-mp-vp-overall.ts`, `swiss-ximp-vp-overall.ts` — consume the above.
@@ -296,7 +296,7 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
   inversion and the dedup-across-rows chore disappear. **New headroom:** a
   whole-table arrow-switch / cancel becomes a single match-level ruling instead
   of a sweep over board rows (§2.3).
-- `src/db/game/types/board-status.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
+- `src/model/game-types.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
   statuses and the `boards.matchRuling` column are removed. The board's own
   result + ordinary statuses (`CONFIRMED`, `OVERRIDDEN`, `CANCELLED`, `SIT_OUT`,
   `HALF_AVERAGE`, `NOT_PLAYED`) stay.

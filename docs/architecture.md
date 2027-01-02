@@ -1,10 +1,17 @@
 # Architecture
 
 How the code is laid out, the conventions it follows, and the tools that check
-them. For what the product does, see the [README](../README.md); for where each
-capability lives and how a request travels through the code, see the
-[feature map](feature-map.md); for the pure domain modules and their
-boundaries, see [`src/modules/README.md`](../src/modules/README.md).
+them. Other topics have one home each:
+
+| Topic                                                                   | Where                                                                        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| What the product does; setup, scripts, tests, CI, environment variables | [README](../README.md)                                                       |
+| Where each capability lives, the layers a request passes                | [Feature map](feature-map.md)                                                |
+| Live updates, reconnecting, the score cache and ETags, the timer        | [Real-time updates](realtime.md)                                             |
+| The domain modules and their boundaries                                 | [`src/modules/README.md`](../src/modules/README.md) and each module's README |
+| The five databases, per-game files, migrations                          | [`src/db/README.md`](../src/db/README.md)                                    |
+| Running the appliance: offline use, backups, restarts, logs, updates    | [Deployment and operations](durability-and-operations.md)                    |
+| What was done in the refactoring, open items                            | [Project status](project-status.md)                                          |
 
 ## Project Structure
 
@@ -16,7 +23,7 @@ next.config.ts             # Next.js config (App Router, TS CLI flag)
 drizzle.config.*.ts        # One Drizzle config per SQLite database
 src/                       # Application source
 tests/                     # Playwright E2E / journey tests
-scripts/                   # Build/setup scripts and shims (TS6 link, `server-only` stubs)
+scripts/                   # Build scripts, shims (TS6 link, `server-only` stubs) and the CI checks (check-*.mjs)
 .storybook/                # Storybook config and decorators
 data/                      # Local SQLite database files (gitignored)
 public/                    # Static assets
@@ -59,10 +66,8 @@ public/                    # Static assets
   - Shared across feature areas: `components/<area>/`, and `hooks/` for hooks.
   - Shared UI never imports from `app/`; ESLint (`SHARED_UI_NO_APP`) stops `components/`, `context/`, `hooks/` and `swr/` doing so. A type an API route and a screen share lives below both (for example `BridgewebsEventsResponse` in `lib/bridgewebs/client.ts`).
   - Route files (`page.tsx`, `layout.tsx`, `loading.tsx`) stay thin: they read params, gate, and render a screen component.
-- Data flow (default): server-owned state is read over HTTP with `useLiveGameData` (`src/hooks/use-live-game-data.ts`), and read again when the server announces it changed. After a change is committed, the server sends `game:changed` (`{ gameId, topics, sections? }`, no state) to the game's room through `notifyGameChanged` (`src/socket/broadcast/game-changed.ts`); the topics are `game`, `participants`, `schedule`, `entries` and `results`, and `sections` is named only when the change is known to touch just those sections. The hook reads again for its own topics (and, for one section's data, its own section; notifications within 100 ms share one request), and rejoins the game room and reads again on mount and on every reconnect. The lobby lists use `games:changed` (to every socket, no payload) through `useLobbyGames`. Route new real-time state through this pattern rather than ad-hoc socket listeners in components. The play flow follows the same rule: `followServer` (`@/modules/play-flow`) turns each fresh read of a seat's play state into the reducer's actions. Socket events remain for acknowledged commands, messages to one device (seat taken over, evicted, renumbered; director alerts and calls) and the timer. Topics, emitters and readers: `docs/design/realtime-plan-notes.md`. Reference tests: `src/socket/test/game-changed.int.test.ts`, `src/socket/test/realtime-topics.int.test.ts`.
+- Data flow: server-owned state is read over HTTP with `useLiveGameData` (`src/hooks/use-live-game-data.ts`). After a change commits, the server sends `game:changed` (topics, no state) through `notifyGameChanged`, and each screen showing that state reads it again; on reconnect every live read rejoins and reads again. Route new real-time state through this pattern, never through socket listeners that carry state. The results reads are cached on the database's own change counters and answer with content ETags. The session timer is the one exception: a snapshot (`timer:sync`) pushed to the section's timer room, requested again on reconnect. All of this, with the topics, who reads what and the timer lifecycle, is in [Real-time updates](realtime.md).
 - Socket listener hooks (`useSocketEvent`, `useFeatureSnapshot`) take no dependency list: they read the caller's handlers through `useEffectEvent`, so a handler always sees the latest props and state, and the listener re-subscribes only when the event (or, for a feature snapshot, the room's `params`) changes. New hooks should do the same rather than accept a `deps` array, which the lint rule cannot check.
-- Data flow (socket-only screens): for state that lives only over Socket.IO (no HTTP resource), use a feature-scoped context provider that (a) requests its initial slice on mount — and on reconnect — via an acknowledged request event whose data is returned on the callback (e.g. `timer:requestState` → `{ success, data }`), then (b) applies live update events on top. Keep `game:join` a dumb room-join: it must not replay feature state. The bridge session timer is the one such screen (the accepted exception to the default pattern) (`src/context/TimerContext.tsx` + the `timer:requestState` handler). The timer's authority is the live engine in the process (`services/timer/engine-store.ts`); each change is saved to the game database (the `timer:<section>` metadata row) before it is pushed as a full snapshot (`timer:sync`) to the section's timer room only, never through `game:changed`. A snapshot request answers the engine's current state, `null` for "no timer" (which clears the screen) or a refusal (which keeps it). Removing a timer goes through `clearSectionTimer` (pending phase change, engine, saved state), which needs no socket server; work on an engine that was cleared meanwhile stops (`isCurrentEngine`). Finalising a game pauses its running timers (`pauseGameTimers`); reopening leaves them paused. A live timer cannot be replaced through the config route (409). A Swiss timer takes its round count from the section movement and records each accepted draw in its saved state (`drawnRound`); accepting a draw never interrupts a countdown (see `src/modules/timer/README.md`, "Swiss rounds"). Reference test: `src/socket/test/timer.real-stack.int.test.ts`.
-- Data flow (results): the leaderboard, travellers, scorecards, round results and a board's hands follow the default pattern (topic `results`). HTTP is the source of truth: the score cache is keyed on the database's own change counters (`gameDataRevision`), never on notifications, and responses carry content ETags (`successWithETag`).
 - Each database is a separate Drizzle unit; put schema/queries under the matching `src/db/<db>/` folder (for `movements.db`, `src/modules/movement-catalog/storage/db/`) and use its dedicated `drizzle.config.<db>.ts`.
 - Configuration: server code reads environment variables only through `src/lib/config.ts` (lazy getters with the defaults), never `process.env` directly. The browser-side `NEXT_PUBLIC_*` reads (`lib/client/socket.ts`, `i18n/locale.ts`) and `modules/movement-catalog/storage` (a module may not import `lib/`) are the exceptions.
 - API responses: routes answer with `success()` / `failure()` from `src/lib/api/`, never a hand-built `{ success: false }`. Client services call `apiRequest` from `src/lib/client/api-request.ts`, which throws an `ApiError` carrying the server's message.
@@ -84,13 +89,13 @@ public/                    # Static assets
 - Tailwind CSS 4 for styling; Headless UI + lucide-react for UI primitives
 - Socket.IO 4 (`socket.io` / `socket.io-client`) for real-time transport
 - Drizzle ORM over SQLite (`better-sqlite3`); multiple databases (see `drizzle.config.*.ts`)
-- SWR for HTTP data fetching, bridged to socket events for live updates
+- SWR for HTTP reads, read again when `game:changed` names a topic (see [Real-time updates](realtime.md))
 - Zod for validation
 - bcrypt for admin-key hashing; xmlbuilder2 and csv-parse for data import/export
 
 ### Testing & quality
 
-- Vitest, co-located as `*.test.ts(x)`; integration tests as `*.int.test.ts`. The file name picks the environment: `*.test.tsx` and `*.dom.test.ts` run in jsdom (`--project unit`), every other `*.test.ts` in Node (`--project unit-node`), which skips building a jsdom window per file. Both projects give each test file its own empty data directories (`vitest.data-dirs.ts`), so a test that reaches a database without setting one up never opens the appliance's data or another file's.
+- Vitest, co-located as `*.test.ts(x)`; integration tests as `*.int.test.ts`. The file name picks the environment: `*.test.tsx` and `*.dom.test.ts` run in jsdom (`--project unit`), every other `*.test.ts` in Node (`--project unit-node`), which skips building a jsdom window per file. Pick by what the code touches: services, `db/`, modules, API routes and socket handlers get a plain `*.test.ts` (Node); a component gets `*.test.tsx`; a hook or other `.ts` code that needs `window`, `document` or Web Storage gets `*.dom.test.ts`. Both projects give each test file its own empty data directories (`vitest.data-dirs.ts`), so a test that reaches a database without setting one up never opens the appliance's data or another file's.
 - An integration test uses real SQLite and, where devices matter, the real socket server: `src/socket/test/real-stack.ts` (the production `startSocketServer` with a started, or only created, game) and `timer-stack.ts` (the same with a live section timer). A test that builds a game's database by hand indexes it with `src/db/test/index-game.ts` rather than mocking `findGameById`. Tests that fake reads or writes to pick a branch are unit tests and are not named `.int`.
 - API route tests (`src/app/api/**/route.test.ts`) run the real route against real SQLite through `src/db/test/route-fixture.ts` (import it first; it has helpers for a created, started or finalised game). Mock only the outside world: the OS (`child_process`, `nmcli`, the WiFi helpers) and network clients (`lib/bridgewebs/client`, `lib/ebu/client`). To reach an error path, use a pass-through mock (`importOriginal`) of one function and make it fail once.
 - Who may call each API route and socket event is listed in `src/app/api/route-access.int.test.ts` and `src/socket/socket-access.int.test.ts`. A new route method or socket event fails those tests until it is added there with its access level.
@@ -99,50 +104,13 @@ public/                    # Static assets
 - Storybook 11 for component development and visual tests
 - ESLint (`eslint-config-next`) and Prettier for lint/format
 
-### Common commands
+### Commands
 
-```bash
-# Development (Next.js + Socket.IO, hot reload)
-npm run dev
-
-# Production build (runs DB migrations first via prebuild) and start
-npm run build
-npm start
-
-# Unit tests
-npm test
-npx vitest --project unit-node     # watch the Node tests
-npx vitest --project unit          # watch the jsdom (component) tests
-npm run coverage                   # with coverage report
-
-# E2E / journeys (run `npm run build` first; Playwright starts its own server
-# on port 3100 against a throwaway .e2e-data dir, wiped each run)
-npm run journey:phone
-npm run journey:tablet
-npm run journey:all
-npm run e2e_ui                     # Playwright UI mode
-
-# Lint & format
-npm run lint
-npm run format
-npm run format:check              # what CI runs; fails on unformatted files
-npm run knip                      # unused files, exports, dependencies (CI)
-
-# Storybook
-npm run storybook                  # dev server on port 6006
-npm run build-storybook
-```
+Every npm script, and how to run each kind of test, is in the [README](../README.md#scripts). The checks CI runs on a pull request are listed under [Enforced rules](#enforced-rules) below and in the README's [CI](../README.md#ci) section.
 
 ### Database migrations
 
-Each SQLite database has its own Drizzle config and migration scripts. Migrations run automatically on `build` (prebuild). To manage manually:
-
-```bash
-npm run generate_<db>_migration   # e.g. generate_movements_migration
-npm run run_<db>_migration        # e.g. run_movements_migration
-```
-
-Databases: `game-index`, per-game `games`, `movements`, `players`, `system`.
+Each database has its own Drizzle config, schema and migrations; migrations run at build time (`prebuild`) and, for a game's own database, when it is created or opened. How to add one, and the check that catches a forgotten one (`npm run check:migrations`), are in [`src/db/README.md`](../src/db/README.md#migrations).
 
 ### Conventions & gotchas
 
@@ -150,8 +118,34 @@ Databases: `game-index`, per-game `games`, `movements`, `players`, `system`.
 - Don't export what nothing outside the file uses: CI runs knip (`knip.json`) and fails on unused files, exports and dependencies. A table's row types stay exported, tagged `@public`. Scripts run by hand live in `scripts/` or `src/scripts/`, which knip treats as entry points.
 - Screens call the app's own API through `apiRequest` / `apiDownload` in `src/lib/client/api-request.ts`, not `fetch`: it sends the director or admin token, turns refusals and network failures into an `ApiError` whose message is safe to show (`userMessage(err)`), and clears an ended admin session.
 - `any` is disallowed except in test files, mock factories, Storybook decorators, and `src/socket/test/**`.
-- Layering is enforced by ESLint: `services/`, `db/` and `lib/` must not import `@/socket/*` (except `socket-events` and `socket-response`), hooks, contexts, components or `app/`; a service that needs to broadcast takes a callback from its caller. Route handlers, server pages and `socket/broadcast/` must not import `@/socket/handlers/*`: the two entry points share services and the notification layer, never each other. Client code (`components/`, `context/`, `hooks/`, `swr/`, `lib/` outside `lib/api/`, and `app/` outside route handlers, `page.tsx` and `layout.tsx`) may import only types from `@/db` (`import type`). Shared UI (`components/`, `context/`, `hooks/`, `swr/`) may not import `app/`.
+- Layering is enforced by ESLint: `services/`, `db/` and `lib/` must not import `@/socket/*` (except `socket-events` and `socket-response`), hooks, contexts, components or `app/`; a service that needs to broadcast takes a callback from its caller. Route handlers, server pages and `socket/broadcast/` must not import `@/socket/handlers/*`: the two entry points share services and the notification layer, never each other. Client code (`components/`, `context/`, `hooks/`, `swr/`, `lib/` outside `lib/api/`, and `app/` outside route handlers, `page.tsx` and `layout.tsx`) may import only types from `@/db` (`import type`). Browser code (the same files, and `lib/client/`) may import only types from server code: services, the socket server (the shared `socket-events`, `socket-response` and `socket-event-map` excepted), `lib/api`, the appliance and third-party helpers, config, the logger and a module's server entry. Shared UI (`components/`, `context/`, `hooks/`, `swr/`) may not import `app/`. See [Enforced rules](#enforced-rules).
 - Database access: each database's `getDb()` (and `requireGameDb`) is synchronous, like better-sqlite3 under it. The queries and actions in `src/db/<db>/` return promises. Services never query directly: ESLint stops `services/` importing `drizzle-orm` or the table and schema modules except for types (`import type`), so a new read or write goes in `src/db/` as a named function.
 - TypeScript 7 lacks the compiler API Next.js expects; `next.config.ts` sets `useTypeScriptCli: true` and there is a TS6 shim (`scripts/link-ts6.mjs` postinstall). Do not remove these.
 - Do not commit or read secrets from `.env`; database directories are configured via env vars (`DATABASE_URL`, `DATABASE_GAMES_URL`, `NEXT_PUBLIC_APP_URL`).
 - **Cross-bundle server singletons must live on `globalThis`.** The app ships as two separate bundles that each get their own copy of every module: the custom server (`server.ts` → esbuild `dist/server.js`, which owns Socket.IO and the timer machinery) and the Next.js route handlers (`next build` → `.next/server`, which run API routes). A module-level `let`/`const` therefore exists once _per bundle_, so state written by a route handler is invisible to the socket server and vice versa (and dev-mode HMR also wipes module state). Any in-process server state shared between HTTP routes and the socket server MUST be stored on `globalThis` behind a namespaced key (`__bridgeBox*`). Existing examples: the Socket.IO server (held by `src/socket/io.ts`, read with `getIO()`; started by `startSocketServer` in `src/socket/websocket.ts`), the in-memory timer engine store (`src/services/timer/engine-store.ts`), the phase scheduler (`src/services/timer/scheduler.ts`), and the SQLite connections (`src/db/open-database.ts`: one connection per database file, shared by both bundles; each bundle keeps only its own Drizzle wrapper around it, reused while the connection is open). This works because the appliance runs a single self-hosted process; it would not share state across a multi-instance/serverless deployment. Symptom when you get this wrong: an HTTP mutation succeeds and the DB updates, but the live socket state (or a cached engine) is stale until a full re-read.
+
+## Enforced rules
+
+Each architectural rule is checked by one tool. CI runs all of these on every
+pull request (`.github/workflows/ci.yml`); run them locally before pushing.
+
+| Rule                                                                                               | Checked by                                                                                                  | Run                                                       |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| A module imports only the kernel and itself; the core reaches a module only through its entry      | ESLint `no-restricted-imports` (`moduleBlock`, `MODULE_ENTRY_ONLY`)                                         | `npm run lint`                                            |
+| `services/`, `db/` and `lib/` never import the socket layer, hooks, contexts, components or `app/` | ESLint (`NO_UPWARD_IMPORTS`)                                                                                | `npm run lint`                                            |
+| Routes, server pages and `socket/broadcast/` never import a socket handler                         | ESLint (`NO_SOCKET_HANDLERS`)                                                                               | `npm run lint`                                            |
+| Services read and write only through named functions in `db/`                                      | ESLint (`SERVICES_NO_QUERIES`)                                                                              | `npm run lint`                                            |
+| Browser code imports only types from `@/db`                                                        | ESLint (`CLIENT_DB_TYPES_ONLY`)                                                                             | `npm run lint`                                            |
+| Browser code imports only types from other server code                                             | ESLint (`CLIENT_NO_SERVER_CODE`); the `server-only` marker also fails the build for the files that carry it | `npm run lint`, `npm run build`                           |
+| Shared UI never imports `app/`                                                                     | ESLint (`SHARED_UI_NO_APP`)                                                                                 | `npm run lint`                                            |
+| No runtime import cycles under `src/` (type-only imports are ignored)                              | `scripts/check-import-cycles.mjs` (esbuild's import graph)                                                  | `npm run check:cycles`                                    |
+| Every schema change has its migration                                                              | `scripts/check-migrations.mjs` (`drizzle-kit generate` writes nothing)                                      | `npm run check:migrations`                                |
+| No unused files, exports or dependencies                                                           | knip (`knip.json`)                                                                                          | `npm run knip`                                            |
+| Every route `*Page` / `*Flow` component has a story                                                | `scripts/check-page-stories.mjs` (a shrinking allowlist)                                                    | `npm run check:page-stories`                              |
+| Types, formatting                                                                                  | `tsc`, Prettier                                                                                             | `npm run typecheck`, `npm run format:check`               |
+| 100% statement, branch, function and line coverage                                                 | Vitest thresholds (`vitest.config.mts`)                                                                     | `npm run coverage`                                        |
+| Who may call each route and socket event                                                           | `route-access.int.test.ts`, `socket-access.int.test.ts`                                                     | `npm run coverage`                                        |
+| Every story renders and passes its accessibility checks                                            | Storybook story tests (`a11y.test: "error"`)                                                                | nightly; locally `npx storybook tools test run --changed` |
+
+A rule that cannot be checked by a tool (for example, that route files stay
+thin) is a convention above; reviewers hold it.
