@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 
 vi.mock("@/components/layout/GamePageLayout", () => ({
   GamePageLayout: ({
@@ -29,7 +29,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
 
 // Stub PlayerSearch as a simple button that selects a fixed player, so we can
 // drive the form without the debounced search internals.
-vi.mock("@/app/game/[gameId]/join/PlayerSearch", () => ({
+vi.mock("@/components/players/PlayerSearch", () => ({
   default: ({
     label,
     value,

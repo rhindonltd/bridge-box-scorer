@@ -3,15 +3,13 @@ import { test, expect, Browser, Page } from "@playwright/test";
 /**
  * Live results E2E (self-contained).
  *
- * The leaderboard and per-board traveller are socket-only, feature-scoped
- * contexts: each requests its snapshot on mount via an acknowledged event
- * (`leaderboard:requestState` / `traveller:requestState`, which also join a
- * feature room) and applies pushed snapshots on top. A shared, occupancy-gated
- * broadcaster fans out recomputed snapshots when a board result changes.
+ * The leaderboard display reads the standings over HTTP
+ * (`GET .../leaderboard`) and asks again whenever the server announces a
+ * change (`game:changed`).
  *
- * This spec uses its own game-creation helper. It verifies the
- * socket-backed leaderboard display resolves via the request-on-mount path
- * (past its loading spinner) rather than hanging or crashing.
+ * This spec uses its own game-creation helper. It verifies the leaderboard
+ * display resolves past its loading spinner for a new game rather than
+ * hanging or crashing.
  */
 
 async function newContextPage(browser: Browser): Promise<Page> {
@@ -46,10 +44,8 @@ async function deleteGame(page: Page, gameId: string): Promise<void> {
   }
 }
 
-test.describe("Live results displays (socket-only)", () => {
-  test("leaderboard display resolves via the socket request-on-mount path", async ({
-    browser,
-  }) => {
+test.describe("Live results displays", () => {
+  test("leaderboard display resolves for a new game", async ({ browser }) => {
     test.setTimeout(60_000);
     const directorPage = await newContextPage(browser);
     const displayPage = await newContextPage(browser);

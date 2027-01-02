@@ -1,14 +1,15 @@
-// @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
 
-// The scheduler uses real timers; stub it so the test doesn't leave a pending
-// timeout, while still asserting it was asked to schedule the running timers.
-vi.mock("@/services/timer/scheduler", () => ({
-  scheduleGame: vi.fn(),
-}));
+// The real scheduler, watched: the test sees which running timers it arms.
+// Each test cancels what it armed, so no timeout is left pending.
+vi.mock("@/services/timer/scheduler", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/services/timer/scheduler")>();
+  return { ...real, scheduleGame: vi.fn(real.scheduleGame) };
+});
 
 /**
  * End-to-end (real per-game DB) coverage of the save-config -> game-start
@@ -23,7 +24,10 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
     await harness.setup();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    const { cancelGameSchedule } = await import("@/services/timer/scheduler");
+    cancelGameSchedule(harness.gameId, "A");
+    cancelGameSchedule(harness.gameId, "B");
     harness.teardown();
     vi.clearAllMocks();
   });
@@ -42,9 +46,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("promotes each configured section into an independent running timer", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
     const { scheduleGame } = await import("@/services/timer/scheduler");
@@ -81,9 +85,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("promotes only the section that was configured", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
 
@@ -115,9 +119,9 @@ describe("promoteTimerAtGameStart (real games db, per section)", () => {
 
   it("does not re-promote a section that is already running", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { promoteTimerAtGameStart } =
       await import("@/services/timer/promote-timer");
 

@@ -3,11 +3,11 @@ import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { getDb } from "@/db/games";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
-import { getBoardState } from "@/db/games/queries/get-board-state";
+import { getDb } from "@/db/game";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
+import { getBoardState } from "@/db/game/queries/get-board-state";
 import { isAwaitingPlayers } from "@/model/game-types";
-import { deleteSideSubmission } from "@/db/games/actions/delete-submissions";
+import { deleteSideSubmission } from "@/db/game/actions/delete-submissions";
 import { parseSeat, PairSeat } from "@/model/participants";
 import {
   registerHandler,
@@ -29,8 +29,8 @@ const payloadSchema = z.object({
  *
  * Player-authed (the seat's own token). Deletes ONLY the caller's side of the
  * pending submission, and only while the board is not yet confirmed: once both
- * sides have agreed the result is final and the player is moved on by
- * BOARD_CONFIRMED instead. The other side's submission is left in place, so
+ * sides have agreed the result is final and the player is moved on when the
+ * play state is read again instead. The other side's submission is left in place, so
  * when the corrected entry arrives it reconciles against it as normal.
  */
 export function registerWithdrawSubmissionHandler(socket: Socket, io: Server) {

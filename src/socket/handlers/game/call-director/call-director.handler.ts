@@ -6,7 +6,7 @@ import {
   registerHandler,
 } from "@/socket/handlers/handler-wrapper";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { locateCaller } from "@/services/call-director/locate-caller";
 import { callDirector } from "@/socket/broadcast/director-calls";

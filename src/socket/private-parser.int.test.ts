@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect, afterEach } from "vitest";
 import type { Socket } from "socket.io";
 import { createSocketTestServer } from "@/socket/test/socket-test-harness";

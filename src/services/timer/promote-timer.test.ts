@@ -1,26 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeTimerBroadcaster } from "@/socket/handlers/timer/broadcast-timer";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
 
-vi.mock("@/db/games/queries/find-timer-state", () => ({
+vi.mock("@/db/game/queries/find-timer-state", () => ({
   findAllTimerStates: vi.fn(),
   findTimerState: vi.fn(),
 }));
 
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
 
-vi.mock("@/services/timer/game-store", () => ({
+vi.mock("@/services/timer/engine-store", () => ({
   createEngine: vi.fn(),
+  isCurrentEngine: vi.fn(() => true),
 }));
 
 vi.mock("@/services/timer/scheduler", () => ({
   scheduleGame: vi.fn(),
 }));
 
-import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { createEngine } from "@/services/timer/game-store";
+import { findAllTimerStates } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { createEngine, isCurrentEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { BridgeTimerEngine } from "@/modules/timer/bridge-timer-engine";
 import {
@@ -55,6 +56,7 @@ describe("promoteTimerAtGameStart", () => {
     vi.clearAllMocks();
     vi.mocked(updateTimerState).mockResolvedValue(undefined);
     vi.mocked(createEngine).mockImplementation(async () => readyEngine());
+    vi.mocked(isCurrentEngine).mockReturnValue(true);
   });
 
   it("promotes every configured section into a running, scheduled timer", async () => {
@@ -87,6 +89,28 @@ describe("promoteTimerAtGameStart", () => {
       expect.anything(),
     );
     expect(scheduleGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts nothing when the timer is cleared while its engine is created", async () => {
+    vi.mocked(findAllTimerStates).mockResolvedValue(
+      new Map([["A", buildConfiguredTimerState(config)]]),
+    );
+    vi.mocked(isCurrentEngine).mockReturnValue(false);
+    await promoteTimerAtGameStart("g1", makeTimerBroadcaster(makeIo()));
+    expect(updateTimerState).not.toHaveBeenCalled();
+    expect(scheduleGame).not.toHaveBeenCalled();
+  });
+
+  it("announces and arms nothing when the timer is cleared while it is saved running", async () => {
+    vi.mocked(findAllTimerStates).mockResolvedValue(
+      new Map([["A", buildConfiguredTimerState(config)]]),
+    );
+    vi.mocked(isCurrentEngine).mockReturnValueOnce(true).mockReturnValue(false);
+    const io = makeIo() as unknown as { _emit: ReturnType<typeof vi.fn> };
+    await promoteTimerAtGameStart("g1", makeTimerBroadcaster(io as never));
+    expect(updateTimerState).toHaveBeenCalledTimes(1);
+    expect(io._emit).not.toHaveBeenCalled();
+    expect(scheduleGame).not.toHaveBeenCalled();
   });
 
   it("does nothing when no section has a configured timer", async () => {

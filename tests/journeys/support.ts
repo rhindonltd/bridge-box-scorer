@@ -136,7 +136,7 @@ export async function setUpStartedTwoSectionGame(
   // director socket service so both sections match.
   await sizeSectionTables(gameId, directorToken, "B", 2);
   // Wait for the director page to show section B at 2 tables (its sections
-  // list revalidates on GAME_UPDATED), so B's movements are offered for 2.
+  // list reads again on `game:changed`), so B's movements are offered for 2.
   await openSetupStep(directorPage, "Tables");
   await selectSection(directorPage, "B");
   await expect(

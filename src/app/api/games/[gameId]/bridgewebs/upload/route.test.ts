@@ -14,7 +14,7 @@ vi.mock("@/lib/bridgewebs/client", async (importOriginal) => {
 });
 import { eq, inArray } from "drizzle-orm";
 import { postToBridgewebs } from "@/lib/bridgewebs/client";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { getDb as getGameIndexDb } from "@/db/game-index";
 import { games } from "@/db/game-index/schema";
 import { getDb as getSystemDb } from "@/db/system";
@@ -26,7 +26,7 @@ import {
   saveBridgewebsCredentials,
 } from "@/db/system/actions/save-bridgewebs-credentials";
 
-import { upsertDeal } from "@/db/games/actions/set-deal";
+import { upsertDeal } from "@/db/game/actions/set-deal";
 
 import { updateTournamentLevel } from "@/db/game-index/actions/update-tournament-level";
 import type { Card, Rank } from "@/model/common";

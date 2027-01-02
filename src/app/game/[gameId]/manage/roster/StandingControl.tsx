@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { StandingForm } from "@/components/tables/StandingForm";
+import { StandingForm } from "@/app/game/[gameId]/manage/roster/StandingForm";
 import { errorMessage } from "@/lib/client/error-message";
 import type { StandingChange } from "@/lib/client/standings";
-import type { RosterStatus } from "@/db/games/queries/find-game-roster";
+import type { RosterStatus } from "@/db/game/queries/find-game-roster";
 
 /**
  * The full Active / Withdrawn / Late / No standing editor (round, REMOVE vs

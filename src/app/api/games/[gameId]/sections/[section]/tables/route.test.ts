@@ -1,21 +1,22 @@
 import {
   apiRequest,
   broadcasts,
+  clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
-  clearBroadcasts,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/update-section-tables", async (importOriginal) => {
+vi.mock("@/db/game/actions/update-section-tables", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/update-section-tables")
+      typeof import("@/db/game/actions/update-section-tables")
     >();
   return { updateSectionTables: vi.fn(real.updateSectionTables) };
 });
-import { updateSectionTables } from "@/db/games/actions/update-section-tables";
+import { updateSectionTables } from "@/db/game/actions/update-section-tables";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET as listSections } from "../../route";
@@ -50,13 +51,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/tables", () => {
     expect(res.status).toBe(200);
     expect(await tablesOf(gameId)).toBe(6);
     expect((await findGameById(gameId))?.tables).toBe(6);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId, tables: 6 }) },
-      },
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("shrinks the section when no seated pair is beyond the new count", async () => {

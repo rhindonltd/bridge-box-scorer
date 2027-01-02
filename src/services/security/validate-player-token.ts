@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { findParticipantSecret } from "@/db/games/queries/find-participant-secret";
+import { findParticipantSecret } from "@/db/game/queries/find-participant-secret";
 import { logger } from "@/lib/log";
 
 /**

@@ -1,7 +1,6 @@
 import { SocketEvents } from "@/socket/socket-events";
 import { emitWithAck } from "@/lib/client/socket";
 import { getDirectorToken } from "@/lib/client/director-token";
-import type { SwissDrawStatus } from "@/model/swiss-draw-status";
 import type { NamedSeating, NamedTeamsSeating } from "@/model/swiss-seating";
 import type {
   SerializableAdvisoryInputs,
@@ -179,19 +178,4 @@ export async function commitNextSwissTeamsRound(
       triple,
     },
   );
-}
-
-/**
- * Ask the server whether each Swiss section's next round can be drawn now.
- * Director-only. Director screens call it on mount and on reconnect; live
- * changes then arrive as `swiss:drawStatus` pushes.
- */
-export async function requestSwissDrawStatus(
-  gameId: string,
-): Promise<SwissDrawStatus[]> {
-  const { statuses } = await emitWithAck<{ statuses: SwissDrawStatus[] }>(
-    SocketEvents.REQUEST_SWISS_DRAW_STATUS,
-    { gameId, directorToken: getDirectorToken(gameId) ?? "" },
-  );
-  return statuses;
 }

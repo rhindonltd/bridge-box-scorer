@@ -3,7 +3,7 @@ import { fn } from "storybook/test";
 import { PairsRosterPage } from "@/app/game/[gameId]/manage/pairs/PairsRosterPage";
 import { withGame } from "@storybook/decorators/GameDecorator";
 import { mockGame } from "@/mocks/fixtures/game";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 
 const meta: Meta<typeof PairsRosterPage> = {
   title: "App/Manage/Game/PairsRosterPage",

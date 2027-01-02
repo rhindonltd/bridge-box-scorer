@@ -13,8 +13,8 @@ interface Props {
  * round drawn so far and is waiting for the director to draw the next one.
  * Unlike the move screen there is no Continue button — the player can't advance
  * themselves; the schedule only grows when the director draws. The play flow
- * revalidates on `GAME_UPDATED` (Stage 4), so this screen moves on by itself
- * the moment the next round is drawn.
+ * reads the play state again when the draw is announced (`game:changed`), so
+ * this screen moves on by itself the moment the next round is drawn.
  */
 export function AwaitingNextRoundPage({ completedRound, headerRight }: Props) {
   return (

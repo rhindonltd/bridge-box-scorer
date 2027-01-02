@@ -23,8 +23,9 @@ const DIRECTION_LABEL: Record<PairDirection, string> = {
  * Shown to a seated player while the game has not yet been started by the
  * director. Their schedule only exists once the movement is materialized at
  * start, so instead of an indefinite spinner we confirm their seat and tell
- * them what to expect. `usePlayFlow` revalidates on `GAME_UPDATED`, so this
- * screen advances into play automatically the moment the director starts.
+ * them what to expect. `usePlayFlow` reads the play state again when the start
+ * is announced (`game:changed`), so this screen advances into play
+ * automatically the moment the director starts.
  */
 export function WaitingToStartPage({ gameId, seat }: Props) {
   const { sections } = useSections(gameId);

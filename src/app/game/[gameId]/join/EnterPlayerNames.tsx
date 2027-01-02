@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { NewPlayer } from "@/db/games/tables/players";
-import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
+import type { NewPlayer } from "@/db/game/tables/players";
+import PlayerSearch from "@/components/players/PlayerSearch";
 import { parseSeat, Seat } from "@/model/participants";
 import TextField from "@/components/common/TextField";
 

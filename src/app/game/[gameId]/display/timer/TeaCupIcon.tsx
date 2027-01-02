@@ -1,8 +1,12 @@
-export function TeaCupIcon() {
+export function TeaCupIcon({
+  className = "h-20 w-20",
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 64 64"
-      className="h-20 w-20"
+      className={className}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"

@@ -28,27 +28,27 @@ Import rules, enforced by the two `moduleBlock("movement-catalog", …)` blocks 
 
 ### Who calls it
 
-| Caller                                                                                                                                | Uses                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/api/movements/pairs/[tables]/route.ts`                                                                                       | `listPairMovements`                                                                             |
-| `src/app/api/movements/teams/[tables]/route.ts`                                                                                       | `listTeamMovements`                                                                             |
-| `src/app/api/movements/detail/[movementId]/route.ts`                                                                                  | `getMovementDetail`                                                                             |
-| `src/app/api/movements/teams/detail/[movementId]/route.ts`                                                                            | `getTeamMovementDetail`                                                                         |
-| `src/app/api/games/[gameId]/sections/[section]/movement/route.ts`                                                                     | `movementProblem`, to refuse an impossible selection when it is chosen                          |
-| `src/services/start-game-service.ts`                                                                                                  | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
-| `src/services/schedule-service.ts`                                                                                                    | `declaredScoreBreakRounds`                                                                      |
-| `components/manage/sections/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`                  | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
-| `components/manage/sections/TeamsMovementPicker.tsx`                                                                                  | `teamsMovementOptions`, `teamsOptionSelection`, `TeamsMovementOption`, `TeamsMovementRef`       |
-| `components/manage/sections/MovementPreviewDialog.tsx`                                                                                | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
-| `components/movement/*`, `hooks/use-movement-round-info.ts`, `hooks/use-movement-resolution.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
-| `hooks/use-selected-movement-name.ts`                                                                                                 | `MitchellMovementSpec`                                                                          |
-| `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e/e2e-prepare.ts`, `e2e/seed-game.ts`                                               | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
+| Caller                                                                                                                                                              | Uses                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/app/api/movements/pairs/[tables]/route.ts`                                                                                                                     | `listPairMovements`                                                                             |
+| `src/app/api/movements/teams/[tables]/route.ts`                                                                                                                     | `listTeamMovements`                                                                             |
+| `src/app/api/movements/detail/[movementId]/route.ts`                                                                                                                | `getMovementDetail`                                                                             |
+| `src/app/api/movements/teams/detail/[movementId]/route.ts`                                                                                                          | `getTeamMovementDetail`                                                                         |
+| `src/app/api/games/[gameId]/sections/[section]/movement/route.ts`                                                                                                   | `movementProblem`, to refuse an impossible selection when it is chosen                          |
+| `src/services/setup/start-game-service.ts`                                                                                                                          | `describeMovement` (server entry), then `planMovement` (pure entry)                             |
+| `src/services/play/schedule-service.ts`                                                                                                                             | `declaredScoreBreakRounds`                                                                      |
+| `app/game/[gameId]/create/movements/SectionMovementPicker.tsx`, `movement-recommendations.ts`, `RecommendedMovementCard.tsx`                                        | `recommendMovements`, `RecommendedMovement`, `CatalogMovementSummary`                           |
+| `app/game/[gameId]/create/movements/TeamsMovementPicker.tsx`                                                                                                        | `teamsMovementOptions`, `teamsOptionSelection`, `TeamsMovementOption`, `TeamsMovementRef`       |
+| `app/game/[gameId]/create/movements/MovementPreviewDialog.tsx`                                                                                                      | `generateMitchell`, `generatedToMovementByTable`, the teams `*Preview` functions                |
+| `components/movement/*`, `components/timer/use-movement-round-info.ts`, `app/game/[gameId]/create/use-movement-resolution.ts`, `app/game/[gameId]/manage/movement/` | `buildRounds`, `fixedMovementSetup`, `MovementByTable`, `MovementByRound`, `MovementResolution` |
+| `app/game/[gameId]/create/use-selected-movement-name.ts`                                                                                                            | `MitchellMovementSpec`                                                                          |
+| `src/scripts/migrate.ts`, `sync-movements.ts`, `e2e/e2e-prepare.ts`, `e2e/seed-game.ts`                                                                             | `runCatalogMigrations`, `refreshCatalog`, `listPairMovements`, `listTeamMovements`              |
 
 ### What goes in and out
 
 The director's choice is stored on the section as a `SelectedMovement` (`src/model/selected-movement/`), a union keyed by `source`: `SPEC`, `TEAMS_SPEC`, `MITCHELL`, `AMERICAN_WHIST_TEAMS`, `CIRCULATION_TEAMS`, `THURNER_TEAMS`, `STAGGER_TEAMS`, `HEAD_TO_HEAD_TEAMS`, plus `SWISS` and `SWISS_TEAMS`. The module handles every source except the two Swiss ones (the type `FixedSelectedMovement`). A selection stores only a spec, not a schedule. The schedule is regenerated, or read from `movements.db`, each time it is needed.
 
-The result is a `MovementPlan` (`src/model/movement-plan.ts`): an array of `PlannedTable`, each with `PlannedRound` rows holding `ns`, `ew`, `boardStart`, `boardEnd`, and optional `firstBoard`, `sharesWith`, `sitOut`, `boardCopy` and `match`. `services/materialize-movement.ts` turns that into database rows.
+The result is a `MovementPlan` (`src/model/movement-plan.ts`): an array of `PlannedTable`, each with `PlannedRound` rows holding `ns`, `ew`, `boardStart`, `boardEnd`, and optional `firstBoard`, `sharesWith`, `sitOut`, `boardCopy` and `match`. `services/setup/materialize-movement.ts` turns that into database rows.
 
 ### Describe, then plan
 
@@ -127,7 +127,7 @@ Each generator takes a spec, returns `Tables` and throws on a bad spec. Particip
 | `generateStaggerTeams` ([file](teams/stagger-teams/stagger-teams.ts))                     | `{ teams, boardsPerRound }` | even `teams`, at least 4                                  | `teams − 1` |
 | `generateHeadToHeadTeams` ([file](teams/head-to-head-teams/head-to-head-teams.ts))        | `{ boardsPerRound }`        | `boardsPerRound` a positive even number; always 2 teams   | 2 (stanzas) |
 
-Each file also exports its helpers (`americanWhistTeamsRounds`, `isAmericanWhistTeamCount`, `thurnerTeamsRounds`, `isThurnerTeamCount`, `staggerTeamsRounds`, `isStaggerTeamCount`, `CIRCULATION_TEAMS`, `CIRCULATION_ROUNDS`, `HEAD_TO_HEAD_TEAMS`, `HEAD_TO_HEAD_ROUNDS`). The entry exports only the spec types, so browser code reaches the generators through the preview functions below.
+The Circulation and head-to-head files also export their constants (`CIRCULATION_TEAMS`, `CIRCULATION_ROUNDS`, `HEAD_TO_HEAD_TEAMS`, `HEAD_TO_HEAD_ROUNDS`). The team-count rules (`isAmericanWhistTeamCount`, `isThurnerTeamCount`, `isStaggerTeamCount`) and the teams − 1 round count (`roundsToMeetEveryTeam`) live in the kernel, `@/model/selected-movement` (`fixed-teams-specs.ts`), where the setup schemas are built from them; the generators and the picker options import them from there. The entry exports only the spec types, so browser code reaches the generators through the preview functions below.
 
 **Options and previews** ([`teams/teams-options.ts`](teams/teams-options.ts)), all exported from the entry:
 
@@ -443,23 +443,23 @@ Notable fixtures and checks:
 - `storage/recommendations/recommendation-spec-map.test.ts` compares the committed JSON snapshot to a freshly derived one. If it fails, regenerate the snapshot: write `JSON.stringify(buildRecommendationSpecMap(), null, 2)` plus a trailing newline to `recommendations/recommendation-spec-map.json`, then run Prettier on it.
 - `storage/recommendations/recommendation-coverage.test.ts` resolves every entry of `scripts/recommendations.json`, and checks every resolved `MITCHELL` descriptor builds and every `SPEC` descriptor names exactly one stored movement.
 
-Run the module's tests (the `unit` project includes `*.int.test.ts`):
+Run the module's tests (the `unit-node` project includes `*.int.test.ts`):
 
 ```bash
-npx vitest --project unit run src/modules/movement-catalog
+npx vitest --project unit-node run src/modules/movement-catalog
 ```
 
 The repository enforces 100% statements, branches, functions and lines (`npm run coverage`). Mark only genuinely unreachable code with `/* v8 ignore … -- <reason> */`, as the module already does for defensive guards.
 
 ## Changing this module
 
-- **Open decision: Blackpool and Double Hesitation.** The generators support them (`generateBlackpool`, `generateDoubleHesitationMitchell`, through `VARIANT_GENERATORS`), but a game cannot use them yet. Offering them needs the four fields (`blackpool`, `doubleHesitation`, `revengeRounds`, `modified`) added to `mitchellSpecSchema` in `src/model/selected-movement.ts`, the variants added to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, and sit-out support (`planMovement` refuses a sit-out for any variant).
+- **Open decision: Blackpool and Double Hesitation.** The generators support them (`generateBlackpool`, `generateDoubleHesitationMitchell`, through `VARIANT_GENERATORS`), but a game cannot use them yet. Offering them needs the four fields (`blackpool`, `doubleHesitation`, `revengeRounds`, `modified`) added to `mitchellSpecSchema` in `src/model/selected-movement/index.ts`, the variants added to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, and sit-out support (`planMovement` refuses a sit-out for any variant).
 
 ### Add a Mitchell variant
 
 1. Add `pairs/<variant>/<variant>.ts` with `generate<Variant>(spec)`. If it is table-based, call `buildMitchell` with `ewTable` and `boardSet` (and `boardCopy` if needed). Validate the spec first, and throw a clear message.
 2. Add the flag to `MitchellMovementSpec` in `pairs/mitchell/mitchell-utils.ts`, and an entry to `VARIANT_GENERATORS` and the `VariantFlag` union in `pairs/mitchell/mitchell.ts`. Order matters because the first set flag wins.
-3. To make the variant selectable in the app, also add the flag to `mitchellSpecSchema` and `selectedMovementsEqual` in `src/model/selected-movement.ts`. The section movement route validates its body with `mitchellSpecSchema`, and `parseSelectedMovement` strips unknown keys, so a flag missing from the schema never reaches the generator.
+3. To make the variant selectable in the app, also add the flag to `mitchellSpecSchema` and `selectedMovementsEqual` in `src/model/selected-movement/index.ts`. The section movement route validates its body with `mitchellSpecSchema`, and `parseSelectedMovement` strips unknown keys, so a flag missing from the schema never reaches the generator.
 4. Decide whether the variant supports a sit-out. `planMovement` allows it only for a plain Standard Mitchell, so a new variant needs its flag added to the `isStandardMitchell` check (or its own branch).
 5. If recommendations should offer it, add a subtype to `MITCHELL_SUBTYPES` in `recommendations/movement-descriptor.ts`, handle it in `descriptorToSelectedMovement`, `mitchellFamily` and `describeMitchell` in `spec-map-recommendations.ts`, add a label rule to `resolveRecommendationDescriptor`, then regenerate the snapshot.
 6. Add tests beside the generator (every table count and rounds the validator accepts or rejects) and a dispatch case in `mitchell.test.ts`.

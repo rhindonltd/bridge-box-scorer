@@ -8,22 +8,22 @@ import { SocketEvents } from "@/socket/socket-events";
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-vi.mock("@/db/games", () => ({ getDb: vi.fn() }));
-vi.mock("@/db/games/queries/get-board-state", () => ({
+vi.mock("@/db/game", () => ({ getDb: vi.fn() }));
+vi.mock("@/db/game/queries/get-board-state", () => ({
   getBoardState: vi.fn(),
 }));
-vi.mock("@/db/games/actions/delete-submissions", () => ({
+vi.mock("@/db/game/actions/delete-submissions", () => ({
   deleteSideSubmission: vi.fn(),
 }));
-vi.mock("@/db/games/queries/seat-side", () => ({
+vi.mock("@/db/game/queries/seat-side", () => ({
   seatSideAtBoard: vi.fn(),
 }));
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { getDb } from "@/db/games";
-import { getBoardState } from "@/db/games/queries/get-board-state";
-import { deleteSideSubmission } from "@/db/games/actions/delete-submissions";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
+import { getDb } from "@/db/game";
+import { getBoardState } from "@/db/game/queries/get-board-state";
+import { deleteSideSubmission } from "@/db/game/actions/delete-submissions";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
 import { registerWithdrawSubmissionHandler } from "./withdraw-submission.handler";
 
 function makeSocket() {

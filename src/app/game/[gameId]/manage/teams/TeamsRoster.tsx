@@ -1,28 +1,27 @@
 "use client";
 
 import { useBackNavigation } from "@/hooks/use-back-navigation";
-import useSWR from "swr";
 import { TeamsRosterPage } from "@/app/game/[gameId]/manage/teams/TeamsRosterPage";
 import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
 import {
   setParticipantStanding,
   type StandingChange,
 } from "@/lib/client/standings";
-import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
+import { ChangeDeviceView } from "@/components/game/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSections } from "@/hooks/use-sections";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { FullScreenSpinner } from "@/components/common/Spinner";
-import type { TeamRosterEntry } from "@/db/games/queries/find-teams-roster";
+import type { TeamRosterEntry } from "@/db/game/queries/find-teams-roster";
 
 /**
  * Container for the director's "Teams" roster: loads every team's standing and
  * wires the standing change. The roster is an HTTP resource, but other devices
- * change it (a substitute joining a team, a late team seating), and those push
- * PARTICIPANTS, so it re-reads on them (and on reconnect) to never show a stale
- * status.
+ * change it (a substitute joining a team, a late team seating), so it is read
+ * again whenever the seating changes (`game:changed`, topic `participants`)
+ * and on reconnect, to never show a stale status.
  */
+const ROSTER_TOPICS = ["participants"] as const;
 export function TeamsRoster({ gameId }: { gameId: string }) {
   // Pop back to the menu rather than pushing it again: a push would add a
   // second menu entry, and the browser back button would then loop between the
@@ -34,17 +33,17 @@ export function TeamsRoster({ gameId }: { gameId: string }) {
     data: roster,
     isLoading,
     mutate,
-  } = useSWR<TeamRosterEntry[]>(
+  } = useLiveGameData<TeamRosterEntry[]>(
+    gameId,
     rosterKey,
     unwrapFetcher<TeamRosterEntry[]>("roster", directorFetcher(gameId)),
+    { topics: ROSTER_TOPICS },
   );
 
   const { sections } = useSections(gameId);
   const sectionLabels = Object.fromEntries(
     sections.map((s) => [s.section, s.label]),
   );
-
-  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS]);
 
   if (isLoading) {
     return <FullScreenSpinner />;

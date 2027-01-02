@@ -2,7 +2,7 @@
 
 import { ReactNode, useState } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 import {
   ALL_SECTIONS,
   RosterSectionPills,

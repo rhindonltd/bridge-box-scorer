@@ -29,14 +29,14 @@ const mockDb = {
 };
 vi.mock("@/db/system", () => ({ getDb: () => mockDb }));
 
-vi.mock("@/db/games/actions/rotate-participant-secret", () => ({
+vi.mock("@/db/game/actions/rotate-participant-secret", () => ({
   rotateParticipantSecret: vi.fn(),
 }));
 
-vi.mock("@/db/games/actions/handover-seat", () => ({
+vi.mock("@/db/game/actions/handover-seat", () => ({
   handoverSeat: vi.fn(),
 }));
-vi.mock("@/db/games/actions/reinstate-pair", () => ({
+vi.mock("@/db/game/actions/reinstate-pair", () => ({
   reinstatePair: vi.fn(),
 }));
 
@@ -48,9 +48,9 @@ import {
   validateAndClaimSeatTransferCode,
   inspectSeatTransferCode,
 } from "./validate-seat-transfer-code";
-import { rotateParticipantSecret } from "@/db/games/actions/rotate-participant-secret";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
-import { reinstatePair } from "@/db/games/actions/reinstate-pair";
+import { rotateParticipantSecret } from "@/db/game/actions/rotate-participant-secret";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
+import { reinstatePair } from "@/db/game/actions/reinstate-pair";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 
 const REAL_PAIR = {

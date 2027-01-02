@@ -37,7 +37,7 @@ import { gotoStable } from "./support";
  * Checked without a browser: which pairs are flagged, that a ruled pair drops
  * off the list while the rest stay, and the §3.5.2 VP of each kind of ruling
  * (only the ruled pair moves) in
- * src/services/detect-swiss-mismatch-service.int.test.ts; the review screen's
+ * src/services/swiss/detect-swiss-mismatch-service.int.test.ts; the review screen's
  * cards, empty state, errors and "Not a mismatch" (which writes nothing) in
  * ReviewMismatchesPage.test.tsx.
  */

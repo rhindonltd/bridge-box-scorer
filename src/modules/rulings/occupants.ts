@@ -4,7 +4,7 @@ import type { OccupancyRecord } from "@/model/standings";
 /**
  * Who a board is credited to on a §2.4.7 handover seat: the pure picks over a
  * seat's occupancies, and the scored-field id each board row is rewritten to
- * before scoring. The database reads stay in `db/games/queries/seat-occupancy`.
+ * before scoring. The database reads stay in `db/game/queries/seat-occupancy`.
  */
 
 /**

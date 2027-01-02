@@ -4,24 +4,20 @@ import { SocketEvents } from "@/socket/socket-events";
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: vi.fn(),
 }));
-vi.mock("@/db/games/actions/delete-participant", () => ({
+vi.mock("@/db/game/actions/delete-participant", () => ({
   deleteParticipant: vi.fn(),
 }));
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
-}));
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { registerLeaveTableHandler } from "./leave-table.handler";
 
 function makeSocket() {
@@ -48,7 +44,6 @@ describe("registerLeaveTableHandler", () => {
     vi.mocked(assertPlayer).mockResolvedValue(true);
     vi.mocked(isGameStarted).mockResolvedValue(false);
     vi.mocked(deleteParticipant).mockResolvedValue(undefined as never);
-    vi.mocked(broadcastParticipants).mockResolvedValue(undefined);
   });
 
   it("registers a handler for LEAVE_TABLE", () => {
@@ -73,9 +68,12 @@ describe("registerLeaveTableHandler", () => {
       expect.any(Function),
     );
     expect(deleteParticipant).toHaveBeenCalledWith("g1", "A1NS");
-    expect(broadcastParticipants).toHaveBeenCalledWith("g1", io);
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["participants", "results"],
+      io,
+    );
     // The pair that left must drop off the leaderboard live too.
-    expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(io, "g1");
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
   });
 
@@ -88,7 +86,7 @@ describe("registerLeaveTableHandler", () => {
     await getHandler(socket)({ gameId: "g1", seat: "A1NS", token: "bad" }, cb);
 
     expect(deleteParticipant).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
     // assertPlayer itself is responsible for the error callback.
   });
 
@@ -101,7 +99,7 @@ describe("registerLeaveTableHandler", () => {
     await getHandler(socket)({ gameId: "g1", seat: "A1NS", token: "tok" }, cb);
 
     expect(deleteParticipant).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
     expect(cb).toHaveBeenCalledWith({
       success: false,
       error: expect.stringContaining("already started"),

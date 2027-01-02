@@ -16,7 +16,7 @@ vi.mock("@/lib/client/fetcher", () => ({
   fetcher: vi.fn(),
 }));
 
-vi.mock("@/components/common/SelectGame", () => ({
+vi.mock("@/components/lobby/SelectGame", () => ({
   SelectGame: ({
     headerTitle,
     games,

@@ -34,7 +34,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
-vi.mock("@/components/leaderboard/Leaderboard", () => ({
+vi.mock("@/components/results/Leaderboard", () => ({
   Leaderboard: ({
     highlightAssignmentId,
   }: {

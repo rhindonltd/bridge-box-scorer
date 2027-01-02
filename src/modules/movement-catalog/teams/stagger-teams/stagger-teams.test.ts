@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  generateStaggerTeams,
-  isStaggerTeamCount,
-  staggerTeamsRounds,
-} from "./stagger-teams";
+import { generateStaggerTeams } from "./stagger-teams";
 
 /** Every room of a generated Stagger, with its board set. */
 function rooms(teams: number) {
@@ -19,16 +15,6 @@ function rooms(teams: number) {
       })),
   );
 }
-
-describe("isStaggerTeamCount", () => {
-  it("allows even counts of at least 4", () => {
-    expect([4, 6, 8, 10, 16].every(isStaggerTeamCount)).toBe(true);
-    expect([2, 5, 7, 4.5].some(isStaggerTeamCount)).toBe(false);
-  });
-  it("plays teams − 1 rounds", () => {
-    expect(staggerTeamsRounds(8)).toBe(7);
-  });
-});
 
 describe("generateStaggerTeams", () => {
   it.each([4, 6, 8, 10, 12, 14, 16, 18])(

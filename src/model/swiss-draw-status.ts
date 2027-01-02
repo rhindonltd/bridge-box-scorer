@@ -13,9 +13,3 @@ export interface SwissDrawStatus {
    */
   ready: boolean;
 }
-
-/** The `swiss:drawStatus` push, sent to a game's director devices. */
-export interface SwissDrawStatusPayload {
-  gameId: string;
-  statuses: SwissDrawStatus[];
-}

@@ -1,4 +1,4 @@
-import { checkStart } from "@/services/start-game-service";
+import { checkStart } from "@/services/setup/start-game-service";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 

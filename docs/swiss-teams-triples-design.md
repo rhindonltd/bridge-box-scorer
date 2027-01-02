@@ -9,7 +9,7 @@ and long triples, seat → start → score → draw → leaderboard).
 
 Companion document: Swiss **Pairs** has deviated enough that its odd-field
 handling is a separate feature with its own terminology ("2 half matches") —
-see `docs/swiss-pairs-half-matches-design.md`. This document is **Teams only**.
+see [2 half matches](../src/modules/swiss/README.md#2-half-matches-pairs-odd-field) in the Swiss module's README (its own design document is no longer in the repository). This document is **Teams only**. The current rules for triples are in the same README, [Teams triples](../src/modules/swiss/README.md#teams-triples); file paths below are as of the implementation and some have moved (see the [feature map](feature-map.md)).
 
 ## 1. Background: what a triple is (teams)
 
@@ -51,9 +51,9 @@ Relevant current code (to be reworked):
 - Spec/schema: `swissTeamsSpecSchema` (`src/model/selected-movement/swiss-teams-spec.ts`),
   `oddHandling: "BYE" | "TRIANGLE"`.
 - Draw engine: `chooseTeamTriangle`, `expandTeamTriangle`, `drawSwissTeamsRound`
-  (`src/movement/swiss-teams/swiss-teams-pairing.ts`).
+  (`src/modules/swiss/teams/swiss-teams-pairing.ts`).
 - Round board range: `swissRoundBoardRange(roundNumber, boardsPerRound)`
-  (`src/services/materialize-swiss-round.ts`) — round R plays boards
+  (`src/services/swiss/materialize-swiss-round.ts`) — round R plays boards
   `(R-1)*bpr+1 .. R*bpr`, every table the same set.
 - Materialize: `materializeSwissTeamsRound` / `swissTeamsRoundToMaterializable`.
 - Reconstruction + scoring: `team-match.ts` (`groupTeamTriangles`,
@@ -63,14 +63,14 @@ Relevant current code (to be reworked):
   conversion in `teams-vp-overall.ts` (and the USEBIO export in
   `assemble-swiss-teams.ts`) no longer uses the continuous WBF formula — it now
   routes every IMP→VP through the EBU discrete scale in
-  `src/scoring/swiss/imp-vp-table.ts` (`impVpWinner` for a head-to-head margin,
+  `src/modules/scoring/swiss/imp-vp-table.ts` (`impVpWinner` for a head-to-head margin,
   `impVpSided` for a per-team independent cross-IMP total), yielding
   whole-integer VP. The triple's three-way credit already goes through
   `impVpSided(crossImps, boardsPlayed, 20)`. The old `wbf-vp.ts` has been
   removed. Any triple rework must keep using `imp-vp-table.ts`, not reintroduce
   a continuous curve.
 - Setup UI: `SwissTeamsSetupDialog.tsx` (Bye/Triangle radio).
-- Traveller: team-framed "Three-way" card (`board-service.ts` +
+- Traveller: team-framed "Three-way" card (`traveller-service.ts` +
   `Traveller.tsx`).
 
 ## 3. Director configuration — RESOLVED
@@ -121,7 +121,7 @@ Today every round plays a fixed `boardsPerRound` on fresh, growing board numbers
 - **Short triple — THREE half-sized board sets A, B, C (RESOLVED, Q12).** The
   round's `boardsPerRound` splits into two halves of `halfSize =
 floor(boardsPerRound / 2)` exactly as Swiss Pairs (`swissHalfMatchBoardSplit`
-  in `src/services/materialize-swiss-round.ts` — the odd board is dropped, e.g.
+  in `src/services/swiss/materialize-swiss-round.ts` — the odd board is dropped, e.g.
   a 7-board round → halves of 3). **Sets A and B are the round's two halves**,
   the same boards the **rest of the room** plays as its normal round. The triple
   needs a **third** set **C**, also `halfSize` boards, that **no one else in the
@@ -451,7 +451,7 @@ this step (it is replaced in later steps).
   `team-match.ts`, `teams-vp-overall.ts`, `teams-imp-aggregate-overall.ts`,
   `teams-board-comparison-overall.ts`, `materialize-swiss-teams-round.ts`,
   `draw-swiss-teams-round-service.ts`, `swiss-teams-seating-names.ts`,
-  `board-service.ts`, `participants.ts`, `lib/client/swiss.ts`,
+  `traveller-service.ts`, `participants.ts`, `lib/client/swiss.ts`,
   `assemble-swiss-teams.ts`, `assemble-imp-aggregate-teams.ts`,
   `assemble-board-comparison-teams.ts`, `draw-next-teams-round.handler.ts`,
   `SwissTeamsDrawControl.tsx`, `SwissTeamsDrawPreview.tsx`, `Traveller.tsx`, +
@@ -576,7 +576,7 @@ The heart of the change; no DB/UI yet. Pure functions + unit tests.
 - `SwissTeamsDrawControl.tsx` / `SwissTeamsDrawPreview.tsx`: render a short/long
   triple (three head-to-head comparisons; long shows its two rounds); update the
   `teams-triple` test-id + headings; swap-into-triple edit logic.
-- Traveller: `board-service.ts` builds three two-team match cards for a triple
+- Traveller: `traveller-service.ts` builds three two-team match cards for a triple
   (not one "three-way" card); `Traveller.tsx` + `TeamTravellerMatch` updated;
   `participants.ts` `.triple` flag usage.
 - Files: those (+ their tests/stories).

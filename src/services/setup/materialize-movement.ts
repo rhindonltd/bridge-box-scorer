@@ -1,0 +1,263 @@
+import "server-only";
+
+import { getDb } from "@/db/game";
+
+import {
+  insertSectionDrafts,
+  type BoardDraft,
+  type MatchDraft,
+  type SeatAnchor,
+} from "@/db/game/actions/insert-section-drafts";
+import type { MatchKind } from "@/model/game-types";
+import type { MovementPlan, PlannedRound } from "@/model/movement-plan";
+import { PairSeat, SectionLetter, seatFor } from "@/model/participants";
+
+/** The transient key linking a round's boards to the match they belong to. */
+function matchKeyFor(
+  section: SectionLetter,
+  r: PlannedRound,
+  tableNumber: number,
+): string {
+  const explicit = r.match?.key;
+  if (explicit != null) return `${section}|${explicit}`;
+  // Default (static pairs / any round without a descriptor): one match per
+  // table-round seating, keyed by its own seats so the two halves of a
+  // half-match anchor table stay distinct.
+  return `${section}|${r.roundNumber}|${tableNumber}|${r.ns}|${r.ew}`;
+}
+
+/**
+ * A board's place (1-based) in the order its table plays a round that starts on
+ * `firstBoard`: from there to `boardEnd`, then on from `boardStart`.
+ */
+function playOrderOf(
+  boardNumber: number,
+  firstBoard: number,
+  { boardStart, boardEnd }: PlannedRound,
+): number {
+  const count = boardEnd - boardStart + 1;
+  return ((boardNumber - firstBoard + count) % count) + 1;
+}
+
+/** Build the match draft for a round's descriptor (or the default pairs match). */
+function matchDraftFor(
+  section: SectionLetter,
+  r: PlannedRound,
+  tableNumber: number,
+  tempKey: string,
+): MatchDraft {
+  const d = r.match;
+  const kind: MatchKind = d?.kind ?? "PAIRS";
+  const homeMovementId = d?.home ?? r.ns;
+  const oppMovementId = d?.opponent === undefined ? r.ew : d.opponent;
+  return {
+    tempKey,
+    section,
+    roundNumber: d?.roundNumber ?? r.roundNumber,
+    kind,
+    scoredAsUnit: d?.scoredAsUnit ?? false,
+    home: sectionParticipantId(section, homeMovementId),
+    opponent:
+      oppMovementId == null
+        ? null
+        : sectionParticipantId(section, oppMovementId),
+    groupId: d?.groupId == null ? null : `${section}|${d.groupId}`,
+    slot: d?.slot ?? null,
+    vpPool: d?.vpPool ?? null,
+    boardStart: d?.boardStart ?? r.boardStart,
+    boardEnd: d?.boardEnd ?? r.boardEnd,
+    ruling: null,
+  };
+}
+
+/**
+ * Build the board and match rows for a single section's movement, plus the
+ * round-1 seat→anchor mapping. Every round becomes board rows (tagged with the
+ * section) grouped under a first-class match.
+ *
+ * Seat rows are NOT created here — in the seat-occupancy model a seat's
+ * occupancy is written when the director seats a pair (pre-start), so by
+ * materialisation time it already exists. What this DOES produce is the
+ * `anchors` list: for each round-1 seat, the id written to its board rows'
+ * `ns`/`ew`. The insert layer stamps that onto the matching occupancy, so the
+ * identity joins (player schedule, traveller names) can map a board row back to
+ * its occupant even when the board id is a bare/renumbered one-winner id that
+ * differs from the physical seat. (This replaces the old round-1 `assignment`
+ * rows, which recorded the same id↔seat mapping.)
+ *
+ * Rounds flagged `sitOut` still produce board rows (keeping their real board
+ * numbers and table) but with status SIT_OUT, so the sitting-out pair's screen
+ * can show the table while those boards are never played, scored, or submitted.
+ *
+ * Board rows are returned as {@link BoardDraft}s linked to their match by a
+ * transient key; the caller resolves those to real `matchId`s at insert time
+ * (match rows carry an autoincrement id). Exposed separately from the DB write
+ * so the start pipeline can gather rows for all sections and insert them in one
+ * transaction.
+ */
+export function buildSectionRows(
+  section: SectionLetter,
+  movement: MovementPlan,
+): {
+  boardRows: BoardDraft[];
+  matchRows: MatchDraft[];
+  anchors: SeatAnchor[];
+} {
+  const boardRows: BoardDraft[] = [];
+  // One match row per distinct match key seen this section (first round wins
+  // its structural fields; a multi-room match's board span is widened below).
+  const matchByKey = new Map<string, MatchDraft>();
+  // Round-1 seat → anchor id. A seat is stamped once (a Swiss "2 half matches"
+  // round can seat the anchor in two round-1 entries; the first wins). A
+  // half-average (compensation) block is a phantom, never a real seat, so it is
+  // excluded.
+  const anchorBySeat = new Map<PairSeat, string>();
+
+  for (const m of movement) {
+    for (const r of m.rounds) {
+      const tempKey = matchKeyFor(section, r, m.tableNumber);
+      let match = matchByKey.get(tempKey);
+      if (match == null) {
+        match = matchDraftFor(section, r, m.tableNumber, tempKey);
+        matchByKey.set(tempKey, match);
+      } else {
+        // A later room of the SAME match (e.g. a teams triple comparison's
+        // second room): widen the board span to cover both rooms' boards.
+        match.boardStart = Math.min(match.boardStart, r.boardStart);
+        match.boardEnd = Math.max(match.boardEnd, r.boardEnd);
+      }
+
+      for (
+        let boardNumber = r.boardStart;
+        boardNumber <= r.boardEnd;
+        boardNumber++
+      ) {
+        boardRows.push({
+          section,
+          roundNumber: r.roundNumber,
+          tableNumber: m.tableNumber,
+          boardNumber,
+          copy: r.boardCopy ?? "A",
+          ns: sectionParticipantId(section, r.ns),
+          ew: sectionParticipantId(section, r.ew),
+          status: r.sitOut
+            ? "SIT_OUT"
+            : r.halfAverage
+              ? "HALF_AVERAGE"
+              : "NOT_PLAYED",
+          matchTempKey: tempKey,
+          ...(r.firstBoard == null
+            ? {}
+            : { playOrder: playOrderOf(boardNumber, r.firstBoard, r) }),
+          ...(r.sharesWith == null ? {} : { sharesWithTable: r.sharesWith }),
+        });
+      }
+
+      if (r.roundNumber === 1 && !r.halfAverage) {
+        const seats = [
+          { direction: "NS", movementId: r.ns },
+          { direction: "EW", movementId: r.ew },
+        ] as const;
+        for (const { direction, movementId } of seats) {
+          const seat = seatFor(section, m.tableNumber, direction);
+          if (anchorBySeat.has(seat)) continue;
+          anchorBySeat.set(seat, sectionParticipantId(section, movementId));
+        }
+      }
+    }
+  }
+
+  return {
+    boardRows,
+    matchRows: Array.from(matchByKey.values()),
+    anchors: Array.from(anchorBySeat, ([seat, anchorId]) => ({
+      seat,
+      anchorId,
+    })),
+  };
+}
+
+/**
+ * Movement participant ids (the numeric position ids) restart within each
+ * section, so they must be section-qualified before being written to the DB to
+ * stay globally unique. This id is stored on the board rows (`ns`/`ew`) and is
+ * the same id used as a `seat_occupancy.seat`, so the schedule join between a
+ * seat's occupancy and its board rows holds.
+ */
+export function sectionParticipantId(
+  section: SectionLetter,
+  movementId: string,
+): string {
+  return `${section}${movementId}`;
+}
+
+/**
+ * Materialize a single section's pair-like movement into the per-game database.
+ * All inserts run inside a single transaction.
+ *
+ * This is deferred until the game is started (see the start-game handler); it is
+ * intentionally free of validation and assumes the caller has already confirmed
+ * the movement/seating is valid.
+ */
+export async function materializePairLikeMovement(
+  section: SectionLetter,
+  movement: MovementPlan,
+  gameId: string,
+) {
+  const { boardRows, matchRows, anchors } = buildSectionRows(section, movement);
+  await insertSectionRows(gameId, matchRows, boardRows, anchors);
+}
+
+/**
+ * Materialize every section of a game in one transaction. Each entry pairs a
+ * section letter with its already-resolved MovementPlan.
+ */
+export async function materializeSections(
+  gameId: string,
+  sections: {
+    section: SectionLetter;
+    movement: MovementPlan;
+    /**
+     * The seat → anchor id each occupancy should carry, when the round-1
+     * layout can't say. By default each seat is stamped with the id on its
+     * round-1 table position, which is right for a fixed movement. A Swiss
+     * Pairs pair keeps one stable id all event, whatever chair it sits in (a
+     * bye pair is moved onto the NS side of its table, a half-match group is
+     * re-seated), so its anchors are supplied explicitly.
+     */
+    anchors?: SeatAnchor[];
+  }[],
+) {
+  const boardRows: BoardDraft[] = [];
+  const matchRows: MatchDraft[] = [];
+  const anchors: SeatAnchor[] = [];
+
+  for (const { section, movement, anchors: explicit } of sections) {
+    const rows = buildSectionRows(section, movement);
+    boardRows.push(...rows.boardRows);
+    matchRows.push(...rows.matchRows);
+    anchors.push(...(explicit ?? rows.anchors));
+  }
+
+  await insertSectionRows(gameId, matchRows, boardRows, anchors);
+}
+
+/**
+ * Insert the given match, board, and assignment drafts into the game's database
+ * in a single transaction. Shared by the single-section and all-sections
+ * materializers so the transaction shape lives in one place.
+ */
+async function insertSectionRows(
+  gameId: string,
+  matchRows: MatchDraft[],
+  boardRows: BoardDraft[],
+  anchors: SeatAnchor[] = [],
+) {
+  const db = getDb(gameId);
+
+  if (!db) {
+    throw new Error("Game db does not exist");
+  }
+
+  insertSectionDrafts(db, matchRows, boardRows, anchors);
+}

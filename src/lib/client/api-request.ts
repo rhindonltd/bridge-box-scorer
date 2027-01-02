@@ -1,4 +1,5 @@
 import { getDirectorToken } from "@/lib/client/director-token";
+import { getPlayerToken } from "@/lib/client/player-token";
 import { clearAdminToken, getAdminToken } from "@/lib/client/admin-token";
 
 /** A failed API call. `message` is safe to show to the user. */
@@ -28,6 +29,12 @@ export interface ApiRequestOptions {
   /** Send this device's director token for the given game. */
   asDirectorOf?: string;
   /**
+   * Send the token of the seat this device holds in the given game (the
+   * `x-player-token` header). Routes that take it also need the seat in the
+   * request, as `?seat=`.
+   */
+  asPlayerOf?: string;
+  /**
    * Send this device's admin token. A 401 then means the admin session has
    * ended: the stale token is cleared (so the settings screens ask for the
    * admin key again) and the error says so.
@@ -40,12 +47,19 @@ export interface ApiRequestOptions {
 function requestHeaders({
   body,
   asDirectorOf,
+  asPlayerOf,
   asAdmin,
-}: Pick<ApiRequestOptions, "body" | "asDirectorOf" | "asAdmin">) {
+}: Pick<
+  ApiRequestOptions,
+  "body" | "asDirectorOf" | "asPlayerOf" | "asAdmin"
+>) {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (asDirectorOf !== undefined) {
     headers["x-director-token"] = getDirectorToken(asDirectorOf) ?? "";
+  }
+  if (asPlayerOf !== undefined) {
+    headers["x-player-token"] = getPlayerToken(asPlayerOf)?.token ?? "";
   }
   if (asAdmin) headers["x-admin-token"] = getAdminToken() ?? "";
   return headers;

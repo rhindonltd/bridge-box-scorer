@@ -4,50 +4,36 @@ vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
   isGameFinalised: vi.fn().mockResolvedValue(false),
 }));
 import { SocketEvents } from "@/socket/socket-events";
-
+/**
+ * The handler's own logic: the checks it makes before touching a board, and
+ * what it tells devices for each thing `recordResultEntry` reports. Storing and
+ * confirming, and the states that close a board, are `recordResultEntry`'s
+ * (see its real-SQLite tests); two devices entering at once, on the real stack,
+ * are in `submit-result.real-db.int.test.ts`.
+ */
 const mockDb = {};
-
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(() => mockDb),
 }));
-
-// The handler reads the target board's status and ruling; default to a board
-// still waiting for the players. Individual tests override it.
-vi.mock("@/db/games/queries/get-board-state", () => ({
+// The handler reads the target board's status; default to a board still
+// waiting for the players. Individual tests override it.
+vi.mock("@/db/game/queries/get-board-state", () => ({
   getBoardState: vi.fn(async () => ({
     status: "NOT_PLAYED",
     directorOverrideResult: null,
   })),
 }));
-
 // The side comes from where the pair sits on the board row; default to the
 // seat's own direction, as for most movements.
-vi.mock("@/db/games/queries/seat-side", () => ({
+vi.mock("@/db/game/queries/seat-side", () => ({
   seatSideAtBoard: vi.fn(async (_db: unknown, seat: string) => seat.slice(-2)),
 }));
-vi.mock("@/db/games/actions/set-board-result", () => ({
-  confirmBoardResult: vi.fn(async () => true),
+vi.mock("@/db/game/actions/record-result-entry", () => ({
+  recordResultEntry: vi.fn(),
 }));
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastResultsChanged: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@/db/games/actions/create-submission", () => ({
-  createBoardSubmission: vi.fn(),
-}));
-
-vi.mock("@/db/games/queries/find-submissions", () => ({
-  findBoardSubmissions: vi.fn(),
-}));
-
-vi.mock("@/db/games/actions/delete-submissions", () => ({
-  deleteBoardSubmissions: vi.fn(),
-}));
-
 vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
-
 // The wrapper mints a per-event child logger; capture a shared mock (via
 // vi.hoisted so it exists before the hoisted vi.mock factory runs) so the
 // downstream-failure test can assert the error was logged.
@@ -61,46 +47,47 @@ vi.mock("@/lib/log", () => ({
   logger: mockLog,
   childLogger: () => mockLog,
 }));
-
-import { createBoardSubmission } from "@/db/games/actions/create-submission";
-import { findBoardSubmissions } from "@/db/games/queries/find-submissions";
-import { getBoardState } from "@/db/games/queries/get-board-state";
-import { confirmBoardResult } from "@/db/games/actions/set-board-result";
-import { getDb } from "@/db/games";
-import { deleteBoardSubmissions } from "@/db/games/actions/delete-submissions";
-import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
+import { getBoardState } from "@/db/game/queries/get-board-state";
+import { getDb } from "@/db/game";
+import { recordResultEntry } from "@/db/game/actions/record-result-entry";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
 import { registerSubmitResultHandler } from "./submit-result.handler";
 
 function makeSocket() {
   return { data: {}, id: "test", on: vi.fn() } as any;
 }
-
 function makeIo() {
   const emit = vi.fn();
   return { to: vi.fn(() => ({ emit })), _emit: emit } as any;
 }
-
-function submission(
-  side: "NS" | "EW",
-  boardNumber: number,
-  result: string,
-): any {
-  return { side, boardNumber, result };
+const payload = {
+  gameId: "g1",
+  seat: "A1NS",
+  token: "tok",
+  roundNumber: 1,
+  tableNumber: 1,
+  boardNumber: 1,
+  result: "3NTN=",
+};
+async function submit(over: Record<string, unknown> = {}) {
+  const socket = makeSocket();
+  const io = makeIo();
+  registerSubmitResultHandler(socket, io);
+  const cb = vi.fn();
+  await socket.on.mock.calls[0][1]({ ...payload, ...over }, cb);
+  return { cb, io };
 }
+/** The events the handler sent, in order, as [event, payload]. */
+const emitted = (io: any) => io._emit.mock.calls as [string, any][];
 
 describe("registerSubmitResultHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Default: token is valid. assertPlayer resolves true and does not touch cb.
     vi.mocked(assertPlayer).mockResolvedValue(true);
-    vi.mocked(createBoardSubmission).mockResolvedValue(undefined as any);
-    vi.mocked(deleteBoardSubmissions).mockResolvedValue(undefined as any);
-    // Default: only one side has submitted, so no confirm/mismatch yet.
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 1, "3NTN="),
-    ] as any);
+    // Default: only one side has entered, so no confirm or clash yet.
+    vi.mocked(recordResultEntry).mockResolvedValue({ status: "pending" });
   });
 
   it("registers handler on SUBMIT_RESULT event", () => {
@@ -112,426 +99,219 @@ describe("registerSubmitResultHandler", () => {
     );
   });
 
-  it("rejects a submission against a SIT_OUT board", async () => {
-    vi.mocked(getBoardState).mockResolvedValueOnce({
-      status: "SIT_OUT",
-      directorOverrideResult: null,
+  describe("before storing anything", () => {
+    it("rejects when assertPlayer fails and stores/broadcasts nothing", async () => {
+      // A wrong or missing token: assertPlayer rejects via the callback.
+      vi.mocked(assertPlayer).mockImplementation(
+        async (_gameId, _seat, _token, cb?: any) => {
+          cb?.({ success: false, error: "Unauthorized" });
+          return false;
+        },
+      );
+      const { cb, io } = await submit({ gameId: "g7", token: "wrong" });
+      expect(assertPlayer).toHaveBeenCalledWith(
+        "g7",
+        "A1NS",
+        "wrong",
+        expect.any(Function),
+      );
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "Unauthorized",
+      });
+      expect(recordResultEntry).not.toHaveBeenCalled();
+      expect(io._emit).not.toHaveBeenCalled();
     });
 
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
+    it("refuses when the game no longer exists", async () => {
+      vi.mocked(getDb).mockReturnValueOnce(null as never);
+      const { cb } = await submit();
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "Game not found",
+      });
+      expect(recordResultEntry).not.toHaveBeenCalled();
+    });
 
-    const handler = socket.on.mock.calls[0][1];
-    const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g1",
-        seat: "A1NS",
-        token: "tok",
+    it("rejects a submission against a SIT_OUT board", async () => {
+      vi.mocked(getBoardState).mockResolvedValueOnce({
+        status: "SIT_OUT",
+        directorOverrideResult: null,
+      });
+      const { cb } = await submit({
         roundNumber: 2,
         tableNumber: 3,
         boardNumber: 3,
-        result: "3NTN=",
-      },
-      cb,
-    );
-
-    expect(cb).toHaveBeenCalledWith({
-      success: false,
-      error: "This board is a sit-out",
+      });
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "This board is a sit-out",
+      });
+      expect(recordResultEntry).not.toHaveBeenCalled();
     });
-    expect(createBoardSubmission).not.toHaveBeenCalled();
-  });
 
-  const payload = {
-    gameId: "g1",
-    seat: "A1NS",
-    token: "tok",
-    roundNumber: 1,
-    tableNumber: 1,
-    boardNumber: 1,
-    result: "3NTN=",
-  };
-
-  async function submit(over: Record<string, unknown> = {}) {
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-    const cb = vi.fn();
-    await socket.on.mock.calls[0][1]({ ...payload, ...over }, cb);
-    return { cb, io };
-  }
-
-  it("refuses when the game no longer exists", async () => {
-    vi.mocked(getDb).mockReturnValueOnce(null as never);
-    const { cb } = await submit();
-    expect(cb).toHaveBeenCalledWith({
-      success: false,
-      error: "Game not found",
+    it("refuses a board that is not in play at that table", async () => {
+      vi.mocked(getBoardState).mockResolvedValueOnce(null);
+      const { cb } = await submit({ boardNumber: 99 });
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "This board is not on your schedule",
+      });
+      expect(seatSideAtBoard).not.toHaveBeenCalled();
+      expect(recordResultEntry).not.toHaveBeenCalled();
     });
-    expect(createBoardSubmission).not.toHaveBeenCalled();
-  });
 
-  it("refuses a board that is not in play at that table", async () => {
-    vi.mocked(getBoardState).mockResolvedValueOnce(null);
-    const { cb } = await submit({ boardNumber: 99 });
-    expect(cb).toHaveBeenCalledWith({
-      success: false,
-      error: "This board is not on your schedule",
+    it("refuses a board the pair does not play", async () => {
+      vi.mocked(seatSideAtBoard).mockResolvedValueOnce(null);
+      const { cb } = await submit({ tableNumber: 4 });
+      expect(cb).toHaveBeenCalledWith({
+        success: false,
+        error: "This board is not on your schedule",
+      });
+      expect(recordResultEntry).not.toHaveBeenCalled();
     });
-    expect(seatSideAtBoard).not.toHaveBeenCalled();
-    expect(createBoardSubmission).not.toHaveBeenCalled();
   });
 
-  it("refuses a board the pair does not play", async () => {
-    vi.mocked(seatSideAtBoard).mockResolvedValueOnce(null);
-    const { cb } = await submit({ tableNumber: 4 });
-    expect(cb).toHaveBeenCalledWith({
-      success: false,
-      error: "This board is not on your schedule",
-    });
-    expect(createBoardSubmission).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["confirmed", { status: "CONFIRMED", directorOverrideResult: null }],
-    ["overridden", { status: "OVERRIDDEN", directorOverrideResult: "4SN=" }],
-    [
-      "missed by an absent pair",
-      { status: "ABSENT", directorOverrideResult: null },
-    ],
-    [
-      "ruled without a status change",
-      { status: "NOT_PLAYED", directorOverrideResult: "A60/40" },
-    ],
-  ])("refuses a board already %s", async (_why, state) => {
-    vi.mocked(getBoardState).mockResolvedValueOnce(state);
-    const { cb } = await submit();
-    expect(cb).toHaveBeenCalledWith({
-      success: false,
-      error: "This board already has a result",
-    });
-    expect(createBoardSubmission).not.toHaveBeenCalled();
-  });
-
-  it("keeps a ruling made while the players were entering, and moves them on", async () => {
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 1, "3NTN="),
-      submission("EW", 1, "3NTN="),
-    ] as any);
-    vi.mocked(confirmBoardResult).mockResolvedValueOnce(false);
-    const { cb, io } = await submit();
-    expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
-    expect(deleteBoardSubmissions).toHaveBeenCalledWith("g1", "A", 1, 1);
-    expect(io._emit).toHaveBeenCalledWith(SocketEvents.SCHEDULE_CHANGED, {
-      gameId: "g1",
-    });
-    expect(io._emit).not.toHaveBeenCalledWith(
-      SocketEvents.BOARD_CONFIRMED,
-      expect.anything(),
-    );
-    expect(broadcastResultsChanged).not.toHaveBeenCalled();
-    expect(mockLog.warn).toHaveBeenCalled();
-  });
-
-  it("stores a pending submission and returns success", async () => {
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-    const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g1",
-        seat: "A1NS",
-        token: "tok",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "3NTN=",
-      },
-      cb,
-    );
-
-    expect(createBoardSubmission).toHaveBeenCalledWith(
-      "g1",
-      expect.objectContaining({
-        section: "A",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        side: "NS",
-        result: "3NTN=",
-      }),
-    );
-    expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
-    // Only one side submitted, so no board event.
-    expect(io._emit).not.toHaveBeenCalled();
-  });
-
-  it("submits from the side the pair sits on this board, not its seat's direction", async () => {
+  it("records the entry from the side the pair sits on this board, not its seat's direction", async () => {
     // Team 2's "North/South" pair sits East/West in a head-to-head's second
     // stanza.
     vi.mocked(seatSideAtBoard).mockResolvedValueOnce("EW");
-    const socket = makeSocket();
-    registerSubmitResultHandler(socket, makeIo());
-    const handler = socket.on.mock.calls[0][1];
-    await handler(
-      {
-        gameId: "g1",
-        seat: "A2NS",
-        token: "tok",
-        roundNumber: 2,
-        tableNumber: 1,
-        boardNumber: 13,
-        result: "3NTN=",
-      },
-      vi.fn(),
-    );
+    await submit({
+      seat: "A2NS",
+      roundNumber: 2,
+      tableNumber: 1,
+      boardNumber: 13,
+      lead: "SA",
+    });
     expect(seatSideAtBoard).toHaveBeenCalledWith(mockDb, "A2NS", {
       section: "A",
       roundNumber: 2,
       tableNumber: 1,
       boardNumber: 13,
     });
-    expect(createBoardSubmission).toHaveBeenCalledWith(
-      "g1",
-      expect.objectContaining({ side: "EW" }),
-    );
+    expect(recordResultEntry).toHaveBeenCalledWith(mockDb, {
+      section: "A",
+      roundNumber: 2,
+      tableNumber: 1,
+      boardNumber: 13,
+      side: "EW",
+      result: "3NTN=",
+      lead: "SA",
+    });
   });
-  it("confirms result when both NS and EW agree", async () => {
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 1, "4HS+1"),
-      submission("EW", 1, "4HS+1"),
-    ] as any);
 
-    const socket = makeSocket();
+  it("records a missing lead as no lead", async () => {
+    await submit();
+    expect(vi.mocked(recordResultEntry).mock.calls[0][1].lead).toBeNull();
+  });
+
+  it("acks success and tells nobody while the other pair has not entered", async () => {
+    const { cb, io } = await submit();
+    expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
+    expect(io._emit).not.toHaveBeenCalled();
+  });
+
+  it("tells the section's seats about the clash when the entries disagree", async () => {
+    vi.mocked(recordResultEntry).mockResolvedValueOnce({
+      status: "mismatch",
+      ns: { boardNumber: 3, result: "3NTN=" as never, lead: "SA" },
+      ew: { boardNumber: 4, result: "3NTN-1" as never, lead: null },
+    });
+    const { cb, io } = await submit({
+      gameId: "g4",
+      seat: "A1EW",
+      roundNumber: 2,
+      boardNumber: 3,
+    });
+    expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
+    expect(io.to).toHaveBeenCalledWith("game:g4");
+    // A notification only: the seats read the clash from their play state.
+    expect(emitted(io)).toEqual([
+      [
+        SocketEvents.GAME_CHANGED,
+        { gameId: "g4", topics: ["entries"], sections: ["A"] },
+      ],
+    ]);
+  });
+
+  it("announces a confirmed result to the section, once, after the ack", async () => {
+    vi.mocked(recordResultEntry).mockResolvedValueOnce({
+      status: "confirmed",
+      boardNumber: 1,
+      result: "4HS+1" as never,
+      lead: null,
+    });
+    const order: string[] = [];
     const io = makeIo();
+    io._emit.mockImplementation((event: string) => order.push(event));
+    const socket = makeSocket();
     registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-    const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g3",
-        seat: "A1EW",
-        token: "tok",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "4HS+1",
-      },
+    const cb = vi.fn((answer: unknown) =>
+      order.push(`ack ${JSON.stringify(answer)}`),
+    );
+    await socket.on.mock.calls[0][1](
+      { ...payload, gameId: "g3", seat: "A1EW", result: "4HS+1" },
       cb,
     );
 
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
-    expect(io._emit).toHaveBeenCalledWith(
-      SocketEvents.BOARD_CONFIRMED,
-      expect.objectContaining({
-        gameId: "g3",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "4HS+1",
-      }),
-    );
-    expect(io._emit).toHaveBeenCalledWith(
-      SocketEvents.BOARD_RESULT_UPDATED,
-      expect.objectContaining({
-        gameId: "g3",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-      }),
-    );
-    expect(deleteBoardSubmissions).toHaveBeenCalledWith("g3", "A", 1, 1);
+    expect(emitted(io)).toEqual([
+      [
+        SocketEvents.GAME_CHANGED,
+        { gameId: "g3", topics: ["results"], sections: ["A"] },
+      ],
+    ]);
+    expect(io.to).toHaveBeenCalledWith("game:g3");
+    expect(order).toEqual(['ack {"success":true}', SocketEvents.GAME_CHANGED]);
   });
 
-  it("emits BOARD_MISMATCH when results disagree", async () => {
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 3, "3NTN="),
-      submission("EW", 3, "3NTN-1"),
-    ] as any);
-
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-
-    await handler(
-      {
-        gameId: "g4",
-        seat: "A1EW",
-        token: "tok",
-        roundNumber: 2,
-        tableNumber: 1,
-        boardNumber: 3,
-        result: "3NTN-1",
-      },
-      vi.fn(),
-    );
-
-    expect(io._emit).toHaveBeenCalledWith(
-      SocketEvents.BOARD_MISMATCH,
-      expect.objectContaining({
-        gameId: "g4",
-        roundNumber: 2,
-        tableNumber: 1,
-        nsResult: "3NTN=",
-        ewResult: "3NTN-1",
-      }),
-    );
+  it("refuses an entry for a board that no longer takes entries, and tells nobody", async () => {
+    // The board's result is in, or the director ruled: the transaction stored
+    // nothing. The ruling itself already moved the pairs on (its own
+    // notification), so the game is NOT told its schedule changed, as it was
+    // before Task 3.
+    vi.mocked(recordResultEntry).mockResolvedValueOnce({ status: "closed" });
+    const { cb, io } = await submit();
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: "This board already has a result",
+    });
+    expect(io._emit).not.toHaveBeenCalled();
   });
 
-  it("emits BOARD_MISMATCH when board numbers disagree", async () => {
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 1, "2SN+1"),
-      submission("EW", 2, "2SN+1"),
-    ] as any);
-
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-
-    await handler(
-      {
-        gameId: "g5",
-        seat: "A2EW",
-        token: "tok",
-        roundNumber: 1,
-        tableNumber: 2,
-        boardNumber: 2,
-        result: "2SN+1",
-      },
-      vi.fn(),
-    );
-
-    expect(io._emit).toHaveBeenCalledWith(
-      SocketEvents.BOARD_MISMATCH,
-      expect.objectContaining({
-        gameId: "g5",
-        nsBoardNumber: 1,
-        ewBoardNumber: 2,
-      }),
-    );
-  });
-
-  it("returns error on internal failure", async () => {
-    vi.mocked(createBoardSubmission).mockRejectedValueOnce(
-      new Error("DB fail"),
-    );
-
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-    const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g6",
-        seat: "A1NS",
-        token: "tok",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "1NTN=",
-      },
-      cb,
-    );
-
+  it("reports a failure to store the entry, and tells nobody", async () => {
+    vi.mocked(recordResultEntry).mockRejectedValueOnce(new Error("DB fail"));
+    const { cb, io } = await submit({ gameId: "g6", result: "1NTN=" });
     expect(cb).toHaveBeenCalledWith({
       success: false,
       error: "Failed to submit result",
     });
+    expect(mockLog.error).toHaveBeenCalled();
+    expect(io._emit).not.toHaveBeenCalled();
   });
 
   it("acks success exactly once even if the downstream broadcast throws", async () => {
-    // Both sides agree → the handler confirms then broadcasts. If the broadcast
-    // fails AFTER the submitter was already acked, it must be logged but must
-    // NOT re-ack the submitter (previously produced a success+failure double ack).
-    vi.mocked(findBoardSubmissions).mockResolvedValue([
-      submission("NS", 1, "4HS+1"),
-      submission("EW", 1, "4HS+1"),
-    ] as any);
-    vi.mocked(broadcastResultsChanged).mockRejectedValueOnce(
-      new Error("broadcast blew up"),
-    );
-
-    const socket = makeSocket();
+    // The entry is committed and acked; a failure telling devices afterwards
+    // must be logged, never turned into a second (failure) ack.
+    vi.mocked(recordResultEntry).mockResolvedValueOnce({
+      status: "confirmed",
+      boardNumber: 1,
+      result: "4HS+1" as never,
+      lead: null,
+    });
     const io = makeIo();
+    io._emit.mockImplementation(() => {
+      throw new Error("broadcast blew up");
+    });
+    const socket = makeSocket();
     registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
     const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g8",
-        seat: "A1EW",
-        token: "tok",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "4HS+1",
-      },
+    await socket.on.mock.calls[0][1](
+      { ...payload, gameId: "g8", seat: "A1EW" },
       cb,
     );
-
-    // Exactly one ack, and it is the success one.
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith({ success: true, data: undefined });
-    // The downstream failure was logged (via the wrapper), not re-acked.
     expect(mockLog.error).toHaveBeenCalled();
-  });
-
-  it("rejects when assertPlayer fails and stores/broadcasts nothing", async () => {
-    // Simulate a wrong/missing token: assertPlayer rejects via the callback.
-    vi.mocked(assertPlayer).mockImplementation(
-      async (_gameId, _seat, _token, cb?: any) => {
-        cb?.({ success: false, error: "Unauthorized" });
-        return false;
-      },
-    );
-
-    const socket = makeSocket();
-    const io = makeIo();
-    registerSubmitResultHandler(socket, io);
-
-    const handler = socket.on.mock.calls[0][1];
-    const cb = vi.fn();
-
-    await handler(
-      {
-        gameId: "g7",
-        seat: "A1NS",
-        token: "wrong",
-        roundNumber: 1,
-        tableNumber: 1,
-        boardNumber: 1,
-        result: "3NTN=",
-      },
-      cb,
-    );
-
-    expect(assertPlayer).toHaveBeenCalledWith(
-      "g7",
-      "A1NS",
-      "wrong",
-      expect.any(Function),
-    );
-    expect(cb).toHaveBeenCalledWith({ success: false, error: "Unauthorized" });
-    // Nothing stored, nothing broadcast.
-    expect(createBoardSubmission).not.toHaveBeenCalled();
-    expect(io._emit).not.toHaveBeenCalled();
   });
 });

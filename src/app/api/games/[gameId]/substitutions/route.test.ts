@@ -3,27 +3,28 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
 vi.mock(
-  "@/db/games/actions/set-substitution-options",
+  "@/db/game/actions/set-substitution-options",
   async (importOriginal) => {
     const real =
       await importOriginal<
-        typeof import("@/db/games/actions/set-substitution-options")
+        typeof import("@/db/game/actions/set-substitution-options")
       >();
     return { setSubstitutionOptions: vi.fn(real.setSubstitutionOptions) };
   },
 );
-import { setSubstitutionOptions } from "@/db/games/actions/set-substitution-options";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
+import { setSubstitutionOptions } from "@/db/game/actions/set-substitution-options";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { requireGameDb } from "@/db/games";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { requireGameDb } from "@/db/game";
+import { seatOccupancy } from "@/db/game/tables/seat-occupancy";
 import { eq } from "drizzle-orm";
 import type { PairSeat } from "@/model/participants";
 import { POST as startGame } from "@/app/api/games/[gameId]/start/route";
@@ -120,8 +121,8 @@ describe("PATCH /api/games/[gameId]/substitutions", () => {
       [1, "WITHOUT_STANDING", 0],
       [1, "ACTIVE", 0],
     ]);
-    expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
-      [`game:${gameId}`, "game:participants"],
+    expect(broadcasts()).toEqual([
+      gameChanged(gameId, ["participants", "results"]),
     ]);
   });
 

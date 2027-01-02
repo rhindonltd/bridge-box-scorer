@@ -4,14 +4,14 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, beforeEach } from "vitest";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { eq } from "drizzle-orm";
 import { getDb as getGameIndexDb } from "@/db/game-index";
 import { games } from "@/db/game-index/schema";
 import { getDb as getSystemDb } from "@/db/system";
 import { club } from "@/db/system/schema";
 import { upsertClub } from "@/db/system/actions/upsert-club";
-import { upsertDeal } from "@/db/games/actions/set-deal";
+import { upsertDeal } from "@/db/game/actions/set-deal";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import type { Card, Rank } from "@/model/common";
 import { GET } from "./route";

@@ -9,9 +9,9 @@ import { RoundInfoPage } from "@/app/game/[gameId]/play/[initialSeat]/RoundInfoP
 import { GameComplete } from "@/app/game/[gameId]/play/[initialSeat]/GameComplete";
 import { EnterDealsPage } from "@/app/game/[gameId]/play/[initialSeat]/EnterDealsPage";
 import { ScoringType, GameType } from "@/model/game-types";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import { SitOutPage } from "@/app/game/[gameId]/play/[initialSeat]/SitOutPage";
-import { usePlayFlow } from "@/hooks/use-play-flow";
+import { usePlayFlow } from "@/app/game/[gameId]/play/[initialSeat]/use-play-flow";
 import {
   boardsSinceScoreBreak,
   type PlayState,
@@ -251,8 +251,8 @@ export function PlayStateRouter({
 
     case "awaitingNextRound":
       // Between rounds, waiting for the director to draw the next round (Swiss).
-      // No Continue — the player can't advance until the draw; the flow
-      // revalidates on GAME_UPDATED (Stage 4) and moves on by itself.
+      // No Continue — the player can't advance until the draw; the flow reads
+      // the play state again when the draw is announced and moves on by itself.
       return (
         <AwaitingNextRoundPage
           completedRound={playState.completedRound}

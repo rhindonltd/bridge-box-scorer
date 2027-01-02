@@ -1,21 +1,22 @@
 import {
   apiRequest,
   broadcasts,
+  clearBroadcasts,
   createTestGame,
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/update-timer-state", async (importOriginal) => {
+vi.mock("@/db/game/actions/update-timer-state", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/update-timer-state")
+      typeof import("@/db/game/actions/update-timer-state")
     >();
   return { updateTimerState: vi.fn(real.updateTimerState) };
 });
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { PUT } from "./route";
 
@@ -71,15 +72,50 @@ describe("PUT /api/games/[gameId]/sections/[section]/timer/config", () => {
     expect(await findTimerState(gameId, "A")).toMatchObject({ totalRounds: 6 });
   });
 
+  it.each([
+    ["running", { phase: "play" as const, isRunning: true }],
+    ["paused", { phase: "play" as const, isRunning: false }],
+    ["between rounds", { phase: "move" as const, isRunning: false }],
+  ])(
+    "returns 409 and replaces nothing when the section's timer is live (%s)",
+    async (_, live) => {
+      const { gameId, directorToken } = await createTestGame();
+      await put(gameId, "A", validBody, directorToken);
+      const started = {
+        ...(await findTimerState(gameId, "A"))!,
+        ...live,
+        remainingMs: 5_000,
+      };
+      await updateTimerState(gameId, "A", started);
+      clearBroadcasts();
+      const res = await put(
+        gameId,
+        "A",
+        { ...validBody, totalRounds: 9 },
+        directorToken,
+      );
+      expect(res.status).toBe(409);
+      await expect(res.json()).resolves.toEqual({
+        success: false,
+        error:
+          "This timer is already in use. Change it from the timer controls.",
+      });
+      expect(await findTimerState(gameId, "A")).toEqual(started);
+      expect(broadcasts()).toEqual([]);
+    },
+  );
+
   it("marks a Swiss section as needing a draw between rounds", async () => {
     const { gameId, directorToken } = await createTestGame();
     await setSectionMovement(gameId, "A", {
       source: "SWISS",
       swiss: { tables: 5, rounds: 7, boardsPerRound: 7 },
     });
+    // The form sends 4 rounds; the event's own count (7) is what is saved.
     await put(gameId, "A", validBody, directorToken);
     expect(await findTimerState(gameId, "A")).toMatchObject({
       requiresDrawBetweenRounds: true,
+      totalRounds: 7,
     });
   });
 

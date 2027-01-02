@@ -2,10 +2,10 @@
  * Shared DB integration-test harness.
  *
  * Extracts the temp-dir + migrate + dynamic-import pattern (see
- * `src/db/games/actions/sections.int.test.ts`) into a reusable helper so every
+ * `src/db/game/actions/sections.int.test.ts`) into a reusable helper so every
  * database can be spun up against a fresh, migrated SQLite file in isolation.
  *
- * Usage (inside a `// @vitest-environment node` test file):
+ * Usage (in a `*.test.ts` file, which runs in the node environment):
  *
  * ```ts
  * const h = createDbHarness("movements");
@@ -64,7 +64,7 @@ const DESCRIPTORS: Record<DbName, DbDescriptor> = {
   games: {
     envVar: "DATABASE_GAMES_URL",
     migrationsFolder: "./drizzle/games",
-    importIndex: () => import("@/db/games"),
+    importIndex: () => import("@/db/game"),
   },
   movements: {
     envVar: "DATABASE_URL",

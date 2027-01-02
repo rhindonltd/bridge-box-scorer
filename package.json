@@ -21,6 +21,8 @@
     "test": "vitest --project unit --project unit-node",
     "test:storybook": "vitest --project storybook run",
     "check:page-stories": "node scripts/check-page-stories.mjs",
+    "check:cycles": "node scripts/check-import-cycles.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "licences": "node scripts/third-party-licences.mjs",
     "coverage": "vitest --project unit --project unit-node run --coverage --reporter=default --reporter=html",
     "e2e_ui": "npx playwright test --ui",
@@ -42,6 +44,7 @@
     "seed-admin-key": "tsx --require ./scripts/allow-server-only.cjs --env-file=.env src/scripts/seed-admin-key.ts",
     "usebio-samples": "tsx --require ./scripts/allow-server-only.cjs --env-file-if-exists=.env src/scripts/generate-usebio-samples.ts",
     "pbn-samples": "tsx --require ./scripts/allow-server-only.cjs --env-file-if-exists=.env src/scripts/generate-pbn-samples.ts",
+    "bench:results": "tsx --require ./scripts/allow-server-only.cjs src/scripts/bench-results.ts",
     "seed:e2e": "tsx --require ./scripts/allow-server-only.cjs --env-file-if-exists=.env src/scripts/e2e/seed-e2e-fixture.ts"
   },
   "dependencies": {

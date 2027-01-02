@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { TeamsRoster } from "@/app/game/[gameId]/manage/teams/TeamsRoster";
-import { StartedGuard } from "@/app/game/[gameId]/manage/StateGuards";
+import { StartedGuard } from "@/app/game/[gameId]/StateGuards";
 
 export default function TeamsRoute() {
   const params = useParams<{ gameId: string }>();

@@ -37,7 +37,7 @@ const mockCall = vi.hoisted(() => ({
   open: vi.fn(),
   state: { step: "closed" } as { step: string },
 }));
-vi.mock("@/hooks/use-call-director", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-call-director", () => ({
   useCallDirector: () => ({
     state: mockCall.state,
     open: mockCall.open,

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useSwissDrawPrompt } from "@/hooks/use-swiss-draw-prompt";
+import { useSwissDrawPrompt } from "@/app/game/[gameId]/manage/use-swiss-draw-prompt";
 import type { SwissDrawStatus } from "@/model/swiss-draw-status";
 import { SwissDrawPromptDialog } from "./SwissDrawPromptDialog";
 

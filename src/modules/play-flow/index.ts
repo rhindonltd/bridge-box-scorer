@@ -30,8 +30,13 @@ export {
 } from "./play-position";
 
 // Dual-side confirmation of a board's result.
-export { reconcileSubmissions } from "./reconcile-submissions";
+export {
+  reconcileSubmissions,
+  type Reconciliation,
+} from "./reconcile-submissions";
 
+// Whether a pair has played a board (so may see its hands).
+export { hasPlayedBoard } from "./played-board";
 // Whether a board has a result entered.
 export { isBoardEntered } from "./round-status";
 
@@ -43,3 +48,4 @@ export {
   type PlayState,
   type Schedule,
 } from "./play-state-machine";
+export { followServer } from "./follow-server";

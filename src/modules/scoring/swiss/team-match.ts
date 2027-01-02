@@ -1,4 +1,5 @@
 import { BoardOutcome } from "@/model/score";
+import { isPlayedAtTable } from "@/model/game-types";
 import { parseSeat } from "@/model/participants";
 import {
   outcomeToScore,
@@ -149,7 +150,7 @@ function indexRoomsByHomeTable<R extends TeamMatchRow>(
 ): Map<string, Map<number, R>> {
   const byRoom = new Map<string, Map<number, R>>();
   for (const row of rows) {
-    if (row.status === "SIT_OUT" || row.status === "HALF_AVERAGE") continue;
+    if (!isPlayedAtTable(row.status)) continue;
     let homeTable: number;
     try {
       homeTable = parseSeat(row.ns).tableNumber;

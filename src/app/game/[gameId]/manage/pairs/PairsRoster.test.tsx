@@ -19,12 +19,11 @@ let rosterState: { data: unknown; isLoading: boolean };
 let gameData: unknown;
 const mockGlobalMutate = vi.fn();
 vi.mock("swr", () => ({
-  default: (key: string) =>
-    key === "roster:g1"
-      ? { ...rosterState, mutate: mockMutate }
-      : { data: gameData },
+  default: () => ({ data: gameData }),
   useSWRConfig: () => ({ mutate: mockGlobalMutate }),
 }));
+const live = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-live-game-data", () => ({ useLiveGameData: live }));
 let sectionsData: unknown[] = [];
 vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: sectionsData }),
@@ -48,9 +47,6 @@ vi.mock("@/swr/swr-keys", () => ({
     sections: (id: string) => `sections:${id}`,
   },
 }));
-vi.mock("@/hooks/use-socket-revalidate", () => ({
-  useSocketRevalidate: vi.fn(),
-}));
 
 const mockSetAbsence = vi.fn();
 const mockSetSub = vi.fn();
@@ -60,7 +56,7 @@ vi.mock("@/lib/client/participants", () => ({
   setSubstitutionOptions: (...a: unknown[]) => mockSetSub(...a),
   withdrawPairAsDirector: (...a: unknown[]) => mockWithdraw(...a),
 }));
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: (p: {
     seat: string;
     kind?: string;
@@ -97,6 +93,7 @@ describe("PairsRoster", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     rosterState = { data: [{ seat: "A1NS" }], isLoading: false };
+    live.mockImplementation(() => ({ ...rosterState, mutate: mockMutate }));
     gameData = { gameType: "PAIRS" };
     mockSetAbsence.mockResolvedValue(undefined);
     mockSetSub.mockResolvedValue(undefined);

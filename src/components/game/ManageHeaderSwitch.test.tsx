@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockSeat = vi.fn();
-vi.mock("@/hooks/use-player-seat", () => ({
+vi.mock("@/components/game/use-player-seat", () => ({
   usePlayerSeat: () => mockSeat(),
 }));
 

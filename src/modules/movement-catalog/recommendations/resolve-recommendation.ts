@@ -66,7 +66,7 @@ const UNSUPPORTED_LABELS = new Set<string>();
  * mapping. Two reasons:
  * - Twin / Twin Skip are inherently multi-section movements, and sectioning is
  *   handled separately (each section carries its own table count and movement —
- *   see src/db/games/tables/sections.ts).
+ *   see src/db/game/tables/sections.ts).
  * - Beynon Mitchell and Hybrid are excluded by product decision.
  * None of these are gaps to fill.
  */

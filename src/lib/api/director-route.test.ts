@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
@@ -13,7 +13,7 @@ vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { validateDirectorToken } from "@/services/security/validate-director-token";
 import { isGameFinalised } from "@/db/game-index/queries/is-game-finalised";
 import { withDirectorEditRoute, withDirectorRoute } from "./director-route";

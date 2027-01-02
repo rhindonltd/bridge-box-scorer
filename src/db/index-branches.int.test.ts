@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect, afterEach, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
@@ -116,7 +115,7 @@ describe("games index module", () => {
     const Database = (await import("better-sqlite3")).default;
     const { drizzle } = await import("drizzle-orm/better-sqlite3");
     const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
-    const schema = await import("@/db/games/schema");
+    const schema = await import("@/db/game/schema");
     const db = drizzle(new Database(path.join(dir, `${gameId}.db`)), {
       schema,
     });
@@ -131,7 +130,7 @@ describe("games index module", () => {
     const gameId = `game-${Math.random().toString(16).slice(2)}`;
     await buildMigratedGameDb(dir, gameId);
 
-    const games = await import("@/db/games");
+    const games = await import("@/db/game");
 
     // getDb for an existing (on-disk) db opens and caches it.
     const opened = await games.getDb(gameId);
@@ -157,7 +156,7 @@ describe("games index module", () => {
 
     const gameId = `game-${Math.random().toString(16).slice(2)}`;
     await buildMigratedGameDb(dir, gameId);
-    const games = await import("@/db/games");
+    const games = await import("@/db/game");
 
     const opened = (await games.getDb(gameId))!;
     // Write something so there is a WAL to fold back in.
@@ -183,15 +182,15 @@ describe("games index module", () => {
 
   it("shares one connection between two copies of the module, so Delete Game reaches both", async () => {
     // The custom server and the Next.js routes each load their own copy of
-    // `@/db/games`; `vi.resetModules` gives this test a second copy.
+    // `@/db/game`; `vi.resetModules` gives this test a second copy.
     const dir = freshDir("bbs-idx-games-shared-");
     process.env.DATABASE_GAMES_URL = dir;
     vi.resetModules();
     const gameId = `game-${Math.random().toString(16).slice(2)}`;
     await buildMigratedGameDb(dir, gameId);
-    const server = await import("@/db/games");
+    const server = await import("@/db/game");
     vi.resetModules();
-    const routes = await import("@/db/games");
+    const routes = await import("@/db/game");
     expect(routes).not.toBe(server);
 
     const fromServer = (await server.getDb(gameId))!;
@@ -214,8 +213,8 @@ describe("games index module", () => {
     // A real database one level up, as `data/system.db` is above `data/games`.
     await buildMigratedGameDb(parent, "outside");
     vi.resetModules();
-    const games = await import("@/db/games");
-    const { removeGameDb } = await import("@/db/games/actions/remove-game-db");
+    const games = await import("@/db/game");
+    const { removeGameDb } = await import("@/db/game/actions/remove-game-db");
 
     expect(await games.getDb("../outside")).toBeNull();
     expect(() => games.createDb("../outside")).toThrow("Not a valid game id");
@@ -235,7 +234,7 @@ describe("games index module", () => {
     process.env.DATABASE_GAMES_URL = dataDir;
     vi.resetModules();
 
-    const games = await import("@/db/games");
+    const games = await import("@/db/game");
     const newGameId = `game-${Math.random().toString(16).slice(2)}`;
     const createdDb = await games.createDb(newGameId);
     expect(createdDb).toBeTruthy();
@@ -250,7 +249,7 @@ describe("games index module", () => {
     delete process.env.DATABASE_GAMES_URL;
     vi.resetModules();
 
-    const games = await import("@/db/games");
+    const games = await import("@/db/game");
     expect(await games.getDb("game-no-such-file")).toBeNull();
   });
 
@@ -273,7 +272,7 @@ describe("games index module", () => {
       },
     }));
 
-    const games = await import("@/db/games");
+    const games = await import("@/db/game");
     const db = await games.createDb("game-fallback");
     expect(db).toBeTruthy();
 

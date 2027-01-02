@@ -3,24 +3,25 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/delete-participant", async (importOriginal) => {
+vi.mock("@/db/game/actions/delete-participant", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/delete-participant")
+      typeof import("@/db/game/actions/delete-participant")
     >();
   return { deleteParticipant: vi.fn(real.deleteParticipant) };
 });
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { requireGameDb } from "@/db/games";
-import { players } from "@/db/games/tables/players";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { requireGameDb } from "@/db/game";
+import { players } from "@/db/game/tables/players";
 import { POST as startGame } from "@/app/api/games/[gameId]/start/route";
 import { DELETE } from "./route";
 
@@ -57,21 +58,16 @@ describe("DELETE /api/games/[gameId]/participants/[seat]", () => {
     await expect(res.json()).resolves.toEqual({ success: true, result: {} });
     expect(await seatedSeats(gameId)).toEqual(["A1EW"]);
     expect(await db.select().from(players)).toHaveLength(2);
+    // The evicted device is told it has lost its seat, and every screen that
+    // shows the seating or the field reads again.
     expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:participants",
-        payload: { participants: expect.any(Array) },
-      },
       {
         room: `game:${gameId}`,
         event: "game:seatEvicted",
         payload: { gameId, seat: "A1NS" },
       },
+      gameChanged(gameId, ["participants", "results"]),
     ]);
-    expect(
-      (broadcasts()[0].payload as { participants: unknown[] }).participants,
-    ).toHaveLength(1);
   });
 
   it("succeeds without changing anything for a seat nobody holds", async () => {

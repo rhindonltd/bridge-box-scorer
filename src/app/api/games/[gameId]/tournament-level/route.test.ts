@@ -2,6 +2,7 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
@@ -44,18 +45,8 @@ describe("PUT /api/games/[gameId]/tournament-level", () => {
     );
     expect(res.status).toBe(200);
     expect((await findGameById(gameId))?.tournamentLevel).toBe("NATIONAL_HEAT");
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: {
-          game: expect.objectContaining({
-            gameId,
-            tournamentLevel: "NATIONAL_HEAT",
-          }),
-        },
-      },
-    ]);
+    // The game row changed; no results screen reads the level.
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game"])]);
   });
 
   it("still saves the level once the game is finalised", async () => {

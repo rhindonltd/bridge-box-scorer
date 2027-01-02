@@ -2,19 +2,20 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/create-section", async (importOriginal) => {
+vi.mock("@/db/game/actions/create-section", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/create-section")>();
+    await importOriginal<typeof import("@/db/game/actions/create-section")>();
   return { createSection: vi.fn(real.createSection) };
 });
 
-import { createSection } from "@/db/games/actions/create-section";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { createSection } from "@/db/game/actions/create-section";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET, POST } from "./route";
@@ -73,13 +74,7 @@ describe("POST /api/games/[gameId]/sections", () => {
       },
     ]);
     expect((await findGameById(gameId))?.tables).toBe(7);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId, tables: 7 }) },
-      },
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 401 and adds nothing without the game's director token", async () => {

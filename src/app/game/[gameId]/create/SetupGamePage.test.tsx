@@ -56,11 +56,11 @@ vi.mock("./EditEventDetailsPage", () => ({
   ),
 }));
 
-vi.mock("@/components/manage/sections/MovementStep", () => ({
+vi.mock("@/app/game/[gameId]/create/movements/MovementStep", () => ({
   MovementStep: () => <div>sections-view</div>,
 }));
 
-vi.mock("@/app/game/[gameId]/manage/timer/TimerSetup", () => ({
+vi.mock("@/components/timer/TimerSetup", () => ({
   TimerSetup: ({ embedded }: { embedded?: boolean }) => (
     <div>timer-view {embedded ? "embedded" : "standalone"}</div>
   ),

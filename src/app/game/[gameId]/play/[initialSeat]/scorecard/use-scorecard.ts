@@ -1,39 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { SocketEvents } from "@/socket/socket-events";
-import { useFeatureSnapshot } from "@/hooks/use-feature-snapshot";
 import type { PairScorecard } from "@/model/scorecard";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+import { apiRequest } from "@/lib/client/api-request";
+import { swrKeys } from "@/swr/swr-keys";
 
 /**
- * This seat's live personal Scorecard.
- *
- * Follows the socket-only feature pattern (like the leaderboard and
- * travellers): on mount — and on reconnect — it requests the scorecard via
- * `scorecard:requestState`, which also joins the seat's scorecard room
- * server-side, then applies pushed `scorecard:sync` snapshots as results come
- * in. Leaves the room on unmount.
+ * This seat's live personal Scorecard: `GET .../scorecard/[seat]`, sent with
+ * the seat's own token and asked again whenever the game's results change (see
+ * `useLiveGameData`).
  *
  * `loading` is true until the first answer arrives; after that `card` is the
- * scorecard, or null when there is none (not a pairs game, or not started).
+ * scorecard, or null when there is none (not a pairs game, not started, or the
+ * server refused).
  */
 export function useScorecard(
   gameId: string,
   seat: string,
 ): { card: PairScorecard | null; loading: boolean } {
-  const [state, setState] = useState<{
-    loaded: boolean;
-    card: PairScorecard | null;
-  }>({ loaded: false, card: null });
-
-  useFeatureSnapshot<PairScorecard | null, PairScorecard | null>({
-    requestEvent: SocketEvents.REQUEST_STATE_SCORECARD,
-    syncEvent: SocketEvents.SCORECARD_SYNC,
-    leaveEvent: SocketEvents.LEAVE_SCORECARD,
-    params: { gameId, seat },
-    apply: (payload) => setState({ loaded: true, card: payload ?? null }),
-    onRequestError: () => setState({ loaded: true, card: null }),
-  });
-
-  return { card: state.card, loading: !state.loaded };
+  const { data, isLoading } = useLiveGameData<PairScorecard>(
+    gameId,
+    swrKeys.scorecard(gameId, seat),
+    (url) =>
+      apiRequest<PairScorecard>(url, {
+        asPlayerOf: gameId,
+        errorMessage: "Couldn't load your scorecard. Please try again.",
+      }),
+  );
+  return { card: data ?? null, loading: isLoading };
 }

@@ -10,7 +10,7 @@ import { validateDirectorToken } from "@/services/security/validate-director-tok
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "@/services/draw-swiss-teams-round-service";
+} from "@/services/swiss/draw-swiss-teams-round-service";
 import {
   broadcastAfterDrawCommit,
   COMMON_DRAW_REJECTION_MESSAGE,
@@ -146,10 +146,10 @@ export function registerPreviewNextTeamsRoundHandler(
  *
  * Validates the director token, then materializes the EXACT round the director
  * accepted. Structural invalidity is rejected (INVALID_MATCHES). On success it
- * fans out the live updates: a `GAME_UPDATED` to the game room so every device
- * re-reads its schedule for the new round (each team's away pair learns where
- * it is moving), and a fresh leaderboard snapshot to the leaderboard room when
- * occupied.
+ * fans out the live updates (`broadcastAfterDrawCommit`): a `game:changed` to
+ * the game room so every device re-reads its schedule for the new round (each
+ * team's away pair learns where it is moving) and the results screens read the
+ * standings again.
  */
 export function registerDrawNextTeamsRoundHandler(socket: Socket, io: Server) {
   registerHandler<CommitPayload, CommitAck>(
@@ -181,7 +181,12 @@ export function registerDrawNextTeamsRoundHandler(socket: Socket, io: Server) {
           );
         }
 
-        await broadcastAfterDrawCommit(io, gameId, section as SectionLetter);
+        await broadcastAfterDrawCommit(
+          io,
+          gameId,
+          section as SectionLetter,
+          result.roundNumber,
+        );
 
         ack({ success: true, data: { roundNumber: result.roundNumber } });
       },

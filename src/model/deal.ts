@@ -37,33 +37,6 @@ const RANK_INDEX: Record<Rank, number> = Object.fromEntries(
   Ranks.map((r, i) => [r, i]),
 ) as Record<Rank, number>;
 
-/** Board vulnerability. */
-export type Vulnerability = "Love" | "NS" | "EW" | "All";
-
-/**
- * The standard duplicate vulnerability cycle over a repeating block of 16
- * boards (board 1 = Love, 2 = NS, ... 16 = All), indexed by (board-1) mod 16.
- * Matches the well-known board-set convention used by dealing machines.
- */
-const VULNERABILITY_CYCLE: readonly Vulnerability[] = [
-  "Love",
-  "NS",
-  "EW",
-  "All", // 1..4
-  "NS",
-  "EW",
-  "All",
-  "Love", // 5..8
-  "EW",
-  "All",
-  "Love",
-  "NS", // 9..12
-  "All",
-  "Love",
-  "NS",
-  "EW", // 13..16
-] as const;
-
 /**
  * The dealer for a board number, by the standard duplicate convention:
  * board 1 = North, 2 = East, 3 = South, 4 = West, then cycling.
@@ -78,15 +51,6 @@ export function dealerFor(boardNumber: number): Direction {
 export function clockwiseFrom(dealer: Direction): Direction[] {
   const start = CLOCKWISE.indexOf(dealer);
   return CLOCKWISE.map((_, i) => CLOCKWISE[(start + i) % 4]);
-}
-
-/**
- * The vulnerability for a board number, by the standard duplicate convention
- * (a repeating 16-board cycle: board 1 = Love, 2 = NS, ... 16 = All).
- */
-export function vulnerabilityFor(boardNumber: number): Vulnerability {
-  const idx = (((boardNumber - 1) % 16) + 16) % 16;
-  return VULNERABILITY_CYCLE[idx];
 }
 
 /**

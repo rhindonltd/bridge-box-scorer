@@ -10,22 +10,21 @@ import {
   changesStructure,
   updateEventDetails,
 } from "@/db/game-index/actions/update-event-details";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { failure } from "@/lib/api/failure";
-import { clearSectionMovements } from "@/services/clear-section-movements";
-import { broadcastSectionMovementChanged } from "@/socket/broadcast/section-broadcast";
+import { clearSectionMovements } from "@/services/setup/clear-section-movements";
+import { resetTimerIfMovementChanged } from "@/socket/broadcast/reset-timer-if-movement-changed";
 import {
   GameTypes,
   GameFormats,
   ScoringTypes,
   isScoringTypeFor,
 } from "@/model/game-types";
-import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import {
+  notifyGameChanged,
+  notifyGamesChanged,
+} from "@/socket/broadcast/game-changed";
 import { DATE_ONLY_PATTERN } from "@/model/event-date";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { getIO } from "@/socket/websocket";
-
 const STARTED_STRUCTURE_MESSAGE =
   "The game has started, so its type, format and scoring can no longer be changed.";
 
@@ -135,7 +134,7 @@ export const PATCH = withDirectorEditRoute(
         );
         // The Join list shows today's games, so a new date changes who sees
         // this one.
-        if (dateChanged) await broadcastJoinableGames();
+        if (dateChanged) notifyGamesChanged();
         // The movement each section chose may not fit the new event type or
         // scoring: clear them, resetting each section's timer as a movement
         // change does.
@@ -143,23 +142,15 @@ export const PATCH = withDirectorEditRoute(
           for (const { section, previous } of await clearSectionMovements(
             gameId,
           )) {
-            await broadcastSectionMovementChanged(
-              gameId,
-              section,
-              previous,
-              null,
-            );
+            await resetTimerIfMovementChanged(gameId, section, previous, null);
           }
         }
       }
 
-      await broadcastGameUpdated(gameId);
-
-      // Every accepted change can affect live standings: the body must set
+      // Every accepted change can affect live standings too: the body must set
       // combinedRanking or an event detail (scoring and type change how the
       // field ranks).
-      const io = getIO();
-      if (io) await broadcastLeaderboardChanged(io, gameId);
+      notifyGameChanged(gameId, ["game", "results"]);
 
       return success({});
     } catch (err) {

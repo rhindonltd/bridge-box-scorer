@@ -1,4 +1,4 @@
-import type { OutstandingBoard } from "@/db/games/queries/get-outstanding-boards";
+import type { OutstandingBoard } from "@/db/game/queries/get-outstanding-boards";
 
 /**
  * The card title for an outstanding board: round, table, and board, with the

@@ -4,7 +4,7 @@ import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
 import { updateTournamentLevel } from "@/db/game-index/actions/update-tournament-level";
 import { TournamentLevels } from "@/model/game-types";
-import { broadcastGameUpdated } from "@/socket/broadcast/game-broadcast";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const bodySchema = z.object({
   tournamentLevel: z.enum(TournamentLevels),
@@ -22,7 +22,7 @@ export const PUT = withDirectorRoute(
   async ({ gameId, body }) => {
     try {
       await updateTournamentLevel(gameId, body.tournamentLevel);
-      await broadcastGameUpdated(gameId);
+      notifyGameChanged(gameId, ["game"]);
       return success({});
     } catch (err) {
       return respondToActionError(

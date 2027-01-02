@@ -2,15 +2,18 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
   type TestGameDetails,
 } from "@/db/test/route-fixture";
 import { afterEach, describe, it, expect, vi } from "vitest";
 // The real actions, which single tests make fail to reach the failure paths.
-vi.mock("@/services/start-game-service", async (importOriginal) => {
+vi.mock("@/services/setup/start-game-service", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/services/start-game-service")>();
+    await importOriginal<
+      typeof import("@/services/setup/start-game-service")
+    >();
   return { ...real, startGame: vi.fn(real.startGame) };
 });
 vi.mock(
@@ -23,16 +26,16 @@ vi.mock(
     return { moveEventDateToToday: vi.fn(real.moveEventDateToToday) };
   },
 );
-import { startGame } from "@/services/start-game-service";
+import { startGame } from "@/services/setup/start-game-service";
 import { moveEventDateToToday } from "@/db/game-index/actions/move-event-date-to-today";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { buildConfiguredTimerState } from "@/modules/timer/timer-state";
-import { clearEngine, getAllEngines } from "@/services/timer/game-store";
+import { clearEngine, getAllEngines } from "@/services/timer/engine-store";
 import { cancelGameSchedule } from "@/services/timer/scheduler";
 import { localDateOnly } from "@/model/event-date";
 import { POST } from "./route";
@@ -74,9 +77,11 @@ describe("POST /api/games/[gameId]/start", () => {
     expect((await findGameById(gameId))?.eventDate).toBe(
       localDateOnly(new Date()),
     );
-    expect(broadcasts()).toContainEqual(
-      expect.objectContaining({ room: `game:${gameId}` }),
-    );
+    // One notice: the game's screens move into the running game, and the
+    // boards now exist, so every results screen asks again.
+    expect(broadcasts().filter((b) => b.room === `game:${gameId}`)).toEqual([
+      gameChanged(gameId, ["game", "results"]),
+    ]);
   });
   it("promotes a timer configured during setup into a running one", async () => {
     const { gameId, directorToken } = await startableGame();

@@ -1,14 +1,14 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withGameRoute } from "@/lib/api/game-route";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { createSection } from "@/db/games/actions/create-section";
-import { findSections } from "@/db/games/queries/find-sections";
+import { createSection } from "@/db/game/actions/create-section";
+import { findSections } from "@/db/game/queries/find-sections";
 import { parseSelectedMovement } from "@/model/selected-movement";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
-import { syncGameTableCount } from "@/services/game-table-count";
+import { syncGameTableCount } from "@/services/setup/game-table-count";
 
 /**
  * GET /api/games/[gameId]/sections — list the game's sections with each
@@ -45,7 +45,7 @@ export const POST = withDirectorEditRoute(
     try {
       await createSection(gameId, { section, label, tables });
       await syncGameTableCount(gameId);
-      await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

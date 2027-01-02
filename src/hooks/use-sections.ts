@@ -1,10 +1,8 @@
 "use client";
 
-import useSWR from "swr";
 import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { SelectedMovement } from "@/model/selected-movement";
 
 /**
@@ -19,27 +17,16 @@ export interface ClientSection {
   selectedMovement: SelectedMovement | null;
 }
 
+const TOPICS = ["game"] as const;
 /**
- * Fetch the game's sections and keep them live. Section membership/config
- * changes broadcast GAME_UPDATED game-wide, and per-section movement changes
- * emit SECTION_UPDATED; both revalidate this key.
- *
- * Note: this does not rely on GameContext's game-shaped GAME_UPDATED handler —
- * it revalidates its own key so it stays correct even when the payload carries
- * only { gameId, sections }.
+ * Fetch the game's sections and keep them live: read again when the game's
+ * setup changes (`game:changed`, topic `game`: a section added, renamed,
+ * resized, split or deleted, or its movement chosen) and on reconnect.
  */
 export function useSections(gameId: string) {
-  const key = swrKeys.sections(gameId);
-
-  const { data, isLoading, error } = useSWR<{ sections: ClientSection[] }>(
-    key,
-    fetcher,
-  );
-
-  useSocketRevalidate(key, [
-    SocketEvents.GAME_UPDATED,
-    SocketEvents.SECTION_UPDATED,
-  ]);
+  const { data, isLoading, error } = useLiveGameData<{
+    sections: ClientSection[];
+  }>(gameId, swrKeys.sections(gameId), fetcher, { topics: TOPICS });
 
   return {
     sections: data?.sections ?? [],

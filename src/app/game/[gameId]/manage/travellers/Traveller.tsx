@@ -2,7 +2,7 @@
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { CaptionedSpinner } from "@/components/common/Spinner";
-import { BoardResult as ContractDisplay } from "@/components/traveller/BoardResult";
+import { BoardResult as ContractDisplay } from "@/components/results/BoardResult";
 import { BoardInstance, TeamTravellerMatch } from "@/model/participants";
 import { BoardOutcome } from "@/model/score";
 import { Deal } from "@/model/common";

@@ -3,25 +3,26 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   loadMovementCatalog,
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi, beforeAll } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/set-section-movement", async (importOriginal) => {
+vi.mock("@/db/game/actions/set-section-movement", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/set-section-movement")
+      typeof import("@/db/game/actions/set-section-movement")
     >();
   return { setSectionMovement: vi.fn(real.setSectionMovement) };
 });
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { listTeamMovements } from "@/modules/movement-catalog/server";
 import { buildConfiguredTimerState } from "@/modules/timer";
-import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { materializeSwissRound } from "@/services/swiss/materialize-swiss-round";
 import { GET as listSections } from "../../route";
 import { PUT } from "./route";
 
@@ -81,16 +82,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
         event: "timer:cleared",
         payload: { section: "A" },
       },
-      {
-        room: `game:${gameId}:section:A`,
-        event: "game:sectionUpdated",
-        payload: { gameId, section: "A" },
-      },
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId }) },
-      },
+      gameChanged(gameId, ["game", "results"]),
     ]);
   });
 
@@ -372,7 +364,7 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     );
     expect(res.status).toBe(200);
     expect(await findTimerState(gameId, "A")).not.toBeNull();
-    expect(broadcasts().map((b) => b.event)).not.toContain("timer:cleared");
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 401 and changes nothing without the game's director token", async () => {
@@ -549,6 +541,104 @@ describe("PUT /api/games/[gameId]/sections/[section]/movement", () => {
     expect(await movementOf(gameId)).toEqual({
       source: "SWISS_TEAMS",
       swissTeams,
+    });
+  });
+
+  describe("a Swiss event's round count changed, and nothing else", () => {
+    const swiss = (rounds: number) => ({
+      source: "SWISS",
+      swiss: { tables: 2, rounds, boardsPerRound: 2 },
+    });
+    /** A started two-table Swiss section with `drawn` rounds drawn and a live timer. */
+    async function swissWithTimer(drawn: number) {
+      const { gameId, directorToken } = await createTestGame({ tables: 2 });
+      expect((await put(gameId, swiss(4), directorToken)).status).toBe(200);
+      for (let round = 1; round <= drawn; round++) {
+        await materializeSwissRound(
+          gameId,
+          "A",
+          2,
+          round,
+          2,
+          [
+            { tableNumber: 1, ns: 1, ew: 3 },
+            { tableNumber: 2, ns: 2, ew: 4 },
+          ],
+          null,
+        );
+      }
+      await updateTimerState(gameId, "A", {
+        ...buildConfiguredTimerState({
+          boardsPerRound: 2,
+          totalRounds: 4,
+          playDuration: 60,
+          moveDuration: 30,
+          requiresDrawBetweenRounds: true,
+        }),
+        phase: "awaitingDraw",
+        round: drawn,
+        drawnRound: drawn,
+      });
+      clearBroadcasts();
+      return { gameId, directorToken };
+    }
+
+    it("keeps the timer and tells it the new count", async () => {
+      const { gameId, directorToken } = await swissWithTimer(2);
+      expect((await put(gameId, swiss(6), directorToken)).status).toBe(200);
+      expect(await findTimerState(gameId, "A")).toMatchObject({
+        phase: "awaitingDraw",
+        round: 2,
+        totalRounds: 6,
+      });
+      expect(broadcasts()).toEqual([
+        {
+          room: `game:${gameId}:timer:A`,
+          event: "timer:sync",
+          payload: expect.objectContaining({ totalRounds: 6 }),
+        },
+        gameChanged(gameId, ["game", "results"]),
+      ]);
+    });
+
+    it("ending the event at the rounds already drawn finishes a timer waiting for the next", async () => {
+      const { gameId, directorToken } = await swissWithTimer(2);
+      expect((await put(gameId, swiss(2), directorToken)).status).toBe(200);
+      expect(await findTimerState(gameId, "A")).toMatchObject({
+        phase: "finished",
+        round: 2,
+        totalRounds: 2,
+      });
+    });
+
+    it("refuses fewer rounds than already drawn, and changes nothing", async () => {
+      const { gameId, directorToken } = await swissWithTimer(3);
+      const before = await findTimerState(gameId, "A");
+      const res = await put(gameId, swiss(2), directorToken);
+      expect(res.status).toBe(409);
+      await expect(res.json()).resolves.toEqual({
+        success: false,
+        error:
+          "3 rounds have already been drawn, so the event cannot have fewer.",
+      });
+      expect(await movementOf(gameId)).toMatchObject({ swiss: { rounds: 4 } });
+      expect(await findTimerState(gameId, "A")).toEqual(before);
+      expect(broadcasts()).toEqual([]);
+    });
+
+    it("saves the new count without a socket server", async () => {
+      const { gameId, directorToken } = await swissWithTimer(1);
+      const holder = globalThis as { __bridgeBoxIO?: unknown };
+      const server = holder.__bridgeBoxIO;
+      holder.__bridgeBoxIO = null;
+      try {
+        expect((await put(gameId, swiss(5), directorToken)).status).toBe(200);
+      } finally {
+        holder.__bridgeBoxIO = server;
+      }
+      expect(await findTimerState(gameId, "A")).toMatchObject({
+        totalRounds: 5,
+      });
     });
   });
 });

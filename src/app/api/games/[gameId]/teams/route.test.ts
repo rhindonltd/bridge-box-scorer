@@ -4,7 +4,7 @@ import {
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { createPairWithPlayers } from "@/db/games/actions/create-pair-with-players";
+import { createPairWithPlayers } from "@/db/game/actions/create-pair-with-players";
 import { GET } from "./route";
 function get(gameId: string, token?: string) {
   return GET(

@@ -1,16 +1,12 @@
 "use client";
 
 import { useRequiredGame } from "@/context/GameContext";
-import { Pair, PairSeat, parseSeat, Seat } from "@/model/participants";
+import { PairSeat, parseSeat, Seat } from "@/model/participants";
 import { isSeatInSections } from "@/model/section";
 import { useState } from "react";
 import EnterPlayerNames from "@/app/game/[gameId]/join/EnterPlayerNames";
-import { swrKeys } from "@/swr/swr-keys";
-import { fetcher } from "@/lib/client/fetcher";
-import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
-import { SocketEvents } from "@/socket/socket-events";
-import useSWR from "swr";
-import type { NewPlayer } from "@/db/games/tables/players";
+import { usePairs } from "@/hooks/use-pairs";
+import type { NewPlayer } from "@/db/game/tables/players";
 import { createParticipant } from "@/lib/client/seats";
 import SelectTable from "@/app/game/[gameId]/join/SelectTable";
 import { ClaimSeatTransfer } from "@/app/game/[gameId]/join/ClaimSeatTransfer";
@@ -35,21 +31,8 @@ export function SelectSeatPage({ onSeatSelected }: Props) {
   // play screen loads. Reset on failure so the sheet returns with the error.
   const [submitting, setSubmitting] = useState(false);
 
-  const key = swrKeys.pairs(gameId);
-
-  const pairsFetcher = async (url: string): Promise<Pair[]> => {
-    const response: { pairs: Pair[] } = await fetcher(url);
-
-    return response.pairs;
-  };
-
-  const { data } = useSWR<Pair[], Error>(key, pairsFetcher);
+  const { data } = usePairs(gameId);
   const { sections } = useSections(gameId);
-
-  useSocketSWRSync(SocketEvents.PARTICIPANTS, (p) => ({
-    key: swrKeys.pairs(gameId),
-    data: p.participants,
-  }));
 
   // The section layout is live (a director can split/resize sections while a
   // player is mid-pick). If the seat chosen in the open name sheet is no longer

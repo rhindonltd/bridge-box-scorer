@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { DisplayLeaderboardView } from "@/app/game/[gameId]/display/leaderboard/DisplayLeaderboardView";
 import type { AssignedPair, AssignedTeam } from "@/model/participants";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import type { OverallScoreAndParticipant } from "@/model/leaderboard";
 
 /*

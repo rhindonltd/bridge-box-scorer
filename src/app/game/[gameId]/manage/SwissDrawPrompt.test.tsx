@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   pathname: "/game/g1/manage",
 }));
-vi.mock("@/hooks/use-swiss-draw-prompt", () => ({
+vi.mock("@/app/game/[gameId]/manage/use-swiss-draw-prompt", () => ({
   useSwissDrawPrompt: () => ({
     prompt: mocks.prompt,
     markHandled: mocks.markHandled,

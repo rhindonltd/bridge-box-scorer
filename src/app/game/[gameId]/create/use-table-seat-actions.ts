@@ -5,6 +5,8 @@ import { errorMessage } from "@/lib/client/error-message";
 import { evictParticipant } from "@/lib/client/participants";
 import { saveSectionMovement } from "@/lib/client/sections";
 import type { Seat } from "@/model/participants";
+import { toggleStationaryPair } from "@/model/selected-movement";
+import { swissPairIdFromHomeSeat } from "@/modules/swiss";
 
 /**
  * The director's per-seat actions in the table dialog: evict a pair, and for a
@@ -41,21 +43,20 @@ export function useTableSeatActions(
        early-return is unreachable through the UI. */
     if (!section || !swissSpec) return;
 
-    // NS pair at table T is id T; EW pair is id tables + T.
-    const pairId = ns ? tableNumber : swissSpec.tables + tableNumber;
-    const current = new Set(swissSpec.stationaryPairs ?? []);
-    if (current.has(pairId)) {
-      current.delete(pairId);
-    } else {
-      current.add(pairId);
-    }
+    const pairId = swissPairIdFromHomeSeat(swissSpec.tables, {
+      tableNumber,
+      direction: ns ? "NS" : "EW",
+    });
 
     try {
       await saveSectionMovement(gameId, section.section, {
         source: "SWISS",
         swiss: {
           ...swissSpec,
-          stationaryPairs: Array.from(current).sort((a, b) => a - b),
+          stationaryPairs: toggleStationaryPair(
+            swissSpec.stationaryPairs,
+            pairId,
+          ),
         },
       });
     } catch (err) {

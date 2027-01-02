@@ -7,11 +7,8 @@ vi.mock("@/socket/middleware/participant-auth", () => ({
 vi.mock("@/socket/middleware/director-auth", () => ({
   assertDirector: vi.fn(),
 }));
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
-}));
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(),
@@ -26,8 +23,7 @@ vi.mock("@/db/system/queries/validate-seat-transfer-code", () => ({
 
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { createSeatTransferCode } from "@/db/system/actions/create-seat-transfer-code";
 import {
@@ -379,8 +375,7 @@ describe("registerSeatTransferHandlers", () => {
         vi.fn(),
       );
 
-      expect(broadcastParticipants).not.toHaveBeenCalled();
-      expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+      expect(notifyGameChanged).not.toHaveBeenCalled();
     });
 
     it("refreshes the schedule, participants and leaderboard when a claim changes the roster (handover / reinstate)", async () => {
@@ -404,15 +399,11 @@ describe("registerSeatTransferHandlers", () => {
 
       // Opponents who were told to move on re-read their schedule, and the
       // Pairs screen / live leaderboard catch up without a reload.
-      expect(io.to).toHaveBeenCalledWith("game:g1");
-      expect(io.__emit).toHaveBeenCalledWith(SocketEvents.SCHEDULE_CHANGED, {
-        gameId: "g1",
-      });
-      expect(io.__emit).toHaveBeenCalledWith(SocketEvents.GAME_UPDATED, {
-        game: { gameId: "g1" },
-      });
-      expect(broadcastParticipants).toHaveBeenCalledWith("g1", io);
-      expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(io, "g1");
+      expect(notifyGameChanged).toHaveBeenCalledWith(
+        "g1",
+        ["schedule", "participants", "results"],
+        io,
+      );
     });
 
     it("relays the reason for an invalid code", async () => {

@@ -11,7 +11,7 @@ import { fetcher } from "@/lib/client/fetcher";
 import { emitWithAck } from "@/lib/client/socket";
 import type { BoardInstance } from "@/model/participants";
 import { swrKeys } from "@/swr/swr-keys";
-import { SelectBoardPage } from "@/app/game/[gameId]/manage/travellers/SelectBoardPage";
+import { SelectBoardPage } from "@/app/game/[gameId]/manage/SelectBoardPage";
 import { CorrectResultTraveller } from "./CorrectResultTraveller";
 import {
   DirectorContractWizard,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   stationaryPairsForRound,
+  toggleStationaryPair,
   swissSpecSchema,
   type SwissMovementSpec,
   type SwissPairsOddRound,
@@ -14,12 +15,20 @@ import {
   americanWhistTeamsSpecSchema,
   circulationTeamsSpecSchema,
   headToHeadTeamsSpecSchema,
+  isAmericanWhistTeamCount,
+  isStaggerTeamCount,
+  isThurnerTeamCount,
+  roundsToMeetEveryTeam,
   staggerTeamsSpecSchema,
   thurnerTeamsSpecSchema,
 } from "./fixed-teams-specs";
-
 export {
+  isAmericanWhistTeamCount,
+  isStaggerTeamCount,
+  isThurnerTeamCount,
+  roundsToMeetEveryTeam,
   stationaryPairsForRound,
+  toggleStationaryPair,
   type SwissMovementSpec,
   type SwissPairsOddRound,
   type SwissTeamsMovementSpec,
@@ -216,13 +225,13 @@ export function expectedRounds(
     case "SWISS_TEAMS":
       return selected.swissTeams.rounds;
     case "AMERICAN_WHIST_TEAMS":
-      return selected.americanWhistTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.americanWhistTeams.teams);
     case "CIRCULATION_TEAMS":
       return 3;
     case "THURNER_TEAMS":
-      return selected.thurnerTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.thurnerTeams.teams);
     case "STAGGER_TEAMS":
-      return selected.staggerTeams.teams - 1;
+      return roundsToMeetEveryTeam(selected.staggerTeams.teams);
     case "HEAD_TO_HEAD_TEAMS":
       return 2;
     case "SPEC":
@@ -337,6 +346,35 @@ function movementIdentity(m: SelectedMovement): unknown[] {
     case "HEAD_TO_HEAD_TEAMS":
       return [m.source, m.headToHeadTeams.boardsPerRound];
   }
+}
+
+/**
+ * The new round count when a Swiss (Pairs or Teams) selection changes only its
+ * number of rounds, or null for any other change (or none). Every other value
+ * that shapes a round stays the same, so each round already drawn keeps its
+ * meaning: the section's timer is kept and told the new count instead of being
+ * cleared.
+ */
+export function swissRoundCountChange(
+  previous: SelectedMovement | null,
+  next: SelectedMovement | null,
+): number | null {
+  if (!previous || !next || previous.source !== next.source) return null;
+  const rounds = (m: SelectedMovement) =>
+    m.source === "SWISS"
+      ? m.swiss.rounds
+      : m.source === "SWISS_TEAMS"
+        ? m.swissTeams.rounds
+        : null;
+  const before = rounds(previous);
+  const after = rounds(next);
+  if (before === null || after === null || before === after) return null;
+  const sameOtherwise =
+    JSON.stringify(
+      movementIdentity(previous).map((v, i) => (i === 2 ? 0 : v)),
+    ) ===
+    JSON.stringify(movementIdentity(next).map((v, i) => (i === 2 ? 0 : v)));
+  return sameOtherwise ? after : null;
 }
 
 /**

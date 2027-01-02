@@ -7,9 +7,9 @@
  * Factories return fresh objects (with sensible defaults + overrides) so tests
  * never share mutable state.
  */
-import { matches, type NewMatch } from "@/db/games/tables/matches";
-import type { NewBoard } from "@/db/games/tables/boards";
-import type { NewBoardSubmission } from "@/db/games/tables/submissions";
+import { matches, type NewMatch } from "@/db/game/tables/matches";
+import type { NewBoard } from "@/db/game/tables/boards";
+import type { NewBoardSubmission } from "@/db/game/tables/submissions";
 
 /**
  * The `boards.matchId` used by fixtures that seed board rows directly (bypassing

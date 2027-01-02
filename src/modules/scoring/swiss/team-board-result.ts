@@ -1,4 +1,5 @@
 import { BoardOutcome } from "@/model/score";
+import { isPlayedAtTable } from "@/model/game-types";
 import { parseSeat } from "@/model/participants";
 import { computeImps } from "@/modules/scoring/traveller/common";
 import {
@@ -113,7 +114,7 @@ export function teamBoardResult(
   const matchStructure: TeamMatchStructureRow[] = [];
   const seenMatch = new Set<string>();
   for (const row of rows) {
-    if (row.status === "SIT_OUT" || row.status === "HALF_AVERAGE") continue;
+    if (!isPlayedAtTable(row.status)) continue;
     let homeTable: number;
     let oppTable: number;
     try {

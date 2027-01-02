@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import EnterPlayerNames from "@/app/game/[gameId]/join/EnterPlayerNames";
 
 // Mock PlayerSearch — the component renders a label heading and a search input
-vi.mock("@/app/game/[gameId]/join/PlayerSearch", () => ({
+vi.mock("@/components/players/PlayerSearch", () => ({
   default: ({ label, value, onChange }: any) => (
     <div>
       <span data-testid={`player-search-label-${label}`}>{label} Player</span>

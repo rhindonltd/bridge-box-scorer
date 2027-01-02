@@ -24,7 +24,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
 }));
 
 import { TeamsRosterPage } from "./TeamsRosterPage";
-import type { TeamRosterEntry } from "@/db/games/queries/find-teams-roster";
+import type { TeamRosterEntry } from "@/db/game/queries/find-teams-roster";
 
 function team(over: Partial<TeamRosterEntry> = {}): TeamRosterEntry {
   return {

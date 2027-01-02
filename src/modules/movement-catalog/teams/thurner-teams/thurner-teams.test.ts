@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  generateThurnerTeams,
-  isThurnerTeamCount,
-  thurnerTeamsRounds,
-} from "./thurner-teams";
+import { generateThurnerTeams } from "./thurner-teams";
 
 /** Every room of a generated Thurner as [table, round, home, visitor, set]. */
 function rooms(teams: number) {
@@ -19,16 +15,6 @@ function rooms(teams: number) {
       })),
   );
 }
-
-describe("isThurnerTeamCount", () => {
-  it("allows even counts of at least 6 where teams − 1 is not a multiple of 3", () => {
-    expect([6, 8, 12, 14, 18, 20].every(isThurnerTeamCount)).toBe(true);
-    expect([2, 4, 5, 7, 10, 16, 22, 6.5].some(isThurnerTeamCount)).toBe(false);
-  });
-  it("plays teams − 1 rounds", () => {
-    expect(thurnerTeamsRounds(8)).toBe(7);
-  });
-});
 
 describe("generateThurnerTeams", () => {
   it.each([6, 8, 12, 14, 18, 20, 24, 26])(

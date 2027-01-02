@@ -2,7 +2,7 @@ import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { requireFinalisedGuard } from "@/lib/api/finalised-guard";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
-import { uploadResultsToBridgewebs } from "@/services/bridgewebs-upload-service";
+import { uploadResultsToBridgewebs } from "@/services/export/bridgewebs-upload-service";
 import { failure } from "@/lib/api/failure";
 
 /**

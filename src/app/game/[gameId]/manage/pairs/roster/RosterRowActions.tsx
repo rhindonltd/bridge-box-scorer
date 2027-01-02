@@ -1,6 +1,6 @@
 "use client";
 
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 import { StandingControl } from "@/app/game/[gameId]/manage/roster/StandingControl";
 import { AbsenceChoice } from "./AbsenceChoice";
 import { ConfirmAction } from "./ConfirmAction";

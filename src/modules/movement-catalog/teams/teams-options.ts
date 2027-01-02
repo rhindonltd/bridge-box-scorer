@@ -1,9 +1,12 @@
+import {
+  isAmericanWhistTeamCount,
+  isStaggerTeamCount,
+  roundsToMeetEveryTeam,
+} from "@/model/selected-movement";
 import type { TeamsCatalogMovementSummary } from "@/modules/movement-catalog/catalog-summary";
 import type { MovementByTable } from "@/modules/movement-catalog/display/movement-data";
 import {
-  americanWhistTeamsRounds,
   generateAmericanWhistTeams,
-  isAmericanWhistTeamCount,
   type AmericanWhistTeamsSpec,
 } from "@/modules/movement-catalog/teams/american-whist-teams/american-whist-teams";
 import {
@@ -14,13 +17,10 @@ import {
 } from "@/modules/movement-catalog/teams/circulation-teams/circulation-teams";
 import {
   generateThurnerTeams,
-  thurnerTeamsRounds,
   type ThurnerTeamsSpec,
 } from "@/modules/movement-catalog/teams/thurner-teams/thurner-teams";
 import {
   generateStaggerTeams,
-  isStaggerTeamCount,
-  staggerTeamsRounds,
   type StaggerTeamsSpec,
 } from "@/modules/movement-catalog/teams/stagger-teams/stagger-teams";
 import {
@@ -117,7 +117,7 @@ function boardsPerRoundOptions(rounds: number): number[] {
 /** The American Whist options for a team count (none for an even count). */
 export function americanWhistOptions(teams: number): TeamsMovementOption[] {
   if (!isAmericanWhistTeamCount(teams)) return [];
-  const rounds = americanWhistTeamsRounds(teams);
+  const rounds = roundsToMeetEveryTeam(teams);
   return boardsPerRoundOptions(rounds).map((boardsPerRound) => ({
     // Clubs know the teams American Whist as an all-play-all.
     name: "All Play All",
@@ -162,7 +162,7 @@ const THURNER_RECOMMENDED_TEAMS: readonly number[] = [6, 8, 14];
  */
 export function thurnerOptions(teams: number): TeamsMovementOption[] {
   if (!THURNER_RECOMMENDED_TEAMS.includes(teams)) return [];
-  const rounds = thurnerTeamsRounds(teams);
+  const rounds = roundsToMeetEveryTeam(teams);
   return boardsPerRoundOptions(rounds).map((boardsPerRound) => ({
     name: "Thurner",
     rounds,
@@ -180,7 +180,7 @@ export function thurnerOptions(teams: number): TeamsMovementOption[] {
  */
 export function staggerOptions(teams: number): TeamsMovementOption[] {
   if (!isStaggerTeamCount(teams)) return [];
-  const rounds = staggerTeamsRounds(teams);
+  const rounds = roundsToMeetEveryTeam(teams);
   return boardsPerRoundOptions(rounds).map((boardsPerRound) => ({
     name: "Stagger",
     rounds,

@@ -3,24 +3,25 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real actions, which one test each makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/rename-section", async (importOriginal) => {
+vi.mock("@/db/game/actions/rename-section", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/rename-section")>();
+    await importOriginal<typeof import("@/db/game/actions/rename-section")>();
   return { renameSection: vi.fn(real.renameSection) };
 });
-vi.mock("@/db/games/actions/delete-section", async (importOriginal) => {
+vi.mock("@/db/game/actions/delete-section", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/delete-section")>();
+    await importOriginal<typeof import("@/db/game/actions/delete-section")>();
   return { deleteSection: vi.fn(real.deleteSection) };
 });
-import { renameSection } from "@/db/games/actions/rename-section";
-import { deleteSection } from "@/db/games/actions/delete-section";
-import { createSection } from "@/db/games/actions/create-section";
+import { renameSection } from "@/db/game/actions/rename-section";
+import { deleteSection } from "@/db/game/actions/delete-section";
+import { createSection } from "@/db/game/actions/create-section";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { GET as listSections } from "../route";
@@ -69,13 +70,7 @@ describe("PATCH /api/games/[gameId]/sections/[section]", () => {
     expect(await sectionsOf(gameId)).toEqual([
       expect.objectContaining({ section: "A", label: "Room A" }),
     ]);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId }) },
-      },
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 401 and renames nothing without the game's director token", async () => {
@@ -156,13 +151,7 @@ describe("DELETE /api/games/[gameId]/sections/[section]", () => {
     expect(res.status).toBe(200);
     expect((await sectionsOf(gameId)).map((s) => s.section)).toEqual(["A"]);
     expect((await findGameById(gameId))?.tables).toBe(4);
-    expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:updated",
-        payload: { game: expect.objectContaining({ gameId, tables: 4 }) },
-      },
-    ]);
+    expect(broadcasts()).toEqual([gameChanged(gameId, ["game", "results"])]);
   });
 
   it("returns 401 and deletes nothing without the game's director token", async () => {

@@ -3,12 +3,12 @@
 import { useState } from "react";
 import DirectorTableControls, {
   DirectorTable,
-} from "@/components/tables/DirectorTableControls";
-import { DirectorTableModal } from "@/components/tables/DirectorTableModal";
-import { SectionTablesHeader } from "@/components/tables/SectionTablesHeader";
+} from "@/app/game/[gameId]/create/DirectorTableControls";
+import { DirectorTableModal } from "@/app/game/[gameId]/create/DirectorTableModal";
+import { SectionTablesHeader } from "@/app/game/[gameId]/create/SectionTablesHeader";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { useSetupSections } from "@/components/manage/sections/use-setup-sections";
-import { useCombinedRanking } from "@/components/manage/sections/use-combined-ranking";
+import { useSetupSections } from "@/components/sections/use-setup-sections";
+import { useCombinedRanking } from "@/app/game/[gameId]/create/use-combined-ranking";
 import { useRequiredGame } from "@/context/GameContext";
 import { CombinedRankingRow } from "./CombinedRankingRow";
 import { SectionMovementNotice } from "./SectionMovementNotice";

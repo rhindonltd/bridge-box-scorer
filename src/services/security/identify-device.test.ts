@@ -9,16 +9,16 @@ vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: (...a: unknown[]) => mockGame(...a),
 }));
 const mockStarted = vi.fn();
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: (...a: unknown[]) => mockStarted(...a),
 }));
-vi.mock("@/db/games", () => ({ getDb: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/db/game", () => ({ getDb: vi.fn().mockResolvedValue({}) }));
 const mockPairs = vi.fn();
-vi.mock("@/db/games/queries/find-pairs", () => ({
+vi.mock("@/db/game/queries/find-pairs", () => ({
   findPairs: () => mockPairs(),
 }));
 const mockSections = vi.fn();
-vi.mock("@/db/games/queries/find-sections", () => ({
+vi.mock("@/db/game/queries/find-sections", () => ({
   findSections: () => mockSections(),
 }));
 

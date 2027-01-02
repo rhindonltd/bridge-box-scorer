@@ -1,139 +1,86 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-// The game is open: the finalised guard (tested on its own) lets events through.
-vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
-  isGameFinalised: vi.fn().mockResolvedValue(false),
-}));
-import { Socket } from "socket.io";
-import { createSocketTestServer } from "@/socket/test/socket-test-harness";
-import { waitForEvent, emitWithAck } from "@/socket/test/socket-helpers";
-import { SocketEvents } from "@/socket/socket-events";
-
-vi.mock("@/services/timer/game-store", () => ({
-  getEngine: vi.fn(),
-}));
-
-vi.mock("@/db/games/actions/update-timer-state", () => ({
-  updateTimerState: vi.fn(),
-}));
-
-vi.mock("@/services/timer/scheduler", () => ({
-  scheduleGame: vi.fn(),
-}));
-
-vi.mock("@/db/system/queries/find-login-session", () => ({
-  findLoginSession: vi.fn(),
-}));
-
-import { getEngine } from "@/services/timer/game-store";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+/**
+ * Stepping a section timer back a phase on the real stack: the production
+ * socket server, the real director check, engine store and scheduler, and the
+ * game's real database. The scheduler and the save are wrapped, not replaced,
+ * so a test can see the phase change re-armed and make one save fail.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/services/timer/scheduler", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/services/timer/scheduler")>();
+  return { ...real, scheduleGame: vi.fn(real.scheduleGame) };
+});
+vi.mock("@/db/game/actions/update-timer-state", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/db/game/actions/update-timer-state")
+    >();
+  return { ...real, updateTimerState: vi.fn(real.updateTimerState) };
+});
 import { scheduleGame } from "@/services/timer/scheduler";
-import { findLoginSession } from "@/db/system/queries/find-login-session";
-import { registerPreviousHandler } from "./previous.handler";
-import { registerRequestStateHandler } from "./request-state.handler";
-import { registerJoinGameHandler } from "@/socket/handlers/game/join-game/join-game.handler";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { SocketEvents } from "@/socket/socket-events";
+import { startTimerStack, type TimerStack } from "@/socket/test/timer-stack";
+import { emitWithAck } from "@/socket/test/socket-helpers";
 
 describe("registerPreviousHandler (integration)", () => {
-  let closeServer: () => Promise<void>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(findLoginSession).mockReturnValue({
-      token: "test-token",
-      role: "DIRECTOR",
-      gameId: "game-1",
-    } as any);
-  });
-
+  let t: TimerStack;
   afterEach(async () => {
-    await closeServer?.();
+    await t.stop();
   });
 
   it("steps to the previous phase, persists, broadcasts and reschedules", async () => {
-    const state = { phase: "move", round: 2 };
-    const engine = {
-      previousPhase: vi.fn(),
-      restartPhase: vi.fn(),
-      getState: vi.fn(() => state),
-    };
-    vi.mocked(getEngine).mockResolvedValue(engine as any);
-    vi.mocked(updateTimerState).mockResolvedValue(undefined);
+    t = await startTimerStack();
+    // On to round 2's move, running, so stepping back lands in round 1's play.
+    await t.command(SocketEvents.NEXT_ROUND_TIMER);
+    vi.mocked(scheduleGame).mockClear();
+    const sync = t.nextSync(t.director);
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-        registerPreviousHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    await new Promise<void>((resolve) => {
-      client.emit(SocketEvents.JOIN_GAME, { gameId: "game-1" }, () =>
-        resolve(),
-      );
-    });
-    await emitWithAck(client, SocketEvents.REQUEST_STATE_TIMER, {
-      gameId: "game-1",
-      section: "A",
+    expect(await t.command(SocketEvents.PREVIOUS_TIMER)).toEqual({
+      success: true,
     });
 
-    const syncPromise = waitForEvent(client, "timer:sync");
-
-    client.emit(SocketEvents.PREVIOUS_TIMER, {
-      gameType: "PAIRS",
-      gameId: "game-1",
-      section: "A",
-      directorToken: "test-token",
-    });
-
-    const sync = await syncPromise;
-    expect(sync).toMatchObject(state);
-    expect(engine.previousPhase).toHaveBeenCalled();
-    expect(scheduleGame).toHaveBeenCalled();
+    expect(await t.saved()).toMatchObject({ phase: "play", round: 1 });
+    expect(await sync).toMatchObject({ phase: "play", round: 1 });
+    expect(scheduleGame).toHaveBeenCalledWith(
+      t.gameId,
+      "A",
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it("rejects an invalid payload (no engine lookup)", async () => {
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerPreviousHandler(socket, io);
-      });
-    });
-    closeServer = close;
+    t = await startTimerStack();
+    const before = await t.saved();
+    vi.mocked(updateTimerState).mockClear();
 
     // Missing gameId / directorToken fails the schema, so the handler is acked
-    // an "Invalid request" failure and never looks up an engine.
-    const res = await emitWithAck(client, SocketEvents.PREVIOUS_TIMER, {
+    // an "Invalid request" failure and never touches the timer.
+    const res = await emitWithAck(t.director, SocketEvents.PREVIOUS_TIMER, {
       restart: 123,
     });
 
     expect(res).toEqual({ success: false, error: "Invalid request" });
-    expect(getEngine).not.toHaveBeenCalled();
+    expect(updateTimerState).not.toHaveBeenCalled();
+    expect(await t.saved()).toEqual(before);
   });
 
-  it("acks a generic failure when persistence fails (catch block)", async () => {
-    const engine = {
-      previousPhase: vi.fn(),
-      restartPhase: vi.fn(),
-      getState: vi.fn(() => ({ phase: "play" })),
-    };
-    vi.mocked(getEngine).mockResolvedValue(engine as any);
-    vi.mocked(updateTimerState).mockRejectedValue(new Error("db down"));
+  it("acks a generic failure when persistence fails, and keeps the saved timer", async () => {
+    t = await startTimerStack();
+    await t.command(SocketEvents.NEXT_ROUND_TIMER);
+    const before = await t.saved();
+    vi.mocked(scheduleGame).mockClear();
+    vi.mocked(updateTimerState).mockRejectedValueOnce(new Error("db down"));
 
-    const { client, close } = await createSocketTestServer((io) => {
-      io.on("connection", (socket: Socket) => {
-        registerPreviousHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    const res = await emitWithAck(client, SocketEvents.PREVIOUS_TIMER, {
-      gameType: "PAIRS",
-      gameId: "game-1",
-      section: "A",
-      directorToken: "test-token",
-    });
+    const res = await t.command(SocketEvents.PREVIOUS_TIMER);
 
     expect(res).toEqual({ success: false, error: "Internal error" });
-    expect(scheduleGame).not.toHaveBeenCalled();
+    // Still round 2's move, as saved; its phase change is re-armed for that
+    // saved state, never for the unsaved step back.
+    expect(await t.saved()).toEqual(before);
+    expect((await t.requestState(t.director)).data).toMatchObject(before!);
+    expect(scheduleGame).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(scheduleGame).mock.calls[0][2].getState()).toEqual(before);
   });
 });

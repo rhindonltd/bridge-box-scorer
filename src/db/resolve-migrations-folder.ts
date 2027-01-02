@@ -8,7 +8,7 @@ import path from "path";
  * works regardless of the process working directory.
  *
  * Why this exists: per-game databases are migrated at runtime during game
- * creation (see `src/db/games/actions/create-game.ts`). The other databases are
+ * creation (see `src/db/game/actions/create-game-db.ts`). The other databases are
  * migrated at build/prebuild time when the cwd is reliably the app root, but the
  * runtime game-creation path runs under whatever cwd the appliance's process
  * manager (PM2/systemd) launched the server with. A bare relative path like

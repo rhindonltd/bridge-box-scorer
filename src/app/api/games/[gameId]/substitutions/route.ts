@@ -3,12 +3,10 @@ import { z } from "zod";
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { setSubstitutionOptions } from "@/db/games/actions/set-substitution-options";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { getIO } from "@/socket/websocket";
+import { setSubstitutionOptions } from "@/db/game/actions/set-substitution-options";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 import { failure } from "@/lib/api/failure";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const patchSchema = z.object({
   seat: z.string().min(1),
@@ -52,11 +50,7 @@ export const PATCH = withDirectorEditRoute(
         return failure("No pair is seated there.", 404);
       }
 
-      const io = getIO();
-      if (io) {
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
-      }
+      notifyGameChanged(gameId, ["participants", "results"]);
 
       return success({});
     } catch (err) {

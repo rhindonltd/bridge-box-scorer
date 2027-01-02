@@ -1,12 +1,12 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { updateSectionTables } from "@/db/games/actions/update-section-tables";
-import { findSections } from "@/db/games/queries/find-sections";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
-import { syncGameTableCount } from "@/services/game-table-count";
+import { updateSectionTables } from "@/db/game/actions/update-section-tables";
+import { findSections } from "@/db/game/queries/find-sections";
+import { syncGameTableCount } from "@/services/setup/game-table-count";
 import { failure } from "@/lib/api/failure";
 
 const bodySchema = z.object({ tables: z.number().int().min(1) });
@@ -31,7 +31,7 @@ export const PUT = withDirectorEditRoute(
       await updateSectionTables(gameId, section, body.tables);
       // The game lists show the game's table count from the game index.
       await syncGameTableCount(gameId);
-      await broadcastSections(gameId);
+      notifyGameChanged(gameId, ["game", "results"]);
       return success({});
     } catch (err) {
       return respondToActionError(

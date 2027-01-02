@@ -26,7 +26,7 @@ vi.mock("@/app/manage/ManageSelectGamePage", () => ({
   },
 }));
 
-vi.mock("@/app/manage/ClaimDirectorCode", () => ({
+vi.mock("@/components/lobby/ClaimDirectorCode", () => ({
   ClaimDirectorCode: ({
     gameId,
     gameName,

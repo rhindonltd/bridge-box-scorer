@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Who may call each API route, checked against the real route modules and real
  * SQLite databases (system + one game), with nothing mocked.
@@ -18,15 +17,34 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import path from "node:path";
 import fs from "node:fs";
-import { GAME, TOKENS, setUpAccessDatabases } from "@/db/test/access-fixture";
+import {
+  GAME,
+  SEATS,
+  TOKENS,
+  setUpAccessDatabases,
+} from "@/db/test/access-fixture";
 
-type Access = "public" | "director" | "admin";
+/**
+ * - `public`: anyone on the network.
+ * - `director`: the game's director (`x-director-token`).
+ * - `admin`: the device's admin key (`x-admin-token`).
+ * - `player`: the pair holding the seat in the path (`x-player-token`); not
+ *   even the director.
+ * - `participant`: the game's director, or a seated pair naming its seat
+ *   (`x-player-token` with `?seat=`).
+ */
+type Access = "public" | "director" | "admin" | "player" | "participant";
 
 const ACCESS: Record<string, Access> = {
   // Claiming a share code is how a co-director gets access, so it is open.
   "POST /api/director-codes/claim": "public",
   "PATCH /api/games/[gameId]/absences": "director",
   "GET /api/games/[gameId]/boards": "public",
+  // A board's hands: the director, or a seated pair (which the route then
+  // lets see only boards it has played: see the route's own tests).
+  "GET /api/games/[gameId]/boards/[boardNumber]/deal": "participant",
+  // A traveller carries players' names and results, and no hands.
+  "GET /api/games/[gameId]/boards/[boardNumber]/traveller": "participant",
   "POST /api/games/[gameId]/bridgewebs/upload": "director",
   "DELETE /api/games/[gameId]/delete": "director",
   "GET /api/games/[gameId]/director/validate": "director",
@@ -34,6 +52,9 @@ const ACCESS: Record<string, Access> = {
   "POST /api/games/[gameId]/ebu/upload": "director",
   "GET /api/games/[gameId]/expected-late-seats": "director",
   "GET /api/games/[gameId]/finalise-check": "director",
+  "GET /api/games/[gameId]/swiss-draw-status": "director",
+  // The standings are shown to the whole room.
+  "GET /api/games/[gameId]/leaderboard": "public",
   "POST /api/games/[gameId]/finalise": "director",
   "DELETE /api/games/[gameId]/finalise": "director",
   "GET /api/games/[gameId]/mismatch-candidates": "director",
@@ -49,6 +70,9 @@ const ACCESS: Record<string, Access> = {
   "GET /api/games/[gameId]/pbn": "public",
   "GET /api/games/[gameId]/play-state/[seat]": "public",
   "GET /api/games/[gameId]/results-summary": "director",
+  "GET /api/games/[gameId]/round-results": "participant",
+  // A pair's own scorecard: only that pair.
+  "GET /api/games/[gameId]/scorecard/[seat]": "player",
   "GET /api/games/[gameId]": "public",
   "PATCH /api/games/[gameId]": "director",
   "PUT /api/games/[gameId]/sections/[section]/movement": "director",
@@ -130,7 +154,10 @@ function discoverRoutes(): { key: string; file: string; method: string }[] {
 }
 
 /** The wrong credentials to try against each access level. */
-const WRONG: Record<Exclude<Access, "public">, [string, HeadersInit][]> = {
+const WRONG: Record<
+  Exclude<Access, "public">,
+  [label: string, headers: HeadersInit, query?: string][]
+> = {
   director: [
     ["no token", {}],
     ["another game's director", { "x-director-token": TOKENS.otherDirector }],
@@ -145,6 +172,46 @@ const WRONG: Record<Exclude<Access, "public">, [string, HeadersInit][]> = {
     [
       "a director token in the admin header",
       { "x-admin-token": TOKENS.director },
+    ],
+  ],
+  player: [
+    ["no token", {}],
+    ["another pair's token", { "x-player-token": SEATS.ew.token }],
+    ["a token that is not any pair's", { "x-player-token": "not-a-token" }],
+    ["the game's director token", { "x-director-token": TOKENS.director }],
+    [
+      "the game's director token as a player token",
+      { "x-player-token": TOKENS.director },
+    ],
+    ["an admin token", { "x-admin-token": TOKENS.admin }],
+    [
+      "the pair's token in the director header",
+      { "x-director-token": SEATS.ns.token },
+    ],
+  ],
+  participant: [
+    ["no token", {}],
+    ["another game's director", { "x-director-token": TOKENS.otherDirector }],
+    [
+      "an expired director session",
+      { "x-director-token": TOKENS.expiredDirector },
+    ],
+    ["an admin token", { "x-admin-token": TOKENS.admin }],
+    ["a pair's token that names no seat", { "x-player-token": SEATS.ns.token }],
+    [
+      "a pair's token naming another pair's seat",
+      { "x-player-token": SEATS.ew.token },
+      "?seat=A1NS",
+    ],
+    [
+      "a pair's token naming a seat nobody holds",
+      { "x-player-token": SEATS.ns.token },
+      "?seat=A9NS",
+    ],
+    [
+      "a pair's token in the director header",
+      { "x-director-token": SEATS.ns.token },
+      "?seat=A1NS",
     ],
   ],
   admin: [
@@ -172,7 +239,11 @@ afterAll(() => cleanUp());
 const routes = discoverRoutes();
 
 /** Call the route method `key` ("METHOD /api/...") on its real module. */
-async function call(key: string, headers: HeadersInit): Promise<Response> {
+async function call(
+  key: string,
+  headers: HeadersInit,
+  query = "",
+): Promise<Response> {
   const [method, route] = key.split(" ");
   const entry = routes.find((r) => r.key === key);
   if (!entry) throw new Error(`no route file for ${key}`);
@@ -184,14 +255,20 @@ async function call(key: string, headers: HeadersInit): Promise<Response> {
   const url = `http://localhost${route}`
     .replace("[gameId]", GAME)
     .replace("[seat]", "A1NS")
-    .replace("[section]", "A");
-  const req = new NextRequest(url, {
+    .replace("[section]", "A")
+    .replace("[boardNumber]", "1");
+  const req = new NextRequest(`${url}${query}`, {
     method,
     headers: { "content-type": "application/json", ...headers },
     body: method === "GET" ? undefined : "{}",
   });
   return mod[method](req, {
-    params: Promise.resolve({ gameId: GAME, seat: "A1NS", section: "A" }),
+    params: Promise.resolve({
+      gameId: GAME,
+      seat: "A1NS",
+      section: "A",
+      boardNumber: "1",
+    }),
   });
 }
 
@@ -217,6 +294,52 @@ describe("API route access", () => {
     expect(res.status).toBe(200);
   });
 
+  // Control for the new read-only GET routes: the right credential is let in
+  // (these run their handler, which only reads), so their 401s above are not
+  // a route that refuses everyone.
+  it.each([
+    [
+      "a pair's own scorecard",
+      "GET /api/games/[gameId]/scorecard/[seat]",
+      { "x-player-token": SEATS.ns.token },
+      "",
+    ],
+    [
+      "a board's hands, to the director",
+      "GET /api/games/[gameId]/boards/[boardNumber]/deal",
+      { "x-director-token": TOKENS.director },
+      "",
+    ],
+    [
+      "a traveller, to the director",
+      "GET /api/games/[gameId]/boards/[boardNumber]/traveller",
+      { "x-director-token": TOKENS.director },
+      "",
+    ],
+    [
+      "a traveller, to a seated pair",
+      "GET /api/games/[gameId]/boards/[boardNumber]/traveller",
+      { "x-player-token": SEATS.ns.token },
+      "?seat=A1NS",
+    ],
+    [
+      "round results, to the director",
+      "GET /api/games/[gameId]/round-results",
+      { "x-director-token": TOKENS.director },
+      "?boards=1",
+    ],
+    [
+      "round results, to a seated pair",
+      "GET /api/games/[gameId]/round-results",
+      { "x-player-token": SEATS.ew.token },
+      "?seat=A1EW&boards=1",
+    ],
+  ])("lets through %s", async (_, key, headers, query) => {
+    const res = await call(key, headers, query);
+    expect(res.status).not.toBe(401);
+    expect(res.status).toBeLessThan(500);
+  });
+
   const protectedRoutes = routes.filter(
     (r) => ACCESS[r.key] && ACCESS[r.key] !== "public",
   );
@@ -226,8 +349,8 @@ describe("API route access", () => {
 
     it.each(WRONG[access])(
       `refuses ${access} access with %s`,
-      async (_, headers) => {
-        const res = await call(key, headers);
+      async (_, headers, query) => {
+        const res = await call(key, headers, query);
         expect(res.status).toBe(401);
       },
     );

@@ -1,4 +1,4 @@
-import { getMovementWithProgress } from "@/services/movement-service";
+import { getMovementWithProgress } from "@/services/setup/movement-service";
 import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
 

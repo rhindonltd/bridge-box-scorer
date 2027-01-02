@@ -1,24 +1,21 @@
 import { Server } from "socket.io";
-import { SocketEvents } from "@/socket/socket-events";
-import { Rooms } from "@/socket/rooms";
-import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
-import { pushSwissDrawStatus } from "@/socket/broadcast/swiss-draw-status";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
+import { makeTimerBroadcaster } from "@/socket/broadcast/timer-sync";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import type { SectionLetter } from "@/model/participants";
 
 /**
  * The live-update fan-out every Swiss / Swiss Teams draw commit performs, in
  * order:
  *
- *  1. `GAME_UPDATED` to the whole game room, so every device re-reads its
- *     schedule into the newly-drawn round (a teams away pair learns where it is
- *     moving).
- *  2. A fresh leaderboard snapshot to the leaderboard room (occupancy-gated).
- *  3. Resume the section's timer, which parks in `awaitingDraw` between rounds
- *     — committing the draw starts the new round's clock.
- *  4. The new draw status to the director room, so a "draw the next round"
- *     prompt still open on another director device closes.
+ *  1. `game:changed` (topics `game` and `results`) to the whole game room:
+ *     every seated device reads its schedule again and moves into the newly
+ *     drawn round (a teams away pair learns where it is moving), the results
+ *     screens read the new standings, and a "draw the next round" prompt still
+ *     open on another director device reads the draw status and closes.
+ *  2. Tell the section's timer that round `round` is drawn
+ *     (`acceptDrawInTimer`): a timer waiting for it starts the move countdown;
+ *     one still in a break or an earlier phase records it and carries on.
  *
  * Both the pairs and the teams draw handlers call this identically after a
  * successful commit, so it is the single owner of the sequence. The caller
@@ -28,14 +25,10 @@ export async function broadcastAfterDrawCommit(
   io: Server,
   gameId: string,
   section: SectionLetter,
+  round: number,
 ): Promise<void> {
-  const game = await findGameById(gameId);
-  io.to(Rooms.game(gameId)).emit(SocketEvents.GAME_UPDATED, { game });
-
-  await broadcastLeaderboardChanged(io, gameId);
-
-  await resumeTimerAfterDraw(io, gameId, section);
-  await pushSwissDrawStatus(io, gameId);
+  notifyGameChanged(gameId, ["game", "results"], io);
+  await acceptDrawInTimer(gameId, section, round, makeTimerBroadcaster(io));
 }
 
 /**

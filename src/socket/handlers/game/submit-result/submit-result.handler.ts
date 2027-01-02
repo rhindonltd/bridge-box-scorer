@@ -1,26 +1,22 @@
 import { Server, Socket } from "socket.io";
-import type { Logger } from "pino";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
-import { Rooms } from "@/socket/rooms";
-import { Db, getDb } from "@/db/games";
+import { getDb } from "@/db/game";
+import {
+  recordResultEntry,
+  type EntryOutcome,
+} from "@/db/game/actions/record-result-entry";
 import { BoardOutcome } from "@/model/score";
 import type { Card } from "@/model/common";
 import { parseSeat, PairSeat } from "@/model/participants";
-import { createBoardSubmission } from "@/db/games/actions/create-submission";
-import { findBoardSubmissions } from "@/db/games/queries/find-submissions";
-import { seatSideAtBoard } from "@/db/games/queries/seat-side";
-import { getBoardState } from "@/db/games/queries/get-board-state";
-import { isAwaitingPlayers } from "@/model/game-types";
-import { deleteBoardSubmissions } from "@/db/games/actions/delete-submissions";
-import { confirmBoardResult } from "@/db/games/actions/set-board-result";
-import { broadcastResultsChanged } from "@/socket/handlers/results/broadcast-results";
+import { seatSideAtBoard } from "@/db/game/queries/seat-side";
+import { getBoardState } from "@/db/game/queries/get-board-state";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { reconcileSubmissions } from "@/modules/play-flow";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -89,20 +85,14 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
         if (!state || !side) {
           throw new HandlerError("This board is not on your schedule");
         }
-        // A board already confirmed, ruled on by the director, or missed by
-        // an absent pair takes no more entries.
-        if (!isAwaitingPlayers(state)) {
-          throw new HandlerError("This board already has a result");
-        }
-
-        // Store the board submission. A failure here is in the submitter's own
-        // path (before we ack success), so surface it as a submit failure.
+        // Store the entry and, if both pairs now agree, record the result, in
+        // one transaction (`recordResultEntry`). It also refuses a board
+        // already confirmed, ruled on by the director, or missed by an absent
+        // pair. Everything below it reacts only to what it committed.
+        let outcome: EntryOutcome;
         try {
-          await createBoardSubmission(gameId, {
-            section,
-            roundNumber,
-            tableNumber,
-            boardNumber,
+          outcome = await recordResultEntry(db, {
+            ...board,
             side,
             result,
             lead: (lead ?? null) as Card | null,
@@ -111,122 +101,31 @@ export function registerSubmitResultHandler(socket: Socket, io: Server) {
           log.error({ err, gameId, seat }, "Failed to store board submission");
           throw new HandlerError("Failed to submit result");
         }
+        if (outcome.status === "closed") {
+          throw new HandlerError("This board already has a result");
+        }
 
-        // The submitter's own action succeeded — ack now. Everything below is a
-        // downstream side-effect (confirm/mismatch/broadcast); the wrapper's
-        // single-ack guard means a failure there is logged, never re-acked.
+        // The submitter's entry is committed: ack now. Everything below is a
+        // notification; the wrapper's single-ack guard means a failure there is
+        // logged, never re-acked.
         ack({ success: true, data: undefined });
-
-        // Reconcile the two sides' pending submissions. The dual-side
-        // confirmation rule lives in a pure helper; this handler only reacts to
-        // its verdict.
-        const outcome = reconcileSubmissions(
-          await findBoardSubmissions(gameId, section, tableNumber, roundNumber),
-        );
 
         if (outcome.status === "pending") {
           return;
         }
 
-        if (outcome.status === "mismatch") {
-          // Keep the submissions pending and notify both sides of the clash.
-          io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_MISMATCH, {
-            gameId,
-            section,
-            roundNumber,
-            tableNumber,
-            nsBoardNumber: outcome.ns.boardNumber,
-            nsResult: outcome.ns.result,
-            nsLead: outcome.ns.lead,
-            ewBoardNumber: outcome.ew.boardNumber,
-            ewResult: outcome.ew.result,
-            ewLead: outcome.ew.lead,
-          });
-          return;
-        }
-
-        // Confirmed: both sides agree. Persist the result, clear the pending
-        // submissions, notify the room, and push recomputed snapshots.
-        await confirmAndBroadcast(io, db, log, {
+        // Both entries stay pending and disagree: the seats at the table read
+        // their position again and show the clash. Confirmed: the result is on
+        // the board and the entries are gone, so the seats move on and the
+        // results screens read the results again. Either way only this
+        // section's seats are concerned.
+        notifyGameChanged(
           gameId,
-          section,
-          roundNumber,
-          tableNumber,
-          boardNumber: outcome.boardNumber,
-          result: outcome.result as BoardOutcome,
-          lead: outcome.lead,
-        });
+          [outcome.status === "mismatch" ? "entries" : "results"],
+          io,
+          [section],
+        );
       },
     },
   );
-}
-
-/**
- * The confirmed-result path: persist the agreed result, clear the table's
- * pending submissions, emit the board-confirmed and board-updated events, and
- * push recomputed leaderboard / traveller snapshots (occupancy-gated inside the
- * broadcaster). Split out of the handler so the handler body reads as the
- * submit → reconcile → verdict flow its comments describe.
- */
-async function confirmAndBroadcast(
-  io: Server,
-  db: Db,
-  log: Logger,
-  args: {
-    gameId: string;
-    section: string;
-    roundNumber: number;
-    tableNumber: number;
-    boardNumber: number;
-    result: BoardOutcome;
-    lead: Card | null;
-  },
-) {
-  const {
-    gameId,
-    section,
-    roundNumber,
-    tableNumber,
-    boardNumber,
-    result,
-    lead,
-  } = args;
-
-  const written = await confirmBoardResult(
-    db,
-    { section, roundNumber, tableNumber, boardNumber },
-    result,
-    lead,
-  );
-  if (!written) {
-    // The director ruled on the board while the players were entering it.
-    // The ruling stands: drop the entries and move both sides on.
-    log.warn(
-      { gameId, section, roundNumber, tableNumber, boardNumber },
-      "Agreed result not recorded: the board was ruled on meanwhile",
-    );
-    await deleteBoardSubmissions(gameId, section, tableNumber, roundNumber);
-    io.to(Rooms.game(gameId)).emit(SocketEvents.SCHEDULE_CHANGED, { gameId });
-    return;
-  }
-
-  io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_CONFIRMED, {
-    gameId,
-    section,
-    roundNumber,
-    tableNumber,
-    boardNumber,
-    result,
-  });
-
-  await deleteBoardSubmissions(gameId, section, tableNumber, roundNumber);
-
-  io.to(Rooms.game(gameId)).emit(SocketEvents.BOARD_RESULT_UPDATED, {
-    gameId,
-    roundNumber,
-    tableNumber,
-    boardNumber,
-  });
-
-  await broadcastResultsChanged(io, gameId, boardNumber);
 }

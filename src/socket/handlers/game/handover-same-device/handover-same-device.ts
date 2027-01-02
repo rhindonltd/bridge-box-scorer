@@ -2,8 +2,8 @@ import { Server, Socket } from "socket.io";
 import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
+import { getDb } from "@/db/game";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 import type { PairSeat } from "@/model/participants";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
@@ -11,8 +11,7 @@ import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /** A newly-entered player on the arriving real pair. */
 const playerSchema = z.object({
@@ -86,8 +85,7 @@ export function registerHandoverSameDeviceHandler(socket: Socket, io: Server) {
 
         ack({ success: true, data: { key } });
 
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
+        notifyGameChanged(gameId, ["participants", "results"], io);
       },
     },
   );

@@ -2,7 +2,7 @@
 
 import { useRequiredGame } from "@/context/GameContext";
 import { useGameStarted } from "@/hooks/use-game-started";
-import { TimerManager } from "./TimerSetup";
+import { TimerManager } from "../../../../../components/timer/TimerSetup";
 
 /**
  * Standalone /manage/timer route. Before the game has started this shows the

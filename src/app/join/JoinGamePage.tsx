@@ -1,6 +1,6 @@
 "use client";
 
-import SelectGamePage from "@/components/pages/SelectGamePage";
+import SelectGamePage from "@/components/lobby/SelectGamePage";
 import { useRouter } from "next/navigation";
 
 export function JoinGamePage() {

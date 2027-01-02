@@ -29,7 +29,6 @@ describe("deriveTimerView", () => {
     expect(result.remaining).toBe(0);
     expect(result.phase).toBeNull();
     expect(result.round).toBeNull();
-    expect(result.boardLabel).toBeNull();
     expect(result.title).toBe("Connecting…");
     expect(result.isRunning).toBe(false);
     expect(result.pausedByRestart).toBe(false);
@@ -116,25 +115,8 @@ describe("deriveTimerView", () => {
     it("shows session complete when finished", () => {
       const state = makeState({ phase: "finished" });
       const result = deriveTimerView(state, Date.now());
-      expect(result.title).toBe("Session Complete");
-    });
-  });
-
-  describe("boardLabel", () => {
-    it("shows board info during play phase", () => {
-      const state = makeState({
-        phase: "play",
-        board: 2,
-        boardsPerRound: 4,
-      });
-      const result = deriveTimerView(state, Date.now());
-      expect(result.boardLabel).toBe("Board 2 of 4");
-    });
-
-    it("is null during move phase", () => {
-      const state = makeState({ phase: "move" });
-      const result = deriveTimerView(state, Date.now());
-      expect(result.boardLabel).toBeNull();
+      // The display's panel carries the message, so there is no title.
+      expect(result.title).toBe("");
     });
   });
 
@@ -152,7 +134,7 @@ describe("deriveTimerView", () => {
       const result = deriveTimerView(state, now);
       // remaining: full play (420s) + 1 future round of play (420s) + 1 move (60s)
       // = 420000 + 420000 + 60000 = 900000ms
-      expect(result.projectedEndDate.getTime()).toBeGreaterThan(now);
+      expect(result.projectedEndDate!.getTime()).toBeGreaterThan(now);
     });
 
     it("projects the full session before the game is started (phase null)", () => {
@@ -170,7 +152,7 @@ describe("deriveTimerView", () => {
       });
       const result = deriveTimerView(state, now);
       // Two rounds of play (2 * 420s) + one move (60s) = 900s ahead of now.
-      expect(result.projectedEndDate.getTime()).toBe(now + 900_000);
+      expect(result.projectedEndDate!.getTime()).toBe(now + 900_000);
     });
   });
 });
@@ -197,7 +179,6 @@ describe("deriveTimerView - breaks and warning", () => {
     const result = deriveTimerView(state, Date.now());
     expect(result.title).toBe("Break");
     expect(result.remaining).toBe(300);
-    expect(result.boardLabel).toBeNull();
   });
 
   it("computes break remaining from elapsed time when the break is running", () => {
@@ -239,7 +220,7 @@ describe("deriveTimerView - breaks and warning", () => {
     const result = deriveTimerView(state, now);
     // move branch: current move (60s) + play for round 1 (420s) +
     // gap after round 1 (60s) + play for round 2 (420s) = 960s.
-    expect(result.projectedEndDate.getTime()).toBe(now + 960_000);
+    expect(result.projectedEndDate!.getTime()).toBe(now + 960_000);
   });
 
   it("projects the session end from a running move phase", () => {
@@ -256,7 +237,7 @@ describe("deriveTimerView - breaks and warning", () => {
     const result = deriveTimerView(state, now);
     // running move: 30s left of move + play for round 2 (420s) = 450s
     // (round === totalRounds so the loop does not add further rounds).
-    expect(result.projectedEndDate.getTime()).toBe(now + 450_000);
+    expect(result.projectedEndDate!.getTime()).toBe(now + 450_000);
   });
 
   it("projects the full session for a configured-but-not-started (null) phase", () => {
@@ -276,7 +257,7 @@ describe("deriveTimerView - breaks and warning", () => {
     const result = deriveTimerView(state, now);
     // Walk from round 3: play(420) + for rounds 3..6 a move(60) + play(420)
     // each = 420 + 4 * 480 = 2340s ahead of now.
-    expect(result.projectedEndDate.getTime()).toBe(now + 2_340_000);
+    expect(result.projectedEndDate!.getTime()).toBe(now + 2_340_000);
   });
 
   it("treats a paused break with no remainingMs as zero remaining", () => {
@@ -333,7 +314,7 @@ describe("deriveTimerView - breaks and warning", () => {
     // 15 min break, 1 min in -> 14 min left.
     expect(result.remaining).toBe(840);
     // 14 min of break + round 2 play (20) + move (1) + round 3 play (20).
-    expect(result.projectedEndDate.getTime()).toBe(now + 55 * 60_000);
+    expect(result.projectedEndDate!.getTime()).toBe(now + 55 * 60_000);
   });
 
   it("times a running break with no phaseStartedAt from breakDurationMs", () => {
@@ -383,11 +364,11 @@ describe("deriveTimerView - breaks and warning", () => {
     const endNoBreak = deriveTimerView(
       withoutBreak,
       now,
-    ).projectedEndDate.getTime();
+    ).projectedEndDate!.getTime();
     const endWithBreak = deriveTimerView(
       withBreak,
       now,
-    ).projectedEndDate.getTime();
+    ).projectedEndDate!.getTime();
 
     // Break (600s) replaces move (60s): projected end pushed out by 540s.
     expect(endWithBreak - endNoBreak).toBe(540_000);
@@ -405,11 +386,102 @@ describe("deriveTimerView — Swiss awaitingDraw", () => {
     const result = deriveTimerView(state, now);
 
     expect(result.phase).toBe("awaitingDraw");
-    expect(result.title).toBe("Waiting for next round");
+    expect(result.title).toBe("");
     expect(result.remaining).toBe(0);
-    // No projected session end mid-Swiss: it collapses to "now".
-    expect(result.projectedEndDate.getTime()).toBe(now);
-    expect(result.boardLabel).toBeNull();
+    // No projected session end while the next round waits for its draw.
+    expect(result.projectedEndDate).toBeNull();
+    expect(result.nextRoundStartDate).toBeNull();
+  });
+});
+
+describe("deriveTimerView — Swiss session end and next round", () => {
+  const now = Date.UTC(2027, 0, 1, 19, 0);
+  const minutes = (n: number) => n * 60_000;
+  // Three 42-minute rounds, 5-minute moves, a 20-minute break after round 1.
+  const swiss = (overrides: Partial<TimerState> = {}) =>
+    makeState({
+      requiresDrawBetweenRounds: true,
+      drawnRound: 1,
+      round: 1,
+      totalRounds: 3,
+      playDuration: 42 * 60,
+      moveDuration: 5 * 60,
+      breaks: [{ afterRound: 1, mode: "duration", durationSeconds: 20 * 60 }],
+      isRunning: true,
+      phaseStartedAt: now,
+      ...overrides,
+    });
+
+  it("counts the move after a break from the start of play", () => {
+    // play 42 + break 20 + move 5 + play 42 + move 5 + play 42 = 156 minutes.
+    const result = deriveTimerView(swiss(), now);
+    expect(result.projectedEndDate!.getTime()).toBe(now + minutes(156));
+    expect(result.nextRoundStartDate).toBeNull();
+  });
+
+  it("counts the move after a break from inside the break", () => {
+    // The engine holds the next round's number during the break.
+    const state = swiss({
+      phase: "break",
+      round: 2,
+      drawnRound: 2,
+      breakDurationMs: minutes(20),
+    });
+    const result = deriveTimerView(state, now);
+    // break 20 + move 5 + play 42 + move 5 + play 42 = 114 minutes.
+    expect(result.projectedEndDate!.getTime()).toBe(now + minutes(114));
+    // The next round starts after the break and its move.
+    expect(result.nextRoundStartDate!.getTime()).toBe(now + minutes(25));
+  });
+
+  it("counts the move after a resume-time break", () => {
+    // The break ends at 20:02 whatever the play's end, then the move follows.
+    const state = swiss({
+      breaks: [
+        { afterRound: 1, mode: "resumeTime", resumeAtMs: now + minutes(62) },
+      ],
+    });
+    const result = deriveTimerView(state, now);
+    // play 42 + break 20 + move 5 + play 42 + move 5 + play 42.
+    expect(result.projectedEndDate!.getTime()).toBe(now + minutes(156));
+  });
+
+  it("times a paused Swiss break's next round from what is left of it", () => {
+    const state = swiss({
+      phase: "break",
+      round: 2,
+      isRunning: false,
+      phaseStartedAt: null,
+      remainingMs: minutes(8),
+      breakDurationMs: minutes(20),
+    });
+    const result = deriveTimerView(state, now);
+    expect(result.nextRoundStartDate!.getTime()).toBe(now + minutes(13));
+  });
+
+  it("keeps a move between Swiss rounds that have no break", () => {
+    const result = deriveTimerView(swiss({ breaks: [] }), now);
+    // play 42 + (move 5 + play 42) * 2 = 136 minutes.
+    expect(result.projectedEndDate!.getTime()).toBe(now + minutes(136));
+  });
+
+  it("still lets a break replace the move in an ordinary event", () => {
+    const state = swiss({
+      requiresDrawBetweenRounds: false,
+      phase: "break",
+      round: 2,
+      breakDurationMs: minutes(20),
+    });
+    const result = deriveTimerView(state, now);
+    // break 20 + play 42 + move 5 + play 42 = 109 minutes.
+    expect(result.projectedEndDate!.getTime()).toBe(now + minutes(109));
+    // The next round starts when the break ends.
+    expect(result.nextRoundStartDate!.getTime()).toBe(now + minutes(20));
+  });
+
+  it("has no next-round start outside a break", () => {
+    const state = swiss({ phase: "move", round: 2, drawnRound: 2 });
+    expect(deriveTimerView(state, now).nextRoundStartDate).toBeNull();
   });
 });
 

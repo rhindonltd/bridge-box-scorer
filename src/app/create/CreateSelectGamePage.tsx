@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import useSWR from "swr";
-import { SelectGame } from "@/components/common/SelectGame";
+import { SelectGame } from "@/components/lobby/SelectGame";
 import type { BridgeGame } from "@/db/game-index/schema";
 import { unwrapFetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";

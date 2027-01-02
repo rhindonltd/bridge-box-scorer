@@ -40,21 +40,21 @@ Scorecard inputs (readers over scoring's output, used by the server when it buil
 flowchart LR
   scoring["@/modules/scoring<br/>numbers, ranks, ties"] --> services["services / socket handlers<br/>(compute and push)"]
   services -->|"ScoredBoard, OverallScoreAndParticipant,<br/>PairScorecard, TeamBoardResult"| views["@/modules/results-views<br/>ScoreTable"]
-  views --> stv["components/scoring/ScoreTableView<br/>(React)"]
+  views --> stv["components/results/ScoreTableView<br/>(React)"]
 ```
 
-The server computes, the client lays out. Socket handlers in `src/socket/handlers/results/` (for example `broadcast-results.ts` and `leaderboard-request.handler.ts`) push scored data to occupied leaderboard and traveller rooms. They do not import this module. The browser receives `OverallScoreAndParticipant` or `ScoredBoard` values through the leaderboard and traveller contexts and builds tables when it renders.
+The server computes, the client lays out. The HTTP routes answer scored data (`GET .../leaderboard`, `GET .../boards/[n]/traveller`, built by `src/services/results/leaderboard-service.ts` and `src/services/results/traveller-payload.ts`), and the browser reads them again when `game:changed` names the `results` topic. The server does not import this module. The browser receives `OverallScoreAndParticipant` or `ScoredBoard` values through the leaderboard and traveller contexts and builds tables when it renders.
 
 Callers:
 
-- [`Leaderboard.tsx`](../../components/leaderboard/Leaderboard.tsx) calls `leaderboardViews(standings)` and passes the views to `OverallLeaderboardView`.
-- [`Traveller.tsx`](../../components/traveller/Traveller.tsx) calls `travellerViews(scoredBoard)` and passes the views to `PerBoardTravellerView`.
+- [`Leaderboard.tsx`](../../components/results/Leaderboard.tsx) calls `leaderboardViews(standings)` and passes the views to `OverallLeaderboardView`.
+- [`Traveller.tsx`](../../components/results/Traveller.tsx) calls `travellerViews(scoredBoard)` and passes the views to `PerBoardTravellerView`.
 - [`ScorecardPage.tsx`](../../app/game/[gameId]/play/[initialSeat]/scorecard/ScorecardPage.tsx) calls `scorecardViews`, `buildScorecardTable` and `buildScorecardVpTable`.
 - `RoundResultsPage.tsx` and `PlayStateRouter.tsx` in the same play folder call `teamBoardResultTable`. `BoardResultsPage.tsx` and `RoundResultsPage.tsx` also import the `ScoreTable` type.
-- [`scorecard-service.ts`](../../services/scorecard-service.ts) (server) calls `swissRoundVps` and `adjustedScoreLookup` while it builds the `PairScorecard` that the scorecard page later renders.
-- [`ScoreTableView.tsx`](../../components/scoring/ScoreTableView.tsx) imports `ScoreCell`, `ScoreTable` and `formatNumberCell`.
+- [`scorecard-service.ts`](../../services/results/scorecard-service.ts) (server) calls `swissRoundVps` and `adjustedScoreLookup` while it builds the `PairScorecard` that the scorecard page later renders.
+- [`ScoreTableView.tsx`](../../components/results/ScoreTableView.tsx) imports `ScoreCell`, `ScoreTable` and `formatNumberCell`.
 
-The React side is generic. [`PluginViewSwitcher`](../../components/scoring/PluginViewSwitcher.tsx) shows one view directly, or a toggle when a result has two views, and the first view is the default. [`ScoreTableView`](../../components/scoring/ScoreTableView.tsx) renders any `ScoreTable`. It highlights a row when `highlightAssignmentId` appears in the row's `highlightIds`. It picks left alignment for a column from the kind of the first row's cell (`multiline` or `expandable`).
+The React side is generic. [`PluginViewSwitcher`](../../components/results/PluginViewSwitcher.tsx) shows one view directly, or a toggle when a result has two views, and the first view is the default. [`ScoreTableView`](../../components/results/ScoreTableView.tsx) renders any `ScoreTable`. It highlights a row when `highlightAssignmentId` appears in the row's `highlightIds`. It picks left alignment for a column from the kind of the first row's cell (`multiline` or `expandable`).
 
 ## API
 
@@ -268,18 +268,18 @@ Numbers and formats, as the code does them:
 
 ## Tests
 
-Tests sit beside the code as `*.test.ts` and run in the `unit` project:
+Tests sit beside the code as `*.test.ts` and run in the `unit-node` project:
 
 ```bash
-npx vitest --project unit run src/modules/results-views
+npx vitest --project unit-node run src/modules/results-views
 ```
 
 They build their inputs inline (small objects for lines, participants and scorecards), and [`views.test.ts`](./views.test.ts) also uses the shared fixtures in `src/mocks/fixtures` (`mp-travellers`, `ximp-travellers`) with scoring's `scoreBoard`. The repo-wide coverage gate of 100% statements, branches, functions and lines (`npm run coverage`) applies to this module.
 
 Storybook stories that render these tables:
 
-- [`ScoreTableView.stories.tsx`](../../components/scoring/ScoreTableView.stories.tsx) (`AllCellKinds`, `Highlighted`).
-- [`PerBoardTravellerView.stories.tsx`](../../components/scoring/PerBoardTravellerView.stories.tsx) (`MP`, `MPHighlighted`, `XIMP`, `IMP`), built from `travellerViews`.
+- [`ScoreTableView.stories.tsx`](../../components/results/ScoreTableView.stories.tsx) (`AllCellKinds`, `Highlighted`).
+- [`PerBoardTravellerView.stories.tsx`](../../components/results/PerBoardTravellerView.stories.tsx) (`MP`, `MPHighlighted`, `XIMP`, `IMP`), built from `travellerViews`.
 - `RoundResultsPage.stories.tsx` and `BoardResultsPage.stories.tsx` (in the play route folder), which use `teamBoardResultTable`.
 
 ## Changing this module

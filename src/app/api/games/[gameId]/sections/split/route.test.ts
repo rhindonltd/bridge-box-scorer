@@ -3,20 +3,21 @@ import {
   broadcasts,
   clearBroadcasts,
   createTestGame,
+  gameChanged,
   routeParams,
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { getDb } from "@/db/games";
-import { findPairs } from "@/db/games/queries/find-pairs";
-import { findSections } from "@/db/games/queries/find-sections";
-import { findTimerState } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { getDb } from "@/db/game";
+import { findPairs } from "@/db/game/queries/find-pairs";
+import { findSections } from "@/db/game/queries/find-sections";
+import { findTimerState } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
 import { buildConfiguredTimerState } from "@/modules/timer";
-import { materializeSwissRound } from "@/services/materialize-swiss-round";
+import { materializeSwissRound } from "@/services/swiss/materialize-swiss-round";
 import { POST } from "./route";
 
 /** Run `fn` with no live socket server, as when the route is reached before one starts. */
@@ -85,20 +86,11 @@ describe("POST /api/games/[gameId]/sections/split", () => {
     expect(await seatsOf(gameId)).toEqual(["A1NS", "B1NS", "B2EW"]);
     expect((await findGameById(gameId))?.tables).toBe(4);
     const sent = broadcasts();
-    expect(sent).toContainEqual({
-      room: `game:${gameId}`,
-      event: "game:updated",
-      payload: { game: expect.objectContaining({ gameId, tables: 4 }) },
-    });
-    expect(sent).toContainEqual({
-      room: `game:${gameId}`,
-      event: "game:participants",
-      payload: {
-        participants: expect.arrayContaining([
-          expect.objectContaining({ initialSeat: "B1NS" }),
-        ]),
-      },
-    });
+    // The sections and the seating changed, and seats were renumbered, so
+    // every results screen asks again too: one notice for all of it.
+    expect(sent.filter((b) => b.event === "game:changed")).toEqual([
+      gameChanged(gameId, ["game", "participants", "results"]),
+    ]);
     // Each affected device learns its seat moved.
     expect(sent).toContainEqual({
       room: `game:${gameId}`,
@@ -150,7 +142,7 @@ describe("POST /api/games/[gameId]/sections/split", () => {
     const res = await post(gameId, split, directorToken);
     expect(res.status).toBe(200);
     const events = broadcasts().map((b) => b.event);
-    expect(events).toContain("game:participants");
+    expect(events).toContain("game:changed");
     expect(events).toContain("timer:cleared");
     expect(events).not.toContain("game:seatRenumbered");
     expect(await seatsOf(gameId)).toEqual(["A1NS"]);

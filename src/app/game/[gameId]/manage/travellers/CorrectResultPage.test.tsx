@@ -49,7 +49,7 @@ vi.mock("@/model/build-played-contract-code", () => ({
 }));
 
 // Child components stubbed so the test focuses on the state machine.
-vi.mock("@/app/game/[gameId]/manage/travellers/SelectBoardPage", () => ({
+vi.mock("@/app/game/[gameId]/manage/SelectBoardPage", () => ({
   SelectBoardPage: ({
     boards,
     isLoading,

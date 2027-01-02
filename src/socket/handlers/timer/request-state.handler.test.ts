@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/services/timer/game-store", () => ({
+vi.mock("@/services/timer/engine-store", () => ({
   getEngine: vi.fn(),
 }));
 
@@ -8,7 +8,7 @@ vi.mock("@/db/system/queries/find-login-session", () => ({
   findLoginSession: vi.fn(),
 }));
 
-import { getEngine } from "@/services/timer/game-store";
+import { getEngine } from "@/services/timer/engine-store";
 import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { registerRequestStateHandler } from "./request-state.handler";
 
@@ -120,7 +120,7 @@ describe("registerRequestStateHandler", () => {
     expect(getEngine).not.toHaveBeenCalled();
   });
 
-  it("acks null data if loading the engine throws", async () => {
+  it("refuses, rather than answering 'no timer', if loading the engine throws", async () => {
     vi.mocked(getEngine).mockRejectedValue(new Error("db down"));
 
     const socket = createMockSocket();
@@ -130,7 +130,10 @@ describe("registerRequestStateHandler", () => {
     const cb = vi.fn();
     await handler({ gameId: "game-1", section: "A" }, cb);
 
-    expect(cb).toHaveBeenCalledWith({ success: true, data: null });
+    expect(cb).toHaveBeenCalledWith({
+      success: false,
+      error: expect.any(String),
+    });
   });
 
   it("does not throw when no callback is provided", async () => {

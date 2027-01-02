@@ -3,7 +3,7 @@ import { SocketEvents } from "@/socket/socket-events";
 
 // ---- mocks ----
 
-vi.mock("@/db/games/actions/handover-seat", () => ({
+vi.mock("@/db/game/actions/handover-seat", () => ({
   handoverSeat: vi.fn(),
 }));
 
@@ -11,15 +11,11 @@ vi.mock("@/socket/middleware/participant-auth", () => ({
   assertPlayer: vi.fn(),
 }));
 
-vi.mock("@/socket/broadcast/participant-broadcast", () => ({
-  broadcastParticipants: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
-}));
-
-vi.mock("@/db/games", () => ({
+vi.mock("@/db/game", () => ({
   getDb: vi.fn(),
 }));
 
@@ -27,12 +23,11 @@ vi.mock("@/db/game-index/queries/is-teams-game", () => ({
   isTeamsGame: vi.fn(),
 }));
 
-import { handoverSeat } from "@/db/games/actions/handover-seat";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { getDb } from "@/db/games";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
+import { getDb } from "@/db/game";
 import { registerHandoverSameDeviceHandler } from "./handover-same-device";
 
 function makeSocket() {
@@ -105,10 +100,10 @@ describe("registerHandoverSameDeviceHandler (unit)", () => {
         secretKey: expect.any(String),
       }),
     );
-    expect(broadcastParticipants).toHaveBeenCalledWith("g1", expect.anything());
-    expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(notifyGameChanged).toHaveBeenCalledWith(
       "g1",
+      ["participants", "results"],
+      expect.anything(),
     );
     // The ack carries the minted device secret for THIS device to store.
     expect(cb).toHaveBeenCalledWith({
@@ -124,7 +119,7 @@ describe("registerHandoverSameDeviceHandler (unit)", () => {
     await fn(validPayload, cb);
 
     expect(handoverSeat).not.toHaveBeenCalled();
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("returns a failure when the handover engine rejects", async () => {
@@ -142,7 +137,7 @@ describe("registerHandoverSameDeviceHandler (unit)", () => {
         error: "This seat has already had a handover.",
       }),
     );
-    expect(broadcastParticipants).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("rejects when the same EBU number is entered for both players", async () => {

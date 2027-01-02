@@ -2,11 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { SelectSeatPage } from "@/app/game/[gameId]/join/SelectSeatPage";
-import { swrKeys } from "@/swr/swr-keys";
-
-const mockUseSWR = vi.fn();
-vi.mock("swr", () => ({
-  default: (...args: unknown[]) => mockUseSWR(...args),
+const mockUsePairs = vi.fn();
+vi.mock("@/hooks/use-pairs", () => ({
+  usePairs: (...args: unknown[]) => mockUsePairs(...args),
 }));
 
 const mockGame = vi.fn();
@@ -18,13 +16,6 @@ const mockUseSections = vi.fn();
 vi.mock("@/hooks/use-sections", () => ({
   useSections: (...args: unknown[]) => mockUseSections(...args),
 }));
-
-const mockUseSocketSWRSync = vi.fn();
-vi.mock("@/hooks/use-socket-swr-sync", () => ({
-  useSocketSWRSync: (...args: unknown[]) => mockUseSocketSWRSync(...args),
-}));
-
-vi.mock("@/lib/client/fetcher", () => ({ fetcher: vi.fn() }));
 
 const mockCreateParticipant = vi.fn();
 vi.mock("@/lib/client/seats", () => ({
@@ -98,19 +89,15 @@ describe("SelectSeatPage", () => {
     vi.clearAllMocks();
     pickedSeat = "A1NS";
     mockGame.mockReturnValue({ gameId: "g1", gameType: "PAIRS" });
-    mockUseSWR.mockReturnValue({ data: undefined });
+    mockUsePairs.mockReturnValue({ data: undefined });
     mockUseSections.mockReturnValue({ sections: [] });
     mockCreateParticipant.mockResolvedValue(undefined);
   });
 
-  it("fetches pairs with the pairs key and passes startingPositions through", () => {
-    mockUseSWR.mockReturnValue({ data: [{ initialSeat: "A1EW" }] });
+  it("reads the game's pairs (kept live by usePairs) and passes startingPositions through", () => {
+    mockUsePairs.mockReturnValue({ data: [{ initialSeat: "A1EW" }] });
     render(<SelectSeatPage onSeatSelected={vi.fn()} />);
-
-    expect(mockUseSWR).toHaveBeenCalledWith(
-      swrKeys.pairs("g1"),
-      expect.any(Function),
-    );
+    expect(mockUsePairs).toHaveBeenCalledWith("g1");
     expect(screen.getByTestId("starting-count")).toHaveTextContent("1");
   });
 
@@ -338,30 +325,5 @@ describe("SelectSeatPage", () => {
       // Sections unknown (empty) -> the guard must NOT close the sheet.
       expect(screen.getByTestId("sheet-seat")).toBeInTheDocument();
     });
-  });
-
-  it("wires up the participants socket->SWR sync", () => {
-    render(<SelectSeatPage onSeatSelected={vi.fn()} />);
-    expect(mockUseSocketSWRSync).toHaveBeenCalled();
-    // The mapper argument should build the pairs key + participants data.
-    const mapper = mockUseSocketSWRSync.mock.calls[0][1] as (p: {
-      participants: unknown;
-    }) => { key: string; data: unknown };
-    expect(mapper({ participants: [1, 2] })).toEqual({
-      key: swrKeys.pairs("g1"),
-      data: [1, 2],
-    });
-  });
-
-  it("uses the pairs fetcher to unwrap the { pairs } response", async () => {
-    render(<SelectSeatPage onSeatSelected={vi.fn()} />);
-    const fetcherArg = mockUseSWR.mock.calls[0][1] as (
-      url: string,
-    ) => Promise<unknown>;
-    const { fetcher } = await import("@/lib/client/fetcher");
-    (fetcher as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-      pairs: [{ initialSeat: "A1NS" }],
-    });
-    await expect(fetcherArg("/x")).resolves.toEqual([{ initialSeat: "A1NS" }]);
   });
 });

@@ -4,7 +4,7 @@ vi.mock("@/services/security/validate-director-token", () => ({
   validateDirectorToken: vi.fn(),
 }));
 
-vi.mock("@/services/draw-swiss-teams-round-service", () => ({
+vi.mock("@/services/swiss/draw-swiss-teams-round-service", () => ({
   previewNextSwissTeamsRound: vi.fn(),
   commitNextSwissTeamsRound: vi.fn(),
 }));
@@ -13,21 +13,21 @@ vi.mock("@/db/game-index/queries/find-game-by-id", () => ({
   findGameById: vi.fn(async () => ({ gameId: "g1" })),
 }));
 
-vi.mock("@/socket/handlers/results/broadcast-results", () => ({
-  broadcastLeaderboardChanged: vi.fn(),
+vi.mock("@/socket/broadcast/game-changed", () => ({
+  notifyGameChanged: vi.fn(),
 }));
 
-vi.mock("@/socket/handlers/swiss/resume-timer-after-draw", () => ({
-  resumeTimerAfterDraw: vi.fn(),
+vi.mock("@/services/timer/accept-draw-in-timer", () => ({
+  acceptDrawInTimer: vi.fn(),
 }));
 
 import { validateDirectorToken } from "@/services/security/validate-director-token";
 import {
   previewNextSwissTeamsRound,
   commitNextSwissTeamsRound,
-} from "@/services/draw-swiss-teams-round-service";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { resumeTimerAfterDraw } from "@/socket/handlers/swiss/resume-timer-after-draw";
+} from "@/services/swiss/draw-swiss-teams-round-service";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
+import { acceptDrawInTimer } from "@/services/timer/accept-draw-in-timer";
 import {
   registerDrawNextTeamsRoundHandler,
   registerPreviewNextTeamsRoundHandler,
@@ -137,7 +137,7 @@ describe("registerPreviewNextTeamsRoundHandler", () => {
       },
     });
     expect(io.to).not.toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("acks a director-facing message when the preview is rejected", async () => {
@@ -239,10 +239,18 @@ describe("registerDrawNextTeamsRoundHandler (commit)", () => {
       null,
       null,
     );
-    expect(io.to).toHaveBeenCalled();
-    expect(broadcastLeaderboardChanged).toHaveBeenCalledWith(io, "g1");
+    expect(notifyGameChanged).toHaveBeenCalledWith(
+      "g1",
+      ["game", "results"],
+      io,
+    );
     // The newly-drawn round's clock is resumed for the section.
-    expect(resumeTimerAfterDraw).toHaveBeenCalledWith(io, "g1", "A");
+    expect(acceptDrawInTimer).toHaveBeenCalledWith(
+      "g1",
+      "A",
+      2,
+      expect.any(Function),
+    );
     expect(ack).toHaveBeenCalledWith({
       success: true,
       data: { roundNumber: 2 },
@@ -268,7 +276,7 @@ describe("registerDrawNextTeamsRoundHandler (commit)", () => {
       success: false,
       error: expect.stringContaining("valid"),
     });
-    expect(broadcastLeaderboardChanged).not.toHaveBeenCalled();
+    expect(notifyGameChanged).not.toHaveBeenCalled();
   });
 
   it("uses a default message for an unmapped rejection reason", async () => {

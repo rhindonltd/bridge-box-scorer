@@ -2,17 +2,15 @@
 
 import { useRequiredGame } from "@/context/GameContext";
 import { Spinner } from "@/components/common/Spinner";
-import useSWR from "swr";
 import { fetcher } from "@/lib/client/fetcher";
-import { useEffect, useState } from "react";
-import { getSocket } from "@/lib/client/socket";
-import { SocketEvents } from "@/socket/socket-events";
+import { useState } from "react";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { MovementDetailView } from "@/components/movement/MovementDetailView";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MovementByTable } from "@/modules/movement-catalog";
 import { useSections } from "@/hooks/use-sections";
-import { SectionPills } from "@/components/manage/sections/SectionPills";
-import { useResultsComplete } from "@/hooks/use-results-complete";
+import { SectionPills } from "@/components/sections/SectionPills";
+import { useResultsComplete } from "@/app/game/[gameId]/manage/movement/use-results-complete";
 import { SwissDrawControl } from "./SwissDrawControl";
 import { SwissTeamsDrawControl } from "./SwissTeamsDrawControl";
 
@@ -21,6 +19,7 @@ interface ManageMovementPageProps {
   backFallbackHref: string;
 }
 
+const MOVEMENT_TOPICS = ["game", "results"] as const;
 export function ManageMovementPage({
   backFallbackHref,
 }: ManageMovementPageProps) {
@@ -47,24 +46,17 @@ export function ManageMovementPage({
   };
 
   // Table numbers restart within each section, so the movement must be fetched
-  // one section at a time. Hold off fetching until we know which section.
-  const { data, isLoading, mutate } = useSWR<MovementResponse>(
+  // one section at a time. Hold off fetching until we know which section. The
+  // grid shows each board's status, so it is read again as results come in and
+  // when the setup changes (a Swiss round drawn).
+  const { data, isLoading } = useLiveGameData<MovementResponse>(
+    game.gameId,
     activeSection
       ? `/api/games/${game.gameId}/movement?section=${activeSection}`
       : null,
     movementFetcher,
+    { topics: MOVEMENT_TOPICS },
   );
-
-  useEffect(() => {
-    const socket = getSocket();
-    const onBoardResultUpdated = () => {
-      mutate();
-    };
-    socket.on(SocketEvents.BOARD_RESULT_UPDATED, onBoardResultUpdated);
-    return () => {
-      socket.off(SocketEvents.BOARD_RESULT_UPDATED, onBoardResultUpdated);
-    };
-  }, [mutate]);
 
   // The active section's movement, used to show the right "Draw Next Round"
   // control for a Swiss section (Pairs or Teams).

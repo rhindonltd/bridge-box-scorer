@@ -4,14 +4,9 @@ import { success } from "@/lib/api/success";
 import { getBridgewebsCredentials } from "@/db/system/queries/bridgewebs-credentials";
 import {
   fetchEventsForDay,
-  type BridgewebsEvent,
+  type BridgewebsEventsResponse,
 } from "@/lib/bridgewebs/client";
 import { failure } from "@/lib/api/failure";
-
-export type BridgewebsEventsResponse = {
-  configured: boolean;
-  events: BridgewebsEvent[];
-};
 
 /**
  * GET /api/games/bridgewebs/events?date=YYYY-MM-DD

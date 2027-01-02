@@ -1,13 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { SocketEvents } from "@/socket/socket-events";
-
-const mockOn = vi.fn();
-const mockOff = vi.fn();
-vi.mock("@/lib/client/socket", () => ({
-  getSocket: () => ({ on: mockOn, off: mockOff }),
-}));
-
 const mockFetcher = vi.fn();
 vi.mock("@/lib/client/fetcher", () => ({
   fetcher: (...args: unknown[]) => mockFetcher(...args),
@@ -23,7 +15,7 @@ vi.mock("@/hooks/use-sections", () => ({
 }));
 
 const mockUseResultsComplete = vi.fn(() => ({ allResultsIn: false }));
-vi.mock("@/hooks/use-results-complete", () => ({
+vi.mock("@/app/game/[gameId]/manage/movement/use-results-complete", () => ({
   useResultsComplete: () => mockUseResultsComplete(),
 }));
 
@@ -38,9 +30,8 @@ vi.mock("@/lib/client/swiss", () => ({
 
 // Capture the SWR key the page requests so we can assert the section param.
 const mockUseSWR = vi.fn();
-vi.mock("swr", () => ({
-  default: (...args: unknown[]) => mockUseSWR(...args),
-}));
+const mockLive = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-live-game-data", () => ({ useLiveGameData: mockLive }));
 
 // Keep MovementDetailView simple: surface the table numbers it received.
 vi.mock("@/components/movement/MovementDetailView", () => ({
@@ -66,6 +57,9 @@ function section(letter: string) {
 describe("ManageMovementPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLive.mockImplementation((_g: string, key: unknown, fetcher: unknown) =>
+      mockUseSWR(key, fetcher),
+    );
     mockUseSWR.mockReturnValue({
       data: oneTable,
       isLoading: false,
@@ -230,23 +224,15 @@ describe("ManageMovementPage", () => {
     expect(screen.getByText("Swiss Teams")).toBeInTheDocument();
   });
 
-  it("re-fetches on the board-result-updated socket event", () => {
+  it("reads the movement again as results come in and when the setup changes", () => {
     mockUseSections.mockReturnValue({ sections: [section("A")] });
-    const mutate = vi.fn();
-    mockUseSWR.mockReturnValue({
-      data: oneTable,
-      isLoading: false,
-      mutate,
-    });
-
+    mockUseSWR.mockReturnValue({ data: oneTable, isLoading: false });
     render(<ManageMovementPage backFallbackHref="/back" />);
-
-    // The effect registered a BOARD_RESULT_UPDATED handler; invoke it.
-    const call = mockOn.mock.calls.find(
-      (c) => c[0] === SocketEvents.BOARD_RESULT_UPDATED,
+    expect(mockLive).toHaveBeenCalledWith(
+      "g1",
+      "/api/games/g1/movement?section=A",
+      expect.any(Function),
+      { topics: ["game", "results"] },
     );
-    expect(call).toBeTruthy();
-    call![1]();
-    expect(mutate).toHaveBeenCalled();
   });
 });

@@ -4,24 +4,26 @@ import {
   createTestGame,
   routeParams,
   startTestGame,
+  clearBroadcasts,
+  resultsChanged,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real action, which one test makes fail to reach the 500 path.
-vi.mock("@/db/games/actions/set-absence-treatment", async (importOriginal) => {
+vi.mock("@/db/game/actions/set-absence-treatment", async (importOriginal) => {
   const real =
     await importOriginal<
-      typeof import("@/db/games/actions/set-absence-treatment")
+      typeof import("@/db/game/actions/set-absence-treatment")
     >();
   return { setAbsenceTreatment: vi.fn(real.setAbsenceTreatment) };
 });
-import { setAbsenceTreatment } from "@/db/games/actions/set-absence-treatment";
+import { setAbsenceTreatment } from "@/db/game/actions/set-absence-treatment";
 
-import { recordWithdrawal } from "@/db/games/actions/record-withdrawal";
-import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
+import { recordWithdrawal } from "@/db/game/actions/record-withdrawal";
+import { addExpectedLateSeat } from "@/db/game/queries/expected-late-seats";
 import { finaliseGame } from "@/db/game-index/actions/set-finalised";
-import { requireGameDb } from "@/db/games";
-import { expectedLateSeats } from "@/db/games/tables/expected-late-seats";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { requireGameDb } from "@/db/game";
+import { expectedLateSeats } from "@/db/game/tables/expected-late-seats";
+import { seatOccupancy } from "@/db/game/tables/seat-occupancy";
 import { eq } from "drizzle-orm";
 import type { PairSeat } from "@/model/participants";
 
@@ -106,31 +108,19 @@ describe("PATCH /api/games/[gameId]/absences", () => {
     expect(await markTreatment(gameId, "A2EW")).toBe("REMOVED");
   });
 
-  it("pushes a fresh leaderboard when a device is watching it", async () => {
+  it("tells the game's devices its results changed, once the change is saved", async () => {
     const { gameId, directorToken } = await startTestGame();
     await recordWithdrawal(gameId, "A1NS", 1);
-    // One device is in the game's leaderboard room.
-    const io = (
-      globalThis as unknown as {
-        __bridgeBoxIO: {
-          sockets: { adapter: { rooms: Map<string, Set<string>> } };
-        };
-      }
-    ).__bridgeBoxIO;
-    io.sockets.adapter.rooms.set(`game:${gameId}:leaderboard`, new Set(["s1"]));
-    try {
-      const res = await patch(
-        gameId,
-        { seat: "A1NS", treatment: "REMOVED" },
-        directorToken,
-      );
-      expect(res.status).toBe(200);
-    } finally {
-      io.sockets.adapter.rooms.clear();
-    }
-    expect(broadcasts().map((b) => [b.room, b.event])).toEqual([
-      [`game:${gameId}:leaderboard`, "leaderboard:sync"],
-    ]);
+    clearBroadcasts();
+
+    const res = await patch(
+      gameId,
+      { seat: "A1NS", treatment: "REMOVED" },
+      directorToken,
+    );
+
+    expect(res.status).toBe(200);
+    expect(broadcasts()).toEqual([resultsChanged(gameId)]);
   });
 
   it("returns 404 for a seat with no late arrival or withdrawal", async () => {

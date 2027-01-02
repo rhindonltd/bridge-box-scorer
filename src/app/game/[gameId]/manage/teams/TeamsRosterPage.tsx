@@ -13,7 +13,7 @@ import type { StandingChange } from "@/lib/client/standings";
 import type {
   TeamRosterEntry,
   TeamRosterSeat,
-} from "@/db/games/queries/find-teams-roster";
+} from "@/db/game/queries/find-teams-roster";
 
 export interface TeamsRosterPageProps {
   /** Header right-hand content — the play⇄manage switch on a director device. */

@@ -1,4 +1,4 @@
-import { readExpectedLateSeats } from "@/db/games/queries/expected-late-seats";
+import { readExpectedLateSeats } from "@/db/game/queries/expected-late-seats";
 import { withDirectorRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 

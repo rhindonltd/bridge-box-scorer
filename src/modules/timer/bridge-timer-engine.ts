@@ -174,32 +174,80 @@ export class BridgeTimerEngine {
   }
 
   /**
-   * Enter the open-ended `awaitingDraw` phase at the end of a Swiss round. The
-   * timer stops (not running, no remaining time) and waits for the director to
-   * draw the next round; {@link resumeAfterDraw} resumes into that round's play.
-   * The round number is NOT advanced here — it advances when the draw resumes
-   * play, mirroring how an ordinary move gap belongs to the round it precedes.
+   * Enter the open-ended `awaitingDraw` phase of a Swiss event: round
+   * `lastPlayed` is over and the next round has not been drawn. The timer stops
+   * at 00:00 (not running, no remaining time) and waits for the director to
+   * accept the next round's draw ({@link acceptDraw}). `round` is the round
+   * last played, so the round waited for is `round + 1`.
    */
-  private enterAwaitingDraw() {
+  private enterAwaitingDraw(lastPlayed: number) {
     this.state.phase = "awaitingDraw";
+    this.state.round = lastPlayed;
     this.clearRuntimeFields();
   }
 
-  /**
-   * Resume into the next round's play after the director has committed the next
-   * Swiss round's draw. Only valid from `awaitingDraw`; a no-op otherwise so a
-   * stray/duplicate draw commit cannot disturb a running phase. Advances the
-   * round and starts the clock (the draw is the deliberate action, so play
-   * begins immediately — the director can still pause).
-   */
-  resumeAfterDraw() {
-    if (this.state.phase !== "awaitingDraw") {
-      return;
-    }
+  /** Whether the director has accepted the draw for `round` (Swiss). */
+  private isDrawn(round: number): boolean {
+    return (this.state.drawnRound ?? 0) >= round;
+  }
 
-    this.state.round += 1;
-    this.enterPlay();
-    this.start();
+  /**
+   * Enter round `round`'s move countdown (Swiss): its draw is accepted, so the
+   * pairs go to their new tables. Keeps running when `running`.
+   */
+  private enterMove(round: number, running: boolean) {
+    this.state.round = round;
+    this.state.phase = "move";
+    this.clearRuntimeFields();
+    if (running) this.start();
+  }
+
+  /**
+   * The director accepted the draw for Swiss round `round`. The fact is
+   * recorded (`drawnRound`) and saved with the rest of the state, so it
+   * survives a restart. It never interrupts a countdown:
+   *
+   * - waiting for this round (`awaitingDraw` after round `round - 1`), or
+   *   finished one round short (the event was lengthened after it ended): its
+   *   move countdown starts now;
+   * - in the break before it, or still in an earlier phase: only recorded; the
+   *   countdown carries on and, when it ends, moves straight into the round's
+   *   move countdown instead of waiting ({@link nextPhase});
+   * - already recorded (a repeated acceptance): nothing.
+   *
+   * Returns what it did: `"started"` (the caller re-arms the schedule),
+   * `"recorded"` (save and announce, the schedule stays) or `"unchanged"`.
+   */
+  acceptDraw(round: number): "started" | "recorded" | "unchanged" {
+    if (this.isDrawn(round)) return "unchanged";
+    this.state.drawnRound = round;
+    const { phase } = this.state;
+    const waitingForIt =
+      (phase === "awaitingDraw" || phase === "finished") &&
+      this.state.round + 1 === round;
+    if (!waitingForIt) return "recorded";
+    this.enterMove(round, true);
+    return "started";
+  }
+
+  /**
+   * The Swiss event's configured round count changed to `totalRounds` (the
+   * section movement, the authority). A timer waiting for a draw, or in the
+   * break before a round, that the event no longer has is finished: no draw
+   * can come. Anything else keeps its countdown; a finished timer stays
+   * finished until the director accepts another draw. Returns true when the
+   * timer finished here.
+   */
+  applyRoundCount(totalRounds: number): boolean {
+    this.state.totalRounds = totalRounds;
+    if (!this.state.requiresDrawBetweenRounds) return false;
+    const { phase, round } = this.state;
+    const waitingRound =
+      phase === "awaitingDraw" ? round + 1 : phase === "break" ? round : null;
+    if (waitingRound === null || waitingRound <= totalRounds) return false;
+    this.state.round = waitingRound - 1;
+    this.finish();
+    return true;
   }
 
   /** Transition into the terminal finished phase. */
@@ -210,14 +258,19 @@ export class BridgeTimerEngine {
 
   nextPhase() {
     // Only a round in play, a move or a break has a next phase. A timer not
-    // yet started (null), waiting for a Swiss draw (resumeAfterDraw moves it
-    // on) or finished stays where it is.
+    // yet started (null), waiting for a Swiss draw (acceptDraw moves it on) or
+    // finished stays where it is.
     const { phase } = this.state;
     if (phase === null || phase === "awaitingDraw" || phase === "finished") {
       return;
     }
     const shouldContinue = this.state.isRunning;
     const priorPlayEndMs = Date.now();
+
+    if (this.state.requiresDrawBetweenRounds) {
+      this.nextSwissPhase(shouldContinue, priorPlayEndMs);
+      return;
+    }
 
     if (this.state.phase === "move" || this.state.phase === "break") {
       // Gap phase (move or break) always leads into the play phase for the
@@ -233,15 +286,6 @@ export class BridgeTimerEngine {
     // phase === "play"
     if (this.state.round >= this.state.totalRounds) {
       this.finish();
-      return;
-    }
-
-    // Swiss events have no fixed next round to move into: the director must
-    // draw it from standings first. Enter the open-ended `awaitingDraw` phase
-    // and stop — committing the draw (resumeAfterDraw) starts the next round's
-    // play. No move/break gap applies.
-    if (this.state.requiresDrawBetweenRounds) {
-      this.enterAwaitingDraw();
       return;
     }
 
@@ -262,6 +306,44 @@ export class BridgeTimerEngine {
     if (shouldContinue) {
       this.start();
     }
+  }
+
+  /**
+   * The Swiss rhythm (the next round is drawn by the director):
+   *
+   * - move → play of the same round;
+   * - play of the final round (`round >= totalRounds`) → finished: no break
+   *   and no wait, even if a break is configured after it;
+   * - play of an earlier round → the break configured after it, if any;
+   *   otherwise the next round's move if its draw is already accepted, or
+   *   `awaitingDraw` if not;
+   * - break (before round `round`) → that round's move if its draw is
+   *   accepted, or `awaitingDraw` if not.
+   */
+  private nextSwissPhase(shouldContinue: boolean, priorPlayEndMs: number) {
+    const { phase, round } = this.state;
+    if (phase === "move") {
+      this.enterPlay();
+      if (shouldContinue) this.start();
+      return;
+    }
+    if (phase === "break") {
+      if (this.isDrawn(round)) this.enterMove(round, shouldContinue);
+      else this.enterAwaitingDraw(round - 1);
+      return;
+    }
+    // phase === "play"
+    if (round >= this.state.totalRounds) {
+      this.finish();
+      return;
+    }
+    if (this.breakDurationAfter(round) != null) {
+      this.enterBreak(round, priorPlayEndMs);
+      if (shouldContinue) this.start();
+      return;
+    }
+    if (this.isDrawn(round + 1)) this.enterMove(round + 1, shouldContinue);
+    else this.enterAwaitingDraw(round);
   }
 
   /**

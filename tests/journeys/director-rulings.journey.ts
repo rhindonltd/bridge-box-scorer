@@ -24,7 +24,7 @@ import { dismissSwissDrawPrompts } from "../fixtures/swiss-round";
  * - which rulings each kind of game offers: rulingOptionsFor in
  *   director-ruling.test.ts and StepAdjustmentType.test.tsx;
  * - what each ruling does to the scores, from the ruling writer to the
- *   standings: src/services/ruling-scoring.int.test.ts (teams void 40% / 60%,
+ *   standings: src/services/results/ruling-scoring.int.test.ts (teams void 40% / 60%,
  *   a removed board's 3 IMPs, mismatches) and pairs-void-scoring.int.test.ts;
  * - cancel / foul board: CorrectResultPage.test.tsx (the event sent) and
  *   set-board-result.int.test.ts (what is stored).

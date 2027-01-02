@@ -3,11 +3,11 @@ import "server-only";
 import { getDb } from "@/db/system";
 import { seatTransferCodes } from "@/db/system/schema";
 import { and, eq } from "drizzle-orm";
-import { rotateParticipantSecret } from "@/db/games/actions/rotate-participant-secret";
-import { handoverSeat } from "@/db/games/actions/handover-seat";
-import { reinstatePair } from "@/db/games/actions/reinstate-pair";
+import { rotateParticipantSecret } from "@/db/game/actions/rotate-participant-secret";
+import { handoverSeat } from "@/db/game/actions/handover-seat";
+import { reinstatePair } from "@/db/game/actions/reinstate-pair";
 import { isTeamsGame } from "@/db/game-index/queries/is-teams-game";
-import type { NewPlayer } from "@/db/games/tables/players";
+import type { NewPlayer } from "@/db/game/tables/players";
 import type { PairSeat } from "@/model/participants";
 import { checkCodeValidity } from "./code-validation";
 

@@ -23,11 +23,15 @@ interface TimerContextType {
 const TimerContext = createContext<TimerContextType | undefined>(undefined);
 
 /**
- * Feature-scoped provider for the bridge session timer. On mount (and on socket
- * reconnect) it requests the current timer snapshot via the acknowledged
- * `timer:requestState` event, seeding its state without waiting for the next
- * broadcast, then applies live `timer:sync` events on top. This keeps `game:join`
- * dumb: initial timer state is a timer concern, not a room-join concern.
+ * Feature-scoped provider for the bridge session timer: the one screen state
+ * that is pushed as a snapshot rather than read over HTTP after `game:changed`
+ * (see "Data flow (socket-only screens)" in docs/architecture.md). On mount and
+ * on every socket reconnect it requests the current timer snapshot via the
+ * acknowledged `timer:requestState` event, which replaces whatever it showed
+ * (including with "no timer"), then applies live `timer:sync` and
+ * `timer:cleared` events on top. A refused request leaves the state as it was.
+ * This keeps `game:join` dumb: initial timer state is a timer concern, not a
+ * room-join concern.
  */
 export function TimerProvider({
   section,
@@ -64,7 +68,13 @@ export function TimerProvider({
     leaveEvent: SocketEvents.LEAVE_TIMER,
     params: { gameId, section },
     apply: (payload) => {
-      if (!payload) return;
+      // Only the snapshot request answers null: the section has no timer (it
+      // was never configured, or was cleared while this device was offline).
+      if (!payload) {
+        setTimerState(null);
+        setBreakProblems([]);
+        return;
+      }
       // Defensive: ignore syncs for a different section (the room already
       // scopes delivery, but a shared socket could receive multiple sections).
       if (payload.section !== section) return;

@@ -5,7 +5,7 @@ import { render, screen, act } from "@testing-library/react";
 // the view's rotation / auto-scroll logic (lines the page test can't reach
 // because jsdom gives the standings no height).
 const leaderboardSpy = vi.fn();
-vi.mock("@/components/leaderboard/Leaderboard", () => ({
+vi.mock("@/components/results/Leaderboard", () => ({
   Leaderboard: (props: {
     overallScoreAndParticipant: { type: string };
     splitColumns?: number;

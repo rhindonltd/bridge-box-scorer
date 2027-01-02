@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock("@/components/pages/SelectGamePage", () => ({
+vi.mock("@/components/lobby/SelectGamePage", () => ({
   default: ({
     headerTitle,
     onGameSelected,

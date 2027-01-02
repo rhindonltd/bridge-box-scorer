@@ -69,11 +69,11 @@ multiple readers. We discard structure we have, then pay to guess it back.
 
 | Derivation                                                                                                          | Lives in                                                                                                                        | Why it is fragile                                                              |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Triple detection (SHORT = a table with ≥2 opponents; LONG = merge two consecutive non-mutual 3-cycles for one trio) | `detectTriples` (`src/scoring/swiss/team-match.ts`)                                                                             | Pure structural inference, no stored flag; the subtlest logic in the codebase  |
+| Triple detection (SHORT = a table with ≥2 opponents; LONG = merge two consecutive non-mutual 3-cycles for one trio) | `detectTriples` (`src/modules/scoring/swiss/team-match.ts`)                                                                     | Pure structural inference, no stored flag; the subtlest logic in the codebase  |
 | Half-match **anchor** recovery ("faced two different opponents at one table in one round")                          | **duplicated** in `getSwissBoardHistory` (`swiss-board-history.ts`) and `getSwissCommittedRound` (`swiss-committed-seating.ts`) | A real bug already hit here — the per-table vs per-(table,pair) keying mistake |
 | Match-level rulings smeared as tokens across **every** board row of the match                                       | `set-board-result.ts` writers; read by `matchVoidCause`, `matchMismatch`, `creditMismatch`, `voidPairRounds`                    | Home-relative side inversion + dedup-across-rows; a ruling has no single home  |
-| A **second, independent** teams-match reducer                                                                       | `board-service.buildTeamTravellerMatches` (does not reuse `groupTeamMatches`)                                                   | Classic duplicate-derivation drift risk                                        |
-| Per-table pairing for the traveller ("who played whom")                                                             | `board-service.getBoardInstances` (pairs) + `buildTeamTravellerMatches` (teams)                                                 | Two separate reducers for the same question                                    |
+| A **second, independent** teams-match reducer                                                                       | `traveller-service.buildTeamTravellerMatches` (does not reuse `groupTeamMatches`)                                               | Classic duplicate-derivation drift risk                                        |
+| Per-table pairing for the traveller ("who played whom")                                                             | `traveller-service.getBoardInstances` (pairs) + `buildTeamTravellerMatches` (teams)                                             | Two separate reducers for the same question                                    |
 
 ### 2.3 A match row is the natural home for whole-table / whole-round rulings
 
@@ -170,7 +170,7 @@ One row per committed match in a round, for every movement; every board gains a
 `matchId`. (Shape, not final DDL.)
 
 ```ts
-// src/db/games/tables/matches.ts
+// src/db/game/tables/matches.ts
 export const matches = sqliteTable(
   "matches",
   {
@@ -221,7 +221,7 @@ export const matches = sqliteTable(
 And on `boards`:
 
 ```ts
-// src/db/games/tables/boards.ts (added)
+// src/db/game/tables/boards.ts (added)
 matchId: integer("match_id").notNull().references(() => matches.id),
 ```
 
@@ -246,15 +246,15 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.1 Write path — NEWLY COUPLED (cheap; structure already in hand)
 
-- `src/services/materialize-movement.ts` (`buildSectionRows`) — now also emits a
+- `src/services/setup/materialize-movement.ts` (`buildSectionRows`) — now also emits a
   `matches` row per table-round (kind `PAIRS`, `scoredAsUnit:false` for a
   matchpoint/XIMP pairs game) and stamps `matchId` on each board row. The
   seating is already in hand per table-round; this is a mechanical addition.
-- `src/services/draw-swiss-round-service.ts` (`commitNextSwissRound`) — writes
+- `src/services/swiss/draw-swiss-round-service.ts` (`commitNextSwissRound`) — writes
   `matches` rows (PAIRS/HALF_MATCH/BYE, `scoredAsUnit:true`) + `matchId` on
   boards, in the same transaction. Already has `seating`, `sitOutPairId`,
   `halfMatch`.
-- `src/services/draw-swiss-teams-round-service.ts` /
+- `src/services/swiss/draw-swiss-teams-round-service.ts` /
   `materialize-swiss-teams-round.ts` — writes `matches` rows (TEAMS / TRIPLE
   comparisons / BYE) + `matchId`. Already has `matches`, `byeTeamId`, `triple`.
 - Fixed teams movements (American Whist Teams and the teams library) — write
@@ -264,14 +264,14 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.2 Read path — SIMPLIFIED
 
-- `src/scoring/swiss/team-match.ts` — `groupTeamMatches`, `groupTeamTriples`,
+- `src/modules/scoring/swiss/team-match.ts` — `groupTeamMatches`, `groupTeamTriples`,
   `detectTriples`, `tripleTeamStakes`, `matchVoidCause`, `matchMismatch`,
   `teamByeRounds` → replaced by reads of `matches`. **`detectTriples` and its
   SHORT/LONG inference are deleted.**
-- `src/scoring/swiss/swiss-vp-round.ts` — the head-to-head half enumeration
+- `src/modules/scoring/swiss/swiss-vp-round.ts` — the head-to-head half enumeration
   (`buildMatches` / `segmentsForPair`) and `creditMismatch` / `voidPairRounds`
   read `matches` for structure + ruling instead of re-splitting rows.
-- `src/scoring/swiss/swiss-half-match.ts` — the structural half-match
+- `src/modules/scoring/swiss/swiss-half-match.ts` — the structural half-match
   re-splitter shrinks (the group is now a row); the AVE-fraction math stays.
 - Overall scorers `teams-vp-overall.ts`, `teams-board-comparison-overall.ts`,
   `swiss-mp-vp-overall.ts`, `swiss-ximp-vp-overall.ts` — consume the above.
@@ -279,7 +279,7 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
   `swiss-teams-committed.ts` — `playedOpponents` / `hadBye` / `hadHalfMatch` /
   `hadTriple` and the committed-opponent readers become `SELECT`s over
   `matches`. The duplicated anchor heuristic is deleted.
-- `src/services/board-service.ts` — **both** reducers simplify:
+- `src/services/results/traveller-service.ts` — **both** reducers simplify:
   `buildTeamTravellerMatches` is **deleted** (teams framing reads `matches`), and
   `getBoardInstances` joins each board to its match for the per-table pairing +
   participants rather than parsing seats. Pairs and teams share one path.
@@ -290,13 +290,13 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.3 Match-level rulings — SIMPLIFIED (storage moves off boards)
 
-- `src/db/games/actions/set-board-result.ts` — `voidTeamsMatch`,
+- `src/db/game/actions/set-board-result.ts` — `voidTeamsMatch`,
   `voidPairsMatch`, `markMismatch` stop stamping tokens across every board row;
   they write/clear `matches.ruling` on the one match row. Home-relative side
   inversion and the dedup-across-rows chore disappear. **New headroom:** a
   whole-table arrow-switch / cancel becomes a single match-level ruling instead
   of a sweep over board rows (§2.3).
-- `src/db/games/types/board-status.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
+- `src/model/game-types.ts` — `VOID_MATCH`, `VOID_PAIR`, `MISMATCH`
   statuses and the `boards.matchRuling` column are removed. The board's own
   result + ordinary statuses (`CONFIRMED`, `OVERRIDDEN`, `CANCELLED`, `SIT_OUT`,
   `HALF_AVERAGE`, `NOT_PLAYED`) stay.
@@ -305,7 +305,7 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.4 Live-update layer — NEWLY COUPLED
 
-- `src/socket/handlers/results/broadcast-results.ts` — today a ruling change
+- `src/services/results/traveller-payload.ts` — today a ruling change
   rides on a board-row change, so the existing per-board broadcast already
   revalidates. With rulings on `matches`, the ruling handlers must invoke
   `broadcastResultsChanged` (or a match-aware variant) on a **match-row** change,
@@ -340,17 +340,17 @@ Labelled **SIMPLIFIED**, **UNCHANGED**, or **NEWLY COUPLED**.
 
 ### 6.7 Touch-point summary
 
-| Area                                                                      | Effect                                                             |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Swiss/teams `team-match.ts`, `swiss-vp-round.ts`, `swiss-half-match.ts`   | SIMPLIFIED (delete `detectTriples`, anchor recovery, re-splitters) |
-| Teams/Swiss USEBIO assemblers                                             | SIMPLIFIED                                                         |
-| `board-service` (`buildTeamTravellerMatches` **and** `getBoardInstances`) | SIMPLIFIED / unified (one match-join path for pairs + teams)       |
-| DB history/committed-round queries                                        | SIMPLIFIED (→ `SELECT`)                                            |
-| Match-level ruling storage (`set-board-result`, statuses, `matchRuling`)  | SIMPLIFIED (→ `matches.ruling`); unlocks whole-table rulings       |
-| All materialisers + draw commits (incl. static pairs)                     | NEWLY COUPLED (write match rows + `matchId`)                       |
-| Broadcast layer (ruling changes)                                          | NEWLY COUPLED                                                      |
-| Pairs field scoring, non-Swiss USEBIO                                     | UNCHANGED (ignore `scoredAsUnit:false` match)                      |
-| Player submit/confirm, player traveller rendering, identity layer         | UNCHANGED                                                          |
+| Area                                                                          | Effect                                                             |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Swiss/teams `team-match.ts`, `swiss-vp-round.ts`, `swiss-half-match.ts`       | SIMPLIFIED (delete `detectTriples`, anchor recovery, re-splitters) |
+| Teams/Swiss USEBIO assemblers                                                 | SIMPLIFIED                                                         |
+| `traveller-service` (`buildTeamTravellerMatches` **and** `getBoardInstances`) | SIMPLIFIED / unified (one match-join path for pairs + teams)       |
+| DB history/committed-round queries                                            | SIMPLIFIED (→ `SELECT`)                                            |
+| Match-level ruling storage (`set-board-result`, statuses, `matchRuling`)      | SIMPLIFIED (→ `matches.ruling`); unlocks whole-table rulings       |
+| All materialisers + draw commits (incl. static pairs)                         | NEWLY COUPLED (write match rows + `matchId`)                       |
+| Broadcast layer (ruling changes)                                              | NEWLY COUPLED                                                      |
+| Pairs field scoring, non-Swiss USEBIO                                         | UNCHANGED (ignore `scoredAsUnit:false` match)                      |
+| Player submit/confirm, player traveller rendering, identity layer             | UNCHANGED                                                          |
 
 ---
 

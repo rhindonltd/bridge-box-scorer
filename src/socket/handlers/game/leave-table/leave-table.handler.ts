@@ -3,15 +3,14 @@ import { z } from "zod";
 
 import { SocketEvents } from "@/socket/socket-events";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { deleteParticipant } from "@/db/games/actions/delete-participant";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { deleteParticipant } from "@/db/game/actions/delete-participant";
 import { PairSeat } from "@/model/participants";
 import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const payloadSchema = z.object({
   gameId: z.string().min(1),
@@ -49,10 +48,9 @@ export function registerLeaveTableHandler(socket: Socket, io: Server) {
       }
 
       await deleteParticipant(gameId, seat as PairSeat);
-      await broadcastParticipants(gameId, io);
-      // The leaderboard lists the seated field from the start, so a pair that
-      // leaves must drop off it live too — not only after a refresh.
-      await broadcastLeaderboardChanged(io, gameId);
+      // The seating changed, and the leaderboard lists the seated field from
+      // the start, so a pair that leaves drops off it live too.
+      notifyGameChanged(gameId, ["participants", "results"], io);
       ack({ success: true, data: undefined });
     },
   });

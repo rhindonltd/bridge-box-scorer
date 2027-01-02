@@ -32,7 +32,7 @@ vi.mock("@/context/AssignmentContext", () => ({
   }),
 }));
 
-vi.mock("@/components/traveller/Traveller", () => ({
+vi.mock("@/components/results/Traveller", () => ({
   Traveller: ({ scoredBoard, hideSection }: any) => (
     <div data-testid="traveller" data-hide-section={String(hideSection)}>
       Traveller {scoredBoard?.pluginId ?? "none"}
@@ -40,7 +40,7 @@ vi.mock("@/components/traveller/Traveller", () => ({
   ),
 }));
 
-vi.mock("@/components/scoring/ScoreTableView", () => ({
+vi.mock("@/components/results/ScoreTableView", () => ({
   ScoreTableView: ({ highlightAssignmentId }: any) => (
     <div data-testid="team-result-table">{highlightAssignmentId}</div>
   ),

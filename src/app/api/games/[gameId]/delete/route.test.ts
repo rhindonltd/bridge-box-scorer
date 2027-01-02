@@ -2,6 +2,8 @@ import {
   apiRequest,
   broadcasts,
   createTestGame,
+  gameChanged,
+  gamesChanged,
   routeParams,
 } from "@/db/test/route-fixture";
 import fs from "node:fs";
@@ -55,12 +57,11 @@ describe("DELETE /api/games/[gameId]/delete", () => {
     expect(await findGameById(gameId)).toBeFalsy();
     expect(dbFiles(gameId)).toEqual([]);
     expect(findLoginSession(directorToken)).toBeFalsy();
+    // Told once it is gone: the game's screens read it again (and find it
+    // gone), and the lobby drops it from its list.
     expect(broadcasts()).toEqual([
-      {
-        room: `game:${gameId}`,
-        event: "game:deleted",
-        payload: { gameId },
-      },
+      gameChanged(gameId, ["game"]),
+      gamesChanged(),
     ]);
     // The game is gone for everyone.
     const after = await GET(

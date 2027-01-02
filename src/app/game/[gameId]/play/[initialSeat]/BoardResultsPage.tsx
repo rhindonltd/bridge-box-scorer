@@ -1,11 +1,11 @@
-import { Traveller } from "@/components/traveller/Traveller";
+import { Traveller } from "@/components/results/Traveller";
 import { ScoreTable } from "@/modules/results-views";
 import { ScoredBoard } from "@/modules/scoring";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { useAssignment } from "@/context/AssignmentContext";
 import { DealDisplay } from "@/components/deal/DealDisplay";
-import { PluginViewSwitcher } from "@/components/scoring/PluginViewSwitcher";
-import { ScoreTableView } from "@/components/scoring/ScoreTableView";
+import { PluginViewSwitcher } from "@/components/results/PluginViewSwitcher";
+import { ScoreTableView } from "@/components/results/ScoreTableView";
 import { Deal } from "@/model/common";
 import { useRequiredGame } from "@/context/GameContext";
 import { useSections } from "@/hooks/use-sections";

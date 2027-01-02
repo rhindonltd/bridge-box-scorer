@@ -1,4 +1,4 @@
-import { boards } from "@/db/games/tables/boards";
+import { boards } from "@/db/game/tables/boards";
 import { withGameRoute } from "@/lib/api/game-route";
 import { success } from "@/lib/api/success";
 

@@ -18,7 +18,7 @@ import {
 } from "@/components/game/PlayManageSwitch";
 import { useShareDirectorAccessItem } from "@/components/game/use-share-director-access-item";
 import { useSignOutDirectorItem } from "@/components/game/use-sign-out-director-item";
-import { useCallDirector } from "@/hooks/use-call-director";
+import { useCallDirector } from "@/app/game/[gameId]/play/[initialSeat]/use-call-director";
 import { PairDetailsDialog } from "./PairDetailsDialog";
 import { CallDirectorDialog } from "./CallDirectorDialog";
 import { usesPairsAbsenceRules } from "@/model/event-format";

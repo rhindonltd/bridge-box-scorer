@@ -5,10 +5,10 @@ import {
   seatPair,
 } from "@/db/test/route-fixture";
 import { describe, it, expect } from "vitest";
-import { requireGameDb } from "@/db/games";
-import { addExpectedLateSeat } from "@/db/games/queries/expected-late-seats";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { setSectionMovement } from "@/db/games/actions/set-section-movement";
+import { requireGameDb } from "@/db/game";
+import { addExpectedLateSeat } from "@/db/game/queries/expected-late-seats";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { setSectionMovement } from "@/db/game/actions/set-section-movement";
 import { GET } from "./route";
 const SEATS = ["A1NS", "A1EW", "A2NS", "A2EW", "A3NS", "A3EW"];
 function get(gameId: string, token?: string) {

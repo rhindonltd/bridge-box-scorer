@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: ({ gameId, seat, kind }: any) => (
     <div data-testid="cdv">{`${gameId}|${seat}|${kind}`}</div>
   ),

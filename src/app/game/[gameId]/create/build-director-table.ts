@@ -1,4 +1,4 @@
-import type { DirectorTable } from "@/components/tables/DirectorTableControls";
+import type { DirectorTable } from "@/app/game/[gameId]/create/DirectorTableControls";
 import { Pair, seatFor } from "@/model/participants";
 
 /** The per-table board-placement facts, keyed by table number. */

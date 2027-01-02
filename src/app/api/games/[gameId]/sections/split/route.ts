@@ -1,17 +1,15 @@
 import { z } from "zod";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 import { withDirectorEditRoute } from "@/lib/api/director-route";
 import { success } from "@/lib/api/success";
 import { respondToActionError } from "@/lib/api/client-error";
-import { splitSection } from "@/db/games/actions/split-section";
-import { isGameStarted } from "@/db/games/queries/is-game-started";
-import { broadcastSections } from "@/socket/broadcast/section-broadcast";
-import { syncGameTableCount } from "@/services/game-table-count";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { clearTimerState } from "@/db/games/actions/clear-timer-state";
-import { clearEngine } from "@/services/timer/game-store";
-import { broadcastTimerCleared } from "@/socket/handlers/timer/broadcast-timer";
-import { getIO } from "@/socket/websocket";
+import { splitSection } from "@/db/game/actions/split-section";
+import { isGameStarted } from "@/db/game/queries/is-game-started";
+import { syncGameTableCount } from "@/services/setup/game-table-count";
+import { clearSectionTimer } from "@/services/timer/clear-section-timer";
+import { broadcastTimerCleared } from "@/socket/broadcast/timer-sync";
+import { getIO } from "@/socket/io";
 import { Rooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import { failure } from "@/lib/api/failure";
@@ -30,16 +28,17 @@ const bodySchema = z.object({
  * section (director-only). Pre-start only: renumbering seats after the movement
  * is materialised would orphan board rows, so a started game is rejected.
  *
- * On success it broadcasts the updated section list (`broadcastSections`), the
- * updated participant list (`broadcastParticipants`, since seated pairs moved
- * sections), and a `SEAT_RENUMBERED` event to the game room carrying every
+ * On success it notifies the game's screens (`game:changed`: the sections, the
+ * seating, since seated pairs moved sections, and the results screens), and
+ * sends a `SEAT_RENUMBERED` event to the game room carrying every
  * old→new seat move, so the player devices whose seat moved can re-route
  * themselves to the new seat.
  *
  * The split clears both sections' movements (their table counts changed), so it
- * also drops each affected section's timer — the persisted config, the
- * in-memory engine, and a `TIMER_CLEARED` push — exactly as a direct movement
- * change does (`broadcastSectionMovementChanged`). Otherwise the shrunk source
+ * also drops each affected section's timer — its pending phase change, the
+ * in-memory engine, the persisted state, and a `TIMER_CLEARED` push — exactly
+ * as a direct movement
+ * change does (`resetTimerIfMovementChanged`). Otherwise the shrunk source
  * would keep a timer sized for its old round structure and promote it at start.
  */
 export const POST = withDirectorEditRoute(
@@ -53,9 +52,8 @@ export const POST = withDirectorEditRoute(
     try {
       const moves = await splitSection(gameId, body);
       await syncGameTableCount(gameId);
-      await broadcastSections(gameId);
-      // Seated pairs changed section, so refresh the participant list too.
-      await broadcastParticipants(gameId);
+      // Seated pairs changed section too.
+      notifyGameChanged(gameId, ["game", "participants", "results"]);
 
       const io = getIO();
 
@@ -64,8 +62,7 @@ export const POST = withDirectorEditRoute(
       // timer room — the new section never had a timer (a no-op), the source
       // sheds its old-size one.
       for (const section of [body.from, body.newSection]) {
-        await clearTimerState(gameId, section);
-        clearEngine(gameId, section);
+        await clearSectionTimer(gameId, section);
         if (io) broadcastTimerCleared(io, gameId, section);
       }
 

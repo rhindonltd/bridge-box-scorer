@@ -1,8 +1,8 @@
 "use client";
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { PluginViewSwitcher } from "@/components/scoring/PluginViewSwitcher";
-import { ScoreTableView } from "@/components/scoring/ScoreTableView";
+import { PluginViewSwitcher } from "@/components/results/PluginViewSwitcher";
+import { ScoreTableView } from "@/components/results/ScoreTableView";
 import { Spinner } from "@/components/common/Spinner";
 import type { PairScorecard } from "@/model/scorecard";
 import {

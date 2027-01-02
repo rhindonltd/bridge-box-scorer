@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { OutstandingBoard } from "@/db/games/queries/get-outstanding-boards";
+import type { OutstandingBoard } from "@/db/game/queries/get-outstanding-boards";
 import { boardTitle, pairsLabel } from "./board-labels";
 const board = {
   section: "B",

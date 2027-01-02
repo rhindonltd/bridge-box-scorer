@@ -100,7 +100,44 @@ export const BoardStatuses = [
   "ABSENT",
 ] as const;
 export type BoardStatus = (typeof BoardStatuses)[number];
-
+/**
+ * Board statuses that settle a board: its result is final. CONFIRMED is the
+ * agreed result; OVERRIDDEN, CANCELLED (a fouled board, with its adjusted
+ * score) and REMOVED_TEAMS are director rulings that likewise settle it; ABSENT
+ * is a board missed because a pair withdrew or arrived late (design §11).
+ */
+export const FINALISED_BOARD_STATUSES = [
+  "CONFIRMED",
+  "OVERRIDDEN",
+  "CANCELLED",
+  "REMOVED_TEAMS",
+  "ABSENT",
+] as const satisfies readonly BoardStatus[];
+const FINALISED: ReadonlySet<string | null> = new Set(FINALISED_BOARD_STATUSES);
+/** Whether a board's status settles it (see {@link FINALISED_BOARD_STATUSES}). */
+export function isFinalisedBoardStatus(status: string | null): boolean {
+  return FINALISED.has(status);
+}
+/**
+ * Rows that are not a board played at a table: a Swiss bye's SIT_OUT and a
+ * "2 half matches" HALF_AVERAGE block, which the scorer resolves and nobody
+ * plays or submits.
+ */
+export const NOT_PLAYED_AT_TABLE_STATUSES = [
+  "SIT_OUT",
+  "HALF_AVERAGE",
+] as const satisfies readonly BoardStatus[];
+const NOT_PLAYED_AT_TABLE: ReadonlySet<string | null> = new Set(
+  NOT_PLAYED_AT_TABLE_STATUSES,
+);
+/**
+ * Whether a board row is a board played at a table (not a bye or a half
+ * average block). A null status counts as played: a row written before
+ * statuses were stamped.
+ */
+export function isPlayedAtTable(status: string | null): boolean {
+  return !NOT_PLAYED_AT_TABLE.has(status);
+}
 /**
  * Board statuses still waiting for the players' result. A null status counts
  * too (a row written before statuses were stamped).

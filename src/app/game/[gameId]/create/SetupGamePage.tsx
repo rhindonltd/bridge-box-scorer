@@ -9,8 +9,8 @@ import { useRouter } from "next/navigation";
 import { createFlow, useFlow } from "@/hooks/use-flow";
 import { useRequiredGame } from "@/context/GameContext";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { MovementStep } from "@/components/manage/sections/MovementStep";
-import { TimerSetup } from "@/app/game/[gameId]/manage/timer/TimerSetup";
+import { MovementStep } from "@/app/game/[gameId]/create/movements/MovementStep";
+import { TimerSetup } from "@/components/timer/TimerSetup";
 
 /**
  * The screens of the game setup flow. "menu" is the landing page (the default,

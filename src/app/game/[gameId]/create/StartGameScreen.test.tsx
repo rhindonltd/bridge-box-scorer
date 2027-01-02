@@ -29,7 +29,7 @@ let mockStartCheck: {
   failed?: boolean;
   recheck?: () => void;
 } = { canStart: false, problems: [], sitOutSeat: null };
-vi.mock("@/hooks/use-start-check", () => ({
+vi.mock("@/app/game/[gameId]/create/use-start-check", () => ({
   useStartCheck: () => mockStartCheck,
 }));
 

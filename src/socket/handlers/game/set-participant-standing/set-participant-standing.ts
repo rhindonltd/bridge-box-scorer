@@ -1,18 +1,17 @@
 import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { SocketEvents } from "@/socket/socket-events";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import {
   withdrawParticipant,
   type StandingChange,
-} from "@/db/games/actions/withdraw-participant";
+} from "@/db/game/actions/withdraw-participant";
 import { assertDirector } from "@/socket/middleware/director-auth";
 import {
   registerHandler,
   HandlerError,
 } from "@/socket/handlers/handler-wrapper";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 /** The §2.4.5 treatment + optional fine shared by WITHDRAWN and LATE. */
 const treatmentSchema = z.object({
@@ -91,8 +90,7 @@ export function registerSetParticipantStandingHandler(
 
         ack({ success: true, data: null });
 
-        await broadcastParticipants(gameId, io);
-        await broadcastLeaderboardChanged(io, gameId);
+        notifyGameChanged(gameId, ["participants", "results"], io);
       },
     },
   );

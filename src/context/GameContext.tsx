@@ -2,46 +2,59 @@
 
 import { createContext, useContext, ReactNode, useEffect } from "react";
 
-import useSWR, { KeyedMutator } from "swr";
+import type { KeyedMutator } from "swr";
 import type { BridgeGame } from "@/db/game-index/schema";
 import { getSocket } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
 import { unwrapFetcher } from "@/lib/client/fetcher";
-import { useSocketSWRSync } from "@/hooks/use-socket-swr-sync";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+import { ApiError } from "@/lib/client/api-request";
 
 interface GameContextValue {
   game: BridgeGame | null;
   isLoading: boolean;
-  mutateGame: KeyedMutator<BridgeGame>;
+  mutateGame: KeyedMutator<BridgeGame | null>;
 }
-
 export const GameContext = createContext<GameContextValue | undefined>(
   undefined,
 );
-
 /**
- * Join the game room for the lifetime of the mount, re-joining on every socket
- * reconnect (a reconnecting client has been dropped from its rooms server-side)
- * and leaving on unmount. This is GameContext's own concern — room membership,
- * not cache sync — so it stays a small purpose-named hook rather than folding
- * into the shared `useSocketSWRSync` wiring.
+ * Leave the game's room when the screen unmounts. Joining is
+ * `useLiveGameData`'s: it joins on mount and on every reconnect, then reads
+ * again.
  */
-function useGameRoom(gameId: string): void {
-  useEffect(() => {
-    const socket = getSocket();
-    const join = () => socket.emit(SocketEvents.JOIN_GAME, { gameId });
-
-    join();
-    socket.on(SocketEvents.CONNECT, join);
-
-    return () => {
-      socket.emit(SocketEvents.LEAVE_GAME, { gameId });
-      socket.off(SocketEvents.CONNECT, join);
-    };
-  }, [gameId]);
+function useLeaveGameRoomOnUnmount(gameId: string): void {
+  useEffect(
+    () => () => {
+      getSocket().emit(SocketEvents.LEAVE_GAME, { gameId });
+    },
+    [gameId],
+  );
 }
-
+const readGame = unwrapFetcher<BridgeGame>("game");
+const GAME_TOPICS = ["game"] as const;
+/**
+ * The game row, or null once the game has been deleted (the server answers
+ * 404). Any other failure is thrown, so SWR keeps the game it has and tries
+ * again.
+ */
+async function gameOrNull(url: string): Promise<BridgeGame | null> {
+  try {
+    return await readGame(url);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+/**
+ * The game's row, for every screen inside the game: starts from the snapshot
+ * the server layout rendered, then follows the server. It asks again when the
+ * game's setup changes (`game:changed`, topic `game`), and on every reconnect,
+ * so a change or a deletion made while this device was offline still shows.
+ * A deleted game reads as null, and `GameGate` shows the "not found" screen,
+ * as the server layout does on a reload.
+ */
 export function GameProvider({
   children,
   initialGame,
@@ -50,51 +63,28 @@ export function GameProvider({
   initialGame: BridgeGame;
 }) {
   const gameId = initialGame.gameId;
-  const key = swrKeys.game(gameId);
-
-  const gameFetcher = unwrapFetcher<BridgeGame>("game");
-
-  const {
-    data: game,
-    isLoading,
-    mutate,
-  } = useSWR<BridgeGame>(key, gameFetcher, {
-    fallbackData: initialGame,
-    // The server layout already provides a fresh snapshot and Socket.IO pushes
-    // live updates, so there is no need to refetch on mount.
-    revalidateOnMount: false,
-  });
-
-  // Room membership (join / reconnect-join / leave).
-  useGameRoom(gameId);
-
-  // Live updates: merge each pushed game snapshot straight into the SWR cache
-  // (no revalidation), the same shared socket→SWR wiring the other contexts use.
-  // A payload without a game is ignored: writing `undefined` would drop the
-  // cache back to the stale `initialGame` snapshot.
-  useSocketSWRSync(SocketEvents.GAME_UPDATED, (payload) =>
-    payload?.game ? { key, data: payload.game } : null,
+  const { data: game, mutate } = useLiveGameData<BridgeGame | null>(
+    gameId,
+    swrKeys.game(gameId),
+    gameOrNull,
+    {
+      topics: GAME_TOPICS,
+      config: {
+        fallbackData: initialGame,
+        // The server layout has just read the game; the join on mount reads
+        // it again once the room is joined.
+        revalidateOnMount: false,
+      },
+    },
   );
-
-  // The director deleted this game: clear it from the cache (no revalidation —
-  // the record is gone, a refetch would 404) so `game` becomes null and the
-  // downstream GameGate shows the "not found" screen. This is what makes a
-  // player/director/room-display screen react to a deletion live, matching the
-  // server layout's notFound() on a hard refresh.
-  useSocketSWRSync(
-    SocketEvents.GAME_DELETED,
-    // The cache is set to `null`, not `undefined`: SWR serves `fallbackData`
-    // whenever the cached value is `undefined`, which would put the deleted
-    // game's `initialGame` snapshot straight back on screen. (The sync hook
-    // always mutates without revalidation.)
-    () => ({ key, data: null }),
-  );
-
+  useLeaveGameRoomOnUnmount(gameId);
   return (
     <GameContext.Provider
       value={{
         game: game ?? null,
-        isLoading,
+        // SWR reports loading while it reads again, even with the layout's
+        // snapshot to show; a screen is loading only when it has no answer.
+        isLoading: game === undefined,
         mutateGame: mutate,
       }}
     >
@@ -102,7 +92,6 @@ export function GameProvider({
     </GameContext.Provider>
   );
 }
-
 export function useGame(): GameContextValue {
   const ctx = useContext(GameContext);
 
@@ -115,7 +104,7 @@ export function useGame(): GameContextValue {
 
 export function useRequiredGame(): {
   game: BridgeGame;
-  mutateGame: KeyedMutator<BridgeGame>;
+  mutateGame: KeyedMutator<BridgeGame | null>;
 } {
   const { game, isLoading, mutateGame } = useGame();
 

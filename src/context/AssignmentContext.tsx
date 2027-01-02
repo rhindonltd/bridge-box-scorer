@@ -2,20 +2,18 @@
 
 import {
   Assignment,
-  Pair,
   ParticipantStanding,
   Seat,
   parseSeat,
 } from "@/model/participants";
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 
 import { createContext, useContext, ReactNode, useMemo } from "react";
 
-import useSWR from "swr";
-import { SocketEvents } from "@/socket/socket-events";
 import { swrKeys } from "@/swr/swr-keys";
 import { fetcher } from "@/lib/client/fetcher";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
+import { usePairs } from "@/hooks/use-pairs";
 import { PLAY_STATE_SWR_OPTIONS } from "@/swr/play-state-options";
 
 /**
@@ -64,20 +62,7 @@ export const AssignmentContext = createContext<ContextType | undefined>(
   undefined,
 );
 
-/**
- * Unwrap the `{ pairs }` envelope the participants endpoint returns into a bare
- * `Pair[]`. This MUST match the shape every other consumer of
- * `swrKeys.pairs(gameId)` stores (SelectSeatPage, ShowTablesPage, and the
- * PARTICIPANTS socket sync all use the array): they share one SWR cache key, so
- * a provider that stored the raw `{ pairs }` object instead would poison the
- * cache for a sibling that iterates it (`for (const p of data ?? [])` throws
- * "… is not iterable" because `?? []` can't rescue a non-null object).
- */
-async function pairsFetcher(url: string): Promise<Pair[]> {
-  const response: { pairs: Pair[] } = await fetcher(url);
-  return response.pairs;
-}
-
+const PLAY_STATE_TOPICS = ["game"] as const;
 export function AssignmentProvider({
   gameId,
   initialSeat,
@@ -89,57 +74,28 @@ export function AssignmentProvider({
 }) {
   const key = swrKeys.playState(gameId, initialSeat);
 
-  // This pair's section, derived from its (section-qualified) initial seat.
-  const mySection = useMemo(() => {
-    try {
-      return parseSeat(initialSeat).section;
-    } catch {
-      return null;
-    }
-  }, [initialSeat]);
-
   /*
    * When no movement has been selected the play-state endpoint responds 404, so
    * `data` stays undefined and `assignment` resolves to null. That is the
    * expected "no assignment yet" state, so a 404 is not retried.
    */
-  const { data, isLoading } = useSWR<PlayStateIdentity>(
+  /*
+   * The director can change the movement before the start, which re-derives
+   * every pair's assignment id, so the play state is read again whenever the
+   * game's setup changes (and on reconnect).
+   */
+  const { data, isLoading } = useLiveGameData<PlayStateIdentity>(
+    gameId,
     key,
     fetcher,
-    PLAY_STATE_SWR_OPTIONS,
+    { topics: PLAY_STATE_TOPICS, config: PLAY_STATE_SWR_OPTIONS },
   );
 
   // This seat's own pair (its two players), independent of the movement/round.
   // The participants list is game-wide; we pick out this seat's row. It is
   // available before the game starts and in every play state.
-  const pairsKey = swrKeys.pairs(gameId);
-  const { data: pairsData } = useSWR<Pair[]>(pairsKey, pairsFetcher);
-
-  /*
-   * The director can change the movement mid-session, which re-derives every
-   * pair's assignment id. Revalidate the play state whenever the game updates
-   * (and on reconnect) so the assignment id stays in sync. A section-scoped
-   * update only concerns this pair when it names this pair's section (the
-   * server also scopes the emit to the section room, so this is a
-   * belt-and-braces guard).
-   */
-  useSocketRevalidate(key, [
-    SocketEvents.GAME_UPDATED,
-    {
-      event: SocketEvents.SECTION_UPDATED,
-      when: (payload) => {
-        const section = (payload as { section?: string } | undefined)?.section;
-        return !section || section === mySection;
-      },
-    },
-  ]);
-
-  /*
-   * The participant list changes when players seat/leave/are evicted (broadcast
-   * as PARTICIPANTS). Revalidate the pair list then (and on reconnect) so this
-   * seat's own pair stays current.
-   */
-  useSocketRevalidate(pairsKey, [SocketEvents.PARTICIPANTS]);
+  // Kept current as the seating changes (`usePairs`).
+  const { data: pairsData } = usePairs(gameId);
 
   const assignment = useMemo<Assignment | null>(() => {
     if (!data?.assignmentId) {

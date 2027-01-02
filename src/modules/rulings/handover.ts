@@ -4,7 +4,7 @@ import { arrivalAnchorOf, type OccupantCandidate } from "./occupants";
 /**
  * The rules of the EBU White Book §2.3.3 / §2.4.7 mid-session handover: a new
  * pair (or a pair that played the seat earlier) takes over a seat from the
- * next board onward. Pure decisions only; `db/games/actions/handover-seat`
+ * next board onward. Pure decisions only; `db/game/actions/handover-seat`
  * reads the seat, calls these, and writes the result.
  */
 

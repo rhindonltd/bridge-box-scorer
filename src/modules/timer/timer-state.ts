@@ -3,19 +3,20 @@
  *
  * - `play` / `move` / `break`: the normal rhythm — play a round, then a short
  *   move changeover (or a scheduled break) into the next round's play.
- * - `awaitingDraw`: a Swiss-only, open-ended pause between rounds. When a Swiss
- *   round's play ends there is no fixed next round to move into — the director
- *   must draw the next round from standings first. The timer stops counting and
- *   sits in this phase until the draw is committed, which starts the next
- *   round's play. It has no duration and is never scheduled to auto-advance.
+ * - `awaitingDraw`: a Swiss-only, open-ended pause between rounds. It is
+ *   entered when a Swiss round's play (or the break after it) ends before the
+ *   director has accepted the next round's draw. The timer stops counting and
+ *   sits in this phase until the draw is accepted, which starts the move into
+ *   the next round. It has no duration and is never scheduled to auto-advance.
  * - `finished`: terminal. `null`: configured but not started.
  */
 type Phase = "move" | "play" | "break" | "awaitingDraw" | "finished" | null;
 
 /**
- * A break scheduled in the gap after a given round. Breaks replace the `move`
- * phase for that gap (they never stack). A break is specified in one of two
- * input modes:
+ * A break scheduled in the gap after a given round. In an ordinary event the
+ * break replaces the `move` phase for that gap (they never stack); in a Swiss
+ * event the move to the new draw's tables follows the break. A break is
+ * specified in one of two input modes:
  *
  * - `duration`: a fixed length in seconds.
  * - `resumeTime`: an absolute wall-clock time (ms since epoch) at which play
@@ -24,7 +25,7 @@ type Phase = "move" | "play" | "break" | "awaitingDraw" | "finished" | null;
  */
 export type BreakConfig =
   | {
-      /** Break replaces the move gap after this round number (1-based). */
+      /** The round (1-based) the break follows. */
       afterRound: number;
       mode: "duration";
       /** Fixed break length in seconds. */
@@ -62,8 +63,9 @@ export type TimerState = {
 
   /**
    * Scheduled breaks, keyed by the round they follow. A break replaces the
-   * move phase for that gap. Optional for backwards compatibility with
-   * previously-persisted timer state.
+   * move phase for that gap, except in a Swiss event, where the move follows
+   * the break. Optional for backwards compatibility with previously-persisted
+   * timer state.
    */
   breaks?: BreakConfig[];
 
@@ -77,14 +79,24 @@ export type TimerState = {
   /**
    * Whether this timer must wait for the director to draw the next round
    * between rounds (Swiss Pairs / Swiss Teams), rather than auto-advancing
-   * through a move/break into the next round's play. When true, the end of a
-   * round's play enters the open-ended {@link Phase} `awaitingDraw` instead,
-   * and committing the next round's draw starts its play. Absent/false for
+   * through a move/break into the next round's play. When true, a round's
+   * play is followed by its break (if any), then the move into the next round
+   * once that round's draw is accepted, or the open-ended {@link Phase}
+   * `awaitingDraw` until it is. The final round's play finishes the timer.
+   * Absent/false for
    * ordinary events with a fixed, fully-known movement. Optional for backwards
    * compatibility with previously-persisted timer state.
    */
   requiresDrawBetweenRounds?: boolean;
-
+  /**
+   * Swiss only: the highest round whose draw the director has accepted. Saved
+   * with the rest of the state (the same write), so a draw accepted during a
+   * break is still known after a restart: when the break ends the timer moves
+   * straight into that round's move countdown instead of waiting. Round 1 is
+   * drawn at the start. Optional; absent means no draw beyond what the timer
+   * is on.
+   */
+  drawnRound?: number;
   isRunning: boolean;
   phaseStartedAt: number | null;
   remainingMs: number | null;

@@ -1,127 +1,51 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Server, Socket } from "socket.io";
-import { createSocketTestServer } from "@/socket/test/socket-test-harness";
-import { waitForEvent } from "@/socket/test/socket-helpers";
+/**
+ * The break problems every `timer:sync` carries, computed from the real
+ * engine's state on the real stack. A director's pause is the broadcast that
+ * carries them here.
+ */
+import { afterEach, describe, expect, it } from "vitest";
 import { SocketEvents } from "@/socket/socket-events";
-
-// Use the REAL engine + game store so validateStateBreaks runs on real state;
-// only the DB, scheduler and auth are mocked.
-vi.mock("@/db/games/actions/update-timer-state", () => ({
-  updateTimerState: vi.fn(),
-}));
-
-vi.mock("@/db/games/queries/find-timer-state", () => ({
-  findTimerState: vi.fn(),
-}));
-
-vi.mock("@/services/timer/scheduler", () => ({
-  scheduleGame: vi.fn(),
-  cancelGameSchedule: vi.fn(),
-}));
-
-vi.mock("@/db/system/queries/find-login-session", () => ({
-  findLoginSession: vi.fn(),
-}));
-
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { findLoginSession } from "@/db/system/queries/find-login-session";
-import { seedLiveTimer } from "./test-support/seed-live-timer";
-import { registerRequestStateHandler } from "./request-state.handler";
-import { registerJoinGameHandler } from "@/socket/handlers/game/join-game/join-game.handler";
-import { emitWithAck } from "@/socket/test/socket-helpers";
+import { startTimerStack, type TimerStack } from "@/socket/test/timer-stack";
 
 describe("timer break-problem broadcast (integration)", () => {
-  let closeServer: () => Promise<void>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(updateTimerState).mockResolvedValue(undefined);
-    vi.mocked(findLoginSession).mockReturnValue({
-      token: "test-token",
-      role: "DIRECTOR",
-      gameId: "game-bp",
-    } as any);
-  });
-
+  let t: TimerStack;
   afterEach(async () => {
-    await closeServer?.();
+    await t.stop();
   });
 
   it("broadcasts an empty breakProblems array for a valid duration break", async () => {
-    let server!: Server;
-    const { client, close } = await createSocketTestServer((io) => {
-      server = io;
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-      });
+    t = await startTimerStack({
+      config: {
+        breaks: [{ afterRound: 1, mode: "duration", durationSeconds: 600 }],
+      },
     });
-    closeServer = close;
+    const sync = t.nextSync(t.director);
 
-    await new Promise<void>((resolve) => {
-      client.emit(SocketEvents.JOIN_GAME, { gameId: "game-bp" }, () =>
-        resolve(),
-      );
-    });
-    await emitWithAck(client, SocketEvents.REQUEST_STATE_TIMER, {
-      gameId: "game-bp",
-      section: "A",
-    });
+    await t.command(SocketEvents.PAUSE_TIMER);
 
-    const syncPromise = waitForEvent(client, "timer:sync");
-
-    await seedLiveTimer(server, {
-      gameId: "game-bp",
-      section: "A",
-      boardsPerRound: 3,
-      totalRounds: 3,
-      playDuration: 420,
-      moveDuration: 60,
-      breaks: [{ afterRound: 1, mode: "duration", durationSeconds: 600 }],
-    });
-
-    const payload = (await syncPromise) as { breakProblems?: unknown[] };
+    const payload = (await sync) as { breakProblems?: unknown[] };
     expect(payload.breakProblems).toEqual([]);
   });
 
   it("broadcasts a breakProblem when a resume-time break resumes before play can finish", async () => {
-    let server!: Server;
-    const { client, close } = await createSocketTestServer((io) => {
-      server = io;
-      io.on("connection", (socket: Socket) => {
-        registerJoinGameHandler(socket, io);
-        registerRequestStateHandler(socket, io);
-      });
-    });
-    closeServer = close;
-
-    await new Promise<void>((resolve) => {
-      client.emit(SocketEvents.JOIN_GAME, { gameId: "game-bp" }, () =>
-        resolve(),
-      );
-    });
-    await emitWithAck(client, SocketEvents.REQUEST_STATE_TIMER, {
-      gameId: "game-bp",
-      section: "A",
-    });
-
-    const syncPromise = waitForEvent(client, "timer:sync");
-
     // Round 1 play is 420s, but the break after round 1 is set to resume only
-    // 10s from now — impossible, so it must be flagged.
-    await seedLiveTimer(server, {
-      gameId: "game-bp",
-      section: "A",
-      boardsPerRound: 3,
-      totalRounds: 3,
-      playDuration: 420,
-      moveDuration: 60,
-      breaks: [
-        { afterRound: 1, mode: "resumeTime", resumeAtMs: Date.now() + 10_000 },
-      ],
+    // 10s from now: impossible, so it must be flagged.
+    t = await startTimerStack({
+      config: {
+        breaks: [
+          {
+            afterRound: 1,
+            mode: "resumeTime",
+            resumeAtMs: Date.now() + 10_000,
+          },
+        ],
+      },
     });
+    const sync = t.nextSync(t.director);
 
-    const payload = (await syncPromise) as {
+    await t.command(SocketEvents.PAUSE_TIMER);
+
+    const payload = (await sync) as {
       breakProblems?: Array<{ afterRound: number; overrunMs: number }>;
     };
     expect(payload.breakProblems).toHaveLength(1);

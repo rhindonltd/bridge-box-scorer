@@ -1,6 +1,6 @@
 import type { Server } from "socket.io";
 import { randomUUID } from "node:crypto";
-import { getIO } from "@/socket/websocket";
+import { getIO } from "@/socket/io";
 import { DirectorRooms } from "@/socket/rooms";
 import { SocketEvents } from "@/socket/socket-events";
 import type { DirectorAlert, NewDirectorAlert } from "@/model/director-alert";

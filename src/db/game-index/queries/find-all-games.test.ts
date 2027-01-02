@@ -13,7 +13,7 @@ vi.mock("@/db/game-index", () => ({
 }));
 
 const mockStarted = vi.fn();
-vi.mock("@/db/games/queries/is-game-started", () => ({
+vi.mock("@/db/game/queries/is-game-started", () => ({
   isGameStarted: (id: string) => mockStarted(id),
 }));
 

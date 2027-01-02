@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Who may send each Socket.IO event, checked against the real handlers and
  * real SQLite databases (system + one game with a seated pair), with nothing
@@ -51,17 +50,9 @@ const ACCESS: Record<string, Access> = {
   "timer:start": "director",
   "timer:previous": "director",
   "timer:adjustTime": "director",
-  // Read-only snapshots shown on public screens (timer, leaderboard, ...).
+  // The timer, the one screen state still read over the socket.
   "timer:requestState": "public",
   "timer:leave": "public",
-  "leaderboard:requestState": "public",
-  "leaderboard:leave": "public",
-  "traveller:requestState": "public",
-  "traveller:leave": "public",
-  "roundResults:requestState": "public",
-  "roundResults:leave": "public",
-  "scorecard:requestState": "public",
-  "scorecard:leave": "public",
   "traveller:overrideResult": "director",
   "traveller:cancelBoard": "director",
   "traveller:setSeatsSwapped": "director",
@@ -74,7 +65,6 @@ const ACCESS: Record<string, Access> = {
   "deal:importBulk": "director",
   "swiss:previewNextRound": "director",
   "swiss:drawNextRound": "director",
-  "swiss:requestDrawStatus": "director",
   "swissTeams:previewNextRound": "director",
   "swissTeams:drawNextRound": "director",
   // Sends alerts only for the tokens in it that are valid (it skips the rest).
@@ -177,15 +167,17 @@ beforeAll(async () => {
   const groups = await Promise.all([
     import("@/socket/handlers/game/game.handlers"),
     import("@/socket/handlers/timer/timer.handlers"),
-    import("@/socket/handlers/results/results.handlers"),
+    import("@/socket/handlers/rulings/rulings.handlers"),
     import("@/socket/handlers/swiss/swiss.handlers"),
     import("@/socket/handlers/director/director.handlers"),
+    import("@/socket/handlers/deals/deals.handlers"),
   ]);
   groups[0].registerGameHandlers(stub.socket as never, io as never);
   groups[1].registerTimerHandlers(stub.socket as never, io as never);
-  groups[2].registerResultsHandlers(stub.socket as never, io as never);
+  groups[2].registerRulingHandlers(stub.socket as never, io as never);
   groups[3].registerSwissHandlers(stub.socket as never, io as never);
   groups[4].registerDirectorHandlers(stub.socket as never, io as never);
+  groups[5].registerDealHandlers(stub.socket as never, io as never);
 });
 
 afterAll(() => cleanUp());

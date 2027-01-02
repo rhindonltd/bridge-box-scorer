@@ -1,10 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { roundsToMeetEveryTeam } from "@/model/selected-movement";
 import type { Tables } from "@/model/movement";
-import {
-  americanWhistTeamsRounds,
-  generateAmericanWhistTeams,
-  isAmericanWhistTeamCount,
-} from "./american-whist-teams";
+import { generateAmericanWhistTeams } from "./american-whist-teams";
 
 /** Each table's rounds as [home, visitor, board set] triples. */
 function triples(tables: Tables, boardsPerRound: number): number[][] {
@@ -64,7 +61,7 @@ describe("generateAmericanWhistTeams", () => {
         expect(setOf.get(`${a}-${b}`)).toBe(setOf.get(`${b}-${a}`));
       }
     }
-    expect(rooms).toHaveLength(teams * americanWhistTeamsRounds(teams));
+    expect(rooms).toHaveLength(teams * roundsToMeetEveryTeam(teams));
   });
 
   it("uses one copy of each board set: one table per set each round", () => {
@@ -83,8 +80,6 @@ describe("generateAmericanWhistTeams", () => {
     expect(() =>
       generateAmericanWhistTeams({ teams: 1, boardsPerRound: 2 }),
     ).toThrow(/odd number of teams/);
-    expect(isAmericanWhistTeamCount(3)).toBe(true);
-    expect(isAmericanWhistTeamCount(2.5)).toBe(false);
   });
 
   it("needs a positive whole number of boards per round", () => {

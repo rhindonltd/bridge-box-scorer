@@ -4,12 +4,12 @@ import { SocketEvents } from "@/socket/socket-events";
 vi.mock("@/services/security/validate-player-token", () => ({
   validatePlayerToken: vi.fn(),
 }));
-vi.mock("@/db/games/queries/find-participant-secret", () => ({
+vi.mock("@/db/game/queries/find-participant-secret", () => ({
   findSeatDeviceInfo: vi.fn(),
 }));
 
 import { validatePlayerToken } from "@/services/security/validate-player-token";
-import { findSeatDeviceInfo } from "@/db/games/queries/find-participant-secret";
+import { findSeatDeviceInfo } from "@/db/game/queries/find-participant-secret";
 import { registerWatchSeatHandler } from "./watch-seat.handler";
 
 function makeSocket() {

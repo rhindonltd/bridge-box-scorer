@@ -1,6 +1,11 @@
 import { BridgeTimerEngine, TimerState } from "@/modules/timer";
 import { SectionLetter } from "@/model/participants";
 import { logger } from "@/lib/log";
+import { reconcileDrawnRound } from "@/services/timer/reconcile-drawn-round";
+import {
+  isCurrentEngine,
+  reloadSavedEngine,
+} from "@/services/timer/engine-store";
 
 type SchedulerDeps = {
   updateTimerState: (
@@ -28,7 +33,7 @@ type ScheduledGame = {
  * (`promoteTimerAtGameStart`) schedules from the Next.js route bundle while the
  * live controls (start/pause/next/…) run in the custom-server bundle, and both
  * must operate on the same set of timeouts. A module-local map would live once
- * per bundle. (Same rationale as the engine store in `@/services/timer/game-store` and
+ * per bundle. (Same rationale as the engine store in `@/services/timer/engine-store` and
  * the Socket.IO server in `@/socket/websocket`.)
  */
 const SCHEDULED_KEY = "__bridgeBoxScheduledGames" as const;
@@ -96,12 +101,27 @@ export function scheduleGame(
     // rejecting on a transient DB error) would otherwise be an unhandled
     // rejection — historically a process-crash risk. Catch it, log with
     // context, and clear this section's schedule rather than rescheduling into
-    // a broken state; other sections keep running.
+    // a broken state; other sections keep running. The saved state is the
+    // authority: the engine moved on in memory but that was not saved, so the
+    // section is read back from the database and devices are told what is
+    // saved. It is not re-armed (a failing database would retry every
+    // second): the clock shows 0:00 and the director moves it on.
     try {
+      // A Swiss phase change depends on the rounds drawn: a draw accepted
+      // during this phase whose record in the timer was not saved still
+      // counts (the section's boards are the authority).
+      await reconcileDrawnRound(gameId, section, engine);
+      // The section's timer was cleared or replaced since this was armed:
+      // the engine is detached, so it must not write or announce anything.
+      if (!isCurrentEngine(gameId, section, engine)) {
+        cancelGameSchedule(gameId, section);
+        return;
+      }
       engine.nextPhase();
-
       await deps.updateTimerState(gameId, section, engine.getState());
-
+      // Cleared while the state was being saved: the clear deleted what was
+      // written, so stop here rather than announce or re-arm it.
+      if (!isCurrentEngine(gameId, section, engine)) return;
       deps.broadcast(gameId, section, engine.getState());
 
       /**
@@ -116,6 +136,15 @@ export function scheduleGame(
         "Timer transition failed; clearing its schedule",
       );
       cancelGameSchedule(gameId, section);
+      try {
+        const saved = await reloadSavedEngine(gameId, section, engine);
+        if (saved) deps.broadcast(gameId, section, saved.getState());
+      } catch (restoreErr) {
+        logger.error(
+          { err: restoreErr, gameId, section },
+          "Failed to restore the saved timer after a failed transition",
+        );
+      }
     }
   }, delay);
 

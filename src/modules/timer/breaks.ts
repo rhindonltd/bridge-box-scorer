@@ -77,7 +77,8 @@ export function projectPlayEndByRound(
 
   const playMs = state.playDuration * 1000;
   const moveMs = state.moveDuration * 1000;
-
+  // In a Swiss event the move to the new draw's tables follows a break.
+  const moveAfterBreakMs = state.requiresDrawBetweenRounds ? moveMs : 0;
   function remainingCurrentPhaseMs(): number {
     if (!state.isRunning) {
       if (state.phase === "break") {
@@ -104,23 +105,23 @@ export function projectPlayEndByRound(
       const gap = gapPhaseAfterRound(state, round);
       cursor +=
         gap.kind === "break"
-          ? resolveBreakDurationMs(gap.config, cursor)
+          ? resolveBreakDurationMs(gap.config, cursor) + moveAfterBreakMs
           : moveMs;
       cursor += playMs;
       result.set(round + 1, cursor);
     }
     return result;
   }
-
   // move or break: the current gap precedes the play for state.round.
   cursor += remainingCurrentPhaseMs();
+  if (state.phase === "break") cursor += moveAfterBreakMs;
   cursor += playMs;
   result.set(state.round, cursor);
   for (let round = state.round; round < state.totalRounds; round++) {
     const gap = gapPhaseAfterRound(state, round);
     cursor +=
       gap.kind === "break"
-        ? resolveBreakDurationMs(gap.config, cursor)
+        ? resolveBreakDurationMs(gap.config, cursor) + moveAfterBreakMs
         : moveMs;
     cursor += playMs;
     result.set(round + 1, cursor);
@@ -205,8 +206,10 @@ export function computePlayEndByRound(params: {
   playMs: number;
   moveMs: number;
   breaks: BreakConfig[];
+  /** Swiss: the move to the new draw's tables follows each break. */
+  moveAfterBreak?: boolean;
 }): Map<number, number> {
-  const { start, totalRounds, playMs, moveMs, breaks } = params;
+  const { start, totalRounds, playMs, moveMs, breaks, moveAfterBreak } = params;
   const map = new Map<number, number>();
   let cursor = start;
   for (let round = 1; round <= totalRounds; round++) {
@@ -219,6 +222,7 @@ export function computePlayEndByRound(params: {
           brk.mode === "duration"
             ? brk.durationSeconds * 1000
             : Math.max(0, brk.resumeAtMs - cursor);
+        if (moveAfterBreak) cursor += moveMs;
       } else {
         cursor += moveMs;
       }

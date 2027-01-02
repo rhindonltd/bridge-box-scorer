@@ -11,6 +11,11 @@ import { directorFetcher, unwrapFetcher } from "@/lib/client/fetcher";
 import { useSections } from "@/hooks/use-sections";
 import { saveSectionMovement } from "@/lib/client/sections";
 import {
+  toggleStationaryPair,
+  type SwissMovementSpec,
+} from "@/model/selected-movement";
+import { swissPairIdFromParticipant } from "@/modules/swiss";
+import {
   setAbsenceTreatment,
   setSubstitutionOptions,
   withdrawPairAsDirector,
@@ -19,12 +24,11 @@ import {
   setParticipantStanding,
   type StandingChange,
 } from "@/lib/client/standings";
-import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
+import { ChangeDeviceView } from "@/components/game/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
-import { useSocketRevalidate } from "@/hooks/use-socket-revalidate";
-import { SocketEvents } from "@/socket/socket-events";
+import { useLiveGameData } from "@/hooks/use-live-game-data";
 import { FullScreenSpinner } from "@/components/common/Spinner";
-import type { RosterEntry } from "@/db/games/queries/find-game-roster";
+import type { RosterEntry } from "@/db/game/queries/find-game-roster";
 import type { BridgeGame } from "@/db/game-index/schema";
 import type { AbsenceTreatment } from "@/model/absence";
 
@@ -35,6 +39,7 @@ import type { AbsenceTreatment } from "@/model/absence";
  * main-pair choices for a substituted seat. Each action re-reads the roster so
  * the list reflects the change.
  */
+const ROSTER_TOPICS = ["participants"] as const;
 export function PairsRoster({ gameId }: { gameId: string }) {
   // Pop back to the menu rather than pushing it again: a push would add a
   // second menu entry, and the browser back button would then loop between the
@@ -42,20 +47,19 @@ export function PairsRoster({ gameId }: { gameId: string }) {
   const { onBack } = useBackNavigation(`/game/${gameId}/manage`);
   const rosterKey = swrKeys.roster(gameId);
 
+  // Other devices change the roster too (a withdrawal from a player's phone, a
+  // late pair seating, a handover or reinstatement claimed elsewhere), so it
+  // is read again whenever the seating changes and on reconnect.
   const {
     data: roster,
     isLoading,
     mutate,
-  } = useSWR<RosterEntry[]>(
+  } = useLiveGameData<RosterEntry[]>(
+    gameId,
     rosterKey,
     unwrapFetcher<RosterEntry[]>("roster", directorFetcher(gameId)),
+    { topics: ROSTER_TOPICS },
   );
-
-  // The roster is an HTTP resource, but other devices change it: a withdrawal
-  // from a player's phone, a late pair seating, or a handover / reinstate
-  // claimed on another device all push PARTICIPANTS. Re-read on those (and on
-  // reconnect) so the director's screen never shows a stale status.
-  useSocketRevalidate(rosterKey, [SocketEvents.PARTICIPANTS]);
 
   // The game row primes the pairs/teams gate on the substitution NGS warning.
   const { data: game } = useSWR<BridgeGame>(
@@ -85,31 +89,34 @@ export function PairsRoster({ gameId }: { gameId: string }) {
   }
 
   // A Swiss pair's stable id is the number in its movement id ("A5" → 5).
-  function swissPairId(entry: RosterEntry): number | null {
-    const digits = entry.anchorId?.match(/\d+$/)?.[0];
-    return digits ? Number(digits) : null;
+  function swissPairId(
+    entry: RosterEntry,
+    spec: SwissMovementSpec,
+  ): number | null {
+    return entry.anchorId
+      ? swissPairIdFromParticipant(entry.anchorId, spec.tables)
+      : null;
   }
-
   const stationary: StationaryControl | undefined = isSwiss
     ? {
         isStationary(entry) {
           const found = swissSpecFor(entry);
-          const id = swissPairId(entry);
+          const id = found && swissPairId(entry, found.spec);
           if (!found || id == null) return null;
           return (found.spec.stationaryPairs ?? []).includes(id);
         },
         async toggle(entry) {
           const found = swissSpecFor(entry);
-          const id = swissPairId(entry);
+          const id = found && swissPairId(entry, found.spec);
           if (!found || id == null) return;
-          const current = new Set(found.spec.stationaryPairs ?? []);
-          if (current.has(id)) current.delete(id);
-          else current.add(id);
           await saveSectionMovement(gameId, found.section, {
             source: "SWISS",
             swiss: {
               ...found.spec,
-              stationaryPairs: Array.from(current).sort((a, b) => a - b),
+              stationaryPairs: toggleStationaryPair(
+                found.spec.stationaryPairs,
+                id,
+              ),
             },
           });
           await globalMutate(swrKeys.sections(gameId));

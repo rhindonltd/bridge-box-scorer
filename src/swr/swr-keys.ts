@@ -13,6 +13,7 @@ export const swrKeys = {
 
   startCheck: (gameId: string) => `/api/games/${gameId}/start-check`,
   finaliseCheck: (gameId: string) => `/api/games/${gameId}/finalise-check`,
+  swissDrawStatus: (gameId: string) => `/api/games/${gameId}/swiss-draw-status`,
 
   sections: (gameId: string) => `/api/games/${gameId}/sections`,
 
@@ -25,6 +26,27 @@ export const swrKeys = {
     `/api/games/${gameId}/play-state/${seat}`,
 
   boards: (gameId: string) => `/api/games/${gameId}/boards`,
+  /**
+   * A board's hands. A pair names its seat, which the server checks against the
+   * pair's token; the director passes none.
+   */
+  boardDeal: (gameId: string, boardNumber: number, seat: string | null) =>
+    `/api/games/${gameId}/boards/${boardNumber}/deal${seatQuery(seat, "?")}`,
+  /** The standings (public: the Room Display shows them). */
+  leaderboard: (gameId: string) => `/api/games/${gameId}/leaderboard`,
+  /** One board's traveller, for the director or a seated pair (`seat`). */
+  traveller: (gameId: string, boardNumber: number, seat: string | null) =>
+    `/api/games/${gameId}/boards/${boardNumber}/traveller${seatQuery(seat, "?")}`,
+  /** A pair's own scorecard (sent with that seat's token). */
+  scorecard: (gameId: string, seat: string) =>
+    `/api/games/${gameId}/scorecard/${encodeURIComponent(seat)}`,
+  /** Several boards' traveller lines at once, for the team results summary. */
+  roundResults: (
+    gameId: string,
+    boardNumbers: readonly number[],
+    seat: string | null,
+  ) =>
+    `/api/games/${gameId}/round-results?boards=${boardNumbers.join(",")}${seatQuery(seat, "&")}`,
 
   resultsSummary: (gameId: string) => `/api/games/${gameId}/results-summary`,
 
@@ -76,4 +98,9 @@ export function storedMovementDetailKey(
     return swrKeys.teamsMovementDetail(selected.specId);
   }
   return null;
+}
+
+/** `?seat=A1NS` (or `&seat=…`), or nothing when there is no seat. */
+function seatQuery(seat: string | null, join: "?" | "&"): string {
+  return seat ? `${join}seat=${encodeURIComponent(seat)}` : "";
 }

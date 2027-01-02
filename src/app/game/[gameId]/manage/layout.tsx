@@ -1,5 +1,5 @@
-import { DirectorGuard } from "@/app/game/[gameId]/manage/DirectorGuard";
-import { NotFinalisedGuard } from "@/app/game/[gameId]/manage/StateGuards";
+import { DirectorGuard } from "@/app/game/[gameId]/DirectorGuard";
+import { NotFinalisedGuard } from "@/app/game/[gameId]/StateGuards";
 import { SwissDrawPrompt } from "@/app/game/[gameId]/manage/SwissDrawPrompt";
 
 export default async function GameLayout({

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { Spinner } from "@/components/common/Spinner";
-import { BoardResult } from "@/components/traveller/BoardResult";
-import { LeadCard } from "@/components/common/LeadCard";
+import { BoardResult } from "@/components/results/BoardResult";
+import { LeadCard } from "@/app/game/[gameId]/play/[initialSeat]/LeadCard";
 import type { BoardOutcome } from "@/model/score";
 
 interface Props {

@@ -14,9 +14,8 @@ import {
 vi.unmock("@/hooks/use-back-navigation");
 const mockMutate = vi.fn();
 let rosterState: { data: unknown; isLoading: boolean };
-vi.mock("swr", () => ({
-  default: () => ({ ...rosterState, mutate: mockMutate }),
-}));
+const live = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-live-game-data", () => ({ useLiveGameData: live }));
 let sectionsData: unknown[] = [];
 vi.mock("@/hooks/use-sections", () => ({
   useSections: () => ({ sections: sectionsData }),
@@ -32,11 +31,8 @@ vi.mock("@/lib/client/fetcher", () => ({
 vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { teamsRoster: (id: string) => `teams-roster:${id}` },
 }));
-const mockRevalidate = vi.fn();
-vi.mock("@/hooks/use-socket-revalidate", () => ({
-  useSocketRevalidate: (...a: unknown[]) => mockRevalidate(...a),
-}));
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: (p: { seat: string; byDirector?: boolean }) => (
     <div data-testid={`cdv-${p.seat}`}>{String(!!p.byDirector)}</div>
   ),
@@ -63,6 +59,7 @@ describe("TeamsRoster", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     rosterState = { data: [{ teamId: "A1NS" }], isLoading: false };
+    live.mockImplementation(() => ({ ...rosterState, mutate: mockMutate }));
     sectionsData = [];
     mockMutate.mockResolvedValue(undefined);
     mockSetStanding.mockResolvedValue(undefined);
@@ -83,11 +80,13 @@ describe("TeamsRoster", () => {
     render(<TeamsRoster gameId="g1" />);
     expect(screen.getByTestId("roster").textContent).toBe("0");
   });
-  it("re-reads the roster on participant changes", () => {
+  it("reads the roster again whenever the seating changes", () => {
     render(<TeamsRoster gameId="g1" />);
-    expect(mockRevalidate).toHaveBeenCalledWith(
+    expect(live).toHaveBeenCalledWith(
+      "g1",
       "teams-roster:g1",
-      expect.any(Array),
+      expect.any(Function),
+      { topics: ["participants"] },
     );
   });
   it("backs out by popping history", () => {

@@ -1,33 +1,47 @@
-// @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createDbHarness, type DbHarness } from "@/db/test/db-int-harness";
+import { indexGame } from "@/db/test/index-game";
+import { seedFixtureMatch, withFixtureMatchId } from "@/mocks/fixtures/db-rows";
 import type { TimerState } from "@/modules/timer";
-
-// The game index is not under test: list the harness's game as started.
-vi.mock("@/db/game-index/queries/find-all-games", () => ({
-  findAllGames: vi.fn(),
-}));
-// The scheduler uses real timers; stub it so no timeout is left pending.
-vi.mock("@/services/timer/scheduler", () => ({ scheduleGame: vi.fn() }));
-
+// The real scheduler, watched: the test sees which section it re-arms.
+vi.mock("@/services/timer/scheduler", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/services/timer/scheduler")>();
+  return { ...real, scheduleGame: vi.fn(real.scheduleGame) };
+});
 /**
- * The restart path against a real per-game database: timers saved as running
- * are read back, and each is either re-armed or paused and saved.
+ * The restart path against real databases: the games listed in the game
+ * index are read, timers saved as running are read back, and each is either
+ * re-armed or paused and saved.
  */
 describe("resumeTimersAtStartup (real games db)", () => {
   let harness: DbHarness;
   beforeEach(async () => {
     harness = createDbHarness("games");
     await harness.setup();
-    const { findAllGames } =
-      await import("@/db/game-index/queries/find-all-games");
-    vi.mocked(findAllGames).mockResolvedValue([
-      { gameId: harness.gameId },
-    ] as never);
+    // Listed in the game index, and started: its boards are written.
+    await indexGame(harness.gameId);
+    const { requireGameDb } = await import("@/db/game");
+    const { createBoard } = await import("@/db/test/create-board");
+    seedFixtureMatch(requireGameDb(harness.gameId));
+    await createBoard(
+      harness.gameId,
+      withFixtureMatchId({
+        section: "A",
+        roundNumber: 1,
+        tableNumber: 1,
+        boardNumber: 1,
+        ns: "A1NS",
+        ew: "A1EW",
+      }),
+    );
   });
   afterEach(async () => {
+    // Drop the phase change the restart re-armed for section A.
+    const { cancelGameSchedule } = await import("@/services/timer/scheduler");
+    cancelGameSchedule(harness.gameId, "A");
     // The engine store lives on globalThis: drop this game's engines.
-    const { clearEngine } = await import("@/services/timer/game-store");
+    const { clearEngine } = await import("@/services/timer/engine-store");
     clearEngine(harness.gameId, "A");
     clearEngine(harness.gameId, "B");
     harness.teardown();
@@ -52,9 +66,9 @@ describe("resumeTimersAtStartup (real games db)", () => {
 
   it("re-arms a section with time left and pauses one that ran out", async () => {
     const { updateTimerState } =
-      await import("@/db/games/actions/update-timer-state");
+      await import("@/db/game/actions/update-timer-state");
     const { findTimerState } =
-      await import("@/db/games/queries/find-timer-state");
+      await import("@/db/game/queries/find-timer-state");
     const { scheduleGame } = await import("@/services/timer/scheduler");
     const { resumeTimersAtStartup } =
       await import("@/services/timer/resume-timers");

@@ -40,15 +40,12 @@ describe("registerJoinGameHandler (unit)", () => {
     });
   });
 
-  it("joins the section room when a section is supplied", async () => {
+  it("joins only the game's room, even when an older client names a section", async () => {
     registerJoinGameHandler(socket as any, io);
-
     const handler = socket.on.mock.calls[0][1];
-
     await handler({ gameId: "game-1", section: "A" }, vi.fn());
-
+    expect(socket.join).toHaveBeenCalledTimes(1);
     expect(socket.join).toHaveBeenCalledWith(Rooms.game("game-1"));
-    expect(socket.join).toHaveBeenCalledWith(Rooms.section("game-1", "A"));
   });
 
   it("rejects an invalid payload", async () => {

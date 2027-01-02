@@ -1,4 +1,4 @@
-import type { Player } from "@/db/games/tables/players";
+import type { Player } from "@/db/game/tables/players";
 import React from "react";
 
 interface Props {

@@ -4,12 +4,14 @@ vi.mock("@/db/game-index/queries/is-game-finalised", () => ({
   isGameFinalised: vi.fn().mockResolvedValue(false),
 }));
 
-vi.mock("@/services/timer/game-store", () => ({
+vi.mock("@/services/timer/engine-store", () => ({
   getEngine: vi.fn(),
   createEngine: vi.fn(),
+  // The engine a command loads is still the live one.
+  isCurrentEngine: vi.fn(() => true),
 }));
 
-vi.mock("@/db/games/actions/update-timer-state", () => ({
+vi.mock("@/db/game/actions/update-timer-state", () => ({
   updateTimerState: vi.fn(),
 }));
 
@@ -21,8 +23,8 @@ vi.mock("@/db/system/queries/find-login-session", () => ({
   findLoginSession: vi.fn(),
 }));
 
-import { getEngine } from "@/services/timer/game-store";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
+import { getEngine } from "@/services/timer/engine-store";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
 import { scheduleGame } from "@/services/timer/scheduler";
 import { findLoginSession } from "@/db/system/queries/find-login-session";
 import { registerStartTimerHandler } from "./start-timer.handler";

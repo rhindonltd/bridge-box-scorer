@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/socket/websocket", () => ({ getIO: vi.fn(() => null) }));
+vi.mock("@/socket/io", () => ({ getIO: vi.fn(() => null) }));
 
 import type { NewDirectorAlert } from "@/model/director-alert";
 import {

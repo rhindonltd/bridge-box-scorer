@@ -5,9 +5,6 @@ import { SocketEvents } from "@/socket/socket-events";
 import { Rooms } from "@/socket/rooms";
 import { assertPlayer } from "@/socket/middleware/participant-auth";
 import { assertDirector } from "@/socket/middleware/director-auth";
-import { broadcastParticipants } from "@/socket/broadcast/participant-broadcast";
-import { broadcastLeaderboardChanged } from "@/socket/handlers/results/broadcast-results";
-import { findGameById } from "@/db/game-index/queries/find-game-by-id";
 import { createSeatTransferCode } from "@/db/system/actions/create-seat-transfer-code";
 import {
   validateAndClaimSeatTransferCode,
@@ -24,6 +21,7 @@ import {
   recordSuccess,
   tooManyAttemptsMessage,
 } from "@/lib/security/sign-in-attempts";
+import { notifyGameChanged } from "@/socket/broadcast/game-changed";
 
 const createSchema = z.object({
   gameId: z.string().min(1),
@@ -202,17 +200,11 @@ export function registerSeatTransferHandlers(socket: Socket, io: Server) {
       // refresh the director-driven routes send so every device, the Pairs
       // screen and the live leaderboard catch up without a reload.
       if (result.rosterChanged) {
-        io.to(Rooms.game(result.gameId)).emit(SocketEvents.SCHEDULE_CHANGED, {
-          gameId: result.gameId,
-        });
-        const game = await findGameById(result.gameId);
-        if (game) {
-          io.to(Rooms.game(result.gameId)).emit(SocketEvents.GAME_UPDATED, {
-            game,
-          });
-        }
-        await broadcastParticipants(result.gameId, io);
-        await broadcastLeaderboardChanged(io, result.gameId);
+        notifyGameChanged(
+          result.gameId,
+          ["schedule", "participants", "results"],
+          io,
+        );
       }
     },
   });

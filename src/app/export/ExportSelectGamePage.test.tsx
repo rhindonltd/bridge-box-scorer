@@ -3,18 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import type { BridgeGame } from "@/db/game-index/schema";
 
 let currentData: BridgeGame[] | undefined = [];
-let currentLoading = false;
-const mockMutate = vi.hoisted(() => vi.fn());
-vi.mock("swr", () => ({
-  default: () => ({ data: currentData, isLoading: currentLoading }),
-  useSWRConfig: () => ({ mutate: mockMutate }),
-}));
-vi.mock("@/lib/client/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
+const lobby = vi.hoisted(() => vi.fn());
+vi.mock("@/components/lobby/use-lobby-games", () => ({ useLobbyGames: lobby }));
 
-const socket = { on: vi.fn(), off: vi.fn() };
-vi.mock("@/lib/client/socket", () => ({ getSocket: () => socket }));
-
-vi.mock("@/components/common/SelectGame", () => ({
+vi.mock("@/components/lobby/SelectGame", () => ({
   SelectGame: ({
     headerTitle,
     games,
@@ -44,7 +36,10 @@ describe("ExportSelectGamePage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentData = [];
-    currentLoading = false;
+    lobby.mockImplementation(() => ({
+      games: currentData ?? [],
+      isLoading: false,
+    }));
   });
 
   it("lists the finalised games under the Export Game title", () => {
@@ -74,19 +69,8 @@ describe("ExportSelectGamePage", () => {
     expect(onGameSelected).toHaveBeenCalledWith("g1");
   });
 
-  it("refreshes on reconnect and list changes, and unsubscribes on unmount", () => {
-    const { unmount } = render(
-      <ExportSelectGamePage onGameSelected={vi.fn()} />,
-    );
-    const events = socket.on.mock.calls.map((c) => c[0]);
-    expect(events).toEqual(
-      expect.arrayContaining(["connect", "joinable-games"]),
-    );
-    const handlers = socket.on.mock.calls.map((c) => c[1] as () => void);
-    handlers.forEach((h) => h());
-    expect(mockMutate).toHaveBeenCalledTimes(2);
-    expect(mockMutate).toHaveBeenCalledWith("/api/games/finalised");
-    unmount();
-    expect(socket.off).toHaveBeenCalledTimes(2);
+  it("reads the finalised games, kept current by the lobby hook", () => {
+    render(<ExportSelectGamePage onGameSelected={vi.fn()} />);
+    expect(lobby).toHaveBeenCalledWith("/api/games/finalised");
   });
 });

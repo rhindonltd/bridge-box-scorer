@@ -1,13 +1,13 @@
 import "server-only";
 
-import { requireGameDb } from "@/db/games";
-import { seatOccupancy } from "@/db/games/tables/seat-occupancy";
+import { requireGameDb } from "@/db/game";
+import { seatOccupancy } from "@/db/game/tables/seat-occupancy";
 import { PairSeat } from "@/model/participants";
 
 /**
  * Seat a pair by writing a whole-seat `seat_occupancy` row (`boards = null` —
  * covers every board the seat plays). A thin insert helper for tests; the production seating path is {@link
- * import("@/db/games/actions/create-pair-with-players").createPairWithPlayers}, which also
+ * import("@/db/game/actions/create-pair-with-players").createPairWithPlayers}, which also
  * creates the player rows in one transaction.
  */
 export async function createParticipant(

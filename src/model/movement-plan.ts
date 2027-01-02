@@ -3,7 +3,7 @@ import type { MatchKind } from "@/model/game-types";
 /**
  * A movement planned out table by table and round by round: what the movement
  * catalog and the Swiss draw produce, and what the core writes into a game's
- * database (`services/materialize-movement.ts`).
+ * database (`services/setup/materialize-movement.ts`).
  */
 
 /**

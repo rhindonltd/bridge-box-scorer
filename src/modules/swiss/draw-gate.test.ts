@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { BoardStatuses } from "@/model/game-types";
 import {
   isSwissRoundFinal,
   nextSwissDrawRound,
@@ -68,6 +69,31 @@ describe("isSwissRoundFinal", () => {
     ).toBe(false);
   });
 
+  it("decides every status for a single-board pairs round", () => {
+    const final = BoardStatuses.filter((s) =>
+      isSwissRoundFinal([board(s)], PAIRS_ROUND_COMPLETION),
+    );
+    expect(final).toEqual([
+      "CONFIRMED",
+      "OVERRIDDEN",
+      "CANCELLED",
+      "REMOVED_TEAMS",
+      "ABSENT",
+    ]);
+  });
+  it("decides every status for a single-board teams round", () => {
+    const final = BoardStatuses.filter((s) =>
+      isSwissRoundFinal([board(s)], TEAMS_ROUND_COMPLETION),
+    );
+    expect(final).toEqual([
+      "CONFIRMED",
+      "OVERRIDDEN",
+      "CANCELLED",
+      "REMOVED_TEAMS",
+      "SIT_OUT",
+      "ABSENT",
+    ]);
+  });
   it("is never complete for an empty round", () => {
     expect(isSwissRoundFinal([], TEAMS_ROUND_COMPLETION)).toBe(false);
   });

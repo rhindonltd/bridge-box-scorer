@@ -1,11 +1,14 @@
 import "server-only";
 import { findAllGames } from "@/db/game-index/queries/find-all-games";
-import { findAllTimerStates } from "@/db/games/queries/find-timer-state";
-import { updateTimerState } from "@/db/games/actions/update-timer-state";
-import { getEngine } from "@/services/timer/game-store";
+import { findAllTimerStates } from "@/db/game/queries/find-timer-state";
+import { updateTimerState } from "@/db/game/actions/update-timer-state";
+import { saveTimer } from "@/services/timer/save-timer";
+import { reconcileDrawnRound } from "@/services/timer/reconcile-drawn-round";
+import { getEngine } from "@/services/timer/engine-store";
 import { scheduleGame } from "@/services/timer/scheduler";
 import type { TimerBroadcast } from "@/services/timer/promote-timer";
 import type { TimerState } from "@/modules/timer";
+import type { SectionLetter } from "@/model/participants";
 import { logger } from "@/lib/log";
 
 /**
@@ -40,6 +43,26 @@ function wasCountingDown(state: TimerState): boolean {
  * Best-effort: a failure is logged and the next section is tried, so one bad
  * timer never stops the server starting or the other timers resuming.
  */
+/**
+ * A Swiss timer is brought up to date with the draws made before it resumes:
+ * a draw whose record in the timer was not saved still counts. Returns the
+ * state to resume from (saved and pushed when it changed).
+ */
+async function reconcileSwissTimer(
+  gameId: string,
+  section: SectionLetter,
+  state: TimerState,
+  broadcast: TimerBroadcast,
+): Promise<TimerState> {
+  if (!state.requiresDrawBetweenRounds) return state;
+  const engine = (await getEngine(gameId, section))!;
+  if ((await reconcileDrawnRound(gameId, section, engine)) === "unchanged") {
+    return state;
+  }
+  await saveTimer(gameId, section, engine, broadcast);
+  broadcast(gameId, section, engine.getState());
+  return engine.getState();
+}
 export async function resumeTimersAtStartup(
   broadcast: TimerBroadcast,
 ): Promise<void> {
@@ -59,8 +82,14 @@ export async function resumeTimersAtStartup(
       continue;
     }
     for (const [section, state] of saved) {
-      if (!wasCountingDown(state)) continue;
       try {
+        const current = await reconcileSwissTimer(
+          gameId,
+          section,
+          state,
+          broadcast,
+        );
+        if (!wasCountingDown(current)) continue;
         const engine = (await getEngine(gameId, section))!;
         if (engine.getRemainingMs() > 0) {
           scheduleGame(gameId, section, engine, {
@@ -71,7 +100,7 @@ export async function resumeTimersAtStartup(
           continue;
         }
         engine.pauseAfterRestart();
-        await updateTimerState(gameId, section, engine.getState());
+        await saveTimer(gameId, section, engine, broadcast);
         broadcast(gameId, section, engine.getState());
         logger.warn(
           { gameId, section },

@@ -13,7 +13,7 @@ const mockAssignment = {
   id: "3",
 };
 
-const mockMutateGame: KeyedMutator<BridgeGame> = async () => {
+const mockMutateGame: KeyedMutator<BridgeGame | null> = async () => {
   return undefined;
 };
 

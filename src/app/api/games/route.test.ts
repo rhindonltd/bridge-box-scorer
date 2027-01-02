@@ -2,13 +2,14 @@ import {
   apiRequest,
   broadcasts,
   clearBroadcasts,
+  gamesChanged,
   routeParams,
 } from "@/db/test/route-fixture";
 import { describe, it, expect, vi } from "vitest";
 // The real actions, which some tests make fail part-way through a create.
-vi.mock("@/db/games/actions/create-game", async (importOriginal) => {
+vi.mock("@/db/game/actions/create-game-db", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("@/db/games/actions/create-game")>();
+    await importOriginal<typeof import("@/db/game/actions/create-game-db")>();
   return { createGameDb: vi.fn(real.createGameDb) };
 });
 vi.mock("@/db/system/actions/create-login-session", async (importOriginal) => {
@@ -18,23 +19,21 @@ vi.mock("@/db/system/actions/create-login-session", async (importOriginal) => {
     >();
   return { createLoginSession: vi.fn(real.createLoginSession) };
 });
-vi.mock("@/socket/broadcast/joinable-broadcast", async (importOriginal) => {
+vi.mock("@/socket/broadcast/game-changed", async (importOriginal) => {
   const real =
-    await importOriginal<
-      typeof import("@/socket/broadcast/joinable-broadcast")
-    >();
-  return { broadcastJoinableGames: vi.fn(real.broadcastJoinableGames) };
+    await importOriginal<typeof import("@/socket/broadcast/game-changed")>();
+  return { ...real, notifyGamesChanged: vi.fn(real.notifyGamesChanged) };
 });
-import { createGameDb } from "@/db/games/actions/create-game";
+import { createGameDb } from "@/db/game/actions/create-game-db";
 import { createLoginSession } from "@/db/system/actions/create-login-session";
-import { broadcastJoinableGames } from "@/socket/broadcast/joinable-broadcast";
+import { notifyGamesChanged } from "@/socket/broadcast/game-changed";
 import fs from "fs";
 import path from "path";
 import { eq } from "drizzle-orm";
 import { games } from "@/db/game-index/schema";
 import { getDb as getIndexDb } from "@/db/game-index";
 import { findGameById } from "@/db/game-index/queries/find-game-by-id";
-import { getDb } from "@/db/games";
+import { getDb } from "@/db/game";
 import { localDateOnly } from "@/model/event-date";
 import { POST } from "./route";
 import { POST as addSection } from "./[gameId]/sections/route";
@@ -111,12 +110,9 @@ describe("POST /api/games", () => {
     );
     expect(added.status).toBe(200);
 
-    const joinable = broadcasts().find((b) => b.event === "joinable-games");
-    expect(joinable).toMatchObject({ room: null });
-    expect(
-      (joinable?.payload as { joinableGames: { gameId: string }[] })
-        .joinableGames,
-    ).toEqual(expect.arrayContaining([expect.objectContaining({ gameId })]));
+    // Every device is told the list changed; the lobby reads it again and
+    // finds the new game.
+    expect(broadcasts()).toContainEqual(gamesChanged());
   });
 
   it("stores the event format (e.g. a Swiss game)", async () => {
@@ -245,9 +241,9 @@ describe("POST /api/games", () => {
   });
 
   it("still reports success when the new game can't be announced", async () => {
-    vi.mocked(broadcastJoinableGames).mockRejectedValueOnce(
-      new Error("socket down"),
-    );
+    vi.mocked(notifyGamesChanged).mockImplementationOnce(() => {
+      throw new Error("socket down");
+    });
     const res = await post({ ...validBody, eventName: "Quiet game" });
     expect(res.status).toBe(201);
     const { result } = (await res.json()) as Created;

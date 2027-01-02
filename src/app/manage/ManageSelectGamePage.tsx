@@ -1,6 +1,6 @@
 "use client";
 
-import { SelectGame } from "@/components/common/SelectGame";
+import { SelectGame } from "@/components/lobby/SelectGame";
 import type { BridgeGame } from "@/db/game-index/schema";
 import { fetcher } from "@/lib/client/fetcher";
 import useSWR from "swr";

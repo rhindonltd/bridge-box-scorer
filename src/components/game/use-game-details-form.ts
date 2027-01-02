@@ -13,7 +13,7 @@ import {
   scoringTypeFor,
 } from "@/model/event-type-choice";
 import type { GameFormat, GameType, ScoringType } from "@/model/game-types";
-import type { BridgewebsEventsResponse } from "@/app/api/games/bridgewebs/events/route";
+import type { BridgewebsEventsResponse } from "@/lib/bridgewebs/client";
 
 /** What a game's details start as. Anything left out takes the new-game default. */
 export type GameDetailsInitial = Partial<{

@@ -10,7 +10,7 @@ import { validateDirectorToken } from "@/services/security/validate-director-tok
 import {
   previewNextSwissRound,
   commitNextSwissRound,
-} from "@/services/draw-swiss-round-service";
+} from "@/services/swiss/draw-swiss-round-service";
 import {
   broadcastAfterDrawCommit,
   COMMON_DRAW_REJECTION_MESSAGE,
@@ -158,9 +158,9 @@ export function registerPreviewNextRoundHandler(socket: Socket, io: Server) {
  * (INVALID_SEATING); advisory issues (a repeat, a stationary conflict) are the
  * director's call and are committed as-is.
  *
- * On success it fans out the live updates: a `GAME_UPDATED` to the game room so
- * every device re-reads its schedule for the new round, and a fresh leaderboard
- * snapshot to the leaderboard room when occupied.
+ * On success it fans out the live updates (`broadcastAfterDrawCommit`): a
+ * `game:changed` to the game room so every device re-reads its schedule for the
+ * new round and the results screens read the standings again.
  */
 export function registerDrawNextRoundHandler(socket: Socket, io: Server) {
   registerHandler<CommitPayload, CommitAck>(
@@ -198,7 +198,12 @@ export function registerDrawNextRoundHandler(socket: Socket, io: Server) {
           );
         }
 
-        await broadcastAfterDrawCommit(io, gameId, section as SectionLetter);
+        await broadcastAfterDrawCommit(
+          io,
+          gameId,
+          section as SectionLetter,
+          result.roundNumber,
+        );
 
         ack({ success: true, data: { roundNumber: result.roundNumber } });
       },
