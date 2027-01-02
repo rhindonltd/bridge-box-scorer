@@ -18,7 +18,7 @@ vi.mock("@/hooks/use-sections", () => ({
 }));
 
 let mockTakenOver = false;
-vi.mock("@/hooks/use-seat-taken-over", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-seat-taken-over", () => ({
   useSeatTakenOver: () => mockTakenOver,
 }));
 

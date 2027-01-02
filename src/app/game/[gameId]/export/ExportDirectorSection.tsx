@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { TournamentLevelSelect } from "@/components/common/TournamentLevelSelect";
+import { TournamentLevelSelect } from "@/app/game/[gameId]/export/TournamentLevelSelect";
 import { useRequiredGame } from "@/context/GameContext";
 import type { TournamentLevel } from "@/model/game-types";
 import type { BridgewebsStatus } from "@/db/system/queries/bridgewebs-credentials";

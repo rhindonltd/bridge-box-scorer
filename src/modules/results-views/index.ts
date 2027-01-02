@@ -2,7 +2,7 @@
  * Results views: turn scoring's numbers into `ScoreTable`s — the traveller,
  * the leaderboard (all formats), the personal scorecard and the teams
  * board-result table. A `ScoreTable` is a plain description of rows and cells;
- * React components in `src/components/scoring/` render it. Pure and
+ * React components in `src/components/results/` render it. Pure and
  * browser-safe; depends only on the kernel (`@/model`) and scoring's types.
  * See README.md in this folder.
  *

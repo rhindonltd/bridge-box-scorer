@@ -8,13 +8,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 let mockTakenOver = false;
-vi.mock("@/hooks/use-seat-taken-over", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-seat-taken-over", () => ({
   useSeatTakenOver: () => mockTakenOver,
 }));
 
 const mockRenumbered = vi.fn();
 const mockEvicted = vi.fn();
-vi.mock("@/hooks/use-seat-redirects", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-seat-redirects", () => ({
   useSeatRenumberedRedirect: (...a: unknown[]) => mockRenumbered(...a),
   useSeatEvictedRedirect: (...a: unknown[]) => mockEvicted(...a),
 }));

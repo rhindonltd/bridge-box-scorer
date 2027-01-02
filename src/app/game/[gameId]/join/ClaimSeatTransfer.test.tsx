@@ -15,7 +15,7 @@ vi.mock("@/lib/client/seats", () => ({
 
 // Stub PlayerSearch (used in the handover names step) as a simple selector.
 import type { NewPlayer } from "@/db/game/tables/players";
-vi.mock("@/app/game/[gameId]/join/PlayerSearch", () => ({
+vi.mock("@/components/players/PlayerSearch", () => ({
   default: ({
     label,
     onChange,

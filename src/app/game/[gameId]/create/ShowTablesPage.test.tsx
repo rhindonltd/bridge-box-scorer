@@ -148,7 +148,7 @@ let currentSections = [
 ];
 let currentSelected = "A";
 const mockSetSelected = vi.fn();
-vi.mock("@/components/manage/sections/use-setup-sections", () => ({
+vi.mock("@/components/sections/use-setup-sections", () => ({
   useSetupSections: () => ({
     sections: currentSections,
     selected: currentSelected,
@@ -223,7 +223,7 @@ let mockPlacement = new Map<
   }
 >();
 let mockMovementTables = 0;
-vi.mock("@/hooks/use-movement-resolution", () => ({
+vi.mock("@/app/game/[gameId]/create/use-movement-resolution", () => ({
   useMovementResolution: () => ({
     stationary: mockStationary,
     placement: mockPlacement,

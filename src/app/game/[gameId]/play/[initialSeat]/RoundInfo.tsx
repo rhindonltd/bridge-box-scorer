@@ -1,5 +1,5 @@
 import React from "react";
-import CardTable from "@/components/common/CardTable";
+import CardTable from "@/app/game/[gameId]/play/[initialSeat]/CardTable";
 import type { Player } from "@/db/game/tables/players";
 import { formatBoardRange } from "@/model/board-range-formatter";
 import type { ScheduleHalfMatch } from "@/modules/play-flow";

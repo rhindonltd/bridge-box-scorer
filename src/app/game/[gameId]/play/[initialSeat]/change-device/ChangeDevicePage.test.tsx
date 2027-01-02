@@ -26,7 +26,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
 }));
 
 // The code panel has its own tests; stub it so no code is minted here.
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: ({
     gameId,
     seat,

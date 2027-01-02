@@ -1,6 +1,6 @@
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { BoardResult as ContractDisplay } from "@/components/traveller/BoardResult";
-import { LeadCard } from "@/components/common/LeadCard";
+import { BoardResult as ContractDisplay } from "@/components/results/BoardResult";
+import { LeadCard } from "@/app/game/[gameId]/play/[initialSeat]/LeadCard";
 import { BoardOutcome } from "@/model/score";
 
 interface Props {

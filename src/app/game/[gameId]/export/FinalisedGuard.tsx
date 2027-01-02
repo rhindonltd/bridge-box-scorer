@@ -1,6 +1,6 @@
 "use client";
 
-import { GameStateGuard } from "@/app/game/[gameId]/manage/GameStateGuard";
+import { GameStateGuard } from "@/app/game/[gameId]/GameStateGuard";
 import { useRequiredGame } from "@/context/GameContext";
 import { useIsDirector } from "@/hooks/use-is-director";
 

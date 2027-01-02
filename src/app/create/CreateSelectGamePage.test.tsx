@@ -13,7 +13,7 @@ vi.mock("swr", () => ({
 }));
 vi.mock("@/lib/client/fetcher", () => ({ unwrapFetcher: () => vi.fn() }));
 
-vi.mock("@/components/common/SelectGame", () => ({
+vi.mock("@/components/lobby/SelectGame", () => ({
   SelectGame: ({
     headerTitle,
     games,

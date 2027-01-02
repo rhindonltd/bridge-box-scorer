@@ -6,7 +6,7 @@ import {
   isDirectorFor,
   verifyDirectorTokenWithServer,
 } from "@/lib/client/director-token";
-import { ClaimDirectorCode } from "@/app/manage/ClaimDirectorCode";
+import { ClaimDirectorCode } from "@/components/lobby/ClaimDirectorCode";
 import CreateSelectGamePage from "@/app/create/CreateSelectGamePage";
 
 /**

@@ -406,6 +406,6 @@ Gotchas:
 When you change behaviour, also check:
 
 - `src/services/timer/` and `src/socket/handlers/timer/` and their tests;
-- the timer config route and the setup hooks in `src/app/game/[gameId]/manage/timer/`;
+- the timer config route, and the setup components and hooks in `src/components/timer/`;
 - `src/socket/socket-access.int.test.ts`, if you add a socket event;
 - the entry's exports in [index.ts](./index.ts), and knip, which fails on unused exports.

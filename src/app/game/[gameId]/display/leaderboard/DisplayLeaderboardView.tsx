@@ -5,7 +5,7 @@ import { Spinner } from "@/components/common/Spinner";
 import { useAutoScroll } from "./use-auto-scroll";
 import { useTwoColumns } from "./use-two-columns";
 import { useViewRotation } from "./use-view-rotation";
-import { Leaderboard } from "@/components/leaderboard/Leaderboard";
+import { Leaderboard } from "@/components/results/Leaderboard";
 import type {
   LeaderboardView,
   SectionLeaderboard,

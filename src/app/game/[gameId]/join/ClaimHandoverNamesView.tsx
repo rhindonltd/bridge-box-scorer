@@ -1,7 +1,7 @@
 "use client";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-import PlayerSearch from "@/app/game/[gameId]/join/PlayerSearch";
+import PlayerSearch from "@/components/players/PlayerSearch";
 import type { NewPlayer } from "@/db/game/tables/players";
 import Button from "@/components/common/Button";
 

@@ -48,7 +48,7 @@ vi.mock("@/lib/client/game", () => ({
 }));
 
 let onLevelChange: ((l: string) => void) | undefined;
-vi.mock("@/components/common/TournamentLevelSelect", () => ({
+vi.mock("@/app/game/[gameId]/export/TournamentLevelSelect", () => ({
   TournamentLevelSelect: ({
     value,
     onChange,

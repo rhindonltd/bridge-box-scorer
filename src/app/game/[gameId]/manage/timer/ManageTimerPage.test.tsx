@@ -10,7 +10,7 @@ vi.mock("@/hooks/use-game-started", () => ({
   useGameStarted: () => mockUseGameStarted(),
 }));
 
-vi.mock("./TimerSetup", () => ({
+vi.mock("../../../../../components/timer/TimerSetup", () => ({
   TimerManager: ({ started }: { started: boolean }) => (
     <div data-testid="timer-manager">{started ? "live" : "config"}</div>
   ),

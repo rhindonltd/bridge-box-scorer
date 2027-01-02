@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import type { DirectorTable } from "@/components/tables/DirectorTableControls";
+import type { DirectorTable } from "@/app/game/[gameId]/create/DirectorTableControls";
 import type { ClientSection } from "@/hooks/use-sections";
 import { usePairs } from "@/hooks/use-pairs";
-import { useMovementResolution } from "@/hooks/use-movement-resolution";
-import { useSelectedMovementName } from "@/hooks/use-selected-movement-name";
+import { useMovementResolution } from "@/app/game/[gameId]/create/use-movement-resolution";
+import { useSelectedMovementName } from "@/app/game/[gameId]/create/use-selected-movement-name";
 import { buildDirectorTable } from "./build-director-table";
 
 /**

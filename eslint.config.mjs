@@ -120,6 +120,13 @@ const CLIENT_DB_TYPES_ONLY = {
     "Client code may import only types from @/db (use `import type`), so no database code reaches the browser.",
 };
 
+// Shared UI (components, contexts, hooks, SWR helpers) is used by the screens
+// under app/, never the other way round. A screen's own parts live beside it.
+const SHARED_UI_NO_APP = {
+  group: ["@/app/*"],
+  message:
+    "Shared UI (components, context, hooks, swr) may not import from app/. Move what several screens share into components/, or keep it beside its one screen. See docs/architecture.md.",
+};
 // services, lib and db sit below the socket layer and the UI.
 const NO_UPWARD_IMPORTS = {
   group: [
@@ -390,6 +397,24 @@ const eslintConfig = defineConfig([
         "error",
         {
           patterns: [MODULE_ENTRY_ONLY, CLIENT_DB_TYPES_ONLY],
+        },
+      ],
+    },
+  },
+  // Shared UI sits below the screens: it may not import app/ code.
+  {
+    files: [
+      "src/components/**/*.{ts,tsx}",
+      "src/context/**/*.{ts,tsx}",
+      "src/hooks/**/*.{ts,tsx}",
+      "src/swr/**/*.{ts,tsx}",
+    ],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [MODULE_ENTRY_ONLY, CLIENT_DB_TYPES_ONLY, SHARED_UI_NO_APP],
         },
       ],
     },

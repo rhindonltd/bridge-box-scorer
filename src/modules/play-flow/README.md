@@ -48,7 +48,7 @@ Callers:
 - [`src/services/setup/movement-service.ts`](../../services/setup/movement-service.ts) uses `isBoardEntered` to count played boards per table and round.
 - [`record-result-entry.ts`](../../db/game/actions/record-result-entry.ts) (`recordResultEntry`) stores a pair's entry, calls `reconcileSubmissions` on the table's pending rows and, on `confirmed`, writes the result and clears the entries, all in one transaction, so two devices entering at once confirm a board exactly once. It returns the verdict (the type is `Reconciliation`), or `closed` when the board no longer takes entries.
 - [`submit-result.handler.ts`](../../socket/handlers/game/submit-result/submit-result.handler.ts) calls `recordResultEntry` and, once it has committed, tells devices: on `mismatch` it notifies `game:changed` with topic `entries` for the table's section; on `confirmed`, topic `results` for the section; on `pending` it does nothing; on `closed` it refuses the entry. Seats learn the verdict by reading their play state again.
-- [`src/hooks/use-play-flow.ts`](../../hooks/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../hooks/use-play-state-sync.ts) applies `playStateFromResolved` to the first read, passes every later read through `followServer` (which turns a settled board or a clash into `boardConfirmed` and `boardMismatch` actions), and replaces the position after a schedule change. [`use-resolved-schedule.ts`](../../hooks/use-resolved-schedule.ts) reads the `ResolvedPlayState` (again after each `game:changed` for its section) and builds the `Schedule`.
+- [`src/app/game/[gameId]/play/[initialSeat]/use-play-flow.ts`](../../app/game/[gameId]/play/[initialSeat]/use-play-flow.ts) (`usePlayFlow`) holds the `PlayState` and runs every transition through `playReducer`. [`use-play-state-sync.ts`](../../app/game/[gameId]/play/[initialSeat]/use-play-state-sync.ts) applies `playStateFromResolved` to the first read, passes every later read through `followServer` (which turns a settled board or a clash into `boardConfirmed` and `boardMismatch` actions), and replaces the position after a schedule change. [`use-resolved-schedule.ts`](../../app/game/[gameId]/play/[initialSeat]/use-resolved-schedule.ts) reads the `ResolvedPlayState` (again after each `game:changed` for its section) and builds the `Schedule`.
 - [`PlayStateRouter.tsx`](../../app/game/[gameId]/play/[initialSeat]/PlayStateRouter.tsx) picks a page for each `PlayState` and calls `boardsSinceScoreBreak` for the team results page. `RoundInfo.tsx` and `RoundInfoPage.tsx` render `ScheduleHalfMatch`.
 
 ### The player's screen flow
@@ -390,7 +390,7 @@ Imports inside the module: `play-position` uses `schedule` and `reconcile-submis
 
 ## Tests
 
-Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts), [`played-board.test.ts`](./played-board.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/hooks/use-play-flow.dom.test.ts`.
+Unit tests sit beside the code, in [`play-state-machine.test.ts`](./play-state-machine.test.ts), [`reconcile-submissions.test.ts`](./reconcile-submissions.test.ts), [`round-status.test.ts`](./round-status.test.ts), [`played-board.test.ts`](./played-board.test.ts) and [`score-breaks.test.ts`](./score-breaks.test.ts). The schedule builder and the phase resolver are covered through the services and hooks that call them: `schedule-service`, `resolve-play-state` and `src/app/game/[gameId]/play/[initialSeat]/use-play-flow.dom.test.ts`.
 
 ```bash
 npx vitest --project unit-node run src/modules/play-flow
@@ -415,7 +415,7 @@ Adding a screen or state:
 
 1. Add the variant to `PlayState` and any new `PlayAction` in `play-state-machine.ts`, and the transitions into and out of it in `playReducer`. Return `prev` for every other state.
 2. If the server can resume into it, add a case to `playStateFromResolved`. That may also need a new `phase.kind` or `WithinRoundPosition` in `play-position.ts` and the matching branch in `resolvePlayPhase`.
-3. Add a page for it in `PlayStateRouter.tsx`, with stories, and add a payload-free action name to `PayloadlessActionType` in `src/hooks/use-play-flow.ts` if the screen has a continue button.
+3. Add a page for it in `PlayStateRouter.tsx`, with stories, and add a payload-free action name to `PayloadlessActionType` in `src/app/game/[gameId]/play/[initialSeat]/use-play-flow.ts` if the screen has a continue button.
 4. Update the mermaid diagram and the transition table above.
 5. Add reducer tests for every new transition, including the "wrong state returns `prev`" case. Coverage must stay at 100%.
 

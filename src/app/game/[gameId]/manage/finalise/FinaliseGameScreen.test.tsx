@@ -21,7 +21,7 @@ let mockCheck: {
   failed?: boolean;
   recheck?: () => void;
 } = { canFinalise: false, problems: [], isLoading: false };
-vi.mock("@/hooks/use-finalise-check", () => ({
+vi.mock("@/app/game/[gameId]/manage/finalise/use-finalise-check", () => ({
   useFinaliseCheck: () => mockCheck,
 }));
 

@@ -11,7 +11,7 @@ import { EnterDealsPage } from "@/app/game/[gameId]/play/[initialSeat]/EnterDeal
 import { ScoringType, GameType } from "@/model/game-types";
 import type { Player } from "@/db/game/tables/players";
 import { SitOutPage } from "@/app/game/[gameId]/play/[initialSeat]/SitOutPage";
-import { usePlayFlow } from "@/hooks/use-play-flow";
+import { usePlayFlow } from "@/app/game/[gameId]/play/[initialSeat]/use-play-flow";
 import {
   boardsSinceScoreBreak,
   type PlayState,

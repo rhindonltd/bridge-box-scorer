@@ -49,7 +49,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
-vi.mock("@/app/game/[gameId]/manage/travellers/SelectBoardPage", () => ({
+vi.mock("@/app/game/[gameId]/manage/SelectBoardPage", () => ({
   SelectBoardPage: ({
     boards,
     onBoardSelected,

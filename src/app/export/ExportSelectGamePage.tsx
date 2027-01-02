@@ -1,6 +1,6 @@
 "use client";
-import { SelectGame } from "@/components/common/SelectGame";
-import { useLobbyGames } from "@/hooks/use-lobby-games";
+import { SelectGame } from "@/components/lobby/SelectGame";
+import { useLobbyGames } from "@/components/lobby/use-lobby-games";
 import { swrKeys } from "@/swr/swr-keys";
 interface Props {
   onGameSelected: (gameId: string) => void;

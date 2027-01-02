@@ -4,9 +4,9 @@ import type { BridgeGame } from "@/db/game-index/schema";
 
 let currentData: BridgeGame[] | undefined = [];
 const lobby = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-lobby-games", () => ({ useLobbyGames: lobby }));
+vi.mock("@/components/lobby/use-lobby-games", () => ({ useLobbyGames: lobby }));
 
-vi.mock("@/components/common/SelectGame", () => ({
+vi.mock("@/components/lobby/SelectGame", () => ({
   SelectGame: ({
     headerTitle,
     games,

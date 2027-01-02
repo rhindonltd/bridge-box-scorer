@@ -7,7 +7,7 @@ import {
   setParticipantStanding,
   type StandingChange,
 } from "@/lib/client/standings";
-import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
+import { ChangeDeviceView } from "@/components/game/ChangeDeviceView";
 import { swrKeys } from "@/swr/swr-keys";
 import { useSections } from "@/hooks/use-sections";
 import { useLiveGameData } from "@/hooks/use-live-game-data";

@@ -15,7 +15,7 @@ vi.mock("@/hooks/use-sections", () => ({
 }));
 
 const mockUseResultsComplete = vi.fn(() => ({ allResultsIn: false }));
-vi.mock("@/hooks/use-results-complete", () => ({
+vi.mock("@/app/game/[gameId]/manage/movement/use-results-complete", () => ({
   useResultsComplete: () => mockUseResultsComplete(),
 }));
 

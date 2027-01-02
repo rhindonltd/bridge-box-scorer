@@ -11,19 +11,19 @@ Paths are under `src/` unless they start with another top-level folder.
 
 ## The layers, in the order a request passes them
 
-| Layer         | Where                                                  | What it does                                                                                                                                  |
-| ------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Screens       | `app/**/page.tsx` and the components beside them       | One folder per screen. `app/game/[gameId]/` holds everything about one game: `create` (setup), `join`, `play`, `manage`, `display`, `export`. |
-| Shared UI     | `components/`                                          | Components used by more than one screen (`common/` for the basics).                                                                           |
-| Live reads    | `hooks/use-live-game-data.ts`, `swr/swr-keys.ts`       | Reads server state over HTTP and reads it again when `game:changed` names a topic the screen depends on.                                      |
-| Screen state  | `context/`, `hooks/`                                   | Per-feature providers (`GameContext`, `TimerContext`, …) and hooks.                                                                           |
-| Client calls  | `lib/client/<area>.ts`                                 | Every call to the server, one file per area (`game`, `seats`, `sections`, `timer`, `swiss`, …), over `api-request.ts` or `socket.ts`.         |
-| HTTP entry    | `app/api/**/route.ts`, wrapped by `lib/api/*-route.ts` | Validates, checks access (director, admin, player), calls a service, answers `success()` / `failure()`, then notifies.                        |
-| Socket entry  | `socket/handlers/<area>/`, `socket/middleware/`        | One file per event, registered by `socket/websocket.ts` (`startSocketServer`) through `handler-wrapper.ts`.                                   |
-| Notifications | `socket/broadcast/`                                    | What routes and handlers send after a write: `game:changed`, `games:changed`, director alerts and calls, timer pushes.                        |
-| Services      | `services/<domain>/`                                   | The work behind an entry: read, call a module, write. Shared by routes and handlers.                                                          |
-| Domain rules  | `modules/<name>/`, kernel `model/`                     | Pure bridge logic: movements, Swiss draw, seating check, play flow, rulings, scoring, results tables, file formats, timer.                    |
-| Data          | `db/<database>/{queries,actions,tables}`               | Named reads and writes per SQLite database (below).                                                                                           |
+| Layer         | Where                                                  | What it does                                                                                                                                                             |
+| ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Screens       | `app/**/page.tsx` and the components beside them       | One folder per screen, with the components and hooks only it uses. `app/game/[gameId]/` holds one game: `create` (setup), `join`, `play`, `manage`, `display`, `export`. |
+| Shared UI     | `components/<area>/`                                   | Components used by screens in more than one area (`common/` for the basics, `lobby/`, `game/`, `sections/`, `timer/`, `results/`, …). Never imports `app/`.              |
+| Live reads    | `hooks/use-live-game-data.ts`, `swr/swr-keys.ts`       | Reads server state over HTTP and reads it again when `game:changed` names a topic the screen depends on.                                                                 |
+| Screen state  | `context/`, `hooks/`                                   | Per-feature providers (`GameContext`, `TimerContext`, …) and hooks.                                                                                                      |
+| Client calls  | `lib/client/<area>.ts`                                 | Every call to the server, one file per area (`game`, `seats`, `sections`, `timer`, `swiss`, …), over `api-request.ts` or `socket.ts`.                                    |
+| HTTP entry    | `app/api/**/route.ts`, wrapped by `lib/api/*-route.ts` | Validates, checks access (director, admin, player), calls a service, answers `success()` / `failure()`, then notifies.                                                   |
+| Socket entry  | `socket/handlers/<area>/`, `socket/middleware/`        | One file per event, registered by `socket/websocket.ts` (`startSocketServer`) through `handler-wrapper.ts`.                                                              |
+| Notifications | `socket/broadcast/`                                    | What routes and handlers send after a write: `game:changed`, `games:changed`, director alerts and calls, timer pushes.                                                   |
+| Services      | `services/<domain>/`                                   | The work behind an entry: read, call a module, write. Shared by routes and handlers.                                                                                     |
+| Domain rules  | `modules/<name>/`, kernel `model/`                     | Pure bridge logic: movements, Swiss draw, seating check, play flow, rulings, scoring, results tables, file formats, timer.                                               |
+| Data          | `db/<database>/{queries,actions,tables}`               | Named reads and writes per SQLite database (below).                                                                                                                      |
 
 The databases (`db/`): `game-index` (the list of games and their settings),
 `game` (one file per game: sections, seating, boards, results, timer state),
@@ -49,7 +49,7 @@ in `architecture.md`.
   → a service or `db/` action → acknowledgement, then the same notification.
 - **Staying live:** a screen reads with `useLiveGameData(key, { topics })`;
   when `game:changed` names one of its topics it reads again over HTTP. The
-  game list reads again on `games:changed` (`hooks/use-lobby-games.ts`). The
+  game list reads again on `games:changed` (`components/lobby/use-lobby-games.ts`). The
   timer is the one exception: it is pushed as a snapshot (`timer:sync`).
 
 ## Capabilities
@@ -109,18 +109,18 @@ in `architecture.md`.
 - **Screens:** `app/game/[gameId]/play/[initialSeat]/`: `PlayPage` and
   `PlayStateRouter` pick the screen for where the seat is (round info, move,
   contract entry, waiting, sit-out, results, game complete).
-- **Where the seat is:** `hooks/use-play-flow.ts` runs `playReducer`
+- **Where the seat is:** `app/game/[gameId]/play/[initialSeat]/use-play-flow.ts` runs `playReducer`
   (`modules/play-flow`) over the seat's position, read from
   `app/api/games/[gameId]/play-state/[seat]` → `services/play/resolve-play-state.ts`
   → `services/play/schedule-service.ts`.
-- **Entering a result:** `ContractWizard` → `hooks/use-play-flow.ts` → socket
+- **Entering a result:** `ContractWizard` → `app/game/[gameId]/play/[initialSeat]/use-play-flow.ts` → socket
   `game:submitResult` →
   `socket/handlers/game/submit-result/` → `db/game/actions/record-result-entry.ts`,
   which records this side's entry and, in the same transaction, confirms the
   board when both sides agree (`reconcileSubmissions`, `modules/play-flow`) or
   records a clash. Then `game:changed` (`entries`, `results`).
 - **Hands:** a seat enters the deal it played (`deal:submit`, sent by
-  `hooks/use-play-flow.ts`) and reads a board's hands from
+  `app/game/[gameId]/play/[initialSeat]/use-play-flow.ts`) and reads a board's hands from
   `app/api/games/[gameId]/boards/[boardNumber]/deal` (who may see them:
   `services/play/deal-access.ts` reads the rows, `hasPlayedBoard` in
   `modules/play-flow` decides).
@@ -158,7 +158,7 @@ in `architecture.md`.
 
 - **Screens:** `app/game/[gameId]/manage/movement/` (`SwissDrawControl`,
   `SwissTeamsDrawControl`, preview and edit), the "Round N is complete" prompt
-  (`manage/SwissDrawPrompt*.tsx`, `hooks/use-swiss-draw-prompt.ts`).
+  (`manage/SwissDrawPrompt*.tsx`, `app/game/[gameId]/manage/use-swiss-draw-prompt.ts`).
 - **Draw:** `lib/client/swiss.ts` → socket `swiss:previewNextRound` /
   `swiss:drawNextRound` (teams: `swissTeams:*`) →
   `socket/handlers/swiss/draw-next-round.handler.ts` →
@@ -173,9 +173,9 @@ in `architecture.md`.
 
 ### The session timer
 
-- **Screens:** setup and live controls `app/game/[gameId]/manage/timer/`
-  (`TimerSetup.tsx`), the room display `display/timer/`; both read
-  `context/TimerContext.tsx`.
+- **Screens:** setup and live controls `components/timer/` (`TimerSetup.tsx`),
+  shown by setup's Timer tab and by `app/game/[gameId]/manage/timer/`; the room
+  display `display/timer/`; both read `context/TimerContext.tsx`.
 - **Setup:** `lib/client/timer.ts` → `app/api/games/[gameId]/sections/[section]/timer/config`.
   The start promotes it (`services/timer/promote-timer.ts`).
 - **Controls:** socket `timer:start|pause|nextRound|previous|adjustTime` →

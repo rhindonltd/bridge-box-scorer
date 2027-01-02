@@ -52,6 +52,14 @@ export type BridgewebsEvent = {
   /** The human-readable event title. */
   title: string;
 };
+/**
+ * The body of `GET /api/games/bridgewebs/events`: whether BridgeWebs is set
+ * up on this box, and that day's events (empty when it is not, or on error).
+ */
+export type BridgewebsEventsResponse = {
+  configured: boolean;
+  events: BridgewebsEvent[];
+};
 
 /** Build the full endpoint URL for a club code. */
 export function bridgewebsUrl(club: string): string {

@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 // Capture what leaderboard the display renders without exercising the scoring
 // plugins. Also records the splitColumns prop for the two-column tests.
 const leaderboardSpy = vi.fn();
-vi.mock("@/components/leaderboard/Leaderboard", () => ({
+vi.mock("@/components/results/Leaderboard", () => ({
   Leaderboard: (props: {
     overallScoreAndParticipant: { type: string };
     splitColumns?: number;

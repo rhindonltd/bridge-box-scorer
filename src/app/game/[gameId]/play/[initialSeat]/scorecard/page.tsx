@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useRequiredGame } from "@/context/GameContext";
 import { useSections } from "@/hooks/use-sections";
-import { useSeatTakenOver } from "@/hooks/use-seat-taken-over";
+import { useSeatTakenOver } from "@/app/game/[gameId]/play/[initialSeat]/use-seat-taken-over";
 import { SeatTakenOverPage } from "@/app/game/[gameId]/play/[initialSeat]/SeatTakenOverPage";
 import { ScorecardPage } from "@/app/game/[gameId]/play/[initialSeat]/scorecard/ScorecardPage";
 import { useScorecard } from "@/app/game/[gameId]/play/[initialSeat]/scorecard/use-scorecard";

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import RoundInfo from "@/app/game/[gameId]/play/[initialSeat]/RoundInfo";
 
-vi.mock("@/components/common/CardTable", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/CardTable", () => ({
   default: ({ tableNumber }: { tableNumber: number }) => (
     <div data-testid="card-table">Table {tableNumber}</div>
   ),

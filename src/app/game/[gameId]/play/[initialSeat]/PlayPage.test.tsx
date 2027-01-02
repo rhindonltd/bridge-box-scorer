@@ -37,11 +37,11 @@ let mockFlow: Record<string, unknown> = {
   schedule: null,
   playState: {},
 };
-vi.mock("@/hooks/use-play-flow", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-play-flow", () => ({
   usePlayFlow: () => mockFlow,
 }));
 let mockTakenOver = false;
-vi.mock("@/hooks/use-seat-taken-over", () => ({
+vi.mock("@/app/game/[gameId]/play/[initialSeat]/use-seat-taken-over", () => ({
   useSeatTakenOver: () => mockTakenOver,
 }));
 vi.mock("@/components/common/Spinner", () => ({

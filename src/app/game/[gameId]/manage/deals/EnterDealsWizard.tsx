@@ -10,7 +10,7 @@ import { fetcher } from "@/lib/client/fetcher";
 import { swrKeys } from "@/swr/swr-keys";
 import { emitWithAck } from "@/lib/client/socket";
 import { SocketEvents } from "@/socket/socket-events";
-import { SelectBoardPage } from "@/app/game/[gameId]/manage/travellers/SelectBoardPage";
+import { SelectBoardPage } from "@/app/game/[gameId]/manage/SelectBoardPage";
 import { DealEntry } from "@/components/deal/DealEntry";
 import {
   TravellerProvider,

@@ -16,7 +16,7 @@ vi.mock(
     teamBoardResultTable: (result: unknown) => result,
   }),
 );
-vi.mock("@/components/scoring/ScoreTableView", () => ({
+vi.mock("@/components/results/ScoreTableView", () => ({
   ScoreTableView: () => <div data-testid="score-table" />,
 }));
 

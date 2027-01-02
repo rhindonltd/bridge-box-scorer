@@ -29,7 +29,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
 
 // Stub PlayerSearch as a simple button that selects a fixed player, so we can
 // drive the form without the debounced search internals.
-vi.mock("@/app/game/[gameId]/join/PlayerSearch", () => ({
+vi.mock("@/components/players/PlayerSearch", () => ({
   default: ({
     label,
     value,

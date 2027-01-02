@@ -9,8 +9,8 @@ import { MovementDetailView } from "@/components/movement/MovementDetailView";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { MovementByTable } from "@/modules/movement-catalog";
 import { useSections } from "@/hooks/use-sections";
-import { SectionPills } from "@/components/manage/sections/SectionPills";
-import { useResultsComplete } from "@/hooks/use-results-complete";
+import { SectionPills } from "@/components/sections/SectionPills";
+import { useResultsComplete } from "@/app/game/[gameId]/manage/movement/use-results-complete";
 import { SwissDrawControl } from "./SwissDrawControl";
 import { SwissTeamsDrawControl } from "./SwissTeamsDrawControl";
 

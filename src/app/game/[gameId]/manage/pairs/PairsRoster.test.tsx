@@ -56,7 +56,7 @@ vi.mock("@/lib/client/participants", () => ({
   setSubstitutionOptions: (...a: unknown[]) => mockSetSub(...a),
   withdrawPairAsDirector: (...a: unknown[]) => mockWithdraw(...a),
 }));
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: (p: {
     seat: string;
     kind?: string;

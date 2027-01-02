@@ -1,6 +1,6 @@
 "use client";
 
-import { Leaderboard } from "@/components/leaderboard/Leaderboard";
+import { Leaderboard } from "@/components/results/Leaderboard";
 import { Spinner } from "@/components/common/Spinner";
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import type { OverallScoreAndParticipant } from "@/model/leaderboard";

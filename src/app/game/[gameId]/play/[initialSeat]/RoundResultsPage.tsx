@@ -2,7 +2,7 @@
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
 import { CaptionedSpinner } from "@/components/common/Spinner";
-import { ScoreTableView } from "@/components/scoring/ScoreTableView";
+import { ScoreTableView } from "@/components/results/ScoreTableView";
 import { ScoreTable, teamBoardResultTable } from "@/modules/results-views";
 import { teamBoardResult } from "@/modules/scoring";
 import { useRoundResults } from "./use-round-results";

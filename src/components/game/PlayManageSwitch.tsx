@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { usePlayerSeat } from "@/hooks/use-player-seat";
+import { usePlayerSeat } from "@/components/game/use-player-seat";
 import type { HeaderMenuItem } from "@/components/layout/HeaderMenu";
 
 /**

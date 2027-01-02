@@ -32,7 +32,7 @@ vi.mock("@/swr/swr-keys", () => ({
   swrKeys: { teamsRoster: (id: string) => `teams-roster:${id}` },
 }));
 
-vi.mock("@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView", () => ({
+vi.mock("@/components/game/ChangeDeviceView", () => ({
   ChangeDeviceView: (p: { seat: string; byDirector?: boolean }) => (
     <div data-testid={`cdv-${p.seat}`}>{String(!!p.byDirector)}</div>
   ),

@@ -24,7 +24,7 @@ vi.mock("@/components/layout/GamePageLayout", () => ({
   ),
 }));
 
-vi.mock("@/components/traveller/BoardResult", () => ({
+vi.mock("@/components/results/BoardResult", () => ({
   BoardResult: ({ boardOutcome }: { boardOutcome: string }) => (
     <span data-testid="board-result">{boardOutcome}</span>
   ),

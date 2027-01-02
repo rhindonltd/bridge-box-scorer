@@ -2,8 +2,8 @@
 
 import { useParams } from "next/navigation";
 import { SetupGamePage } from "@/app/game/[gameId]/create/SetupGamePage";
-import { NotStartedGuard } from "@/app/game/[gameId]/manage/StateGuards";
-import { DirectorGuard } from "@/app/game/[gameId]/manage/DirectorGuard";
+import { NotStartedGuard } from "@/app/game/[gameId]/StateGuards";
+import { DirectorGuard } from "@/app/game/[gameId]/DirectorGuard";
 
 export default function SetUpGameRoute() {
   const params = useParams<{ gameId: string }>();

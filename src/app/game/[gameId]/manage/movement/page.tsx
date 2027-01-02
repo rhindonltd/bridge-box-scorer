@@ -2,7 +2,7 @@
 
 import { ManageMovementPage } from "@/app/game/[gameId]/manage/movement/ManageMovementPage";
 import { useParams } from "next/navigation";
-import { StartedGuard } from "@/app/game/[gameId]/manage/StateGuards";
+import { StartedGuard } from "@/app/game/[gameId]/StateGuards";
 
 export default function ManageMovementRoute() {
   const params = useParams<{ gameId: string }>();

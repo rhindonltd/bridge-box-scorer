@@ -1,7 +1,7 @@
 "use client";
 
 import { GamePageLayout } from "@/components/layout/GamePageLayout";
-import { ChangeDeviceView } from "@/app/game/[gameId]/play/[initialSeat]/ChangeDeviceView";
+import { ChangeDeviceView } from "@/components/game/ChangeDeviceView";
 
 export interface ChangeDevicePageProps {
   gameId: string;

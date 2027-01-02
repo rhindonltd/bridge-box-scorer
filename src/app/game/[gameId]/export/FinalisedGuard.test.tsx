@@ -11,7 +11,7 @@ vi.mock("@/hooks/use-is-director", () => ({
 }));
 
 const guardProps: Array<Record<string, unknown>> = [];
-vi.mock("@/app/game/[gameId]/manage/GameStateGuard", () => ({
+vi.mock("@/app/game/[gameId]/GameStateGuard", () => ({
   GameStateGuard: (props: Record<string, unknown>) => {
     guardProps.push(props);
     return <div>{props.children as React.ReactNode}</div>;
